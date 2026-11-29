@@ -40,6 +40,7 @@
 - **持ち主の指示が依頼書（GAME_BRIEF.md）と食い違うときは、作業を始める前に「依頼書ではこうなっていますが、どうしますか」と伝える**（持ち主の希望 2026-11-28。持ち主も勘違いすることがあるので、指摘してほしいとのこと）。
 - **順番は依頼書どおり：ステージ1を最終品質まで仕上げてから次へ**。ステージ2（調査・事実確認・設計・台帳・区域 1 の試作まで済み）は**保留**。再開はステージ1（M3・M4）の完成後。
 - **実機診断の結果は、診断ページの「結果を送る」で Netlify のフォーム（名前 diag、formId 6b0829f66228584cbe74807c）に届く**。Netlify 連携の manage-form-submissions（get-submissions）で読み、`public/roadmap/data.json` の diag に足す。
+- **持ち主に何かを共有・提案・報告するときは、必ず毎回、ゲームの URL（https://undersoil-web-20261122.netlify.app/ 、VR 版は /vr/）と進捗ページの URL（/roadmap/）を一緒に載せる**（持ち主の指示 2026-11-29。短い返事でも省かない）。
 - **報告のたびに、全体の進み具合ページを更新し、その URL を共有する**（持ち主の指示 2026-11-26）：https://undersoil-web-20261122.netlify.app/roadmap/ 。中身は `public/roadmap/data.json`（各項目の進み具合 s＝0〜1、次にやること、確認待ち、歩み）。全体の割合はページが重みから自動で計算する。
 - リポジトリは Yakyoku/Codex、本体は `undersoil/`、ブランチは `claude/undersoil-web-game-2niuh3`（main には push しない）。公開は Netlify 連携で直接。
 - Netlify は新しいサイト `undersoil-web-20261122`（持ち主の指示）。本番デプロイは 1 回 15 クレジットなので節目だけ。下書きは 0。
