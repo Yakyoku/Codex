@@ -109,7 +109,7 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
     const row = (k: string, v?: string) => (v ? `<dt>${k}</dt><dd>${v}</dd>` : '');
     return `<h3>${s.title ?? s.nameJa}</h3>${s.sci ? `<p class="zk-sci"><i>${s.sci}</i>　${s.taxon ?? ''}</p>` : ''}
       <p class="zk-size-t"><b>${s.size}</b>　${s.sizeCompare}</p>${sizeRow(s.id)}
-      <dl>${row('姿（すがた）', s.look)}${row('動き方', s.motion)}${row('土の中での働き', s.role)}${row('関係', s.relations)}</dl>${(() => { const k = askOf(s.id); return k ? `<details class="zk-ask"><summary><b>考えてみよう</b>${k.q}<span>答えを見る</span></summary><p>${k.a}</p></details>` : ''; })()}`;
+      <dl>${row('姿（すがた）', s.look)}${row('動き方', s.motion)}${row('土の中での働き', s.role)}${row('関係', s.relations)}</dl>${(() => { const k = askOf(s.id); return k ? [k, ...(k.more ?? [])].map((x) => `<details class="zk-ask"><summary><b>考えてみよう</b>${x.q}<span>答えを見る</span></summary><p>${x.a}</p></details>`).join('') : ''; })()}`;
   };
   const render = () => {
     dlg.innerHTML = `<div class="zk-head"><h2>図鑑（ずかん）<small>${ORDER.filter((id) => met.has(id)).length} / ${ORDER.length}</small></h2><button type="button" class="btn" data-close>とじる</button></div>

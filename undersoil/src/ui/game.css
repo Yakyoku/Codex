@@ -246,3 +246,11 @@ dialog.zukan::backdrop { background: rgba(0,0,0,.7); }
 .nb-song { text-align: left; justify-content: flex-start; }
 /* 菌糸に乗る：近くにいるときだけ出る */
 body.free .btn.tool.ride { display: none; } body.free .btn.tool.ride.near { display: inline-flex; border-color: rgba(143, 208, 255, .6); box-shadow: 0 0 0 1px rgba(143, 208, 255, .25), 0 0 18px rgba(143, 208, 255, .25); }
+
+/* 管の中を見る：乗っているときだけ */
+body.free .btn.tool.peek { display: none; } body.free.riding .btn.tool.peek { display: inline-flex; } .btn.tool.peek.on { border-color: rgba(143, 208, 255, .7); background: rgba(143, 208, 255, .15); }
+/* ふしぎ発見 */
+.nazo { position: fixed; left: 50%; bottom: 18%; transform: translate(-50%, 12px); width: min(420px, calc(100vw - 32px)); padding: 14px 16px; border-radius: 16px; background: rgba(16, 13, 10, .9); border: 1px solid rgba(255, 214, 120, .35); color: #efe6d8; opacity: 0; pointer-events: none; transition: opacity .4s ease, transform .4s ease; z-index: 32; }
+.nazo.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.nazo b { display: block; font-size: .78em; letter-spacing: .14em; color: #ffd678; } .nazo p { margin: 6px 0 10px; line-height: 1.7; font-size: .92em; } .nazo div { display: flex; gap: 8px; flex-wrap: wrap; }
+.nb-ride { margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; background: rgba(143, 208, 255, .06); border: 1px solid rgba(143, 208, 255, .18); } .nb-ride h3 { margin: 0 0 4px; font-size: 1em; font-weight: 600; } .nb-ride p { margin: 0; line-height: 1.7; color: var(--dim); } .nb-ride b { color: #bfe6ff; }

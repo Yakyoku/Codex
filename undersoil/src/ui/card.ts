@@ -3,7 +3,7 @@ import './card.css';
 import type { Species } from '../game/species';
 import ASKS from '../data/asks.json';
 /** 紹介のあとの問いかけ（答えは図鑑で見つかる） */
-export const askOf = (id: string) => (ASKS as unknown as Record<string, { q: string; a: string } | undefined>)[id];
+export const askOf = (id: string) => (ASKS as unknown as Record<string, { q: string; a: string; more?: { q: string; a: string }[] } | undefined>)[id];
 
 export type IntroMode = 'all' | 'name' | 'off';
 export function introMode(): IntroMode { try { const v = localStorage.getItem('undersoil.intro'); if (v === 'name' || v === 'off') return v; } catch { /* noop */ } return 'all'; }

@@ -66,6 +66,11 @@ export function makeFreeControls(camera: THREE.Camera, dom: HTMLElement, collide
       rideU += rideV * dt / h.length;
       if (rideU <= 0 || rideU >= h.grow) { rideU = Math.max(0, Math.min(h.grow, rideU)); rideV = 0; }
       h.rideAt(rideU, upV, rideP); camera.position.lerp(rideP, 1 - Math.exp(-dt * 10));
+      // 管の中をのぞくとき：少し先の菌糸を、斜め上から見下ろす向きへ、ゆっくり向ける
+      h.focusU = rideU;
+      if (h.peek > 0.05) { const ahead = h.curve.getPointAt(Math.min(h.grow, rideU + 0.02)).sub(camera.position);
+        const wy = Math.atan2(-ahead.x, -ahead.z), wp = Math.atan2(ahead.y, Math.hypot(ahead.x, ahead.z)); let dy = wy - c.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        const k = 1 - Math.exp(-dt * 2.5 * h.peek); c.yaw += dy * k; c.pitch += (wp - c.pitch) * k; }
       c.rideSpeed = Math.abs(rideV); c.moving = Math.abs(rideV) > 0.5; bobPrev = 0;
       return;
     }

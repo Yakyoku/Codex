@@ -52,7 +52,8 @@ async function main() {
   toggleBtn.addEventListener('click', () => goTo(where === 'soil' ? 'surface' : 'soil'));
   // ---- M2：VR の道具と、酔いにくさの設定
   const audio = createAudio(); const bsong = makeBridgeSong(game, audio);   // VR でも画面版と同じ音（土の活力で変わる環境音、効果音）。「VR で遊ぶ」を押したときに鳴らし始める
-  const tools = makeTools(scene, camera, world, game.seed.position, () => audio.chime(), (p, k) => { game.swarm.attract(p, k); game.swarm2.attract(p, k); }, (k) => { audio.fx(k); feel(k); });
+  const tools = makeTools(scene, camera, world, game.seed.position, () => audio.chime(), (p, k) => { game.swarm.attract(p, k); game.swarm2.attract(p, k); if (p && k > 0) { const n = game.hypha.near(p); if (n.d < 4) game.hypha.lure(n.u, 30); } }, (k) => { audio.fx(k); feel(k); });
+  game.hypha.onArrive = () => { const c = world.grid.cells[world.cellAt(game.hypha.curve.getPointAt(game.hypha.grow))]; if (c) c.microbes = Math.min(1, c.microbes + 0.03); };
   const opt = (id: string, key: string) => { const el = $(id) as HTMLSelectElement; try { const v = localStorage.getItem(key); if (v) el.value = v; } catch { /* noop */ } el.addEventListener('change', () => { try { localStorage.setItem(key, el.value); } catch { /* noop */ } }); return el; };
   const optSnap = opt('optSnap', 'undersoil.vr.snap'), optVig = opt('optVig', 'undersoil.vr.vig'), optSpeed = opt('optSpeed', 'undersoil.vr.speed');
   // 視野のまわりを暗くする輪（動いている間だけ。トンネル効果で酔いを減らす）

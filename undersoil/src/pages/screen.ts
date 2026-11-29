@@ -130,11 +130,38 @@ async function main() {
   const colloids = game.tier === 'vr' ? null : buildColloids(game.tier === 'pc-high' ? 1400 : game.tier === 'mobile-high' ? 800 : 300, 7, game.q.post.some((e: string) => e.startsWith('dof')) ? 0.15 : 1.6)   // ぼかしのない段階では、近すぎる粒は消す（くっきりした玉に見えるため）; if (colloids) scene.add(colloids.mesh);
   // 道具（M2）：スキャンと糖のしずく。自分で動くときに使う（E・Q キー、ゲームパッド X・Y、画面のボタン）
   let hitStop = 0;
-  const tools = makeTools(scene, camera, world, game.seed.position, () => audio.chime(), (p, k) => { game.swarm.attract(p, k); game.swarm2.attract(p, k); }, (k) => { audio.fx(k); feel(k); if (k === 'link') hitStop = 0.16; });   // 橋がつながった瞬間：振動と、一瞬の間（世界が 0.16 秒だけゆっくりになる）
+  // 提案 1：糖のしずくを菌糸のそばに置くと、細菌が集まり、菌糸を道にして種のほうへ運ばれる（菌糸の道。本種の菌糸で、細菌が根のほうへ移動することが確かめられている）
+  let carried = 0;
+  const lureHypha = (p: THREE.Vector3 | null, k: number) => { if (!p || k <= 0) return; const n = game.hypha.near(p); if (n.d > 4) return; game.hypha.lure(n.u, 30);
+    window.setTimeout(() => tools.say('糖のにおいに細菌が集まり、菌糸を道にして、種のほうへ運ばれていきます'), 1400); };
+  const tools = makeTools(scene, camera, world, game.seed.position, () => audio.chime(), (p, k) => { game.swarm.attract(p, k); game.swarm2.attract(p, k); lureHypha(p, k); }, (k) => { audio.fx(k); feel(k); if (k === 'link') hitStop = 0.16; });   // 橋がつながった瞬間：振動と、一瞬の間（世界が 0.16 秒だけゆっくりになる）
   controls.hypha = game.hypha;
   const ride = () => { const was = controls.riding; if (controls.toggleRide()) { feel('grab'); game.hypha.highlight(false); tools.say(was ? '菌糸から降りました' : '菌糸に乗りました。前へ進むと、菌糸に沿って滑ります（もう一度押すと降ります）'); } else tools.say('菌糸の近くで乗れます。地図の「菌」の印のあたりを探そう'); };
   controls.onAction = (a) => { if (a === 'scan') tools.scan(); else if (a === 'sugar') tools.sugar(); else if (a === 'ride') ride(); else tools.water(); };
   $('rideBtn').addEventListener('click', ride);
+  game.hypha.onArrive = (n) => {
+    carried = n; const c = world.grid.cells[world.cellAt(game.hypha.curve.getPointAt(game.hypha.grow))]; if (c) c.microbes = Math.min(1, c.microbes + 0.03);
+    if (n === 1) tools.say('菌糸を伝ってきた細菌が、種の近くに着きました'); else if (n === 10) tools.say('菌糸の道で、細菌が 10 個、種のまわりに運ばれました');
+  };
+  // 提案 2：種の根が顔を出すと、そのしみ出しに気づいて、菌糸の先が枝分かれを始める（何日もかかる変化を早回しで）
+  game.hypha.onBranch = () => tools.say('根のしみ出しに気づいて、菌糸の先が枝分かれを始めました（本当は何日もかかる変化を、早回しで見せています）');
+  // 提案 3：乗っているときに「管の中を見る」：視点を菌糸の表面へ近づけ、本物の動画（中の流れ）と見比べる
+  let peekOn = false;
+  const peek = (on = !peekOn) => { peekOn = on && controls.riding; $('peekBtn').classList.toggle('on', peekOn);
+    if (peekOn) { scope.show('rhizophagus-irregularis', SPECIES['rhizophagus-irregularis']?.title ?? ''); if (!scope.compare) (document.querySelector('.scope-btn[data-a="cmp"]') as HTMLElement | null)?.click(); tools.say('管の中：細かい粒が、両方向に流れています。右は本物の動画です'); }
+    else scope.hide(); };
+  $('peekBtn').addEventListener('click', () => peek());
+  addEventListener('keydown', (e) => { if (e.code === 'KeyV' && controls.riding) peek(); });
+  // 提案 4：滑走の記録（胞子のそばから、種の近くまで）。本物の菌糸が同じ長さを伸びる時間と比べる
+  let rideT = -1; const KRIDE = 'undersoil.rideBest';
+  // 提案 5：空になった管の謎（根が見つからない枝は、中身を引き上げて空になる）
+  let nazoShown = (() => { try { return localStorage.getItem('undersoil.nazoEmpty') === '1'; } catch { return false; } })();
+  const nazo = document.createElement('div'); nazo.className = 'nazo'; document.body.append(nazo);
+  const showNazo = () => { nazoShown = true; try { localStorage.setItem('undersoil.nazoEmpty', '1'); } catch { /* noop */ }
+    nazo.innerHTML = '<b>ふしぎ発見</b><p>この枝の管は、中が空っぽで、ところどころ仕切りでふさがれています。どうして空っぽなのかな？</p><div><button type="button" class="btn primary" data-a="zk">図鑑（ずかん）で答えを見る</button><button type="button" class="btn" data-a="x">あとで</button></div>';
+    nazo.classList.add('on'); feel('grab');
+    nazo.querySelector('[data-a="zk"]')!.addEventListener('click', () => { nazo.classList.remove('on'); zukan.meet('rhizophagus-irregularis'); zukan.open('rhizophagus-irregularis'); });
+    nazo.querySelector('[data-a="x"]')!.addEventListener('click', () => nazo.classList.remove('on')); };
   $('waterBtn').addEventListener('click', () => tools.water());
   const quest = makeQuest(world, { stats: tools.stats, wind: () => tools.wind, windOk: () => tools.stats.windSurvived, startWind: () => tools.startWind(), retryWind: () => tools.retryWind(), wake: () => game.wake, scanned: () => tools.scans });
   $('scanBtn').addEventListener('click', () => tools.scan()); $('sugarBtn').addEventListener('click', () => tools.sugar());
@@ -149,7 +176,7 @@ async function main() {
   const result = document.createElement('dialog'); result.className = 'notebook result'; document.body.append(result); let resultShown = false;
   const showResult = () => { resultShown = true; const st = tools.stats, n = notebook.count();
     result.innerHTML = `<h2>今回（こんかい）の記録（きろく）</h2><p class="nb-lead">種が目を覚まし、地上で芽が開きました。</p>
-      <div class="res-grid"><div><b>${st.pours}</b><span>水をまいた回数</span></div><div><b>${st.links}</b><span>つないだ水の橋</span></div><div><b>${st.awakened}</b><span>目覚めた区画（12 のうち）</span></div><div><b>${st.sugars}</b><span>置いた糖のしずく</span></div><div><b>${n}</b><span>出会った生き物（7 のうち）</span></div><div><b>${tools.wind === 'done' ? (st.windSurvived ? '○' : '△') : '—'}</b><span>乾きの風</span></div></div>
+      <div class="res-grid"><div><b>${st.pours}</b><span>水をまいた回数</span></div><div><b>${st.links}</b><span>つないだ水の橋</span></div><div><b>${st.awakened}</b><span>目覚めた区画（12 のうち）</span></div><div><b>${st.sugars}</b><span>置いた糖のしずく</span></div><div><b>${carried}</b><span>菌糸で運ばれた細菌</span></div><div><b>${n}</b><span>出会った生き物（7 のうち）</span></div><div><b>${tools.wind === 'done' ? (st.windSurvived ? '○' : '△') : '—'}</b><span>乾きの風</span></div></div>
       ${bsong.song.length ? `<div class="res-song"><b>自分の土の歌</b><span>つないだ水の橋の順に、音が並んでいます ${songDots(bsong.song)}</span><div><button type="button" class="btn primary" data-play>▶ 聞く</button><button type="button" class="btn" data-keep>観察ノートに残す</button></div></div>` : ''}
       <div class="nb-actions"><button type="button" class="btn primary" data-nb>観察ノートを見る</button><button type="button" class="btn" data-close>とじる</button></div>`;
     result.querySelector('[data-play]')?.addEventListener('click', () => { audio.start(); audio.playSong(bsong.song); });
@@ -246,7 +273,7 @@ async function main() {
     const touch = matchMedia('(pointer: coarse)').matches, pad = !!navigator.getGamepads?.()[0];
     const rows = pad ? [['左スティック', '動く'], ['右スティック', '見回す'], ['A / B', '上へ / 下へ'], ['RB', '水をくむ・まく'], ['X', 'スキャン'], ['Y', '糖のしずく'], ['LB', '菌糸に乗る・降りる']]
       : touch ? [['画面の左下をなぞる', '動く'], ['そのほかをなぞる', '見回す'], ['「水をくむ／まく」', '入口でくみ、乾いた所でまく'], ['「スキャン」', '土のようすを調べる'], ['「糖のしずく」', '微生物を呼ぶ'], ['「菌糸に乗る」', '菌糸のそばで出る。乗ると速く進める']]
-      : [['W A S D', '動く'], ['ドラッグ', '見回す'], ['スペース / C', '上へ / 下へ'], ['F', '水をくむ・まく'], ['E', 'スキャン'], ['Q', '糖のしずく'], ['G', '菌糸に乗る・降りる']];
+      : [['W A S D', '動く'], ['ドラッグ', '見回す'], ['スペース / C', '上へ / 下へ'], ['F', '水をくむ・まく'], ['E', 'スキャン'], ['Q', '糖のしずく'], ['G', '菌糸に乗る・降りる'], ['V', '乗っているとき：管の中を見る']];
     guide.innerHTML = '<b>動（うご）かしかた</b>' + rows.map(([k, v]) => `<div><kbd>${k}</kbd><span>${v}</span></div>`).join('') + '<small>水のある所では泳ぎ、乾いた所では歩きます。押すと消えます</small>';
     guide.classList.add('on'); const off = () => guide.classList.remove('on'); guide.addEventListener('click', off); setTimeout(off, 30000);
   };
@@ -289,7 +316,16 @@ async function main() {
       if (curU === gotoU) { gotoU = null; if (touring) $('tour').click(); } }
     else if (touring) { tourU = (tourU + dt * 0.012) % 1; curU = 0.02 + 0.84 * (0.5 - 0.5 * Math.cos(tourU * Math.PI * 2)); placeOnPath(curU); /* 道の終わりで、吸水した種（seed.ts）に近づく */ }
     else { controls.swimStyle = savedSwim(); controls.speedK = savedSpeed(); controls.lookK = savedLook(); controls.bob = savedBob() && !reduceMotion; controls.water = world.grid.cells[world.cellAt(camera.position)]?.water ?? 0; controls.update(dtv); }
-    tools.update(dt); if (quest.update(dt, !touring && mode === 'soil')) audio.fx('link'); { const mm = $('moveMode'); const txt = touring || mode !== 'soil' ? '' : controls.swimming ? '泳（およ）ぐ' : '歩（ある）く'; if (mm.textContent !== txt) mm.textContent = txt; $('sugarBtn').textContent = `糖のしずく ${tools.stock}`; { const can = controls.canRide(); $('rideBtn').classList.toggle('near', can || controls.riding); $('rideBtn').textContent = controls.riding ? '菌糸から降りる' : '菌糸に乗る'; if (!controls.riding) game.hypha.highlight(can); if (controls.riding && controls.rideSpeed > 8 && Math.random() < dt * 6) feel('slide'); document.body.classList.toggle('riding', controls.riding); } audio.setRide(controls.riding ? controls.rideSpeed / 18 : 0); { const ci = world.cellAt(camera.position); $('waterBtn').textContent = tools.tank < 3 && (ci === 0 || world.grid.cells[ci].water > 0.6) ? '水をくむ' : `水をまく ${tools.tank}`; } document.body.classList.toggle('free', !touring && mode === 'soil'); }
+    tools.update(dt); if (quest.update(dt, !touring && mode === 'soil')) audio.fx('link'); { const mm = $('moveMode'); const txt = touring || mode !== 'soil' ? '' : controls.swimming ? '泳（およ）ぐ' : '歩（ある）く'; if (mm.textContent !== txt) mm.textContent = txt; $('sugarBtn').textContent = `糖のしずく ${tools.stock}`; { const can = controls.canRide(); $('rideBtn').classList.toggle('near', can || controls.riding); $('rideBtn').textContent = controls.riding ? '菌糸から降りる' : '菌糸に乗る'; if (!controls.riding) game.hypha.highlight(can); if (controls.riding && controls.rideSpeed > 8 && Math.random() < dt * 6) feel('slide'); document.body.classList.toggle('riding', controls.riding);
+      if (!controls.riding && peekOn) peek(false);
+      game.hypha.peek += ((peekOn ? 1 : 0) - game.hypha.peek) * (1 - Math.exp(-dt * 3));
+      if (controls.riding) { const u = game.hypha.near(camera.position).u;
+        if (u < 0.15) rideT = 0; else if (rideT >= 0) rideT += dt;
+        if (rideT > 0 && u > 0.9) { const sec = Math.round(rideT * 10) / 10; rideT = -1; let best = Infinity; try { best = Number(localStorage.getItem(KRIDE) ?? Infinity); } catch { /* noop */ }
+          if (sec < best) { try { localStorage.setItem(KRIDE, String(sec)); } catch { /* noop */ } }
+          tools.say(`胞子のそばから種の近くまで ${sec} 秒${sec < best ? '（新記録）' : ''}。本物の菌糸が同じ長さ（約 0.7 mm）を伸びるには、およそ 3〜6 時間かかります`); } }
+      else rideT = -1;
+      if (!nazoShown && started && mode === 'soil' && !touring && game.hypha.emptyAt.some((p) => p.distanceTo(camera.position) < 7)) showNazo(); } audio.setRide(controls.riding ? controls.rideSpeed / 18 : 0); { const ci = world.cellAt(camera.position); $('waterBtn').textContent = tools.tank < 3 && (ci === 0 || world.grid.cells[ci].water > 0.6) ? '水をくむ' : `水をまく ${tools.tank}`; } document.body.classList.toggle('free', !touring && mode === 'soil'); }
     if (wetQ === null) { demo.update(dt); if (FAST > 1) { for (let k = 0; k < FAST; k++) game.update(dtv / FAST, t); } else game.update(dtv, t); }   // 早回しのときも、土の計算は細かい刻みで進める
     // 手持ちカメラのごくわずかな揺れ（記録映像らしさ）：自動で巡るときだけ、0.15°以内。動きを減らす設定の端末では使わない
     if (touring && !reduceMotion && !testing) { const k = 0.0026; driftQ.setFromEuler(new THREE.Euler(Math.sin(t * 0.53) * k + Math.sin(t * 1.37) * k * 0.4, Math.sin(t * 0.41 + 1.2) * k + Math.sin(t * 1.11) * k * 0.35, 0)); camera.quaternion.multiply(driftQ); }
