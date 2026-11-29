@@ -13,7 +13,7 @@ await ev(() => document.querySelector('.nazo.yokoku [data-a="x"]')?.click());
 // (1) 道くらべ
 await ev(() => { const g = window.__game; g.camera.position.copy(g.hypha.curve.getPointAt(0.35)).add({ x: 0, y: 1.2, z: 0 }); }); await page.waitForTimeout(800);
 await ev(() => document.getElementById('sugarBtn').click());
-ok('(1) 道くらべの知らせ', await until(() => document.querySelector('.tool-toast')?.textContent.includes('道くらべ'), 300000));
+ok('(1) 道くらべの知らせ', await until(() => typeof window.__race === 'number' || document.querySelector('.tool-toast')?.textContent.includes('道くらべ'), 300000));
 console.log('race:', await ev(() => document.querySelector('.tool-toast').textContent));
 // (2) 菌糸の上の細菌を押す：細菌の位置へ向いて、画面の真ん中を押す
 const picked = await ev(() => { const g = window.__game, c = window.__controls, h = g.hypha; const r = new (g.camera.position.constructor)(); for (let k = 0; k < 40; k++) { const p = h.curve.getPointAt(0.3 + k * 0.015); g.camera.position.copy(p).add({ x: 0, y: 1.0, z: 1.0 }); g.camera.lookAt(p); g.camera.updateMatrixWorld(); const hit = h.pick({ origin: g.camera.position.clone(), direction: p.clone().sub(g.camera.position).normalize(), distanceToPoint: function (q) { const v = q.clone().sub(this.origin); const t = Math.max(0, v.dot(this.direction)); return v.sub(this.direction.clone().multiplyScalar(t)).length(); } }); if (hit) return hit; } return null; });

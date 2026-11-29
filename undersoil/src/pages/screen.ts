@@ -143,7 +143,7 @@ async function main() {
     carried = n; const c = world.grid.cells[world.cellAt(game.hypha.curve.getPointAt(game.hypha.grow))]; if (c) c.microbes = Math.min(1, c.microbes + 0.03);
     if (lureAt >= 0) { // 提案（道くらべ）：菌糸の道でかかった時間と、水の橋で泳いで行けるかを並べる
       const sec = Math.round(gameT - lureAt); const g = world.grid; let wet = true; for (let k = Math.max(0, lureCell); k < g.count - 1; k++) if (!g.links[k].has(k + 1)) { wet = false; break; }
-      lureAt = -1; tools.say(`道くらべ：菌糸の道で ${sec} 秒。` + (wet ? '水の橋も種までつながっているので、泳いでも行けます（水の膜の中は、粒をよけて曲がりくねった道です）' : '水の橋は途中で切れていて、泳いでは行けません。菌糸は、水の膜が切れたすき間にも、道をかけます'));
+      lureAt = -1; W.__race = sec; tools.say(`道くらべ：菌糸の道で ${sec} 秒。` + (wet ? '水の橋も種までつながっているので、泳いでも行けます（水の膜の中は、粒をよけて曲がりくねった道です）' : '水の橋は途中で切れていて、泳いでは行けません。菌糸は、水の膜が切れたすき間にも、道をかけます'));
     } else if (n === 1) tools.say('菌糸を伝ってきた細菌が、種の近くに着きました'); else if (n === 10) tools.say('菌糸の道で、細菌が 10 個、種のまわりに運ばれました');
   };
   // 提案 2：種の根が顔を出すと、そのしみ出しに気づいて、菌糸の先が枝分かれを始める（何日もかかる変化を早回しで）
