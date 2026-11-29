@@ -22,6 +22,8 @@ export function makeQuest(world: World, api: { stats: { pours: number; links: nu
   const draw = () => { const s = steps[i]; el.innerHTML = `<small>${s.zone}　<i>${i + 1} / ${steps.length}</i></small><b>${s.text}</b><span>${s.hint}</span>`; };
   draw();
   return {
+    /** いまの道しるべ（VR の手首と板に出す） */
+    current() { const s = steps[i]; return { zone: s.zone, text: s.text, n: i + 1, of: steps.length }; },
     get index() { return i; },
     /** active：自分で動いているとき（土の中） */
     update(dt: number, active: boolean) {

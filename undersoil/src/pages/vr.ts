@@ -13,6 +13,12 @@ import { makeTools } from '../game/tools';
 import { addVRPad, feel } from '../core/haptics';
 import { makeBridgeSong } from '../game/bridgeSong';
 import { createAudio } from '../audio/engine';
+import { makePanel } from '../vr/panel';
+import { makeEncounters } from '../game/encounters';
+import { makeQuest } from '../game/quest';
+import { SPECIES } from '../game/species';
+import { askOf, introMode, narrate } from '../ui/card';
+import PHOTOS from '../data/photos.json';
 
 const errors: string[] = [];
 addEventListener('error', (e) => errors.push(e.message));
@@ -47,11 +53,11 @@ async function main() {
   let where: 'soil' | 'surface' = 'soil', growT = 0, fadeT = 0, pending: 'soil' | 'surface' | null = null;
   /** 場面の切り替え：一瞬暗くしてから、カメラ（頭）を別のリグに付けかえる。カメラを勝手に動かさない */
   const goTo = (w: 'soil' | 'surface') => { if (w === where || pending) return; pending = w; fadeT = 0.35; };
-  const doSwitch = () => { if (!pending) return; where = pending; pending = null; (where === 'surface' ? sRig : rig).add(camera); growT = 0; surface.setGrowth(0); if (!renderer.xr.isPresenting) pitch = where === 'surface' ? -0.75 : 0; toggleBtn.textContent = where === 'soil' ? '地上を見る' : '土の中へ戻る'; };
+  const doSwitch = () => { if (!pending) return; where = pending; pending = null; (where === 'surface' ? sRig : rig).add(camera); (where === 'surface' ? sRig : rig).add(panel.mesh); panel.mesh.position.set(0, 0, 0); growT = 0; surface.setGrowth(0); if (!renderer.xr.isPresenting) pitch = where === 'surface' ? -0.75 : 0; toggleBtn.textContent = where === 'soil' ? '地上を見る' : '土の中へ戻る'; };
   const toggleBtn = document.createElement('button'); toggleBtn.className = 'btn'; toggleBtn.textContent = '地上を見る'; document.querySelector('.nav')!.prepend(toggleBtn);
   toggleBtn.addEventListener('click', () => goTo(where === 'soil' ? 'surface' : 'soil'));
   // ---- M2：VR の道具と、酔いにくさの設定
-  const audio = createAudio(); const bsong = makeBridgeSong(game, audio);   // VR でも画面版と同じ音（土の活力で変わる環境音、効果音）。「VR で遊ぶ」を押したときに鳴らし始める
+  const audio = createAudio(); const bsong = makeBridgeSong(game, audio); addEventListener('undersoil:speak', (e) => audio.duck(!!(e as CustomEvent).detail));   // VR でも画面版と同じ音（土の活力で変わる環境音、効果音）。「VR で遊ぶ」を押したときに鳴らし始める
   const tools = makeTools(scene, camera, world, game.seed.position, () => audio.chime(), (p, k) => { game.swarm.attract(p, k); game.swarm2.attract(p, k); if (p && k > 0) { const n = game.hypha.near(p); if (n.d < 4) game.hypha.lure(n.u, 30); } }, (k) => { audio.fx(k); feel(k); });
   game.hypha.onArrive = () => { const c = world.grid.cells[world.cellAt(game.hypha.curve.getPointAt(game.hypha.grow))]; if (c) c.microbes = Math.min(1, c.microbes + 0.03); };
   const opt = (id: string, key: string) => { const el = $(id) as HTMLSelectElement; try { const v = localStorage.getItem(key); if (v) el.value = v; } catch { /* noop */ } el.addEventListener('change', () => { try { localStorage.setItem(key, el.value); } catch { /* noop */ } }); return el; };
@@ -77,10 +83,43 @@ async function main() {
     rows.forEach(([n, v], k) => { const y = 84 + k * 44; g.fillStyle = '#d8f3f0'; g.font = '26px sans-serif'; g.fillText(n, 20, y + 8); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(130, y - 12, 300, 18); g.fillStyle = '#6fd6cf'; g.fillRect(130, y - 12, 300 * v, 18); g.fillStyle = '#d8f3f0'; g.fillText(String(Math.round(v * 100)), 445, y + 8); });
     g.fillStyle = '#ffd27a'; g.font = 'bold 28px sans-serif'; g.fillText(`土の活力 ${Math.round(r.vitality * 100)}%　水 ${tools.tank}　糖 ${tools.stock}`, 20, 276);
     r.all.forEach((v, k) => { g.fillStyle = `hsl(${Math.round(12 + v * 160)} 55% ${Math.round(22 + v * 22)}%)`; g.fillRect(20 + k * (472 / r.all.length), 296, 472 / r.all.length - 3, 20); if (k === r.cell) { g.strokeStyle = '#ffd27a'; g.strokeRect(20 + k * (472 / r.all.length) - 1, 294, 472 / r.all.length - 1, 24); } });
-    g.fillStyle = '#ffe2a8'; g.font = '20px sans-serif'; g.fillText(tools.message.slice(0, 26), 20, 356);
+    { const c = quest.current(); g.fillStyle = '#bfe6ff'; g.font = '20px sans-serif'; g.fillText(`道しるべ ${c.n}/${c.of}：${c.text}`.slice(0, 24), 20, 340); }
+    g.fillStyle = '#ffe2a8'; g.font = '18px sans-serif'; g.fillText(tools.message.slice(0, 28), 20, 368);
     wtex.needsUpdate = true;
   };
   const demo = makeDemo(world);
+  // ---- M3：VR でも、出会いの紹介（読み上げつき）・道しるべ・結果・図鑑を、目の前に浮かぶ板で
+  const panel = makePanel(rig);
+  const photoOf = (id: string) => { const m = (PHOTOS as unknown as Record<string, { src: string; video?: boolean; credit?: string }[]>)[id]; const f = m?.find((x) => !x.video) ?? m?.[0]; if (!f) return { img: null, credit: undefined }; const im = new Image(); im.src = '../' + f.src + (f.video ? '.webp' : ''); return { img: im, credit: f.credit }; };
+  const ZKEY = 'undersoil.zukan'; const met = new Set<string>(); try { for (const id of JSON.parse(localStorage.getItem(ZKEY) ?? '[]')) met.add(id); } catch { /* noop */ }
+  const meet = (id: string) => { if (met.has(id)) return; met.add(id); try { localStorage.setItem(ZKEY, JSON.stringify([...met])); } catch { /* noop */ } };
+  const cellW = (i: number) => world.grid.cells[i].water, cellM = (i: number) => world.grid.cells[i].microbes;
+  const headPos = () => camera.getWorldPosition(new THREE.Vector3());
+  const enc = makeEncounters([
+    { id: 'sand', when: () => where === 'soil' && frames > 200 },
+    { id: 'aggregate', when: () => where === 'soil' && frames > 400 },
+    { id: 'water-film', when: () => where === 'soil' && cellW(1) > 0.4 },
+    { id: 'bacillus-subtilis', when: () => where === 'soil' && cellM(2) > 0.3 },
+    { id: 'humus', when: () => where === 'soil' && cellW(4) > 0.4 },
+    { id: 'pseudomonas-fluorescens', when: () => where === 'soil' && cellM(6) > 0.3 },
+    { id: 'colpoda', when: () => where === 'soil' && game.creatures.anyActive() && (game.creatures.nearest(headPos())?.distanceTo(headPos()) ?? 1e9) < 40 },
+    { id: 'rhizophagus-irregularis', when: () => where === 'soil' && game.hypha.near(headPos()).d < 14 },
+    { id: 'paramacrobiotus-metropolitanus', when: () => where === 'soil' && game.tardigrade.active() },
+    { id: 'clay', when: () => where === 'soil' && cellW(8) > 0.4 },
+    { id: 'clover-seed', when: () => where === 'soil' && headPos().distanceTo(game.seed.position) < 70 },
+    { id: 'trifolium-repens', when: () => where === 'surface' && surface.growth > 0.75 },
+  ], { gapSec: 5, calm: () => !panel.open && tools.wind !== 'on', present: (s, done) => {
+    audio.chime(); meet(s.id); const mode = introMode(); if (mode === 'off') { done(); return; }
+    const ask = mode === 'all' ? askOf(s.id)?.q : undefined;
+    panel.show({ tag: s.kind === 'organism' ? 'はじめての出会い' : '土のしくみ', title: s.title ?? s.nameJa, sub: s.sci, size: `${s.size}　${s.sizeCompare}`, body: mode === 'all' ? s.intro : '', ask, ...((p) => ({ img: p.img, credit: p.credit }))(photoOf(s.id)), foot: '右手の B ボタンで閉じる' }, mode === 'all' ? 14 : 5, done);
+    let say = true; try { say = localStorage.getItem('undersoil.say') !== 'off'; } catch { /* noop */ }
+    if (mode === 'all' && say) narrate(`${s.nameJa}。${s.intro}${ask ? '　考えてみよう。' + ask : ''}`, s.id);
+  } });
+  let wristSeen = 0, questShown = -1, resultShown = false, zkOpen = false, zkI = 0, zkFlip = true; const padPrev: Record<string, boolean> = {};
+  const quest = makeQuest(world, { stats: tools.stats, wind: () => tools.wind, windOk: () => tools.stats.windSurvived, startWind: () => tools.startWind(), retryWind: () => tools.retryWind(), wake: () => game.wake, scanned: () => tools.scans + wristSeen });
+  const showZukan = () => { const ids = Object.keys(SPECIES).filter((id) => met.has(id) && SPECIES[id].stage === 1); if (!ids.length) { panel.show({ tag: '図鑑', title: 'まだ誰にも会っていません', body: '土の中を進むと、生き物や土のしくみに出会い、図鑑に登録されます。', foot: '左手の X ボタンで閉じる' }); return; }
+    zkI = (zkI + ids.length) % ids.length; const s = SPECIES[ids[zkI]]; const ask = askOf(s.id);
+    panel.show({ tag: `図鑑　${zkI + 1} / ${ids.length}`, title: s.title ?? s.nameJa, sub: s.sci, size: `${s.size}　${s.sizeCompare}`, body: `${s.look ?? s.intro}`, ask: ask?.q, ...((p) => ({ img: p.img, credit: p.credit }))(photoOf(s.id)), foot: '左スティックを左右で、ページをめくる　左手の X ボタンで閉じる', accent: 'rgba(143,208,255,.7)' }); };
   const resize = () => { if (renderer.xr.isPresenting) return; renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
   addEventListener('resize', resize); resize();
 
@@ -101,7 +140,7 @@ async function main() {
   setTimeout(() => demo.start(), 4000);
   let session: XRSession | null = null;
   btn.addEventListener('click', async () => {
-    audio.start();
+    audio.start(); audio.setOutput('vr');
     if (session) { await session.end(); return; }
     try {
       session = await xr!.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });
@@ -134,6 +173,11 @@ async function main() {
       if (where === 'surface') { /* 地上では移動しない（向きを変えるだけ） */ }
       let mx = 0, mz = 0, tx = 0;
       for (const src of session.inputSources) { const a = src.gamepad?.axes; if (!a) continue; const x = a[2] ?? a[0] ?? 0, y = a[3] ?? a[1] ?? 0; if (src.handedness === 'left') { mx = Math.abs(x) > 0.15 ? x : 0; mz = Math.abs(y) > 0.15 ? y : 0; } else if (src.handedness === 'right') tx = x; }
+      // ボタン：左の X＝図鑑を開く・閉じる、右の B＝板を閉じる。図鑑を開いている間は、左スティックの左右でページをめくり、移動はしない
+      for (const src of session.inputSources) { const b = src.gamepad?.buttons; if (!b) continue; const key = (n: number) => `${src.handedness}${n}`, down = (n: number) => { const p = !!b[n]?.pressed, was = !!padPrev[key(n)]; padPrev[key(n)] = p; return p && !was; };
+        if (src.handedness === 'left' && down(4)) { zkOpen = !zkOpen; if (zkOpen) showZukan(); else panel.hide(); feel('grab'); }
+        if (src.handedness === 'right' && down(5)) { if (zkOpen) zkOpen = false; panel.hide(); try { speechSynthesis.cancel(); } catch { /* noop */ } } }
+      if (zkOpen) { if (Math.abs(mx) > 0.7 && zkFlip) { zkI += Math.sign(mx); zkFlip = false; showZukan(); } else if (Math.abs(mx) < 0.3) zkFlip = true; mx = 0; mz = 0; }
       if (Math.abs(tx) > 0.6 && snapReady) { rig.rotation.y -= Math.sign(tx) * Number(optSnap.value) * Math.PI / 180; snapReady = false; } else if (Math.abs(tx) < 0.3) snapReady = true;
       // 頭の位置と向きは、体（リグ）に付いたカメラから取る。renderer.xr.getCamera() は体の移動と向き変えを含まないことがある（2026-11-28 に見つけた不具合）
       const xrCam = camera; xrCam.getWorldQuaternion(q);
@@ -161,15 +205,21 @@ async function main() {
       if (hands.left) { // 手首の板が顔のほうを向いているときだけ出す
         const wp = wrist.getWorldPosition(new THREE.Vector3()), n = new THREE.Vector3(0, 0, 1).transformDirection(wrist.matrixWorld), facing = n.dot(headW.clone().sub(wp).normalize());
         const wm = wrist.material as THREE.MeshBasicMaterial; wm.opacity += ((facing > 0.55 && where === 'soil' ? 1 : 0) - wm.opacity) * (1 - Math.exp(-dt * 8)); wrist.visible = wm.opacity > 0.02;
-        wristT -= dt; if (wrist.visible && wristT <= 0) { wristT = 0.4; drawWrist(headW); }
+        wristT -= dt; if (wrist.visible && wristT <= 0) { wristT = 0.4; wristSeen = 1; drawWrist(headW); }
       }
     }
-    audio.setMode(where); audio.setVitality(world.grid.mean()); bsong.update(camera.getWorldPosition(new THREE.Vector3())); audio.setGrowth(surface.growth); audio.update(dt);
+    // 出会い・道しるべ・結果
+    enc.update(dt); if (quest.update(dt, where === 'soil')) audio.fx('link');
+    if (where === 'soil' && quest.index !== questShown && !panel.open) { questShown = quest.index; const c = quest.current(); panel.show({ tag: `道しるべ　${c.n} / ${c.of}　${c.zone}`, title: c.text, foot: '手首の画面でも見られます', accent: 'rgba(143,208,255,.7)' }, 7); }
+    if (where === 'surface' && surface.growth >= 1 && !resultShown) { resultShown = true; const st = tools.stats;
+      panel.show({ tag: '今回の記録', title: '種が目を覚まし、地上で芽が開きました', body: `水をまいた回数 ${st.pours}　つないだ水の橋 ${st.links}　目覚めた区画 ${st.awakened}（12 のうち）　置いた糖のしずく ${st.sugars}　出会った生き物と土のしくみ ${met.size}　乾きの風 ${tools.wind === 'done' ? (st.windSurvived ? '○' : '△') : '—'}`, foot: '右手の B ボタンで閉じる' }); }
+    panel.update(dt, camera);
+    audio.setMode(where); audio.setVitality(world.grid.mean()); bsong.update(camera.getWorldPosition(new THREE.Vector3()), camera, tools.wind === 'on' ? 1 : 0); audio.setGrowth(surface.growth); audio.update(dt);
     demo.update(dt); game.update(dt, now / 1000);
     if (fadeT > 0) { renderer.setClearColor(0x000000, 1); renderer.clear(); }   // 切り替えの暗転
     else renderer.render(where === 'soil' ? scene : surface.scene, camera);
     hud.tick(now); frames++;
-    W.__vr = { tools, game, rig, goTo, toggleRide, get riding() { return riding; }, get rideU() { return rideU; }, frame, vig, get where() { return where; }, cam: () => camera.getWorldPosition(new THREE.Vector3()) };   // 確認用
+    W.__vr = { tools, game, rig, goTo, toggleRide, panel, quest, met, showZukan, get zkOpen() { return zkOpen; }, set zkOpen(v: boolean) { zkOpen = v; }, get riding() { return riding; }, get rideU() { return rideU; }, frame, vig, get where() { return where; }, cam: () => camera.getWorldPosition(new THREE.Vector3()) };   // 確認用
     W.__state = { ready: frames > 3, frames, isWebGPU, supported, presenting: renderer.xr.isPresenting, errors, stats: world.stats };
   });
 }

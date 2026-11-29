@@ -24,7 +24,7 @@ import { SPECIES } from '../game/species';
 import { showCard } from '../ui/card';
 import { makePointer } from '../ui/pointer';
 import type { Target } from '../game/encounters';
-import { mountSettings, savedTier, savedBob, savedSpeed, savedLook, savedSwim } from '../ui/settings';
+import { mountSettings, savedOut, savedTier, savedBob, savedSpeed, savedLook, savedSwim } from '../ui/settings';
 import { makeBridgeSong } from '../game/bridgeSong';
 import { feel } from '../core/haptics';
 import { createAudio } from '../audio/engine';
@@ -86,7 +86,7 @@ async function main() {
   surfaceCam = surface.camera; resize();
   if (mode === 'surface') { document.body.classList.add('surface'); renderer.toneMappingExposure = 0.9; }
   let started = false;
-  const audio = createAudio(); W.__audio = audio; const bsong = makeBridgeSong(game, audio); W.__bsong = bsong;   // 確認用
+  const audio = createAudio(); W.__audio = audio; addEventListener('undersoil:speak', (e) => audio.duck(!!(e as CustomEvent).detail)); addEventListener('undersoil:out', (e) => audio.setOutput((e as CustomEvent).detail)); const bsong = makeBridgeSong(game, audio); W.__bsong = bsong;   // 確認用
   try { audio.muted = localStorage.getItem('undersoil.muted') === '1'; } catch { /* noop */ }
   const demo = makeDemo(world);
   const controls = makeFreeControls(camera, canvas, world.colliders, $('stick')); controls.onBump = (k) => feel('bump', k); W.__controls = controls;   // 確認用
@@ -98,7 +98,7 @@ async function main() {
   // シェーダーの初回コンパイルの引っかかりを避けるため、読み込み中に準備しておく
   await renderer.compileAsync(scene, camera);
   ($('loadBar') as HTMLElement).style.width = '100%';
-  const begin = () => { started = true; audio.start(); setTimeout(() => $('loading').classList.add('hide'), 250); stopFacts(); if (wetQ === null && !testing) setTimeout(() => demo.start(), 2500); };
+  const begin = () => { started = true; audio.start(); audio.setOutput(savedOut()); setTimeout(() => $('loading').classList.add('hide'), 250); stopFacts(); if (wetQ === null && !testing) setTimeout(() => demo.start(), 2500); };
   // 確認用：?card=<id> で紹介カードをすぐ出す
   const cardQ = Q.get('card'); if (cardQ && SPECIES[cardQ]) setTimeout(() => { const T: Record<string, () => Target> = { sand: grain('quartz'), aggregate: grain('aggregate'), humus: grain('humus'), clay: grain('clay'), 'water-film': bridge, 'bacillus-subtilis': bacteria, 'pseudomonas-fluorescens': pseudo, colpoda, 'trifolium-repens': seedling, 'paramacrobiotus-metropolitanus': tardi }; const t = T[cardQ]; showCard(SPECIES[cardQ], { narration: false, holdMs: 600000, pointing: !!t }); pointer.show(t ?? null, SPECIES[cardQ].nameJa); if (ORGANISMS.includes(cardQ)) beginVisit(cardQ, t ?? null); scope.show(cardQ, SPECIES[cardQ].title ?? SPECIES[cardQ].nameJa); }, 1500);
   if (testing) begin(); else { const b = $('start') as HTMLButtonElement; b.hidden = false; b.addEventListener('click', begin, { once: true }); }
@@ -369,7 +369,7 @@ async function main() {
       underFocus.value += (Math.max(2, Math.min(visit ? 80 : 30, d)) - underFocus.value) * (1 - Math.exp(-dt * (visit ? 0.9 : 3)));
       { const k = 1 - Math.exp(-dt * 2), vr = visit ? Math.max(0.8, visit.dist * 0.3) : 8, vb = visit ? 4.0 : 2.2; underRange.value += (vr - underRange.value) * k; underBokeh.value += (vb - underBokeh.value) * k; }
     }
-    audio.setMode(mode); audio.setVitality(world.grid.mean()); bsong.update(camera.position); audio.setGrowth(surface.growth); audio.update(dt);
+    audio.setMode(mode); audio.setVitality(world.grid.mean()); bsong.update(camera.position, camera, tools.wind === 'on' ? 1 : 0); audio.setGrowth(surface.growth); audio.update(dt);
     hud.tick(now); frames++;
     const vit = Math.round(world.grid.mean() * 100);
     $('sprout').textContent = mode === 'soil' ? '地上を見る' : '土の中へ戻る';

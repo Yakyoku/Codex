@@ -16,8 +16,16 @@ export interface AudioEngine {
   setBridges(zones: number[]): void;
   /** 旋律の k 番目の音が、delay 秒後に鳴る（同じ瞬間に、その橋を光らせるため） */
   onNote: ((k: number, delay: number) => void) | null;
-  /** 近くにいる生き物（0〜1）：細菌のさざめき、コルポダの繊毛の音、クマムシの足音 */
-  setNear(bact: number, colp: number, tardi: number): void;
+  /** 近くにいる生き物（0〜1）：細菌のさざめき、コルポダの繊毛の音、クマムシの足音。panC・panT は左右の向き（−1＝左、1＝右） */
+  setNear(bact: number, colp: number, tardi: number, panC?: number, panT?: number): void;
+  /** 音の出し方：テレビ（左右を狭め、強めに圧縮して小さな音量でも聞こえる）／ヘッドホン（左右を広く）／VR */
+  setOutput(o: 'tv' | 'phones' | 'vr'): void;
+  /** 読み上げの間は、音楽と環境音を下げて、声を聞き取りやすくする */
+  duck(on: boolean): void;
+  /** 山場（乾きの風）の緊張の層（0〜1） */
+  setTension(k: number): void;
+  /** 根がきしむ音（強さ 0〜1。種の根が伸びるときに） */
+  creak(k: number): void;
   /** 菌糸の上を滑る速さ（0〜1）：やわらかい管の表面をこする音と、風を切るような音 */
   setRide(k: number): void;
   /** 自分がつないだ順の旋律（区域の列）を、通して鳴らす。長さ（秒）を返す */
@@ -82,7 +90,7 @@ export function createAudio(): AudioEngine {
   let ctx: AudioContext | null = null;
   let master: GainNode, music: GainNode, sfx: GainNode, verb: ConvolverNode, verbIn: GainNode;
   let dryBed: GainNode, wetBed: GainNode, surfBed: GainNode, under: BiquadFilterNode, rainLp: BiquadFilterNode, windBp: BiquadFilterNode, leafBp: BiquadFilterNode;
-  let vit = 0, mode: Mode = 'soil', growth = 0, chordDone = false, noteT = 1.5, bridges = 0, zones: number[] = [], motifT = 2, awoken = false, nb = 0, nc = 0, nt = 0, fizzT = 0, stepT = 0, stepL = false, cilia: GainNode | null = null, rideG: GainNode | null = null, rideBp: BiquadFilterNode | null = null, rideK = 0, dripT = 0.8, grainT = 0.2, gust = 0;
+  let vit = 0, mode: Mode = 'soil', growth = 0, chordDone = false, noteT = 1.5, bridges = 0, zones: number[] = [], motifT = 2, awoken = false, nb = 0, nc = 0, nt = 0, fizzT = 0, stepT = 0, stepL = false, cilia: GainNode | null = null, rideG: GainNode | null = null, rideBp: BiquadFilterNode | null = null, rideK = 0, panC = 0, panT = 0, width = 1, tension = 0, tenseG: GainNode | null = null, ciliaPan: StereoPannerNode | null = null, comp: DynamicsCompressorNode | null = null, bedBus: GainNode | null = null, dripT = 0.8, grainT = 0.2, gust = 0;
   const api: AudioEngine = {
     muted: false,
     state: () => ({ bridges, awoken, running: !!ctx && ctx.state === 'running' }),
@@ -93,13 +101,14 @@ export function createAudio(): AudioEngine {
       ctx = new AC();
       master = ctx.createGain(); master.gain.value = api.muted ? 0 : 1.0;
       // 小さな音量でも大事な音が聞こえるように、全体を軽く圧縮する
-      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -24; comp.ratio.value = 4; comp.attack.value = 0.01; comp.release.value = 0.3;
+      comp = ctx.createDynamicsCompressor(); comp.threshold.value = -24; comp.ratio.value = 4; comp.attack.value = 0.01; comp.release.value = 0.3;
       master.connect(comp).connect(ctx.destination);
       verb = ctx.createConvolver(); verb.buffer = reverbBuffer(ctx, 3.2, 0.25); verbIn = ctx.createGain(); verbIn.gain.value = 0.5; verbIn.connect(verb).connect(master);
       music = ctx.createGain(); music.gain.value = 0.9; music.connect(master); music.connect(verbIn);
       sfx = ctx.createGain(); sfx.gain.value = 1.0; sfx.connect(master); sfx.connect(verbIn);
       // 土の中の音は、地面を通して聞こえるので高い音が削れる
-      under = ctx.createBiquadFilter(); under.type = 'lowpass'; under.frequency.value = 2600; under.Q.value = 0.3; under.connect(master);
+      bedBus = ctx.createGain(); bedBus.gain.value = 1; bedBus.connect(master);
+      under = ctx.createBiquadFilter(); under.type = 'lowpass'; under.frequency.value = 2600; under.Q.value = 0.3; under.connect(bedBus);
       const loop = (buf: AudioBuffer, gain: number, dest: AudioNode, rate = 1) => { const s = ctx!.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; const g = ctx!.createGain(); g.gain.value = gain; s.connect(g).connect(dest); s.start(); return g; };
       const brown = noiseBuffer(ctx, 6, 'brown'), pink = noiseBuffer(ctx, 5, 'pink'), white = noiseBuffer(ctx, 4, 'white');
       // 乾いた土：頭上を渡るくぐもった風（低い帯域の雑音が、ゆっくり強弱する）
@@ -118,7 +127,11 @@ export function createAudio(): AudioEngine {
       // コルポダの繊毛：帯域をしぼった雑音を、毎秒 7 回ほど細かく揺らす
       { const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 2.5; cilia = ctx.createGain(); cilia.gain.value = 0;
         const trem = ctx.createGain(); trem.gain.value = 0.6; const lfo = ctx.createOscillator(); lfo.frequency.value = 7; const lg = ctx.createGain(); lg.gain.value = 0.4; lfo.connect(lg).connect(trem.gain); lfo.start();
-        loop(pink, 0.8, bp); bp.connect(trem).connect(cilia).connect(sfx); }
+        ciliaPan = ctx.createStereoPanner(); loop(pink, 0.8, bp); bp.connect(trem).connect(cilia).connect(ciliaPan).connect(sfx); }
+      // 山場の層：低い D の脈（心臓の鼓動のように、ゆっくり強弱する）
+      { tenseG = ctx.createGain(); tenseG.gain.value = 0; tenseG.connect(music); const beatG = ctx.createGain(); beatG.gain.value = 0.6; beatG.connect(tenseG); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 400; lp.connect(beatG);
+        for (const f of [73.42, 73.9, 110]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const og = ctx.createGain(); og.gain.value = 0.12; o.connect(og).connect(lp); o.start(); }
+        const beat = ctx.createOscillator(); beat.frequency.value = 1.1; const bg = ctx.createGain(); bg.gain.value = 0.4; beat.connect(bg).connect(beatG.gain); beat.start(); }
       // 菌糸の滑走：帯域をしぼった雑音。速いほど高く、大きく
       { rideBp = ctx.createBiquadFilter(); rideBp.type = 'bandpass'; rideBp.frequency.value = 400; rideBp.Q.value = 1.2; rideG = ctx.createGain(); rideG.gain.value = 0; loop(pink, 1.0, rideBp); rideBp.connect(rideG).connect(sfx); }
       leafBp = ctx.createBiquadFilter(); leafBp.type = 'bandpass'; leafBp.frequency.value = 3800; leafBp.Q.value = 0.8; leafBp.connect(surfBed); loop(white, 0.09, leafBp);
@@ -136,7 +149,18 @@ export function createAudio(): AudioEngine {
       bridges = n; zones = zs.slice(0, n);
     },
     setRide(k) { rideK = fin(k); },
-    setNear(b, c, d) { nb = fin(b); nc = fin(c); nt = fin(d); },
+    setNear(b, c, d, pc = 0, pt = 0) { nb = fin(b); nc = fin(c); nt = fin(d); panC = Math.max(-1, Math.min(1, pc || 0)); panT = Math.max(-1, Math.min(1, pt || 0)); },
+    setOutput(o) { width = o === 'tv' ? 0.45 : 1; if (comp && ctx) { comp.threshold.setTargetAtTime(o === 'tv' ? -32 : -24, ctx.currentTime, 0.2); comp.ratio.setTargetAtTime(o === 'tv' ? 7 : 4, ctx.currentTime, 0.2); } },
+    duck(on) { if (ctx && music && bedBus) { const t = ctx.currentTime; music.gain.setTargetAtTime(on ? 0.4 : 0.9, t, on ? 0.15 : 0.8); bedBus.gain.setTargetAtTime(on ? 0.45 : 1, t, on ? 0.15 : 0.8); } },
+    setTension(k) { tension = fin(k); },
+    creak(k) {
+      if (!ctx) return; const t = ctx.currentTime, v = fin(k);
+      // 根がきしむ：細い帯域の雑音が低くゆっくり滑り、こすれる細かい脈（引っかかっては滑る）が重なる
+      const src = ctx.createBufferSource(); src.buffer = noiseBuffer(ctx, 1.6, 'brown'); const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 9; bp.frequency.setValueAtTime(260, t); bp.frequency.exponentialRampToValueAtTime(120, t + 1.4);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5 * v, t + 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+      const am = ctx.createGain(); am.gain.value = 0.5; const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.setValueAtTime(18, t); lfo.frequency.linearRampToValueAtTime(9, t + 1.4); const lg = ctx.createGain(); lg.gain.value = 0.5; lfo.connect(lg).connect(am.gain);
+      src.connect(bp).connect(am).connect(g).connect(under); src.start(t); src.stop(t + 1.6); lfo.start(t); lfo.stop(t + 1.6);
+    },
     playSong(zs) {
       if (!ctx || !zs.length) return 0; const t = ctx.currentTime + 0.1, step = 0.36;
       zs.forEach((z, k) => voice(z, MOTIF[k % MOTIF.length] * (k >= MOTIF.length ? 2 : 1), t + k * step, 0.2, 3.5));
@@ -187,6 +211,7 @@ export function createAudio(): AudioEngine {
         // 近くの生き物の音
         fizzT -= dt; if (nb > 0.05 && fizzT <= 0) { fizzT = 0.03 + Math.random() * 0.25 / nb; fizz(t, nb); }   // 細菌：細かいさざめき（数が多いほど密に）
         rideG?.gain.setTargetAtTime(rideK * 0.22 + 0.0001, t, 0.15); rideBp?.frequency.setTargetAtTime(300 + rideK * 1400, t, 0.2);
+        tenseG?.gain.setTargetAtTime(tension * 0.5 + 0.0001, t, 0.8); ciliaPan?.pan.setTargetAtTime(panC * width, t, 0.2);
         cilia?.gain.setTargetAtTime(nc * 0.16 + 0.0001, t, 0.3);                                                // コルポダ：体じゅうの繊毛が水をかく、やわらかい音
         stepT -= dt; if (nt > 0.05 && stepT <= 0) { stepT = 0.55 + Math.random() * 0.25; stepL = !stepL; footstep(t, nt, stepL); }   // クマムシ：ゆっくりした足音
         // ピアノの単音：活力が上がるほど、音の数と高さが増える（旋律が鳴っている間は控えめに）
@@ -221,7 +246,7 @@ export function createAudio(): AudioEngine {
     const o = ctx!.createOscillator(), g = ctx!.createGain(), pan = ctx!.createStereoPanner();
     o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.12);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.18 * k, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-    pan.pan.value = left ? -0.35 : 0.35; o.connect(g).connect(pan).connect(sfx); o.start(t); o.stop(t + 0.2);
+    pan.pan.value = Math.max(-1, Math.min(1, (panT + (left ? -0.2 : 0.2)) * width)); o.connect(g).connect(pan).connect(sfx); o.start(t); o.stop(t + 0.2);
   }
   /** ピアノに似た音：倍音を重ね、速く立ち上がってゆっくり減衰する */
   function piano(f: number, t: number, vol: number, len = 4) {

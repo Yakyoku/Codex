@@ -2,6 +2,7 @@
 import './card.css';
 import type { Species } from '../game/species';
 import ASKS from '../data/asks.json';
+import VOICES from '../data/voices.json';
 /** 紹介のあとの問いかけ（答えは図鑑で見つかる） */
 export const askOf = (id: string) => (ASKS as unknown as Record<string, { q: string; a: string; more?: { q: string; a: string }[] } | undefined>)[id];
 
@@ -28,12 +29,23 @@ export function pickVoice(): SpeechSynthesisVoice | null {
 }
 export function voiceRate() { let r = 'normal'; try { r = localStorage.getItem('undersoil.rate') ?? 'normal'; } catch { /* noop */ } return r === 'slow' ? 0.78 : r === 'fast' ? 1.15 : 0.95; }
 let lastText = '';
-export function narrate(text: string) {
+/** 読み上げの始まりと終わりを知らせる（音楽を下げて、声を聞き取りやすくするため） */
+const speaking = (on: boolean) => { try { window.dispatchEvent(new CustomEvent('undersoil:speak', { detail: on })); } catch { /* noop */ } };
+let recAudio: HTMLAudioElement | null = null;
+/** 読み上げ用に、読み仮名の（　）を外す：「石英（せきえい）」→「石英」、「芽胞（がほう。殻に…）」→「芽胞、殻に…、」 */
+export function forSpeech(t: string) {
+  return t.replace(/（([ぁ-ゖァ-ヺー・]+)）/g, '').replace(/（[ぁ-ゖァ-ヺー・]+。([^）]*)）/g, '、$1、').replace(/、、/g, '、').replace(/、。/g, '。');
+}
+/** 録音があれば録音を、なければブラウザの読み上げを使う（id＝生き物の id。台本は Docs/NARRATION.md） */
+export function narrate(text: string, id?: string) {
+  const rec = id ? (VOICES as Record<string, string>)[id] : undefined;
+  if (rec) { try { window.speechSynthesis?.cancel(); recAudio?.pause(); recAudio = new Audio('/voice/' + rec); recAudio.onplay = () => speaking(true); recAudio.onended = () => speaking(false); void recAudio.play().catch(() => speaking(false)); return; } catch { /* 読み上げへ */ } }
   try {
     const synth = window.speechSynthesis; if (!synth) return; lastText = text;
     synth.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.rate = voiceRate(); u.pitch = 1.08; u.volume = 0.95;   // やさしく、少しゆっくり
+    const u = new SpeechSynthesisUtterance(forSpeech(text)); u.lang = 'ja-JP'; u.rate = voiceRate(); u.pitch = 1.08; u.volume = 0.95;   // やさしく、少しゆっくり
     const v = pickVoice(); if (v) u.voice = v;
+    u.onstart = () => speaking(true); u.onend = () => speaking(false); u.onerror = () => speaking(false);
     synth.speak(u);
   } catch { /* 読み上げが使えない機器では字幕だけ */ }
 }
@@ -56,7 +68,7 @@ export function showCard(s: Species, opts: { narration?: boolean; done?: () => v
   const life = r.querySelector('.life') as HTMLElement; life.style.transition = 'none'; life.style.width = '100%';
   requestAnimationFrame(() => { r.classList.add('show'); life.style.transition = `width ${ms}ms linear`; life.style.width = '0%'; });
   let say = true; try { say = localStorage.getItem('undersoil.say') !== 'off'; } catch { /* noop */ }
-  if (opts.narration !== false && mode === 'all' && say) narrate(`${s.nameJa}。${s.intro}${ask ? '　考えてみよう。' + ask.q : ''}`);
+  if (opts.narration !== false && mode === 'all' && say) narrate(`${s.nameJa}。${s.intro}${ask ? '　考えてみよう。' + ask.q : ''}`, s.id);
   clearTimeout(timer); timer = window.setTimeout(hideCard, ms);
 }
-export function hideCard() { if (!el) return; clearTimeout(timer); el.classList.remove('show'); try { window.speechSynthesis?.cancel(); } catch { /* noop */ } const d = onDone; onDone = null; d?.(); }
+export function hideCard() { if (!el) return; clearTimeout(timer); el.classList.remove('show'); try { window.speechSynthesis?.cancel(); recAudio?.pause(); speaking(false); } catch { /* noop */ } const d = onDone; onDone = null; d?.(); }

@@ -2,7 +2,7 @@
 import './settings.css';
 import { jaVoices, narrate, pickVoice } from './card';
 import { feel, setRumble } from '../core/haptics';
-const KEYS = { renderer: 'undersoil.renderer', tier: 'undersoil.tier', intro: 'undersoil.intro', bob: 'undersoil.bob', speed: 'undersoil.speed', look: 'undersoil.look', swim: 'undersoil.swim', rate: 'undersoil.rate', voice: 'undersoil.voice', say: 'undersoil.say', rumble: 'undersoil.rumble' } as const;
+const KEYS = { renderer: 'undersoil.renderer', tier: 'undersoil.tier', intro: 'undersoil.intro', bob: 'undersoil.bob', speed: 'undersoil.speed', look: 'undersoil.look', swim: 'undersoil.swim', rate: 'undersoil.rate', voice: 'undersoil.voice', say: 'undersoil.say', rumble: 'undersoil.rumble', out: 'undersoil.out' } as const;
 export const savedSwim = () => (get(KEYS.swim, 'glide') === 'dart' ? 'dart' : 'glide') as 'glide' | 'dart';
 const K: Record<string, number> = { slow: 0.7, normal: 1, fast: 1.4 };
 export const savedSpeed = () => K[get(KEYS.speed, 'normal')] ?? 1;
@@ -12,6 +12,7 @@ const get = (k: string, d: string) => { try { return localStorage.getItem(k) ?? 
 const set = (k: string, v: string, d: string) => { try { if (v === d) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* noop */ } };
 export const savedTier = () => { const t = get(KEYS.tier, 'auto'); return t === 'auto' ? null : t; };
 
+export const savedOut = () => (get(KEYS.out, 'phones') === 'tv' ? 'tv' : 'phones') as 'tv' | 'phones';
 export const savedSay = () => get(KEYS.say, 'on') === 'on';
 export function mountSettings(openBtn: HTMLElement, info: { renderer: string; tier: string }) {
   const d = document.createElement('dialog'); d.className = 'settings';
@@ -23,6 +24,7 @@ export function mountSettings(openBtn: HTMLElement, info: { renderer: string; ti
     ${group('描画方式', 'renderer', 'auto', [['auto', '自動'], ['webgpu', 'WebGPU'], ['webgl2', 'WebGL 2']], true)}
     ${group('画質', 'tier', 'auto', [['auto', '自動'], ['pc-high', 'PC 高画質'], ['mobile-high', 'モバイル高画質'], ['compat', '互換（軽い）']], true)}
     ${group('生き物の初登場の紹介', 'intro', 'all', [['all', 'すべて表示'], ['name', '名前だけ'], ['off', '表示しない']], false)}
+    ${group('音の出し方', 'out', 'phones', [['phones', 'ヘッドホン・スマホ（左右を広く）'], ['tv', 'テレビ・スピーカー（小さな音でも聞き取りやすく）']], false)}
     ${group('紹介の読み上げ', 'say', 'on', [['on', '読み上げる'], ['off', '字幕だけ']], false)}
     <fieldset><legend>読み上げの声</legend><select data-voice><option value="auto">自動（やさしい女性の声）</option></select><button type="button" class="btn" data-try>試しに聞く</button><small data-vmsg></small></fieldset>
     ${group('読み上げの速さ', 'rate', 'normal', [['slow', 'ゆっくり'], ['normal', 'ふつう'], ['fast', 'はやい']], false)}
@@ -49,7 +51,7 @@ export function mountSettings(openBtn: HTMLElement, info: { renderer: string; ti
   sel.addEventListener('change', () => set(KEYS.voice, sel.value, 'auto'));
   d.querySelector('[data-try]')!.addEventListener('click', () => { narrate('こんにちは。土の中を、いっしょに見に行きましょう。'); const v = pickVoice(); vmsg.textContent = v ? ` いまの声：${v.name}` : ' 声が見つかりません'; });
   let needReload = false;
-  d.addEventListener('change', (e) => { const i = e.target as HTMLInputElement; if (i.type !== 'radio') return; set(KEYS[i.name as keyof typeof KEYS], i.value, i.dataset.def!); if (i.name === 'rate') narrate('この速さで読みます。'); if (i.name === 'rumble') { setRumble(i.value === 'on'); feel('link'); } if (i.dataset.reload === '1') needReload = true; });
+  d.addEventListener('change', (e) => { const i = e.target as HTMLInputElement; if (i.type !== 'radio') return; set(KEYS[i.name as keyof typeof KEYS], i.value, i.dataset.def!); if (i.name === 'rate') narrate('この速さで読みます。'); if (i.name === 'rumble') { setRumble(i.value === 'on'); feel('link'); } if (i.name === 'out') window.dispatchEvent(new CustomEvent('undersoil:out', { detail: i.value })); if (i.dataset.reload === '1') needReload = true; });
   d.querySelector('button[value=ok]')!.addEventListener('click', () => { d.close(); if (needReload) location.reload(); });
   openBtn.addEventListener('click', () => d.showModal());
 }
