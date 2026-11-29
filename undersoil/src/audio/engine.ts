@@ -26,6 +26,8 @@ export interface AudioEngine {
   setTension(k: number): void;
   /** 根がきしむ音（強さ 0〜1。種の根が伸びるときに） */
   creak(k: number): void;
+  /** 地上の場面の本物の録音（鳥・虫）。読み込んでおき、地上で、ときどき、ちがう方向から鳴らす。出所は Docs/LICENSES.md */
+  setSurfaceSamples(list: { url: string; kind: 'bird' | 'insect'; gain: number }[]): void;
   /** 菌糸の上を滑る速さ（0〜1）：やわらかい管の表面をこする音と、風を切るような音 */
   setRide(k: number): void;
   /** 自分がつないだ順の旋律（区域の列）を、通して鳴らす。長さ（秒）を返す */
@@ -90,7 +92,7 @@ export function createAudio(): AudioEngine {
   let ctx: AudioContext | null = null;
   let master: GainNode, music: GainNode, sfx: GainNode, verb: ConvolverNode, verbIn: GainNode;
   let dryBed: GainNode, wetBed: GainNode, surfBed: GainNode, under: BiquadFilterNode, rainLp: BiquadFilterNode, windBp: BiquadFilterNode, leafBp: BiquadFilterNode;
-  let vit = 0, mode: Mode = 'soil', growth = 0, chordDone = false, noteT = 1.5, bridges = 0, zones: number[] = [], motifT = 2, awoken = false, nb = 0, nc = 0, nt = 0, fizzT = 0, stepT = 0, stepL = false, cilia: GainNode | null = null, rideG: GainNode | null = null, rideBp: BiquadFilterNode | null = null, rideK = 0, panC = 0, panT = 0, width = 1, tension = 0, tenseG: GainNode | null = null, ciliaPan: StereoPannerNode | null = null, comp: DynamicsCompressorNode | null = null, bedBus: GainNode | null = null, dripT = 0.8, grainT = 0.2, gust = 0;
+  let vit = 0, mode: Mode = 'soil', growth = 0, chordDone = false, noteT = 1.5, bridges = 0, zones: number[] = [], motifT = 2, awoken = false, nb = 0, nc = 0, nt = 0, fizzT = 0, stepT = 0, stepL = false, cilia: GainNode | null = null, rideG: GainNode | null = null, rideBp: BiquadFilterNode | null = null, rideK = 0, surfSamples: { buf: AudioBuffer | null; kind: 'bird' | 'insect'; gain: number; url: string }[] = [], birdT = 4, bugT = 9, panC = 0, panT = 0, width = 1, tension = 0, tenseG: GainNode | null = null, ciliaPan: StereoPannerNode | null = null, comp: DynamicsCompressorNode | null = null, bedBus: GainNode | null = null, dripT = 0.8, grainT = 0.2, gust = 0;
   const api: AudioEngine = {
     muted: false,
     state: () => ({ bridges, awoken, running: !!ctx && ctx.state === 'running' }),
@@ -134,6 +136,7 @@ export function createAudio(): AudioEngine {
         const beat = ctx.createOscillator(); beat.frequency.value = 1.1; const bg = ctx.createGain(); bg.gain.value = 0.4; beat.connect(bg).connect(beatG.gain); beat.start(); }
       // 菌糸の滑走：帯域をしぼった雑音。速いほど高く、大きく
       { rideBp = ctx.createBiquadFilter(); rideBp.type = 'bandpass'; rideBp.frequency.value = 400; rideBp.Q.value = 1.2; rideG = ctx.createGain(); rideG.gain.value = 0; loop(pink, 1.0, rideBp); rideBp.connect(rideG).connect(sfx); }
+      loadSamples();
       leafBp = ctx.createBiquadFilter(); leafBp.type = 'bandpass'; leafBp.frequency.value = 3800; leafBp.Q.value = 0.8; leafBp.connect(surfBed); loop(white, 0.09, leafBp);
     },
     setVitality(v) { vit = Number.isFinite(v) ? v : 0; },
@@ -153,6 +156,7 @@ export function createAudio(): AudioEngine {
     setOutput(o) { width = o === 'tv' ? 0.45 : 1; if (comp && ctx) { comp.threshold.setTargetAtTime(o === 'tv' ? -32 : -24, ctx.currentTime, 0.2); comp.ratio.setTargetAtTime(o === 'tv' ? 7 : 4, ctx.currentTime, 0.2); } },
     duck(on) { if (ctx && music && bedBus) { const t = ctx.currentTime; music.gain.setTargetAtTime(on ? 0.4 : 0.9, t, on ? 0.15 : 0.8); bedBus.gain.setTargetAtTime(on ? 0.45 : 1, t, on ? 0.15 : 0.8); } },
     setTension(k) { tension = fin(k); },
+    setSurfaceSamples(list) { surfSamples = list.map((x) => ({ ...x, buf: null })); loadSamples(); },
     creak(k) {
       if (!ctx) return; const t = ctx.currentTime, v = fin(k);
       // 根がきしむ：細い帯域の雑音が低くゆっくり滑り、こすれる細かい脈（引っかかっては滑る）が重なる
@@ -219,11 +223,30 @@ export function createAudio(): AudioEngine {
       } else {
         // 地上：子葉が開く瞬間に、和音が大きく開く
         if (!chordDone && growth > 0.64) { chordDone = true; CHORD.forEach((f, i) => piano(f, t + i * 0.09, 0.2, 7)); }
+        // 本物の鳥の声：芽が開き始めたら、ときどき、遠く・中くらいの距離の、ちがう方向から（同じ録音の、ちがう部分を使う）
+        birdT -= dt; if (birdT <= 0) { birdT = 6 + Math.random() * 10; if (growth > 0.2) playSample('bird', t); }
+        bugT -= dt; if (bugT <= 0) { bugT = 10 + Math.random() * 14; playSample('insect', t); }
         noteT -= dt; if (noteT <= 0) { noteT = 3 + Math.random() * 3; if (growth > 0.3) piano(SCALE[Math.floor(Math.random() * SCALE.length)] * 2, t, 0.08); }
       }
     },
   };
 
+  function loadSamples() {
+    if (!ctx) return;
+    for (const sm of surfSamples) if (!sm.buf && !(sm as { loading?: boolean }).loading) { (sm as { loading?: boolean }).loading = true;
+      fetch(sm.url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))).then((a) => ctx!.decodeAudioData(a)).then((b) => { sm.buf = b; }).catch(() => { /* 読めないときは鳴らさない */ }); }
+  }
+  /** 録音の一部（4〜9 秒）を、左右・遠さを変えて鳴らす。始めと終わりはなめらかに */
+  function playSample(kind: 'bird' | 'insect', t: number) {
+    const cands = surfSamples.filter((x) => x.kind === kind && x.buf); if (!cands.length) return; const sm = cands[Math.floor(Math.random() * cands.length)], b = sm.buf!;
+    const len = Math.min(b.duration, kind === 'bird' ? 5 + Math.random() * 4 : 3 + Math.random() * 3), off = Math.random() * Math.max(0, b.duration - len);
+    const src = ctx!.createBufferSource(); src.buffer = b; const g = ctx!.createGain(), pan = ctx!.createStereoPanner(), lp = ctx!.createBiquadFilter();
+    const far = Math.random(); lp.type = 'lowpass'; lp.frequency.value = 9000 - far * 5000;   // 遠いほど、高い音が少し削れる
+    const vol = sm.gain * (1 - far * 0.6); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.4); g.gain.setValueAtTime(vol, t + len - 0.8); g.gain.linearRampToValueAtTime(0.0001, t + len);
+    pan.pan.value = (Math.random() * 2 - 1) * 0.8 * width;
+    if (kind === 'insect') pan.pan.linearRampToValueAtTime((Math.random() * 2 - 1) * width, t + len);   // 羽音は、そばを横切っていく
+    src.connect(lp).connect(g).connect(pan).connect(surfBed); src.start(t, off, len + 0.05);
+  }
   const fin = (v: number) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0);
   /** 区域ごとの楽器：A＝ピアノ、B＝木琴に近い音（倍音が 4 倍・10 倍で、すぐ消える）、C＝鐘の響き */
   function voice(z: number, f: number, t: number, vol: number, len: number) {
