@@ -29,7 +29,11 @@
 
 ## 録音（地上の場面の鳥と虫の声）
 
-まだない。
+| ファイル | 種 | 録音した人・場所 | ライセンス | 元のページ | 改変 |
+|---|---|---|---|---|---|
+| `public/sounds/uguisu-shiga-1.mp3 ほか 5 本（1・5・6・7・8）` | ウグイス *Horornis diphone* | Greg Peterson（日本・滋賀県守山市、野洲川沿いの竹やぶ、2015 年 4 月 19 日） | CC BY-SA 3.0（切り出した音も CC BY-SA 3.0） | https://archive.org/details/aporee_27605_31824 | 7 秒ずつ切り出し、900 Hz より下を削り、音量をそろえ、MP3 に圧縮 |
+| `public/sounds/hibari-1.mp3、hibari-2.mp3` | ヒバリ *Alauda arvensis*（ヨーロッパの個体群。日本で録られた、商用利用できる録音が見つからなかった） | Benoît Van Hecke（フランス・ヴィエンヌ県、2023 年 4 月 10 日） | CC BY-SA 4.0（切り出した音も CC BY-SA 4.0） | https://xeno-canto.org/792347 | 12 秒ずつ切り出し、1.2 kHz より下を削り、音量をそろえ、MP3 に圧縮 |
+| `public/sounds/honeybee-1.mp3、honeybee-2.mp3` | セイヨウミツバチ *Apis mellifera*（ページの記載は「ミツバチ」。スペインの録音なので、この種と判断。日本でも広く飼われている） | dobroide（Freesound）（スペイン南部、ローズマリーの花、2007 年 2 月 28 日） | CC BY 4.0 | https://freesound.org/people/dobroide/sounds/31832/ | 8 秒ずつ切り出し、120 Hz より下と 2 kHz より上を削り、音量をそろえ、MP3 に圧縮 |
 
 ## コードで作ったもの（外部の素材なし）
 

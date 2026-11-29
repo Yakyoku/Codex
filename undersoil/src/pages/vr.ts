@@ -19,6 +19,7 @@ import { makeQuest } from '../game/quest';
 import { SPECIES } from '../game/species';
 import { askOf, introMode, narrate } from '../ui/card';
 import PHOTOS from '../data/photos.json';
+import SOUNDS from '../data/sounds.json';
 
 const errors: string[] = [];
 addEventListener('error', (e) => errors.push(e.message));
@@ -115,7 +116,7 @@ async function main() {
     let say = true; try { say = localStorage.getItem('undersoil.say') !== 'off'; } catch { /* noop */ }
     if (mode === 'all' && say) narrate(`${s.nameJa}。${s.intro}${ask ? '　考えてみよう。' + ask : ''}`, s.id);
   } });
-  let wristSeen = 0, questShown = -1, resultShown = false, zkOpen = false, zkI = 0, zkFlip = true; const padPrev: Record<string, boolean> = {};
+  let surfSounds = false, wristSeen = 0, questShown = -1, resultShown = false, zkOpen = false, zkI = 0, zkFlip = true; const padPrev: Record<string, boolean> = {};
   const quest = makeQuest(world, { stats: tools.stats, wind: () => tools.wind, windOk: () => tools.stats.windSurvived, startWind: () => tools.startWind(), retryWind: () => tools.retryWind(), wake: () => game.wake, scanned: () => tools.scans + wristSeen });
   const showZukan = () => { const ids = Object.keys(SPECIES).filter((id) => met.has(id) && SPECIES[id].stage === 1); if (!ids.length) { panel.show({ tag: '図鑑', title: 'まだ誰にも会っていません', body: '土の中を進むと、生き物や土のしくみに出会い、図鑑に登録されます。', foot: '左手の X ボタンで閉じる' }); return; }
     zkI = (zkI + ids.length) % ids.length; const s = SPECIES[ids[zkI]]; const ask = askOf(s.id);
@@ -214,6 +215,7 @@ async function main() {
     if (where === 'surface' && surface.growth >= 1 && !resultShown) { resultShown = true; const st = tools.stats;
       panel.show({ tag: '今回の記録', title: '種が目を覚まし、地上で芽が開きました', body: `水をまいた回数 ${st.pours}　つないだ水の橋 ${st.links}　目覚めた区画 ${st.awakened}（12 のうち）　置いた糖のしずく ${st.sugars}　出会った生き物と土のしくみ ${met.size}　乾きの風 ${tools.wind === 'done' ? (st.windSurvived ? '○' : '△') : '—'}`, foot: '右手の B ボタンで閉じる' }); }
     panel.update(dt, camera);
+    if (where === 'surface' && !surfSounds) { surfSounds = true; audio.setSurfaceSamples(SOUNDS.play.map((x) => ({ ...x, url: '../' + x.url, kind: x.kind as 'bird' | 'insect' }))); }
     audio.setMode(where); audio.setVitality(world.grid.mean()); bsong.update(camera.getWorldPosition(new THREE.Vector3()), camera, tools.wind === 'on' ? 1 : 0); audio.setGrowth(surface.growth); audio.update(dt);
     demo.update(dt); game.update(dt, now / 1000);
     if (fadeT > 0) { renderer.setClearColor(0x000000, 1); renderer.clear(); }   // 切り替えの暗転

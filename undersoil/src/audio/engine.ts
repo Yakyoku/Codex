@@ -39,7 +39,7 @@ export interface AudioEngine {
   pause(p: boolean): void;
   muted: boolean;
   /** 確認用：いまの橋の本数と、目覚めの和音が鳴ったか */
-  state(): { bridges: number; awoken: boolean; running: boolean };
+  state(): { bridges: number; awoken: boolean; running: boolean; samples: number };
   update(dt: number): void;
 }
 
@@ -95,7 +95,7 @@ export function createAudio(): AudioEngine {
   let vit = 0, mode: Mode = 'soil', growth = 0, chordDone = false, noteT = 1.5, bridges = 0, zones: number[] = [], motifT = 2, awoken = false, nb = 0, nc = 0, nt = 0, fizzT = 0, stepT = 0, stepL = false, cilia: GainNode | null = null, rideG: GainNode | null = null, rideBp: BiquadFilterNode | null = null, rideK = 0, surfSamples: { buf: AudioBuffer | null; kind: 'bird' | 'insect'; gain: number; url: string }[] = [], birdT = 4, bugT = 9, panC = 0, panT = 0, width = 1, tension = 0, tenseG: GainNode | null = null, ciliaPan: StereoPannerNode | null = null, comp: DynamicsCompressorNode | null = null, bedBus: GainNode | null = null, dripT = 0.8, grainT = 0.2, gust = 0;
   const api: AudioEngine = {
     muted: false,
-    state: () => ({ bridges, awoken, running: !!ctx && ctx.state === 'running' }),
+    state: () => ({ bridges, awoken, running: !!ctx && ctx.state === 'running', samples: surfSamples.filter((x) => x.buf).length }),
     start() {
       unlockIOS();
       if (ctx) { void ctx.resume(); return; }
@@ -239,7 +239,7 @@ export function createAudio(): AudioEngine {
   /** 録音の一部（4〜9 秒）を、左右・遠さを変えて鳴らす。始めと終わりはなめらかに */
   function playSample(kind: 'bird' | 'insect', t: number) {
     const cands = surfSamples.filter((x) => x.kind === kind && x.buf); if (!cands.length) return; const sm = cands[Math.floor(Math.random() * cands.length)], b = sm.buf!;
-    const len = Math.min(b.duration, kind === 'bird' ? 5 + Math.random() * 4 : 3 + Math.random() * 3), off = Math.random() * Math.max(0, b.duration - len);
+    const len = b.duration <= 14 ? b.duration : Math.min(b.duration, kind === 'bird' ? 5 + Math.random() * 4 : 3 + Math.random() * 3), off = b.duration <= 14 ? 0 : Math.random() * Math.max(0, b.duration - len);   // 切り出した短い録音は、まるごと
     const src = ctx!.createBufferSource(); src.buffer = b; const g = ctx!.createGain(), pan = ctx!.createStereoPanner(), lp = ctx!.createBiquadFilter();
     const far = Math.random(); lp.type = 'lowpass'; lp.frequency.value = 9000 - far * 5000;   // 遠いほど、高い音が少し削れる
     const vol = sm.gain * (1 - far * 0.6); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.4); g.gain.setValueAtTime(vol, t + len - 0.8); g.gain.linearRampToValueAtTime(0.0001, t + len);

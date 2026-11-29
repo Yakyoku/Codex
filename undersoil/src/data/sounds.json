@@ -1,0 +1,79 @@
+{
+ "_comment": "地上の場面の本物の録音。出所とライセンスは Docs/LICENSES.md に、scripts/licenses.py で書き出す。切り出しは scripts/cut-ambience.py",
+ "items": [
+  {
+   "file": "sounds/uguisu-shiga-1.mp3 ほか 5 本（1・5・6・7・8）",
+   "species": "ウグイス *Horornis diphone*",
+   "by": "Greg Peterson",
+   "where": "日本・滋賀県守山市、野洲川沿いの竹やぶ、2015 年 4 月 19 日",
+   "license": "CC BY-SA 3.0（切り出した音も CC BY-SA 3.0）",
+   "page": "https://archive.org/details/aporee_27605_31824",
+   "changes": "7 秒ずつ切り出し、900 Hz より下を削り、音量をそろえ、MP3 に圧縮"
+  },
+  {
+   "file": "sounds/hibari-1.mp3、hibari-2.mp3",
+   "species": "ヒバリ *Alauda arvensis*（ヨーロッパの個体群。日本で録られた、商用利用できる録音が見つからなかった）",
+   "by": "Benoît Van Hecke",
+   "where": "フランス・ヴィエンヌ県、2023 年 4 月 10 日",
+   "license": "CC BY-SA 4.0（切り出した音も CC BY-SA 4.0）",
+   "page": "https://xeno-canto.org/792347",
+   "changes": "12 秒ずつ切り出し、1.2 kHz より下を削り、音量をそろえ、MP3 に圧縮"
+  },
+  {
+   "file": "sounds/honeybee-1.mp3、honeybee-2.mp3",
+   "species": "セイヨウミツバチ *Apis mellifera*（ページの記載は「ミツバチ」。スペインの録音なので、この種と判断。日本でも広く飼われている）",
+   "by": "dobroide（Freesound）",
+   "where": "スペイン南部、ローズマリーの花、2007 年 2 月 28 日",
+   "license": "CC BY 4.0",
+   "page": "https://freesound.org/people/dobroide/sounds/31832/",
+   "changes": "8 秒ずつ切り出し、120 Hz より下と 2 kHz より上を削り、音量をそろえ、MP3 に圧縮"
+  }
+ ],
+ "play": [
+  {
+   "url": "sounds/uguisu-shiga-1.mp3",
+   "kind": "bird",
+   "gain": 1.4
+  },
+  {
+   "url": "sounds/uguisu-shiga-5.mp3",
+   "kind": "bird",
+   "gain": 1.4
+  },
+  {
+   "url": "sounds/uguisu-shiga-6.mp3",
+   "kind": "bird",
+   "gain": 1.4
+  },
+  {
+   "url": "sounds/uguisu-shiga-7.mp3",
+   "kind": "bird",
+   "gain": 1.4
+  },
+  {
+   "url": "sounds/uguisu-shiga-8.mp3",
+   "kind": "bird",
+   "gain": 1.4
+  },
+  {
+   "url": "sounds/hibari-1.mp3",
+   "kind": "bird",
+   "gain": 1.0
+  },
+  {
+   "url": "sounds/hibari-2.mp3",
+   "kind": "bird",
+   "gain": 1.0
+  },
+  {
+   "url": "sounds/honeybee-1.mp3",
+   "kind": "insect",
+   "gain": 1.2
+  },
+  {
+   "url": "sounds/honeybee-2.mp3",
+   "kind": "insect",
+   "gain": 1.2
+  }
+ ]
+}

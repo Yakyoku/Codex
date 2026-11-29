@@ -27,6 +27,7 @@ import type { Target } from '../game/encounters';
 import { mountSettings, savedOut, savedTier, savedBob, savedSpeed, savedLook, savedSwim } from '../ui/settings';
 import { makeBridgeSong } from '../game/bridgeSong';
 import { feel } from '../core/haptics';
+import SOUNDS from '../data/sounds.json';
 import { createAudio } from '../audio/engine';
 import { makeHud } from './hud';
 
@@ -129,7 +130,7 @@ async function main() {
   // 水の中をただよう小さな粒（ブラウン運動）。奥行きの手がかり
   const colloids = game.tier === 'vr' ? null : buildColloids(game.tier === 'pc-high' ? 1400 : game.tier === 'mobile-high' ? 800 : 300, 7, game.q.post.some((e: string) => e.startsWith('dof')) ? 0.15 : 1.6)   // ぼかしのない段階では、近すぎる粒は消す（くっきりした玉に見えるため）; if (colloids) scene.add(colloids.mesh);
   // 道具（M2）：スキャンと糖のしずく。自分で動くときに使う（E・Q キー、ゲームパッド X・Y、画面のボタン）
-  let hitStop = 0;
+  let hitStop = 0, surfSounds = false;
   // 提案 1：糖のしずくを菌糸のそばに置くと、細菌が集まり、菌糸を道にして種のほうへ運ばれる（菌糸の道。本種の菌糸で、細菌が根のほうへ移動することが確かめられている）
   let carried = 0, lureAt = -1, lureCell = -1, gameT = 0;
   const lureHypha = (p: THREE.Vector3 | null, k: number) => { if (!p || k <= 0) return; const n = game.hypha.near(p); if (n.d > 4) return; game.hypha.lure(n.u, 30); if (lureAt < 0) { lureAt = gameT; lureCell = world.cellAt(p); }
@@ -369,6 +370,7 @@ async function main() {
       underFocus.value += (Math.max(2, Math.min(visit ? 80 : 30, d)) - underFocus.value) * (1 - Math.exp(-dt * (visit ? 0.9 : 3)));
       { const k = 1 - Math.exp(-dt * 2), vr = visit ? Math.max(0.8, visit.dist * 0.3) : 8, vb = visit ? 4.0 : 2.2; underRange.value += (vr - underRange.value) * k; underBokeh.value += (vb - underBokeh.value) * k; }
     }
+    if (mode === 'surface' && !surfSounds) { surfSounds = true; audio.setSurfaceSamples(SOUNDS.play.map((x) => ({ ...x, url: './' + x.url, kind: x.kind as 'bird' | 'insect' }))); }   // 地上の本物の鳥と虫の声（初めて地上へ出たときに読み込む）
     audio.setMode(mode); audio.setVitality(world.grid.mean()); bsong.update(camera.position, camera, tools.wind === 'on' ? 1 : 0); audio.setGrowth(surface.growth); audio.update(dt);
     hud.tick(now); frames++;
     const vit = Math.round(world.grid.mean() * 100);
