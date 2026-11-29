@@ -254,3 +254,10 @@ body.free .btn.tool.peek { display: none; } body.free.riding .btn.tool.peek { di
 .nazo.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 .nazo b { display: block; font-size: .78em; letter-spacing: .14em; color: #ffd678; } .nazo p { margin: 6px 0 10px; line-height: 1.7; font-size: .92em; } .nazo div { display: flex; gap: 8px; flex-wrap: wrap; }
 .nb-ride { margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; background: rgba(143, 208, 255, .06); border: 1px solid rgba(143, 208, 255, .18); } .nb-ride h3 { margin: 0 0 4px; font-size: 1em; font-weight: 600; } .nb-ride p { margin: 0; line-height: 1.7; color: var(--dim); } .nb-ride b { color: #bfe6ff; }
+
+.zk-extra { margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .08); }
+.zk-extra h4 { margin: 10px 0 6px; font-size: .9em; font-weight: 600; color: #ffd27a; } .zk-extra h4:first-child { margin-top: 0; }
+.zk-cutkey { list-style: none; margin: 8px 0 0; padding: 0; font-size: .82em; line-height: 1.7; } .zk-cutkey i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.zk-tl { width: 100%; aspect-ratio: 440 / 98; background-size: 100% auto; background-repeat: no-repeat; background-position: 0 0; border-radius: 8px; transition: background-position .25s ease; }
+.zk-extra input[type=range] { width: 70%; vertical-align: middle; } .zk-tlv { margin-left: 8px; font-size: .9em; } .zk-extra small { display: block; margin-top: 6px; color: var(--dim); font-size: .76em; line-height: 1.6; }
+.nazo.yokoku svg { display: block; width: 100%; height: auto; margin: 8px 0 2px; background: rgba(0, 0, 0, .35); border-radius: 10px; }

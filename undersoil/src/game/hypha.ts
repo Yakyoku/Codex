@@ -35,6 +35,8 @@ export interface Hypha {
   emptyAt: THREE.Vector3[];
   /** 確認用：見えている枝の数、運ばれた細菌の数 */
   readonly branchesShown: number; readonly arrived: number;
+  /** 画面を押した向き（光線）に近い、菌糸の上の細菌を 1 つ選び、その速さ（µm/秒）を返す。なければ null */
+  pick(ray: THREE.Ray): { speed: number; fast: boolean; p: THREE.Vector3 } | null;
 }
 
 /** 粒のすき間を通る道筋：道ぞいの点を横へずらし、粒から押し出して、なめらかにする */
@@ -139,6 +141,12 @@ export function buildHypha(world: World, seedPos: THREE.Vector3, o: HyphaOpts): 
     group, curve, length, r: o.r, spore, grow: 0.25, onArrive: null, onBranch: null, peek: 0, focusU: 0.5, emptyAt,
     get branchesShown() { return shown; }, get arrived() { return arrived; },
     lure(u, sec) { lureU = Math.min(u, h.grow); lureT = sec; },
+    pick(ray) {
+      let best = 0.6, bi = -1; const p = new THREE.Vector3();
+      for (let i = 0; i < nB; i++) { if (i >= nB0 && !carry[i]) continue; bac.getMatrixAt(i, m4); p.setFromMatrixPosition(m4); if (p.distanceTo(ray.origin) > 25) continue; const d = ray.distanceToPoint(p); if (d < best) { best = d; bi = i; } }
+      if (bi < 0) return null; bac.getMatrixAt(bi, m4); const sp = Math.abs(bV[bi]) * 10;
+      return { speed: Math.round(sp), fast: sp > 10, p: new THREE.Vector3().setFromMatrixPosition(m4) };
+    },
     near(p) { let best = 1e9, bi = 0; for (let i = 0; i <= N; i++) { const d = samp[i].distanceToSquared(p); if (d < best) { best = d; bi = i; } } const u = bi / N; return { d: Math.sqrt(best) - o.r, u: Math.min(u, h.grow) }; },
     tangentAt(u, out) { return out.copy(curve.getTangentAt(Math.min(1, Math.max(0, u)))); },
     rideAt(u, up, out) { const uu = Math.min(1, Math.max(0, u)); curve.getPointAt(uu, out); curve.getTangentAt(uu, tmp); nrm.copy(up).addScaledVector(tmp, -up.dot(tmp)).normalize(); return out.addScaledVector(nrm, o.r + 0.85 - h.peek * 0.55); },

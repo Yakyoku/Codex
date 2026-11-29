@@ -18,7 +18,7 @@ const ORDER = ['water-film', 'aggregate', 'sand', 'humus', 'clay', 'bacillus-sub
 const UM: Record<string, number> = { 'water-film': 0.015, aggregate: 250, sand: 200, humus: 50, clay: 1, 'bacillus-subtilis': 3, 'pseudomonas-fluorescens': 2.5, colpoda: 60, 'rhizophagus-irregularis': 90, 'paramacrobiotus-metropolitanus': 500, 'clover-seed': 1200, 'trifolium-repens': 4000 };
 const fmt = (x: number) => (x >= 10 ? Math.round(x).toLocaleString() : x >= 1 ? x.toFixed(1).replace(/\.0$/, '') : x >= 0.01 ? x.toFixed(2) : x.toFixed(3));
 
-type Model = { group: THREE.Object3D; animate?: (t: number) => void };
+type Model = { group: THREE.Object3D; animate?: (t: number) => void; cut?: (on: boolean) => void };
 const physical = (c: number, o: Partial<THREE.MeshPhysicalMaterialParameters> = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.55, ...o });
 
 async function makeModel(base: string, id: string): Promise<Model> {
@@ -77,6 +77,18 @@ async function makeModel(base: string, id: string): Promise<Model> {
     const pts: THREE.Vector3[] = []; for (let i = 0; i <= 40; i++) { const s = i / 40; pts.push(new THREE.Vector3(1.5 + s * 5, Math.sin(s * 9) * 0.18 + s * 0.3, Math.cos(s * 7) * 0.12)); }
     g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.09, 10), hy));
     g.position.x = -2.2;
+    // 半分に切った胞子（壁の厚さは本物の比のまま。半径 45 µm に対して L1 約 1 µm、L2 約 3 µm、L3 約 4 µm）
+    const full = new THREE.Group(); while (g.children.length) full.add(g.children[0]); g.add(full);
+    const cutG = new THREE.Group(); cutG.visible = false; g.add(cutG);
+    const layers: [number, number, number, number][] = [[0.82, 0.907, 0xc8a050, 1], [0.907, 0.978, 0xe9ddb9, 0.85], [0.978, 1.0, 0xf3efe4, 0.6]];
+    for (const [r0, r1, col, op] of layers) {
+      cutG.add(new THREE.Mesh(new THREE.SphereGeometry(r1, 64, 40, Math.PI, Math.PI), physical(col, { roughness: 0.4, transparent: op < 1, opacity: op, side: THREE.DoubleSide })));
+      cutG.add(new THREE.Mesh(new THREE.RingGeometry(r0, r1, 96), physical(col, { roughness: 0.5, side: THREE.DoubleSide })));
+    }
+    const r2 = makeRngZ(9);
+    for (let i = 0; i < 520; i++) { const v = new THREE.Vector3(r2() * 2 - 1, r2() * 2 - 1, r2() * 0.9); if (v.length() > 0.95) continue; const m = new THREE.Mesh(new THREE.SphereGeometry(0.05 + r2() * 0.03, 10, 8), lip); m.position.copy(v.multiplyScalar(0.8)); m.position.z = -Math.max(0.02, m.position.z); cutG.add(m); }
+    { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.6, 16), wall); st.rotation.z = Math.PI / 2; st.position.x = 1.25; cutG.add(st); }
+    return { group: g, cut: (on: boolean) => { full.visible = !on; cutG.visible = on; cutG.position.set(-g.position.x, -g.position.y, -g.position.z).multiplyScalar(1); cutG.scale.setScalar(on ? 2.3 : 1); } };
   } else if (id === 'clover-seed') {
     g.add(buildSeed(new THREE.Vector3(), { segments: 96 }));
   } else if (id === 'trifolium-repens') {
@@ -111,11 +123,20 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
       <p class="zk-size-t"><b>${s.size}</b>　${s.sizeCompare}</p>${sizeRow(s.id)}
       <dl>${row('姿（すがた）', s.look)}${row('動き方', s.motion)}${row('土の中での働き', s.role)}${row('関係', s.relations)}</dl>${(() => { const k = askOf(s.id); return k ? [k, ...(k.more ?? [])].map((x) => `<details class="zk-ask"><summary><b>考えてみよう</b>${x.q}<span>答えを見る</span></summary><p>${x.a}</p></details>`).join('') : ''; })()}`;
   };
+  let cutFn: ((on: boolean) => void) | undefined;
+  const extras = (id: string) => id !== 'rhizophagus-irregularis' || !met.has(id) ? '' : `<div class="zk-extra">
+      <h4>胞子を半分に切る</h4><button type="button" class="btn" data-cut>半分に切る</button>
+      <ul class="zk-cutkey"><li><i style="background:#f3efe4"></i>外側の壁（L1）：無色、厚さ 約 0.5〜1.5 µm。育つと、はがれていく</li><li><i style="background:#e9ddb9"></i>まん中の壁（L2）：無色、約 1〜5 µm</li><li><i style="background:#c8a050"></i>内側の壁（L3）：淡い黄色〜黄褐色、約 2〜5.5 µm。胞子の色はこの壁の色</li><li><i style="background:#e6cf8c"></i>中身：油の粒などが、ぎっしり詰まっている</li></ul>
+      <h4>菌糸が伸びる（本物の時間の経過）</h4><div class="zk-tl" style="background-image:url(${base}photos/amf-1.webp)"></div><input type="range" min="0" max="2" step="1" value="0" data-tl><span class="zk-tlv">0 時間</span>
+      <small>位相差顕微鏡、目盛り 0.1 mm。Richter et al. 2024, Lab on a Chip, Fig. 2a（一部を切り抜き）/ CC BY 3.0。12 時間で 約 0.2 mm 伸びている（図からの目測）</small></div>`;
   const render = () => {
     dlg.innerHTML = `<div class="zk-head"><h2>図鑑（ずかん）<small>${ORDER.filter((id) => met.has(id)).length} / ${ORDER.length}</small></h2><button type="button" class="btn" data-close>とじる</button></div>
       <div class="zk-body"><nav class="zk-list">${list()}</nav>
-      <section class="zk-main"><div class="zk-3d"><canvas></canvas><span class="zk-hint">${met.has(cur) ? '指やマウスで回せます' : '輪郭（りんかく）だけ表示しています'}</span></div><div class="zk-text">${detail(SPECIES[cur])}</div></section></div>`;
+      <section class="zk-main"><div class="zk-3d"><canvas></canvas><span class="zk-hint">${met.has(cur) ? '指やマウスで回せます' : '輪郭（りんかく）だけ表示しています'}</span></div><div class="zk-text">${detail(SPECIES[cur])}${extras(cur)}</div></section></div>`;
     dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());
+    { const cb = dlg.querySelector<HTMLButtonElement>('[data-cut]'); let cutOn = false; cb?.addEventListener('click', () => { cutOn = !cutOn; cutFn?.(cutOn); cb.textContent = cutOn ? 'もとにもどす' : '半分に切る'; if (r3) { r3.controls.autoRotate = !cutOn; if (cutOn) { r3.camera.position.set(0, 0.4, 5.2); r3.controls.target.set(0, 0, 0); } } });
+      const tl = dlg.querySelector<HTMLInputElement>('[data-tl]'), tv = dlg.querySelector('.zk-tlv'), box = dlg.querySelector<HTMLElement>('.zk-tl');
+      tl?.addEventListener('input', () => { const k = Number(tl.value); if (box) box.style.backgroundPosition = `0 ${k * 50}%`; if (tv) tv.textContent = `${k * 6} 時間`; }); }
     dlg.querySelectorAll<HTMLButtonElement>('.zk-item').forEach((b) => b.addEventListener('click', () => { cur = b.dataset.id!; render(); void show3d(); }));
   };
   const setupRenderer = async () => {
@@ -140,7 +161,7 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
     const box = new THREE.Box3().setFromObject(m.group), c = box.getCenter(new THREE.Vector3()), s = 2.1 / Math.max(...box.getSize(new THREE.Vector3()).toArray());
     const holder = new THREE.Group(); m.group.position.sub(c); holder.add(m.group); holder.scale.setScalar(s);
     if (!on) holder.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh) me.material = new THREE.MeshBasicMaterial({ color: 0x0b0907 }); });   // 出会う前は、黒い影だけ
-    r3.scene.add(holder); r3.model = holder; r3.anim = on ? m.animate : undefined; r3.controls.autoRotate = true;
+    r3.scene.add(holder); r3.model = holder; r3.anim = on ? m.animate : undefined; r3.controls.autoRotate = true; cutFn = on ? m.cut : undefined;
   };
   dlg.addEventListener('close', () => { if (r3) { r3.renderer.setAnimationLoop(null); r3.renderer.dispose(); r3 = null; } onOpenChange(false); });
   return {

@@ -131,8 +131,8 @@ async function main() {
   // 道具（M2）：スキャンと糖のしずく。自分で動くときに使う（E・Q キー、ゲームパッド X・Y、画面のボタン）
   let hitStop = 0;
   // 提案 1：糖のしずくを菌糸のそばに置くと、細菌が集まり、菌糸を道にして種のほうへ運ばれる（菌糸の道。本種の菌糸で、細菌が根のほうへ移動することが確かめられている）
-  let carried = 0;
-  const lureHypha = (p: THREE.Vector3 | null, k: number) => { if (!p || k <= 0) return; const n = game.hypha.near(p); if (n.d > 4) return; game.hypha.lure(n.u, 30);
+  let carried = 0, lureAt = -1, lureCell = -1, gameT = 0;
+  const lureHypha = (p: THREE.Vector3 | null, k: number) => { if (!p || k <= 0) return; const n = game.hypha.near(p); if (n.d > 4) return; game.hypha.lure(n.u, 30); if (lureAt < 0) { lureAt = gameT; lureCell = world.cellAt(p); }
     window.setTimeout(() => tools.say('糖のにおいに細菌が集まり、菌糸を道にして、種のほうへ運ばれていきます'), 1400); };
   const tools = makeTools(scene, camera, world, game.seed.position, () => audio.chime(), (p, k) => { game.swarm.attract(p, k); game.swarm2.attract(p, k); lureHypha(p, k); }, (k) => { audio.fx(k); feel(k); if (k === 'link') hitStop = 0.16; });   // 橋がつながった瞬間：振動と、一瞬の間（世界が 0.16 秒だけゆっくりになる）
   controls.hypha = game.hypha;
@@ -141,7 +141,10 @@ async function main() {
   $('rideBtn').addEventListener('click', ride);
   game.hypha.onArrive = (n) => {
     carried = n; const c = world.grid.cells[world.cellAt(game.hypha.curve.getPointAt(game.hypha.grow))]; if (c) c.microbes = Math.min(1, c.microbes + 0.03);
-    if (n === 1) tools.say('菌糸を伝ってきた細菌が、種の近くに着きました'); else if (n === 10) tools.say('菌糸の道で、細菌が 10 個、種のまわりに運ばれました');
+    if (lureAt >= 0) { // 提案（道くらべ）：菌糸の道でかかった時間と、水の橋で泳いで行けるかを並べる
+      const sec = Math.round(gameT - lureAt); const g = world.grid; let wet = true; for (let k = Math.max(0, lureCell); k < g.count - 1; k++) if (!g.links[k].has(k + 1)) { wet = false; break; }
+      lureAt = -1; tools.say(`道くらべ：菌糸の道で ${sec} 秒。` + (wet ? '水の橋も種までつながっているので、泳いでも行けます（水の膜の中は、粒をよけて曲がりくねった道です）' : '水の橋は途中で切れていて、泳いでは行けません。菌糸は、水の膜が切れたすき間にも、道をかけます'));
+    } else if (n === 1) tools.say('菌糸を伝ってきた細菌が、種の近くに着きました'); else if (n === 10) tools.say('菌糸の道で、細菌が 10 個、種のまわりに運ばれました');
   };
   // 提案 2：種の根が顔を出すと、そのしみ出しに気づいて、菌糸の先が枝分かれを始める（何日もかかる変化を早回しで）
   game.hypha.onBranch = () => tools.say('根のしみ出しに気づいて、菌糸の先が枝分かれを始めました（本当は何日もかかる変化を、早回しで見せています）');
@@ -151,12 +154,26 @@ async function main() {
     if (peekOn) { scope.show('rhizophagus-irregularis', SPECIES['rhizophagus-irregularis']?.title ?? ''); if (!scope.compare) (document.querySelector('.scope-btn[data-a="cmp"]') as HTMLElement | null)?.click(); tools.say('管の中：細かい粒が、両方向に流れています。右は本物の動画です'); }
     else scope.hide(); };
   $('peekBtn').addEventListener('click', () => peek());
+  // 提案（細菌の速さは 2 種類）：菌糸の上の細菌を押すと、その速さが出る
+  { let dx = 0, dy = 0; const ray = new THREE.Raycaster();
+    canvas.addEventListener('pointerdown', (e) => { dx = e.clientX; dy = e.clientY; });
+    canvas.addEventListener('pointerup', (e) => { if (touring || mode !== 'soil' || Math.hypot(e.clientX - dx, e.clientY - dy) > 6) return; const r = canvas.getBoundingClientRect();
+      ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+      const hit = game.hypha.pick(ray.ray); if (!hit) return; feel('grab');
+      tools.say(`この細菌は、1 秒に 約 ${hit.speed} µm（${hit.fast ? '速い群れ' : 'ゆっくりな群れ'}）。菌糸の上の細菌には、約 2 µm のゆっくりな群れと、約 24 µm の速い群れがいます`); }); }
   addEventListener('keydown', (e) => { if (e.code === 'KeyV' && controls.riding) peek(); });
   // 提案 4：滑走の記録（胞子のそばから、種の近くまで）。本物の菌糸が同じ長さを伸びる時間と比べる
   let rideT = -1; const KRIDE = 'undersoil.rideBest';
   // 提案 5：空になった管の謎（根が見つからない枝は、中身を引き上げて空になる）
   let nazoShown = (() => { try { return localStorage.getItem('undersoil.nazoEmpty') === '1'; } catch { return false; } })();
   const nazo = document.createElement('div'); nazo.className = 'nazo'; document.body.append(nazo);
+  // 提案（ステージ4へのつながり）：菌糸が伸びきり、種の根が出たら、「いつか根と根をつなぐ」予告を影絵で 1 回だけ
+  let yokokuShown = (() => { try { return localStorage.getItem('undersoil.yokoku4') === '1'; } catch { return false; } })();
+  const yokoku = document.createElement('div'); yokoku.className = 'nazo yokoku'; document.body.append(yokoku);
+  const showYokoku = () => { yokokuShown = true; try { localStorage.setItem('undersoil.yokoku4', '1'); } catch { /* noop */ }
+    yokoku.innerHTML = `<b>これから先</b><svg viewBox="0 0 300 110" aria-hidden="true"><g fill="none" stroke="#c9b48a" stroke-linecap="round"><path d="M40 0 C42 30 36 60 44 110" stroke-width="7"/><path d="M250 0 C246 35 256 70 248 110" stroke-width="7"/><path d="M44 30 C60 26 70 22 76 20" stroke-width="3"/><path d="M246 40 C232 36 222 30 214 28" stroke-width="3"/></g><g fill="none" stroke="#e8e2d2" stroke-width="1.4" opacity=".85"><path d="M46 50 C90 40 120 70 160 58 S220 40 246 56"/><path d="M44 78 C80 90 130 76 170 88 S226 96 248 84"/><path d="M100 46 C104 62 98 74 110 84"/><path d="M168 58 C176 70 170 80 180 89"/><path d="M130 66 C140 50 150 46 160 40"/></g></svg>
+      <p>この菌糸は、やがて根の中に入り、根とつながります。そして、離れた根と根を結ぶ「菌糸の網」になっていきます（ステージ4）。</p><div><button type="button" class="btn" data-a="x">とじる</button></div>`;
+    yokoku.classList.add('on'); yokoku.querySelector('[data-a="x"]')!.addEventListener('click', () => yokoku.classList.remove('on')); setTimeout(() => yokoku.classList.remove('on'), 20000); };
   const showNazo = () => { nazoShown = true; try { localStorage.setItem('undersoil.nazoEmpty', '1'); } catch { /* noop */ }
     nazo.innerHTML = '<b>ふしぎ発見</b><p>この枝の管は、中が空っぽで、ところどころ仕切りでふさがれています。どうして空っぽなのかな？</p><div><button type="button" class="btn primary" data-a="zk">図鑑（ずかん）で答えを見る</button><button type="button" class="btn" data-a="x">あとで</button></div>';
     nazo.classList.add('on'); feel('grab');
@@ -304,7 +321,7 @@ async function main() {
   const driftQ = new THREE.Quaternion(); const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const frame = (now: number) => {
     if (hidden || zukanOpen) return;
-    const t = fixedT !== null ? Number(fixedT) : now / 1000; const dt = (last ? Math.min(0.1, (now - last) / 1000) : 0) * FAST; last = now; const dtv = hitStop > 0 ? dt * 0.25 : dt; hitStop = Math.max(0, hitStop - dt / FAST);   // ?fast=N：通しの自動確認用の早回し
+    const t = fixedT !== null ? Number(fixedT) : now / 1000; const dt = (last ? Math.min(0.1, (now - last) / 1000) : 0) * FAST; last = now; const dtv = hitStop > 0 ? dt * 0.25 : dt; gameT += dt; hitStop = Math.max(0, hitStop - dt / FAST);   // ?fast=N：通しの自動確認用の早回し
     camera.quaternion.multiply(driftQ.invert()); driftQ.identity();   // 前のコマの手持ちの揺れを戻す
     if (dbg) { const v = (W.__pos as number[] | undefined) ?? dbg.split(',').map(Number);   // 確認用：W.__pos で、あとから置き直せる
     camera.position.set(v[0], v[1], v[2]); camera.lookAt(v[3], v[4], v[5]); }
@@ -325,6 +342,7 @@ async function main() {
           if (sec < best) { try { localStorage.setItem(KRIDE, String(sec)); } catch { /* noop */ } }
           tools.say(`胞子のそばから種の近くまで ${sec} 秒${sec < best ? '（新記録）' : ''}。本物の菌糸が同じ長さ（約 0.7 mm）を伸びるには、およそ 3〜6 時間かかります`); } }
       else rideT = -1;
+      if (!yokokuShown && started && mode === 'soil' && game.root > 0.5 && game.hypha.grow > 0.97) showYokoku();
       if (!nazoShown && started && mode === 'soil' && !touring && game.hypha.emptyAt.some((p) => p.distanceTo(camera.position) < 7)) showNazo(); } audio.setRide(controls.riding ? controls.rideSpeed / 18 : 0); { const ci = world.cellAt(camera.position); $('waterBtn').textContent = tools.tank < 3 && (ci === 0 || world.grid.cells[ci].water > 0.6) ? '水をくむ' : `水をまく ${tools.tank}`; } document.body.classList.toggle('free', !touring && mode === 'soil'); }
     if (wetQ === null) { demo.update(dt); if (FAST > 1) { for (let k = 0; k < FAST; k++) game.update(dtv / FAST, t); } else game.update(dtv, t); }   // 早回しのときも、土の計算は細かい刻みで進める
     // 手持ちカメラのごくわずかな揺れ（記録映像らしさ）：自動で巡るときだけ、0.15°以内。動きを減らす設定の端末では使わない
