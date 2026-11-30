@@ -201,7 +201,7 @@ export async function buildRetina(renderer: THREE.WebGPURenderer, tier: Tier, op
     rbcGeo.computeVertexNormals(); rbcGeo.computeBoundingSphere();
   }
   const rbcSrcMat = src[0].material as THREE.MeshPhysicalMaterial;
-  const rbcMat = makeCellMaterial({ color: 0x7a0812, transmit: 0xe01420, orm: rbcSrcMat.aoMap, absorption: 1.6, wet: 0 });
+  const rbcMat = makeCellMaterial({ color: 0x8e1a20, transmit: 0xf04238, orm: rbcSrcMat.aoMap, absorption: 1.6, wet: 0 });
   {
     // 細い毛細血管の中では、赤血球はパラシュート形に変形して一列で通る（内径 5.2µm < 直径 7.8µm）
     // 流れていない赤血球は酸素を手放して暗い赤になる

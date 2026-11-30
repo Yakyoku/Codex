@@ -6,9 +6,15 @@ export class Input {
   onAction: (a: 'skip' | 'replay' | 'atlas' | 'pause' | 'view') => void = () => {};
   onKind: (k: InputKind) => void = () => {};
   private keys = new Set<string>(); private mouseFire = false; private mouseScan = false;
-  private stick = { id: -1, ox: 0, oy: 0, x: 0, y: 0 }; private look = { id: -1, x: 0, y: 0 };
+  private stick = { id: -1, ox: 0, oy: 0, x: 0, y: 0 }; private stickFull = false; private fullT = 0; private look = { id: -1, x: 0, y: 0 };
+  lockFailed = false;
   touchFire = false; touchScan = false; touchUp = false; touchDown = false; private padPrev: boolean[] = [];
   sens = { mouse: 0.0022, pad: 2.2, touch: 0.005 };
+  /** 設定：視点の感度の倍率・上下の反転・浄化の押し方（長押し／1回押すと切り替え） */
+  lookMul = 1; invertY = false; fireToggle = false; private fireLatched = false; private firePrev = false;
+  /** 直前の視点の操作からの時間（秒）。カメラを自動で後ろへ回すかどうかに使う */
+  lookIdle = 0;
+  private drag = { on: false, x: 0, y: 0 };
   constructor(private el: HTMLElement) {
     addEventListener('keydown', (e) => {
       if (e.code === 'Space') e.preventDefault();
@@ -22,12 +28,17 @@ export class Input {
     el.addEventListener('mousedown', (e) => {
       if (this.blocked) return;
       this.setKind('kbm');
-      if (!this.locked) { el.requestPointerLock?.(); return; }
+      // マウスを固定できない環境（固定を断られた・対応していない）では、押したままドラッグで視点を動かす
+      if (!this.locked) { this.drag = { on: true, x: e.clientX, y: e.clientY }; try { const r = el.requestPointerLock?.() as unknown as Promise<void> | undefined; r?.catch?.(() => {}); } catch { /* 固定できない */ } if (e.button === 0 && this.lockFailed) this.mouseFire = true; return; }
       if (e.button === 0) this.mouseFire = true; if (e.button === 2) this.mouseScan = true;
     });
-    addEventListener('mouseup', (e) => { if (e.button === 0) this.mouseFire = false; if (e.button === 2) this.mouseScan = false; });
+    addEventListener('mouseup', (e) => { this.drag.on = false; if (e.button === 0) this.mouseFire = false; if (e.button === 2) this.mouseScan = false; });
+    document.addEventListener('pointerlockerror', () => { this.lockFailed = true; });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
-    addEventListener('mousemove', (e) => { if (this.locked) { this.lookDX += e.movementX * this.sens.mouse; this.lookDY += e.movementY * this.sens.mouse; } });
+    addEventListener('mousemove', (e) => {
+      if (this.locked) { this.lookDX += e.movementX * this.sens.mouse; this.lookDY += e.movementY * this.sens.mouse; }
+      else if (this.drag.on && !this.blocked) { this.lookDX += (e.clientX - this.drag.x) * this.sens.mouse * 1.6; this.lookDY += (e.clientY - this.drag.y) * this.sens.mouse * 1.6; this.drag.x = e.clientX; this.drag.y = e.clientY; }
+    });
     document.addEventListener('pointerlockchange', () => {
       const was = this.locked; this.locked = document.pointerLockElement === el;
       if (was && !this.locked) { this.mouseFire = this.mouseScan = false; this.onAction('pause'); }   // Esc で解除されたら一時停止
@@ -47,6 +58,7 @@ export class Input {
         if (t.identifier === this.stick.id) {
           const R = 56; let dx = (t.clientX - this.stick.ox) / R, dy = (t.clientY - this.stick.oy) / R; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
           this.stick.x = dx; this.stick.y = dy; this.onStick?.(true, this.stick.ox, this.stick.oy, dx * R, dy * R);
+          this.stickFull = Math.hypot(dx, dy) > 0.97;
         } else if (t.identifier === this.look.id) {
           this.lookDX += (t.clientX - this.look.x) * this.sens.touch; this.lookDY += (t.clientY - this.look.y) * this.sens.touch; this.look.x = t.clientX; this.look.y = t.clientY;
         }
@@ -54,7 +66,7 @@ export class Input {
     }, { passive: false });
     const end = (e: TouchEvent) => {
       for (const t of Array.from(e.changedTouches)) {
-        if (t.identifier === this.stick.id) { this.stick.id = -1; this.stick.x = this.stick.y = 0; this.onStick?.(false, 0, 0, 0, 0); }
+        if (t.identifier === this.stick.id) { this.stick.id = -1; this.stick.x = this.stick.y = 0; this.stickFull = false; this.onStick?.(false, 0, 0, 0, 0); }
         if (t.identifier === this.look.id) this.look.id = -1;
       }
     };
@@ -69,7 +81,12 @@ export class Input {
     if (k.has('KeyD') || k.has('ArrowRight')) mx += 1; if (k.has('KeyA') || k.has('ArrowLeft')) mx -= 1;
     let fire = this.mouseFire || k.has('KeyF'), scan = this.mouseScan || k.has('KeyQ'), dash = k.has('ShiftLeft');
     let up = k.has('Space') || this.touchUp, down = k.has('KeyC') || k.has('ControlLeft') || this.touchDown;
-    if (this.stick.id >= 0) { mx += this.stick.x; my -= this.stick.y; }
+    if (this.stick.id >= 0) {
+      // 中心の近くは細かく、端へ倒すほど大きく（狙いを付けながら少しずつ歩ける）。端まで倒し続けると走る
+      const l0 = Math.hypot(this.stick.x, this.stick.y), c = l0 > 0 ? Math.pow(l0, 1.5) / l0 : 0;
+      mx += this.stick.x * c; my -= this.stick.y * c;
+      this.fullT = this.stickFull ? this.fullT + dt : 0; if (this.fullT > 0.35) dash = true;
+    }
     fire ||= this.touchFire; scan ||= this.touchScan;
     const pad = Array.from(navigator.getGamepads?.() ?? []).find((p) => p && p.connected);
     if (pad) {
@@ -77,13 +94,19 @@ export class Input {
       const ax = dz(pad.axes[0] ?? 0), ay = dz(pad.axes[1] ?? 0), rx = dz(pad.axes[2] ?? 0), ry = dz(pad.axes[3] ?? 0);
       const b = (i: number) => !!pad.buttons[i]?.pressed || (pad.buttons[i]?.value ?? 0) > 0.4;
       if (ax || ay || rx || ry || pad.buttons.some((x) => x.pressed)) this.setKind('pad');
-      mx += ax; my -= ay; this.lookDX += rx * this.sens.pad * dt; this.lookDY += ry * this.sens.pad * dt;
+      // 視点のスティックは、少し倒すとゆっくり（細かく狙える）、大きく倒すと速く回る
+      const ex = (v: number) => Math.sign(v) * (0.35 * Math.abs(v) + 0.65 * v * v);
+      mx += ax; my -= ay; this.lookDX += ex(rx) * this.sens.pad * dt; this.lookDY += ex(ry) * this.sens.pad * dt;
       fire ||= b(7) || b(5); scan ||= b(6) || b(2); dash ||= b(10); up ||= b(0); down ||= b(1);
       const edge = (i: number, a: Parameters<Input['onAction']>[0]) => { const p = b(i); if (p && !this.padPrev[i]) this.onAction(a); this.padPrev[i] = p; };
       edge(3, 'skip'); edge(8, 'atlas'); edge(9, 'pause'); edge(11, 'view');
     }
     const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
+    // 浄化を「1回押すと切り替え」にした場合（長く押し続けるのがつらい人向け）
+    if (this.fireToggle) { if (fire && !this.firePrev) this.fireLatched = !this.fireLatched; this.firePrev = fire; fire = this.fireLatched; }
     this.moveX = mx; this.moveY = my; this.fire = fire; this.scan = scan; this.dash = dash; this.swimUp = up; this.swimDown = down;
-    const out = { dx: this.lookDX, dy: this.lookDY }; this.lookDX = this.lookDY = 0; return out;
+    const out = { dx: this.lookDX * this.lookMul, dy: this.lookDY * this.lookMul * (this.invertY ? -1 : 1) }; this.lookDX = this.lookDY = 0;
+    this.lookIdle = Math.abs(out.dx) + Math.abs(out.dy) > 1e-4 ? 0 : this.lookIdle + dt;
+    return out;
   }
 }

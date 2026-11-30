@@ -121,7 +121,7 @@ export class Diver {
   mixer?: THREE.AnimationMixer; private act: Record<string, THREE.AnimationAction> = {};
   private w: Record<string, number> = { idle: 1, walk: 0, run: 0, squat: 0, crouch: 0, swim: 0, float: 0 };
   static WALK_SPEED = 0.82; static RUN_SPEED = 3.17;   // それぞれの動きが、足が滑らずに見える速さ（µm/s）
-  private still = 0; private gait = 0; private twistS = 0;
+  private still = 0; gait = 0; private twistS = 0;
   initAnimations(clips: THREE.AnimationClip[], model: THREE.Object3D) {
     this.mixer = new THREE.AnimationMixer(model);
     for (const c of clips) { const a = this.mixer.clipAction(c); a.play(); a.setEffectiveWeight(c.name === 'idle' ? 1 : 0); this.act[c.name] = a; }

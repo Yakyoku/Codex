@@ -1,0 +1,277 @@
+{
+ "rbc": [
+  "https://pubmed.ncbi.nlm.nih.gov/4635577/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC9580997/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC9222013/"
+ ],
+ "endothelial": [
+  "https://webvision.med.utah.edu/book/part-i-foundations/gross-anatomy-of-the-ey/",
+  "https://webvision.med.utah.edu/book/part-i-foundations/simple-anatomy-of-the-retina/"
+ ],
+ "pericyte": [
+  "https://pubmed.ncbi.nlm.nih.gov/2354923/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC12292761/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC7582747/"
+ ],
+ "muller": [
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC1895942/"
+ ],
+ "vitreous": [
+  "https://pubmed.ncbi.nlm.nih.gov/10749380/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC9552593/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC11377362/"
+ ],
+ "lens_fiber": [
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC3887450/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC5035171/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC2994765/"
+ ],
+ "crystallin_aggregate": [
+  "https://webvision.med.utah.edu/book/part-i-foundations/gross-anatomy-of-the-ey/",
+  "https://webvision.med.utah.edu/book/part-i-foundations/simple-anatomy-of-the-retina/"
+ ],
+ "rod": [
+  "https://webvision.med.utah.edu/book/part-ii-anatomy-and-physiology-of-the-retina/photoreceptors/",
+  "https://webvision.med.utah.edu/book/part-xiii-facts-and-figures-concerning-the-human-retina/",
+  "https://webvision.med.utah.edu/book/part-i-foundations/simple-anatomy-of-the-retina/"
+ ],
+ "cone": [
+  "https://webvision.med.utah.edu/book/part-ii-anatomy-and-physiology-of-the-retina/photoreceptors/",
+  "https://webvision.med.utah.edu/book/part-xiii-facts-and-figures-concerning-the-human-retina/",
+  "https://webvision.med.utah.edu/book/part-i-foundations/simple-anatomy-of-the-retina/"
+ ],
+ "rpe": [
+  "https://webvision.med.utah.edu/book/part-ii-anatomy-and-physiology-of-the-retina/the-retinal-pigment-epithelium/",
+  "https://webvision.med.utah.edu/book/part-ii-anatomy-and-physiology-of-the-retina/photoreceptors/",
+  "https://webvision.med.utah.edu/book/part-xiii-facts-and-figures-concerning-the-human-retina/"
+ ],
+ "mitochondrion": [
+  "https://pubmed.ncbi.nlm.nih.gov/12511073/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC7186507/",
+  "https://webvision.med.utah.edu/book/part-ii-anatomy-and-physiology-of-the-retina/photoreceptors/"
+ ],
+ "fovea": [
+  "https://webvision.med.utah.edu/book/part-i-foundations/gross-anatomy-of-the-ey/",
+  "https://webvision.med.utah.edu/book/part-i-foundations/simple-anatomy-of-the-retina/"
+ ],
+ "platelet": [
+  "https://en.wikipedia.org/wiki/Platelet",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC1334946/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC6971324/"
+ ],
+ "drusen": [
+  "https://webvision.med.utah.edu/book/part-i-foundations/gross-anatomy-of-the-ey/",
+  "https://webvision.med.utah.edu/book/part-i-foundations/simple-anatomy-of-the-retina/"
+ ],
+ "ciliated_cell": [
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC3199822/",
+  "https://www.jstage.jst.go.jp/article/bpb/38/4/38_b14-00398/_html"
+ ],
+ "cilium": [
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC3199822/",
+  "https://www.jstage.jst.go.jp/article/bpb/38/4/38_b14-00398/_html"
+ ],
+ "goblet_cell": [
+  "https://pubmed.ncbi.nlm.nih.gov/9209597/"
+ ],
+ "mucus": [
+  "https://www.jci.org/articles/view/15217",
+  "https://en.wikipedia.org/wiki/Mucociliary_clearance",
+  "https://en.wikipedia.org/wiki/Mucus"
+ ],
+ "olfactory_neuron": [
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC3199822/",
+  "https://www.jstage.jst.go.jp/article/bpb/38/4/38_b14-00398/_html"
+ ],
+ "sustentacular_cell": [
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC3199822/",
+  "https://www.jstage.jst.go.jp/article/bpb/38/4/38_b14-00398/_html"
+ ],
+ "neutrophil": [
+  "https://en.wikipedia.org/wiki/Odorant-binding_protein",
+  "https://en.wikipedia.org/wiki/Neutrophil"
+ ],
+ "odorant": [
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC3199822/",
+  "https://www.jstage.jst.go.jp/article/bpb/38/4/38_b14-00398/_html"
+ ],
+ "alveolus": [
+  "https://wellcomecollection.org/works/a5azfeu6"
+ ],
+ "type1_pneumocyte": [
+  "https://wellcomecollection.org/works/a5azfeu6",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC5026132/"
+ ],
+ "type2_pneumocyte": [
+  "https://wellcomecollection.org/works/a5azfeu6",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC5026132/"
+ ],
+ "alveolar_macrophage": [
+  "https://wellcomecollection.org/works/a5azfeu6",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC5026132/"
+ ],
+ "surfactant": [
+  "https://wellcomecollection.org/works/a5azfeu6",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC5026132/"
+ ],
+ "alveolar_capillary": [
+  "https://wellcomecollection.org/works/a5azfeu6",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC5026132/"
+ ],
+ "club_cell": [
+  "https://wellcomecollection.org/works/a5azfeu6",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC5026132/"
+ ],
+ "particle_pm": [
+  "https://wellcomecollection.org/works/a5azfeu6",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC5026132/"
+ ],
+ "villus": [
+  "https://pubmed.ncbi.nlm.nih.gov/24694282/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC4242837/"
+ ],
+ "enterocyte": [
+  "https://pubmed.ncbi.nlm.nih.gov/24694282/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC4242837/"
+ ],
+ "microvilli": [
+  "https://pubmed.ncbi.nlm.nih.gov/24694282/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC4242837/"
+ ],
+ "paneth_cell": [
+  "https://pubmed.ncbi.nlm.nih.gov/24694282/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC4242837/"
+ ],
+ "gut_mucus": [
+  "https://pubmed.ncbi.nlm.nih.gov/24694282/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC4242837/"
+ ],
+ "bifidobacterium": [
+  "https://www.frontiersin.org/journals/microbiology/articles/10.3389/fmicb.2017.00478/full",
+  "https://en.wikipedia.org/wiki/Enterocyte",
+  "https://en.wikipedia.org/wiki/Small_intestine"
+ ],
+ "bacteroides": [
+  "https://en.wikipedia.org/wiki/Bacteroides",
+  "https://en.wikipedia.org/wiki/Akkermansia_muciniphila",
+  "https://en.wikipedia.org/wiki/Faecalibacterium_prausnitzii"
+ ],
+ "akkermansia": [
+  "https://pubmed.ncbi.nlm.nih.gov/15388697/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC6801136/"
+ ],
+ "butyrate": [
+  "https://pubmed.ncbi.nlm.nih.gov/24694282/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC4242837/"
+ ],
+ "enterobacteria": [
+  "https://pubmed.ncbi.nlm.nih.gov/24694282/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC4242837/"
+ ],
+ "artery_wall": [
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC10065270/",
+  "https://pubmed.ncbi.nlm.nih.gov/11390341/"
+ ],
+ "smooth_muscle_cell": [
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC10065270/",
+  "https://pubmed.ncbi.nlm.nih.gov/11390341/"
+ ],
+ "monocyte": [
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC10065270/",
+  "https://pubmed.ncbi.nlm.nih.gov/11390341/"
+ ],
+ "foam_cell": [
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC10065270/",
+  "https://pubmed.ncbi.nlm.nih.gov/11390341/"
+ ],
+ "ldl": [
+  "https://pubmed.ncbi.nlm.nih.gov/37358804/",
+  "https://en.wikipedia.org/wiki/Platelet",
+  "https://en.wikipedia.org/wiki/Lipoprotein"
+ ],
+ "fibrin": [
+  "https://pubmed.ncbi.nlm.nih.gov/21836064/",
+  "https://en.wikipedia.org/wiki/High-density_lipoprotein",
+  "https://en.wikipedia.org/wiki/Fibrinogen"
+ ],
+ "plaque": [
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC10065270/",
+  "https://pubmed.ncbi.nlm.nih.gov/11390341/"
+ ],
+ "thrombus": [
+  "https://rd.springer.com/chapter/10.1007/978-4-431-55546-9_6"
+ ],
+ "vein_valve": [
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC10065270/",
+  "https://pubmed.ncbi.nlm.nih.gov/11390341/"
+ ],
+ "cardiomyocyte": [
+  "https://www.med.oita-u.ac.jp/matrix/member/shimada/4_Ono_Shimada_2008.pdf",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC7028821/"
+ ],
+ "intercalated_disc": [
+  "https://www.med.oita-u.ac.jp/matrix/member/shimada/4_Ono_Shimada_2008.pdf",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC7028821/"
+ ],
+ "sarcomere": [
+  "https://www.med.oita-u.ac.jp/matrix/member/shimada/4_Ono_Shimada_2008.pdf",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC7028821/"
+ ],
+ "purkinje_fiber": [
+  "https://www.med.oita-u.ac.jp/matrix/member/shimada/4_Ono_Shimada_2008.pdf",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC7028821/"
+ ],
+ "sa_node_cell": [
+  "https://www.med.oita-u.ac.jp/matrix/member/shimada/4_Ono_Shimada_2008.pdf",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC7028821/"
+ ],
+ "chordae_tendineae": [
+  "https://www.med.oita-u.ac.jp/matrix/member/shimada/4_Ono_Shimada_2008.pdf",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC7028821/"
+ ],
+ "cardiac_fibroblast": [
+  "https://www.med.oita-u.ac.jp/matrix/member/shimada/4_Ono_Shimada_2008.pdf",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC7028821/"
+ ],
+ "collagen_scar": [
+  "https://www.med.oita-u.ac.jp/matrix/member/shimada/4_Ono_Shimada_2008.pdf",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC7028821/"
+ ],
+ "neuron": [
+  "https://en.wikipedia.org/wiki/Neuron",
+  "https://en.wikipedia.org/wiki/Pyramidal_cell"
+ ],
+ "dendritic_spine": [
+  "https://en.wikipedia.org/wiki/Neuron",
+  "https://en.wikipedia.org/wiki/Pyramidal_cell"
+ ],
+ "synapse": [
+  "https://en.wikipedia.org/wiki/Neuron",
+  "https://en.wikipedia.org/wiki/Pyramidal_cell"
+ ],
+ "myelin": [
+  "https://en.wikipedia.org/wiki/Neuron",
+  "https://en.wikipedia.org/wiki/Pyramidal_cell"
+ ],
+ "oligodendrocyte": [
+  "https://en.wikipedia.org/wiki/Oligodendrocyte"
+ ],
+ "astrocyte": [
+  "https://en.wikipedia.org/wiki/Astrocyte"
+ ],
+ "microglia": [
+  "https://en.wikipedia.org/wiki/Microglia"
+ ],
+ "bbb": [
+  "https://en.wikipedia.org/wiki/Neuron",
+  "https://en.wikipedia.org/wiki/Pyramidal_cell"
+ ],
+ "amyloid_plaque": [
+  "https://en.wikipedia.org/wiki/Neuron",
+  "https://en.wikipedia.org/wiki/Pyramidal_cell"
+ ],
+ "tau_tangle": [
+  "https://en.wikipedia.org/wiki/Neuron",
+  "https://en.wikipedia.org/wiki/Pyramidal_cell"
+ ]
+}

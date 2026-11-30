@@ -1,4 +1,7 @@
 import atlasData from '../data/atlas.json';
+import sources from '../data/sources.json';
+const SRC = sources as Record<string, string[]>;
+const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 export type AtlasEntry = (typeof atlasData.entries)[number];
 export const ATLAS: AtlasEntry[] = atlasData.entries;
 // 読み込み中の豆知識（器官ごと。どれも事実確認ずみの図鑑の内容から）
@@ -18,7 +21,7 @@ export const TIPS_BY: Record<string, string[]> = {
     '肺胞の壁の毛細血管は、赤血球とほぼ同じ太さ。赤血球は1秒足らずで通り抜けるあいだに、酸素を受け取ります。',
   ],
   gut: [
-    '小腸の絨毛は、高さ 約0.5〜1.6mm、太さは髪の毛1本強。この草原が、腸の表面を何倍にも広げています。',
+    '小腸の絨毛は、高さ 約0.5〜1mm、太さは髪の毛1本強。この草原が、腸の表面を何倍にも広げています。',
     '微絨毛は長さ 約1µm。吸収上皮細胞の頭の面に、ブラシの毛のようにびっしり並んでいます。',
   ],
   vessel: [
@@ -42,7 +45,7 @@ export function buildUI() {
   const ui = document.createElement('div'); ui.id = 'ui';
   ui.innerHTML = `
   <div id="hud" class="hide"><div class="lab">網膜・内側の面　血流の回復</div><div class="val"><span id="hv">0</span><small>%</small></div><div class="meter"><i id="hm"></i></div>
-    <div class="small">知覚加速 ×<span id="pf"></span>（体内の時間をゆっくり見ています）<br><span id="scalenote">潜行士の身長 2µm ／ 赤血球の直径 7.8µm</span></div></div>
+    <div class="small">知覚加速 ×<span id="pf"></span>（体内の時間をゆっくり見ています）<br><span id="scalenote">潜行士の身長 2µm ／ 赤血球の直径 7.8µm</span></div><div id="sbar"><i></i><span></span></div></div>
   <div id="patient" class="hide"><img src="/static/img/patient_view.jpg" alt=""><canvas class="wisps"></canvas><div class="spot"></div><div class="cap">患者の視界</div></div>
   <div id="reticle" class="hide"></div><div id="hint" class="hide"></div><div id="subs"></div>
   <div id="card"><div class="k">初めて出会ったもの</div><div class="n"></div><div class="e"></div><div class="s"></div><div class="d"></div><div class="p"><i></i></div><div class="h"></div></div>
@@ -64,11 +67,16 @@ export function buildUI() {
         <label>速さ <input type="range" id="o-rate" min="0.6" max="1.5" step="0.05"><output id="o-rate-v"></output></label>
         <label>声の高さ（端末の声） <input type="range" id="o-pitch" min="0.6" max="1.5" step="0.05"><output id="o-pitch-v"></output></label>
         <label>声の大きさ <input type="range" id="o-vol" min="0.1" max="1" step="0.05"><output id="o-vol-v"></output></label>
+        <label>音楽・環境音の大きさ <input type="range" id="o-mvol" min="0" max="1.5" step="0.05"><output id="o-mvol-v"></output></label>
+        <label>効果音の大きさ <input type="range" id="o-svol" min="0" max="1.5" step="0.05"><output id="o-svol-v"></output></label>
         <button class="btn" id="o-test">試しに聞く</button>
         <div class="snote">「AI の声」は、ゲームのナレーションを前もって4種類の声で録ったものです（速さも変えられます）。「端末の声」は、お使いの端末に入っている声です。iPhone・iPad は「設定 → アクセシビリティ → 読み上げコンテンツ → 声 → 日本語」で声を追加すると、ここに増えます。</div></section>
       <section><h3>表示</h3>
         <label>字幕 <select id="o-subs"><option value="on">表示する</option><option value="off">表示しない</option></select></label>
-        <label>初登場の紹介 <select id="o-intro"><option value="all">すべて表示</option><option value="name">名前だけ</option><option value="off">表示しない</option></select></label></section>
+        <label>初登場の紹介 <select id="o-intro"><option value="all">すべて表示</option><option value="name">名前だけ</option><option value="off">表示しない</option></select></label></section><section><h3>操作</h3>
+        <label>視点の感度 <input type="range" id="o-look" min="0.4" max="2" step="0.05"><output id="o-look-v"></output></label>
+        <label>視点の上下 <select id="o-inv"><option value="0">ふつう</option><option value="1">反転</option></select></label>
+        <label>浄化の光 <select id="o-tog"><option value="0">押している間だけ</option><option value="1">1回押すと出る／もう1回で止まる</option></select></label></section>
       <section><h3>進み具合（セーブ）</h3>
         <div class="snote">進み具合と図鑑は、このブラウザの中だけに保存されます。別のブラウザや端末には引き継がれません。続きを別の端末で遊ぶときは、下の「書き出す」で出た文字列を、その端末の「読み込む」に貼り付けてください。</div>
         <button class="btn" id="o-export">書き出す（文字列をコピー）</button>
@@ -95,7 +103,7 @@ export function renderAtlas(grid: HTMLElement, known: Set<string>, onView?: (id:
   grid.innerHTML = ATLAS.map((e) => {
     const k = known.has(e.id);
     return `<div class="it ${k ? '' : 'unk'}"><img src="/static/img/atlas/${e.id}.jpg" alt="" loading="lazy" onerror="this.remove()">${k && has3d(e.id) ? `<button class="btn v3d" data-id="${e.id}">3Dで回して見る</button>` : ''}<h3>${k ? e.ja : '？？？'}</h3><div class="e">${k ? e.en : 'まだ出会っていません'}</div>${
-      k ? `<dl><dt>種類・大きさ</dt><dd>${e.kind}　${e.size}（${e.compare}）</dd><dt>姿</dt><dd>${e.look}</dd><dt>動き</dt><dd>${e.move}</dd><dt>働き</dt><dd>${e.role}</dd><dt>ほかとの関係</dt><dd>${e.relation}</dd></dl>` : ''}</div>`;
+      k ? `<dl><dt>種類・大きさ</dt><dd>${e.kind}　${e.size}（${e.compare}）</dd><dt>姿</dt><dd>${e.look}</dd><dt>動き</dt><dd>${e.move}</dd><dt>働き</dt><dd>${e.role}</dd><dt>ほかとの関係</dt><dd>${e.relation}</dd>${SRC[e.id]?.length ? `<dt>出典（確かめた資料）</dt><dd class="src">${SRC[e.id].map((u) => `<a href="${u}" target="_blank" rel="noopener">${host(u)}</a>`).join('　')}</dd>` : ''}</dl>` : ''}</div>`;
   }).join('');
   if (onView) grid.querySelectorAll<HTMLButtonElement>('.v3d').forEach((b) => (b.onclick = () => onView(b.dataset.id!)));
 }

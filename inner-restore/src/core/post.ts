@@ -7,7 +7,9 @@ import { dof } from 'three/examples/jsm/tsl/display/DepthOfFieldNode.js';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
 import { gaussianBlur } from 'three/examples/jsm/tsl/display/GaussianBlurNode.js';
 import { ao } from 'three/examples/jsm/tsl/display/GTAONode.js';
-const { pass, uniform, uv, vec2, vec3, vec4, float, mix, smoothstep, length, dot, fract, sin, time, screenUV } = tsl;
+import { fxaa } from 'three/examples/jsm/tsl/display/FXAANode.js';
+import { sharpen } from 'three/examples/jsm/tsl/display/SharpenNode.js';
+const { pass, uniform, uv, vec2, vec3, vec4, float, mix, smoothstep, length, dot, fract, sin, time, screenUV, renderOutput, screenCoordinate } = tsl;
 
 export type Tier = 'pc-high' | 'mobile-high' | 'compat' | 'mobile' | string;
 
@@ -33,21 +35,32 @@ export function createPost(renderer: THREE.WebGPURenderer, scene: THREE.Scene, c
   const useBloom = tier === 'pc-high' || tier === 'mobile-high';
   if (useDof) col = dof(col, sp.getViewZNode(), focus, float(12), float(0.55));
   if (useBloom) col = col.add(bloom(col, 0.32, 0.7, 0.55));
+  // 区域の回復の度合い（0＝病・1＝健康）と、一区切り回復したときの光の脈（1→0）
+  const health = uniform(0), pulse = uniform(0);
   // 色調：黒を暖かく持ち上げ、彩度とコントラストを少し下げる（顕微鏡の映像は、暗部も光に満ちている）
-  const c = col.rgb.mul(exposure);
+  const c = col.rgb.mul(exposure.add(pulse.mul(0.35)));
   const lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  let g = mix(vec3(lum, lum, lum), c, float(1.04));
+  // 病のあいだは、色が抜けて少し青く冷たい。治るほど、本来の暖かい色が戻る（物語の手応えを、色でも見せる）
+  let g = mix(vec3(lum, lum, lum), c, mix(float(0.72), float(1.06), health));
+  g = g.mul(mix(vec3(0.93, 0.97, 1.04), vec3(1.03, 1.0, 0.96), health)).add(vec3(0.05, 0.035, 0.02).mul(pulse));
   // 黒は持ち上げすぎない（白っぽく眠い絵になる）。中間をわずかに締めて、明暗の幅を出す
   g = g.mul(g.mul(0.22).add(0.86)).add(vec3(0.006, 0.003, 0.002));
-  // 周辺の減光（顕微鏡の視野のように、縁がやわらかく暗く暖かい）
+  // 周辺の減光（顕微鏡の視野のように、縁がやわらかく暗く暖かい）。病のあいだは視野がせまく、治るほど開ける
   const r = length(screenUV.sub(0.5).mul(vec2(1.25, 1)));
-  g = g.mul(mix(float(1), float(0.62), smoothstep(0.35, 0.85, r)));
+  g = g.mul(mix(float(1), float(0.62), smoothstep(mix(float(0.26), float(0.38), health), 0.85, r)));
   // 細かな粒子感
   const n = fract(sin(dot(uv().add(fract(time.mul(0.37))), vec2(12.9898, 78.233))).mul(43758.5453));
   g = g.add(n.sub(0.5).mul(0.022));
-  pipe.outputNode = vec4(g, 1);
+  // 仕上げの順番：色の変換（トーンマップ・sRGB）→ 縁のギザギザを消す（FXAA）→ 輪郭をわずかに立てる（解像度を下げて描いたときのぼけを補う）
+  //   → 8ビットの段差（暗い霧や周辺減光の縞）を消す、ごく小さなディザー
+  pipe.outputColorTransform = false;
+  let out = renderOutput(vec4(g, 1));
+  out = fxaa(out);
+  if (tier !== 'compat') out = sharpen(out, float(0.55));
+  const dith = fract(sin(dot(screenCoordinate.xy, vec2(12.9898, 78.233))).mul(43758.5453)).add(fract(sin(dot(screenCoordinate.xy.add(17.3), vec2(39.346, 11.135))).mul(24634.6345))).sub(1).div(255);
+  pipe.outputNode = vec4(out.rgb.add(dith), 1);
   return {
-    pipe, focus, exposure, useDof,
+    pipe, focus, exposure, useDof, health, pulse,
     render() { pipe.render(); },
   };
 }

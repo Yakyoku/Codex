@@ -1,6 +1,8 @@
 // 画面版の本体（M1：網膜の一区画）
 import { setLowModels } from '../core/assets';
 import * as THREE from 'three/webgpu';
+import { registerSW } from '../core/sw-register';
+registerSW();
 import '../ui/ui.css';
 import { createRenderer, fitRenderer, backendPrefFromURL } from '../core/renderer';
 import { detectDevice, DEVICE_LABEL, pickTier, TIER_LABEL } from '../core/device';
@@ -19,7 +21,7 @@ import { Diagnosis } from '../game/diagnosis';
 import { tunePanel } from '../game/tune';
 import { bindSettings } from '../game/settings';
 import { LINES } from '../data/lines';
-import { voiceSettings, setVoice } from '../core/voice';
+import { voiceSettings, setVoice, isSpeaking, preloadLine } from '../core/voice';
 import { AtlasViewer, hasModel } from '../game/viewer';
 import { HubView, organs, vitals } from '../game/hub';
 import { resetSave } from '../core/save';
@@ -55,6 +57,8 @@ async function main() {
   introSel.addEventListener('change', () => store.set('ir.intro', introSel.value)); ttsSel.addEventListener('change', () => store.set('ir.tts', ttsSel.value));
   // 設定画面（タイトルと一時停止から）
   const settingsUI = bindSettings($, () => {});
+  // 操作の設定（視点の感度・上下の反転・浄化の押し方）。この端末に保存する
+  const ctl = { look: Number(store.get('ir.look') ?? 1), inv: store.get('ir.inv') === '1', tog: store.get('ir.tog') === '1' };
   $('b-settings').onclick = (e) => { e.stopPropagation(); settingsUI.open(); };
 
   progress(0.1);
@@ -75,22 +79,37 @@ async function main() {
   const firstOfStage = ZONES.findIndex((z) => z.stage === ZONES[zi].stage) === zi;
   const entrance = firstOfStage && !(save.done ?? []).includes(ZONES[zi].id) && !(zi === 0 && save.arrived) && !Q.has('h') && !Q.has('noentry') && !debugCam && sim === null;
   setLowModels(tier !== 'pc-high');   // 軽い模型（予算表の三角形の上限に収める）
+  // 読み込みを並べて進める：主人公の模型・区域の環境音・最初の語りの声を、区域の組み立てと同時に取りに行く
+  const diverP = Diver.load(tier === 'pc-high' || tier === 'mobile-high');
+  const bedP = fetch(`/static/audio/${ZONES[zi].id}.m4a`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
   const stage = await (await ZONES[zi].load()).build(renderer, tier, { entrance });
+  void preloadLine(stage.start.swimming && stage.meta.enter ? stage.meta.enter : stage.meta.arrive);
   // 同じステージ（器官）の区域の並び。区域を治しきると、この中の次へ進む
   const SZS = stageZones(ZONES[zi].stage), si = SZS.indexOf(ZONES[zi]);
   const M = stage.meta;
   progress(0.7);
-  const diver = await Diver.load(tier === 'pc-high' || tier === 'mobile-high');
+  const diver = await diverP;
   stage.scene.add(diver.root);
   const diag = new Diagnosis(stage.health, stage.size as [number, number], stage.floorHeight, (x: number, z: number) => stage.causeAt(x, z), 1, stage.plugs, M.plugDiag); stage.scene.add(diag.group);
   // リアリティのしかけ（探照灯・接地の影・漂う粒。高画質では主光源の影も）。?real=off で切れる（見比べ用）
-  const real = Q.get('real') === 'off' ? null : addRealism(stage, renderer, tier, { shadows: Q.get('shadows') !== '0' && (tier === 'pc-high' || Q.has('shadows')) });
+  const real = Q.get('real') === 'off' ? null : addRealism(stage, renderer, tier, { shadows: Q.get('shadows') !== '0' && (tier === 'pc-high' || tier === 'mobile-high' || Q.has('shadows')) });
   // 仕上げ（浅いピント・光のにじみ・色調）。?post=off で切れる
   // 映像の仕上げは設定で切れる（ir.post=off）。失敗したら自動で切って、そのまま描き続ける
   let post = Q.get('post') === 'off' || (store.get('ir.post') === 'off' && !Q.has('post')) ? null : createPost(renderer, stage.scene, camera, Q.get('post') === 'full' ? 'pc-high' : tier, { ao: Q.get('ao') !== '0' && (tier === 'pc-high' || Q.has('ao')) });
-  const audio = new GameAudio(); audio.theme = ZONES[zi].stage;
+  const audio = new GameAudio(); audio.theme = ZONES[zi].stage; audio.speaking = isSpeaking;
+  audio.musicVol = Number(store.get('ir.mvol') ?? 1); audio.sfxVol = Number(store.get('ir.svol') ?? 1);
+  for (const [id, k, key] of [['o-mvol', 'musicVol', 'ir.mvol'], ['o-svol', 'sfxVol', 'ir.svol']] as const) { const r = $(id) as HTMLInputElement; r.value = String(audio[k]); $(id + '-v').textContent = `×${audio[k].toFixed(2)}`;
+    r.oninput = () => { audio[k] = Number(r.value); $(id + '-v').textContent = `×${audio[k].toFixed(2)}`; store.set(key, r.value); }; r.onchange = () => { if (k === 'sfxVol') audio.chime(); }; }
+  // ボタンを押したときの小さな音（画面のボタンすべて）
+  document.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest?.('button, .btn')) audio.click(); }, true);
   const input = new Input(canvas);
   input.sens = { mouse: tuning.camera.mouseSens, pad: tuning.camera.padSens, touch: tuning.camera.touchSens };
+  input.lookMul = ctl.look; input.invertY = ctl.inv; input.fireToggle = ctl.tog;
+  { const lk = $('o-look') as HTMLInputElement, iv = $('o-inv') as HTMLSelectElement, tg = $('o-tog') as HTMLSelectElement;
+    lk.value = String(ctl.look); $('o-look-v').textContent = `×${ctl.look.toFixed(2)}`; iv.value = ctl.inv ? '1' : '0'; tg.value = ctl.tog ? '1' : '0';
+    lk.oninput = () => { input.lookMul = Number(lk.value); $('o-look-v').textContent = `×${input.lookMul.toFixed(2)}`; store.set('ir.look', lk.value); };
+    iv.onchange = () => { input.invertY = iv.value === '1'; store.set('ir.inv', iv.value); };
+    tg.onchange = () => { input.fireToggle = tg.value === '1'; store.set('ir.tog', tg.value); }; }
 
   // 浄化ビーム（治療の光）。原色を避け、淡い白にわずかな青緑
   const noiseTex = new THREE.TextureLoader().load('/static/img/noise.png'); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
@@ -106,10 +125,11 @@ async function main() {
   const pos = stage.start.pos.clone(), vel = new THREE.Vector3();
   let yaw = stage.start.yaw, pitch = 0.22, facing = yaw, firstPerson = false, paused = false, started = false, finished = false, t = 0, walked = 0;
   const known = new Set<string>((store.get('ir.known') ?? '').split(',').filter(Boolean));
-  const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), tmp = new THREE.Vector3(), dir = new THREE.Vector3(), hit = new THREE.Vector3(), focus = new THREE.Vector3();
+  const camCol = new THREE.Vector3(), camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), tmp = new THREE.Vector3(), dir = new THREE.Vector3(), hit = new THREE.Vector3(), focus = new THREE.Vector3();
   let patientDone = false; let edgeT = 0; let swimming = stage.start.swimming, arrived = !stage.start.swimming; const swimVel = new THREE.Vector3(); let scanWas = false, diagT = 0;
   const F = tuning.feel; let hitStop = 0, shake = 0, rumbleT = 0, wasHitting = false, lastStep = -1;
-  let focusAmt = 0; let focusOn = false; let scanT = 0; let curSpeed = 0;
+  let focusAmt = 0; let focusOn = false; let scanT = 0; let curSpeed = 0; let glow = 0, gradeH = 0, lastFoot = -1, prefetched = false;
+  const sbarI = $('sbar').querySelector('i') as HTMLElement, sbarS = $('sbar').querySelector('span') as HTMLElement; let sbarV = 0, sbarW = 0;
   const hud = new Hud(`${backendLabel} · ${TIER_LABEL[tier]} · ${DEVICE_LABEL[device]}`, () => dyn ? `解像度 ×${dyn.scale.toFixed(2)}` : '');
   $('pf').textContent = String(M.perception ?? tuning.flow.perceptionFactor); if (M.scaleNote) $('scalenote').textContent = M.scaleNote;
 
@@ -357,6 +377,8 @@ async function main() {
     const force = W.__force as { x: number; y: number; up?: boolean; down?: boolean; pitch?: number; yaw?: number; scan?: boolean; fire?: boolean } | undefined;   // 確認用：入力を固定して1コマずつ進める
     const look = force ? (input.moveX = force.x, input.moveY = force.y, input.fire = !!force.fire, input.scan = !!force.scan, input.dash = false, input.swimUp = !!force.up, force.yaw !== undefined && (yaw = force.yaw), input.swimDown = !!force.down, force.pitch !== undefined && (pitch = force.pitch), { dx: 0, dy: 0 }) : sim !== null || Q.has('demo') ? (demoInput(t), { dx: 0, dy: 0 }) : input.poll(dt);
     yaw -= look.dx; pitch = Math.min(tuning.camera.pitchMax, Math.max(tuning.camera.pitchMin, pitch + look.dy));
+    // コントローラーとタッチ：視点を動かさずに歩いていると、カメラがゆっくり主人公の後ろへ回りこむ（マウスでは回さない）
+    if (!force && input.kind !== 'kbm' && input.lookIdle > 1.2 && curSpeed > 0.4 && !input.fire && !swimming) { let dy = facing - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); if (Math.abs(dy) < 2.4) yaw += dy * Math.min(1, dt * 0.9); }
     const P = tuning.player;
     // 移動：カメラの向きを基準に。加速と減速に慣性を持たせる
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -416,27 +438,43 @@ async function main() {
     let aimTwist = 0; if (input.fire) { aimTwist = Math.atan2(Math.sin(yaw - facing), Math.cos(yaw - facing)); aimTwist = Math.max(-1.4, Math.min(1.4, aimTwist)); }
     diver.root.position.copy(pos); diver.root.rotation.y = facing; diver.root.visible = !firstPerson;
     diver.update(dt, speed, input.fire, pitch, turnRate, input.scan, aimTwist);
+    // 足音：足が床に着く瞬間（歩き・走りの1周期に2回）。泳いでいる間は、水をかく音
+    if (!swimming && speed > 0.3) { const g = diver.gait; if (Math.floor(g * 2) !== lastFoot) { lastFoot = Math.floor(g * 2); audio.step(Math.min(1, 0.45 + speed / 4)); } }
+    audio.swim(swimming ? swimVel.length() : 0);
     // カメラ：肩ごしの三人称。対象の紹介中は、ゆっくり対象のほうへ寄る
     dir.set(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     focusAmt += ((focusOn ? 1 : 0) - focusAmt) * Math.min(1, dt * 1.6);
     camTarget.copy(pos); camTarget.y += swimming ? P.eyeHeight * 0.7 : P.eyeHeight;
     if (firstPerson) { camPos.copy(camTarget).addScaledVector(dir, 0.2); }
     else { camTarget.x += fz * -0.75; camTarget.z += fx * 0.75; tmp.copy(camTarget).addScaledVector(dir, -tuning.camera.distance * (1 - 0.25 * focusAmt)); tmp.y += tuning.camera.height * 0.35;
-      tmp.y = Math.max(tmp.y, stage.floorHeight(tmp.x, tmp.z) + 0.5); camPos.lerp(tmp, started || sim !== null ? Math.min(1, dt * tuning.camera.follow) : 1); }
+      tmp.y = Math.max(tmp.y, stage.floorHeight(tmp.x, tmp.z) + 0.5);
+      // カメラが細胞や柱の中に入りこまないよう、主人公と同じぶつかり判定で外へ押し出す（主人公が物の陰に隠れにくくなる）
+      if (stage.collide) { camCol.copy(tmp); stage.collide(camCol, 0.7); if (camCol.distanceToSquared(tmp) > 1e-6) { tmp.lerp(camCol, 1); } }
+      camPos.lerp(tmp, started || sim !== null ? Math.min(1, dt * tuning.camera.follow) : 1); }
     camera.position.copy(camPos);
     if (shake > 0.001) { const a = shake * shake * F.shake; camera.position.x += (Math.random() - 0.5) * a; camera.position.y += (Math.random() - 0.5) * a; shake = Math.max(0, shake - dt * 5); }
     tmp.copy(firstPerson ? camPos : camTarget).addScaledVector(dir, 12); if (focusAmt > 0.001 && focus.distanceTo(pos) < 26) tmp.lerp(focus, focusAmt * 0.4);
     camera.lookAt(tmp); camera.fov = tuning.camera.fov - 8 * focusAmt; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    camera.getWorldDirection(dir); audio.listen(camera.position, dir);
+    // 目盛り（顕微鏡の写真の目盛りと同じ）：主人公の位置で、画面の何ピクセルが何 µm かを示す（世界の 1 単位＝1µm）
+    { const d = camera.position.distanceTo(pos), px = innerHeight / (2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+      const nice = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((v) => v * px >= 48) ?? 500;
+      if (nice !== sbarV || Math.abs(nice * px - sbarW) > 1) { sbarV = nice; sbarW = nice * px; sbarI.style.width = `${Math.round(sbarW)}px`; sbarS.textContent = `${nice}µm`; } }
     // 浄化ビーム：画面の中心が指す床の一点を治す
     let firing = false;
     if (input.fire && !finished) {
       camera.getWorldDirection(dir); let found = false;
       for (let s = 2; s < tuning.beam.range + tuning.camera.distance; s += 0.4) { hit.copy(camera.position).addScaledVector(dir, s); if (hit.y <= stage.floorHeight(hit.x, hit.z)) { found = true; break; } }
       if (!found) { hit.set(pos.x + fx * 9, 0, pos.z + fz * 9); hit.y = stage.floorHeight(hit.x, hit.z); }
+      // 照準の補助（コントローラー・タッチ）：照準の近く（半径 3µm）でいちばん病んでいる所へ、光の当たる点を半分寄せる
+      if (input.kind !== 'kbm' && !force) { let bh = stage.health.sample(hit.x, hit.z), bx = hit.x, bz = hit.z;
+        for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, x = hit.x + Math.cos(a) * 3, z = hit.z + Math.sin(a) * 3, h = stage.health.sample(x, z); if (h < bh - 0.08) { bh = h; bx = x; bz = z; } }
+        hit.x += (bx - hit.x) * 0.5; hit.z += (bz - hit.z) * 0.5; hit.y = stage.floorHeight(hit.x, hit.z); }
       const hBefore = stage.health.sample(hit.x, hit.z);
       stage.heal(hit.x, hit.z, dt); firing = true;
       // 手応え：病んだ組織に光が触れた瞬間に一瞬の間・小さな揺れ・振動・音。照射中は弱い振動を続ける
-      if (!wasHitting && hBefore < 0.6) { hitStop = F.hitStop; shake = 1; rumble(0.35 * F.rumble, 0.8 * F.rumble, 110); buzz(18); audio.hit(); }
+      if (!wasHitting && hBefore < 0.6) { hitStop = F.hitStop; shake = 1; rumble(0.35 * F.rumble, 0.8 * F.rumble, 110); buzz(18); audio.hit(hit); }
+      audio.beamHealth(hBefore);
       if ((rumbleT -= dt) <= 0) { rumbleT = 0.22; if (hBefore < 0.8) rumble(0.05 * F.rumble, 0.22 * F.rumble, 200); }
       diver.hand.getWorldPosition(beamFrom); beamTo.copy(hit);
       stage.u.beamPos.value.copy(hit);
@@ -447,7 +485,7 @@ async function main() {
     purify.update(dt, beamFrom, beamTo, firing, camera);
     const sc = stage.u.scan.value as number; stage.u.scan.value = sc + ((input.scan ? 1 : 0) - sc) * Math.min(1, dt * (input.scan ? tuning.scan.fadeIn : tuning.scan.fadeOut));
     // スキャンの波紋：押している間、主人公から 1.4 秒ごとに輪が広がる
-    if (input.scan) { scanT += dt; if (scanT > 1.4) scanT = 0; } else if (scanT > 0) scanT = Math.min(1.4, scanT + dt);
+    if (input.scan) { scanT += dt; if (scanT > 1.4) { scanT = 0; rumble(0.05 * F.rumble, 0.25 * F.rumble, 90); audio.ping(); } if (!scanWas) { rumble(0.05 * F.rumble, 0.25 * F.rumble, 90); audio.ping(); } } else if (scanT > 0) scanT = Math.min(1.4, scanT + dt);
     // 診断：押した瞬間と、押している間は1秒ごとに病巣を調べ直す
     if (input.scan && (!scanWas || (diagT -= dt) <= 0)) { diag.analyze(pos.x, pos.z); diagT = 1; }
     scanWas = input.scan; diag.update(dt, input.scan, pos.x, pos.z); showDiag();
@@ -463,9 +501,11 @@ async function main() {
     }
     if (subT > 0) { subT -= dt; if (subPages.length && (subPageT -= dt) <= 0) { const p = subPages.shift()!; subs.textContent = p; subPageT = pageTime(p); } if (subT <= 0) subs.classList.remove('on'); }
     const prog = stage.progress();
+    // 次の区域のプログラムを、治療が6割進んだころに前もって読んでおく（次へ進んだとき、待ち時間が短くなる）
+    if (!prefetched && prog > 0.6 && SZS[si + 1]) { prefetched = true; void SZS[si + 1].load().catch(() => {}); }
     // 一区切り（10% ごと）回復するたびに、和音と振動と光の脈で知らせる
     const stepNow = Math.floor(prog * 10);
-    if (stepNow > lastStep && lastStep >= 0 && !finished) { audio.restored(stepNow); rumble(0.5 * F.rumble, 0.5 * F.rumble, 180); buzz(30); purify.burst(); shake = Math.max(shake, 0.6); }
+    if (stepNow > lastStep && lastStep >= 0 && !finished) { glow = 1; audio.restored(stepNow); rumble(0.5 * F.rumble, 0.5 * F.rumble, 180); buzz(30); purify.burst(); shake = Math.max(shake, 0.6); }
     lastStep = Math.max(lastStep, stepNow);
     $('hv').textContent = String(Math.round(prog * 100)); $('hm').style.width = `${prog * 100}%`;
     // 拍子（線毛の波）：照準の輪が脈打つ
@@ -476,7 +516,7 @@ async function main() {
   }
   // ---- 区域の回復 → 患者の変化 ----
   function finish() {
-    finished = true; audio.resolve(); stage.health.setAll(1); hideCard(); queue.length = 0;
+    finished = true; glow = 1.5; audio.resolve(); stage.health.setAll(1); hideCard(); queue.length = 0;
     say(M.done, 5);
     const done = [...new Set([...(loadSave().done ?? []), M.id])]; const next = SZS[si + 1];
     writeSave({ done, zone: next ? next.id : M.id });
@@ -543,7 +583,7 @@ async function main() {
   try { await renderer.compileAsync(stage.scene, camera); } catch { /* 事前準備に失敗しても、そのまま描く */ }
   progress(1); clearInterval(tipTimer);
   const begin = () => {
-    if (started) return; started = true; audio.start(); void audio.bed(`/static/audio/${M.id}.m4a`);
+    if (started) return; started = true; audio.start(); void audio.bed(`/static/audio/${M.id}.m4a`, bedP);
     $('title').style.opacity = '0'; setTimeout(() => $('title').classList.add('hide'), 900);
     for (const id of ['hud', 'patient', 'hint', 'topbtns']) $(id).classList.remove('hide');
     setTimeout(() => { $('hint').style.transition = 'opacity 2s'; $('hint').style.opacity = '0'; }, 20000);   // 操作の案内は、20秒で消える（一時停止の画面でいつでも見られる）
@@ -588,6 +628,7 @@ async function main() {
     if (live) { sway.set(Math.sin(tt * 0.73) + 0.5 * Math.sin(tt * 1.91 + 1), Math.sin(tt * 0.61 + 2) + 0.4 * Math.sin(tt * 1.37), Math.sin(tt * 0.53 + 4)).multiplyScalar(0.012 * camera.position.distanceTo(diver.root.position)); camera.position.add(sway); }
     if (hub.active) { hub.render(renderer, dt); } else if (viewer.active) { viewer.render(renderer, dt); } else if (post) {
       if (post.useDof) post.focus.value += (camera.position.distanceTo(debugCam ? dbgTarget : diver.root.position) + 0.3 + (live ? 0.35 * Math.sin(tt * 0.45) : 0) - post.focus.value) * (debugCam ? 1 : 0.2);
+      gradeH += (Math.min(1, stage.progress() * 1.1) - gradeH) * Math.min(1, dt * 0.8); post.health.value = Q.has('grade') ? Number(Q.get('grade')) : gradeH; post.pulse.value = glow; glow = Math.max(0, glow - dt * 1.4);
       post.exposure.value = live ? 1 + 0.022 * Math.pow(0.5 + 0.5 * Math.sin(stage.u.heartPhase.value), 3) + 0.015 * Math.sin(tt * 0.21) : 1;
       try { post.render(); } catch (e) { report('post', e); post = null; renderer.render(stage.scene, camera); }
     } else renderer.render(stage.scene, camera);
@@ -603,7 +644,7 @@ async function main() {
     if (kind === 'hit') { if (!plugHelp) { plugHelp = true; say(M.plugHit, 8); } return; }
     if (kind === 'pulse') { shake = Math.max(shake, 0.7); rumble(0.6 * F.rumble, 0.3 * F.rumble, 260); audio.hit(); return; }
     const left = stage.plugs.filter((p) => !p.cleared).length;
-    hitStop = 0.16; shake = 1; rumble(0.9 * F.rumble, 0.9 * F.rumble, 320); buzz(60); audio.resolve(); purify.burst();
+    hitStop = 0.16; shake = 1; glow = 1.2; rumble(0.9 * F.rumble, 0.9 * F.rumble, 320); buzz(60); audio.resolve(); purify.burst();
     say(M.plugCleared(left), 7);
   });
   // 読み上げの台本（AI の声を前もって録る道具が使う）

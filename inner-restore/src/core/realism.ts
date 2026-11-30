@@ -8,11 +8,11 @@ import * as THREE from 'three/webgpu';
 import { tsl, type N } from './tsl';
 import type { ZoneStage } from '../stages/zone';
 import { keyLightDirView } from '../materials/cell';
-const { uv, float, color, length, smoothstep, uniform, texture, positionWorld, bumpMap, normalView, positionViewDirection, dot, saturate, pow, vec2 } = tsl;
+const { uv, float, color, length, smoothstep, uniform, texture, positionWorld, positionView, bumpMap, normalView, positionViewDirection, dot, saturate, pow, vec2 } = tsl;
 
-export interface Realism { update(dt: number, t: number, diver: THREE.Vector3, camPos: THREE.Vector3): void; lamp: THREE.PointLight }
+export interface Realism { update(dt: number, t: number, diver: THREE.Vector3, camPos: THREE.Vector3, health?: number): void; lamp: THREE.PointLight }
 
-export function addRealism(stage: ZoneStage, renderer: THREE.WebGPURenderer, tier: string, opts: { shadows?: boolean; motes?: number } = {}): Realism {
+export function addRealism(stage: ZoneStage, renderer: THREE.WebGPURenderer, tier: string, opts: { shadows?: boolean; motes?: number; grade?: boolean } = {}): Realism {
   const scene = stage.scene, vr = tier === 'vr';
   // ---- 1. 探照灯 ----
   const lamp = new THREE.PointLight(0xfff2e4, 20, 52, 2); scene.add(lamp);
@@ -29,7 +29,11 @@ export function addRealism(stage: ZoneStage, renderer: THREE.WebGPURenderer, tie
   // ---- 3. 漂う粒 ----
   const NM = opts.motes ?? (vr ? 110 : tier === 'pc-high' ? 420 : 240), BOX = 36;
   const mm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-  mm.colorNode = color(0xfff0e2); mm.opacityNode = pow(saturate(dot(normalView, positionViewDirection)), float(1.5)).mul(0.3);   // 縁へ向かって消える、やわらかい粒
+  // 粒は、探照灯に近いものほど光を受けて明るく（内視鏡の光に浮かぶ塵）、カメラのすぐ前のものは大きくぼけて薄くなる（ピントの外）
+  const lampW = uniform(new THREE.Vector3());
+  const lit = float(0.35).add(float(1.6).div(float(1).add(positionWorld.sub(lampW).length().mul(0.22).pow(2))));
+  const nearSoft = smoothstep(0.6, 3.5, positionView.z.negate());
+  mm.colorNode = color(0xfff0e2).mul(lit); mm.opacityNode = pow(saturate(dot(normalView, positionViewDirection)), float(1.5)).mul(0.3).mul(nearSoft).mul(lit.min(1.4));
   const motes = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), mm, NM); motes.frustumCulled = false; motes.renderOrder = 30; scene.add(motes);
   let sd = 77; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
   const mp = Array.from({ length: NM }, () => ({ p: new THREE.Vector3(rnd() * BOX, rnd() * BOX, rnd() * BOX), s: 0.03 + rnd() ** 4 * 0.09, ph: rnd() * 6.28, f: 0.4 + rnd() * 0.8 }));
@@ -38,7 +42,7 @@ export function addRealism(stage: ZoneStage, renderer: THREE.WebGPURenderer, tie
   if (opts.shadows) {
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const sun = stage.sun, [W, D] = stage.size, R = Math.max(W, D) * 0.6;
-    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.25; sun.shadow.radius = 3;
+    const ms = tier === 'pc-high' ? 2048 : 1024; sun.castShadow = true; sun.shadow.mapSize.set(ms, ms); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.25; sun.shadow.radius = 3;
     const sc = sun.shadow.camera as THREE.OrthographicCamera; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = 400; sc.updateProjectionMatrix();
     scene.traverse((o) => {
       const m = o as THREE.Mesh; if (!m.isMesh || m === shadow || m === motes) return;
@@ -48,16 +52,20 @@ export function addRealism(stage: ZoneStage, renderer: THREE.WebGPURenderer, tie
       m.receiveShadow = solid; m.castShadow = solid && !big;
     });
   }
+  // VR 版は後処理がないので、回復の度合いの色調（病＝冷たく色が抜ける／健康＝暖かい）を、主光源と空の光の色で付ける
+  const hemis: { l: THREE.HemisphereLight; c: THREE.Color }[] = []; scene.traverse((o) => { const h = o as THREE.HemisphereLight; if (h.isHemisphereLight) hemis.push({ l: h, c: h.color.clone() }); });
+  const sunC = stage.sun.color.clone(), cool = new THREE.Color(0.8, 0.88, 1.06), warm = new THREE.Color(1.05, 1.0, 0.94), tint = new THREE.Color();
   return {
     lamp,
-    update(dt, t, diver, camPos) {
+    update(dt, t, diver, camPos, health) {
+      if (opts.grade && health !== undefined) { tint.copy(cool).lerp(warm, health); stage.sun.color.copy(sunC).multiply(tint); for (const h of hemis) h.l.color.copy(h.c).multiply(tint); }
       // 区域が毎コマ書き直す値（主光源・霧・背景）に、基調を掛ける。書き直されていないコマでは掛け直さない
       const sun = stage.sun; if (sun.intensity !== sunOut) { sun.intensity *= LOOK.sun; sunOut = sun.intensity; }
       const fog = scene.fog as THREE.FogExp2 | null; if (fog && !fog.color.equals(fogOut)) { fog.color.multiplyScalar(LOOK.fog); fogOut.copy(fog.color); }
       const bg = scene.background as THREE.Color | null; if (bg?.isColor && !bg.equals(bgOut)) { bg.multiplyScalar(LOOK.fog); bgOut.copy(bg); }
       // 探照灯は、頭の少し上・カメラ寄り。照り返しがカメラの動きで動く
       v.copy(camPos).sub(diver).setY(0); if (v.lengthSq() > 1e-4) v.normalize();
-      lamp.position.set(diver.x + v.x * 2.6, diver.y + 3.6, diver.z + v.z * 2.6);
+      lamp.position.set(diver.x + v.x * 2.6, diver.y + 3.6, diver.z + v.z * 2.6); lampW.value.copy(lamp.position);
       const fy = stage.floorHeight(diver.x, diver.z), h = Math.max(0, diver.y - fy);
       shadow.position.set(diver.x, fy + 0.04, diver.z); const s = 1.7 + h * 0.5; shadow.scale.set(s, 1, s); sStr.value = 0.72 * Math.exp(-h * 0.35);
       // 粒：流れに乗り、ブラウン運動で小刻みに揺れる。カメラのまわりの箱の中を回りこむ

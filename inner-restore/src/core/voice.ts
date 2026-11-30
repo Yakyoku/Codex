@@ -30,7 +30,11 @@ export function pickVoice(): SpeechSynthesisVoice | undefined {
 // AI の声：録った言葉の一覧（manifest）を読み、あればその音を流す。なければ端末の声で読む
 import { lineKey } from './narration';
 let manifest: Set<string> | null = null; let audio: HTMLAudioElement | null = null;
-void fetch('/static/voice/manifest.json').then((r) => (r.ok ? r.json() : null)).then((m: { keys: string[] } | null) => { if (m) manifest = new Set(m.keys); }).catch(() => {});
+const manifestP = fetch('/static/voice/manifest.json').then((r) => (r.ok ? r.json() : null)).then((m: { keys: string[] } | null) => { if (m) manifest = new Set(m.keys); }).catch(() => {});
+/** 最初に流れる語りの声を、読み込み中に先に取っておく（始めた瞬間に声が出るように） */
+export async function preloadLine(text: string) {
+  try { await manifestP; if (!isAI() || !manifest?.has(lineKey(text))) return; await fetch(`/static/voice/${voiceSettings.voice.slice(3)}/${lineKey(text)}.m4a`); } catch { /* 先読みできなくても続ける */ }
+}
 export const isAI = () => voiceSettings.voice.startsWith('ai:');
 function speakDevice(text: string) {
   window.speechSynthesis.cancel();
@@ -56,4 +60,6 @@ export function speak(text: string, enabled = true, force = false) {
     if ('speechSynthesis' in window) speakDevice(text);
   } catch { /* 読み上げなしで続ける */ }
 }
+/** いま声が流れているか（音楽を下げるのに使う） */
+export function isSpeaking() { try { return (!!audio && !audio.paused && !audio.ended) || !!window.speechSynthesis?.speaking; } catch { return false; } }
 export function stopSpeak() { try { audio?.pause(); audio = null; window.speechSynthesis?.cancel(); } catch { /* 何もしない */ } }

@@ -16,10 +16,19 @@ fs.writeFileSync(path.join(dist, '_headers'), `/assets/*
   Cache-Control: no-cache
 /progress/*
   Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Content-Type: application/manifest+json
 /*
   X-Content-Type-Options: nosniff
   Cross-Origin-Opener-Policy: same-origin
 `);
+// 2回目からの読み込みを速くする仕組み（Service Worker）。公開する中身から作った版の印を埋めこみ、中身が変わったら古い控えを捨てる
+{ const crypto = await import('node:crypto'); const h = crypto.createHash('sha1');
+  const walk0 = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) { const p = path.join(d, f.name); if (f.isDirectory()) { if (f.name !== 'progress') walk0(p); } else if (!/sw\.js$/.test(f.name)) { h.update(path.relative(dist, p)); h.update(fs.readFileSync(p)); } } };
+  walk0(dist); const ver = h.digest('hex').slice(0, 12);
+  fs.writeFileSync(path.join(dist, 'sw.js'), fs.readFileSync(path.join(root, 'src', 'sw.js'), 'utf8').replace('__VERSION__', ver)); console.log('sw version', ver); }
 // ビルドなしで公開するための netlify.toml（公開物の中に置く）
 fs.writeFileSync(path.join(dist, 'netlify.toml'), `[build]\n  publish = "."\n  command = ""\n`);
 if (fs.existsSync(path.join(root, 'progress'))) fs.cpSync(path.join(root, 'progress'), path.join(dist, 'progress'), { recursive: true });

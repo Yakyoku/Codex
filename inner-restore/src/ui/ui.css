@@ -166,3 +166,8 @@ body.shot #viewer, body.shot #errline, body.shot .ir-hud { visibility:hidden; } 
   #tags .tag { font-size:11px; padding:.15em .45em; } #tags .tag span { display:none; }
   .ir-hud { display:none; }
 }
+/* 図鑑の出典（確かめた資料へのリンク） */
+#atlas dd.src a { color: #9fd8cf; font-size: .86em; word-break: break-all; }
+/* 目盛り（主人公の位置での実寸） */
+#sbar { display: flex; align-items: center; gap: .5em; margin-top: .35em; font-size: .78em; color: #d8e6e4; }
+#sbar i { display: block; height: 4px; border: 1px solid #d8e6e4; border-top: 0; min-width: 20px; }
