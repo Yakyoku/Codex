@@ -1,0 +1,21 @@
+{
+  "id": "apis-mellifera",
+  "kind": "organism",
+  "nameJa": "セイヨウミツバチ",
+  "sci": "Apis mellifera",
+  "taxon": "昆虫 ハチ目 ミツバチ科",
+  "size": "働きバチの体長 約 12〜13 mm",
+  "sizeCompare": "シロツメクサの種の 10 倍ほど",
+  "intro": "花から花へ飛び、蜜と花粉を集めるハチです。日本でも、はちみつを採るために広く飼われています。シロツメクサが花を咲かせると、その受粉を助けます。",
+  "stage": 1,
+  "sources": [
+    "Docs/SPECIES.md"
+  ],
+  "habitat": "surface",
+  "sound": "sounds/honeybee-1.mp3",
+  "spect": "sounds/honeybee.webp",
+  "look": "体は茶色と黒のしま模様で、細かい毛におおわれている。後ろ脚に、花粉を団子にしてつけて運ぶ。",
+  "motion": "とても速く羽ばたいて飛ぶ。その羽ばたきが「ブーン」という音になる。",
+  "role": "花の蜜と花粉を集め、花から花へ花粉を運んで、受粉を助ける。",
+  "relations": "シロツメクサの花の受粉を助ける。巣で、はちみつを作る。"
+}

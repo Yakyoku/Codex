@@ -13,9 +13,9 @@ import { buildSeed } from '../game/seed';
 
 const KEY = 'undersoil.zukan';
 const makeRngZ = (seed: number) => { let x = seed * 9301 + 49297; return () => ((x = (x * 9301 + 49297) % 233280) / 233280); };
-const ORDER = ['water-film', 'aggregate', 'sand', 'humus', 'clay', 'bacillus-subtilis', 'pseudomonas-fluorescens', 'colpoda', 'paramacrobiotus-metropolitanus', 'rhizophagus-irregularis', 'clover-seed', 'trifolium-repens'];
+const ORDER = ['water-film', 'aggregate', 'sand', 'humus', 'clay', 'bacillus-subtilis', 'pseudomonas-fluorescens', 'colpoda', 'paramacrobiotus-metropolitanus', 'rhizophagus-irregularis', 'clover-seed', 'trifolium-repens', 'horornis-diphone', 'alauda-arvensis', 'apis-mellifera'];
 /** 大きさくらべ用のおおよその大きさ（µm）。カードの「実際の大きさ」と同じ値 */
-const UM: Record<string, number> = { 'water-film': 0.015, aggregate: 250, sand: 200, humus: 50, clay: 1, 'bacillus-subtilis': 3, 'pseudomonas-fluorescens': 2.5, colpoda: 60, 'rhizophagus-irregularis': 90, 'paramacrobiotus-metropolitanus': 500, 'clover-seed': 1200, 'trifolium-repens': 4000 };
+const UM: Record<string, number> = { 'water-film': 0.015, aggregate: 250, sand: 200, humus: 50, clay: 1, 'bacillus-subtilis': 3, 'pseudomonas-fluorescens': 2.5, colpoda: 60, 'rhizophagus-irregularis': 90, 'horornis-diphone': 150000, 'alauda-arvensis': 170000, 'apis-mellifera': 12500, 'paramacrobiotus-metropolitanus': 500, 'clover-seed': 1200, 'trifolium-repens': 4000 };
 const fmt = (x: number) => (x >= 10 ? Math.round(x).toLocaleString() : x >= 1 ? x.toFixed(1).replace(/\.0$/, '') : x >= 0.01 ? x.toFixed(2) : x.toFixed(3));
 
 type Model = { group: THREE.Object3D; animate?: (t: number) => void; cut?: (on: boolean) => void };
@@ -105,14 +105,14 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
 
   const list = () => ORDER.filter((id) => SPECIES[id]).map((id) => {
     const s = SPECIES[id], on = met.has(id);
-    return `<button type="button" class="zk-item ${on ? '' : 'off'} ${id === cur ? 'cur' : ''}" data-id="${id}">${on ? (s.title ?? s.nameJa) : '？？？'}<small>${s.kind === 'organism' ? '生き物' : '土のしくみ'}</small></button>`;
+    return `<button type="button" class="zk-item ${on ? '' : 'off'} ${id === cur ? 'cur' : ''}" data-id="${id}">${on ? (s.title ?? s.nameJa) : '？？？'}<small>${s.habitat === 'surface' ? '地上の生き物（声）' : s.kind === 'organism' ? '生き物' : '土のしくみ'}</small></button>`;
   }).join('');
   const sizeRow = (id: string) => {
     const um = UM[id] ?? 1, me = 20, hair = 80;
     const rel = (x: number, name: string) => x / um >= 1.05 ? `${name}の ${fmt(x / um)} 分の 1` : um / x >= 1.05 ? `${name}の ${fmt(um / x)} 倍` : `${name}と同じくらい`;
-    const lo = -2, hi = 4, X = (v: number) => ((Math.log10(Math.max(v, 0.01)) - lo) / (hi - lo)) * 100;
+    const lo = -2, hi = um > 9000 ? 6 : 4, X = (v: number) => ((Math.log10(Math.max(v, 0.01)) - lo) / (hi - lo)) * 100;
     return `<div class="zk-size"><div class="zk-bar"><i style="left:${X(um)}%" class="me-this"></i><i style="left:${X(me)}%" class="me-hero"></i><i style="left:${X(hair)}%" class="me-hair"></i></div>
-      <div class="zk-legend"><span class="a">● これ</span><span class="b">● 主人公（20 µm）</span><span class="c">● 髪の毛の太さ（80 µm）</span><small>目盛りは 1 つ右へ行くごとに 10 倍（0.01 µm 〜 10 mm）</small></div>
+      <div class="zk-legend"><span class="a">● これ</span><span class="b">● 主人公（20 µm）</span><span class="c">● 髪の毛の太さ（80 µm）</span><small>目盛りは 1 つ右へ行くごとに 10 倍（0.01 µm 〜 ${hi === 6 ? '1 m' : '10 mm'}）</small></div>
       <p>${rel(me, '主人公')}、${rel(hair, '髪の毛の太さ')}。</p></div>`;
   };
   const detail = (s: Species) => {
@@ -132,8 +132,11 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
   const render = () => {
     dlg.innerHTML = `<div class="zk-head"><h2>図鑑（ずかん）<small>${ORDER.filter((id) => met.has(id)).length} / ${ORDER.length}</small></h2><button type="button" class="btn" data-close>とじる</button></div>
       <div class="zk-body"><nav class="zk-list">${list()}</nav>
-      <section class="zk-main"><div class="zk-3d"><canvas></canvas><span class="zk-hint">${met.has(cur) ? '指やマウスで回せます' : '輪郭（りんかく）だけ表示しています'}</span></div><div class="zk-text">${detail(SPECIES[cur])}${extras(cur)}</div></section></div>`;
+      <section class="zk-main">${SPECIES[cur]?.spect ? `<div class="zk-3d zk-voice">${met.has(cur) ? `<img src="${base}${SPECIES[cur].spect}" alt=""><button type="button" class="btn primary" data-play>▶ 本物の声を聞く</button><span class="zk-hint">声の絵（横が時間、たてが音の高さ）。出典は「本物に会うには」と同じ一覧（Docs/LICENSES.md）</span>` : '<span class="zk-hint">地上で声を聞くと、登録されます</span>'}</div>` : `<div class="zk-3d"><canvas></canvas><span class="zk-hint">${met.has(cur) ? '指やマウスで回せます' : '輪郭（りんかく）だけ表示しています'}</span></div>`}<div class="zk-text">${detail(SPECIES[cur])}${extras(cur)}</div></section></div>`;
     dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());
+    { const pb = dlg.querySelector<HTMLButtonElement>('[data-play]'); let au: HTMLAudioElement | null = null;
+      pb?.addEventListener('click', () => { const sp = SPECIES[cur]; if (!sp?.sound) return; au?.pause(); au = new Audio(base + sp.sound); void au.play(); });
+      dlg.addEventListener('close', () => au?.pause(), { once: true }); }
     { const cb = dlg.querySelector<HTMLButtonElement>('[data-cut]'); let cutOn = false; cb?.addEventListener('click', () => { cutOn = !cutOn; cutFn?.(cutOn); cb.textContent = cutOn ? 'もとにもどす' : '半分に切る'; if (r3) { r3.controls.autoRotate = !cutOn; if (cutOn) { r3.camera.position.set(0, 0.4, 5.2); r3.controls.target.set(0, 0, 0); } } });
       const tl = dlg.querySelector<HTMLInputElement>('[data-tl]'), tv = dlg.querySelector('.zk-tlv'), box = dlg.querySelector<HTMLElement>('.zk-tl');
       tl?.addEventListener('input', () => { const k = Number(tl.value); if (box) box.style.backgroundPosition = `0 ${k * 50}%`; if (tv) tv.textContent = `${k * 6} 時間`; }); }
@@ -154,6 +157,7 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
     renderer.setAnimationLoop(() => { if (!r3) return; size(); r3.controls.update(); r3.anim?.((performance.now() - t0) / 1000); renderer.render(scene, camera); });
   };
   const show3d = async () => {
+    if (SPECIES[cur]?.spect) { if (r3) { r3.renderer.setAnimationLoop(null); r3.renderer.dispose(); r3 = null; } return; }   // 地上の生き物は、3D の代わりに声の絵
     await setupRenderer(); if (!r3) return;
     const seq = ++loadSeq, id = cur, on = met.has(id);
     const m = await makeModel(base, id); if (seq !== loadSeq || !r3) return;
@@ -167,6 +171,7 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
   return {
     /** 紹介カードが出たときに呼ぶ */
     meet(id: string) { if (ORDER.includes(id) && !met.has(id)) { met.add(id); try { localStorage.setItem(KEY, JSON.stringify([...met])); } catch { /* noop */ } } },
+    has(id: string) { return met.has(id); },
     open(id?: string) { if (id && ORDER.includes(id)) cur = id; onOpenChange(true); render(); dlg.showModal(); void show3d(); },
     get isOpen() { return dlg.open; },
   };

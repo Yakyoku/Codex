@@ -19,6 +19,8 @@ export interface Species {
   look?: string; motion?: string; role?: string; relations?: string;
   stage: number;
   model?: string;
+  /** 地上の生き物（鳥・虫）：本物の声の録音と、その声の絵（スペクトログラム） */
+  habitat?: 'soil' | 'surface'; sound?: string; spect?: string;
   sources: string[];
 }
 const mods = import.meta.glob<Species>('../data/species/*.json', { eager: true, import: 'default' });

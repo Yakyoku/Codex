@@ -1,0 +1,21 @@
+{
+  "id": "horornis-diphone",
+  "kind": "organism",
+  "nameJa": "ウグイス",
+  "sci": "Horornis diphone",
+  "taxon": "鳥類 スズメ目 ウグイス科",
+  "size": "全長 約 14〜16 cm",
+  "sizeCompare": "スズメと同じくらい",
+  "intro": "春の里山で「ホーホケキョ」とさえずる鳥です。やぶの中にいて姿はなかなか見えず、声で春を知らせます。ここで聞こえるのは、滋賀県の竹やぶで録られた本物の声です。",
+  "stage": 1,
+  "sources": [
+    "Docs/SPECIES.md"
+  ],
+  "habitat": "surface",
+  "sound": "sounds/uguisu-shiga-1.mp3",
+  "spect": "sounds/uguisu.webp",
+  "look": "背中は緑がかった地味な茶色で、目の上に白っぽい線がある。和菓子などの「うぐいす色」（黄緑）より、ずっと地味な色。",
+  "motion": "やぶの中を枝から枝へ移りながら、虫などを探して食べる。春から夏にかけて、オスがさえずる。「ケキョケキョケキョ…」と長く続けて鳴くこともある（谷渡り）。",
+  "role": "虫などを食べる。",
+  "relations": "やぶの中に巣を作る。"
+}

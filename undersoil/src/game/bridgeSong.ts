@@ -7,6 +7,8 @@ import * as THREE from 'three/webgpu';
 import type { AudioEngine } from '../audio/engine';
 import type { Game } from './game';
 
+/** 地上の録音のファイル名から、どの生き物の声か */
+export const voiceOf = (url: string) => (url.includes('uguisu') ? 'horornis-diphone' : url.includes('hibari') ? 'alauda-arvensis' : url.includes('honeybee') ? 'apis-mellifera' : null);
 export const zoneOf = (a: number) => (a < 4 ? 0 : a < 8 ? 1 : 2);
 
 export function makeBridgeSong(game: Game, audio: AudioEngine) {

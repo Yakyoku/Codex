@@ -28,6 +28,8 @@ export interface AudioEngine {
   creak(k: number): void;
   /** 地上の場面の本物の録音（鳥・虫）。読み込んでおき、地上で、ときどき、ちがう方向から鳴らす。出所は Docs/LICENSES.md */
   setSurfaceSamples(list: { url: string; kind: 'bird' | 'insect'; gain: number }[]): void;
+  /** 地上の録音を鳴らしたとき（どの録音か、左右の向き −1〜1、長さ 秒）。字幕と、VR で鳴いた方を向く遊びに使う */
+  onSample: ((url: string, pan: number, sec: number) => void) | null;
   /** 菌糸の上を滑る速さ（0〜1）：やわらかい管の表面をこする音と、風を切るような音 */
   setRide(k: number): void;
   /** 自分がつないだ順の旋律（区域の列）を、通して鳴らす。長さ（秒）を返す */
@@ -49,6 +51,8 @@ const CHORD = [146.83, 220.0, 293.66, 369.99, 440.0, 587.33]; // D の和音（�
 
 // 水の橋の旋律：橋が 1 本つながるごとに、この順で音が 1 つずつ加わる（最初は 1 音、8 本で 8 音のフレーズ）
 const MOTIF = [0, 4, 2, 5, 3, 7, 4, 8, 6, 5, 7, 8].map((i) => SCALE[i]);
+// 根の旋律：根がきしむたびに 1 音ずつ長くなり（土の中）、地上で芽が開く瞬間の和音は、この旋律から始まる（下で起きたことが、上の芽になる）
+const ROOTM = [0, 3, 2, 4, 5].map((i) => SCALE[i] / 2);
 
 function noiseBuffer(ctx: AudioContext, sec: number, color: 'white' | 'brown' | 'pink') {
   const n = Math.floor(ctx.sampleRate * sec), buf = ctx.createBuffer(2, n, ctx.sampleRate);
@@ -92,7 +96,7 @@ export function createAudio(): AudioEngine {
   let ctx: AudioContext | null = null;
   let master: GainNode, music: GainNode, sfx: GainNode, verb: ConvolverNode, verbIn: GainNode;
   let dryBed: GainNode, wetBed: GainNode, surfBed: GainNode, under: BiquadFilterNode, rainLp: BiquadFilterNode, windBp: BiquadFilterNode, leafBp: BiquadFilterNode;
-  let vit = 0, mode: Mode = 'soil', growth = 0, chordDone = false, noteT = 1.5, bridges = 0, zones: number[] = [], motifT = 2, awoken = false, nb = 0, nc = 0, nt = 0, fizzT = 0, stepT = 0, stepL = false, cilia: GainNode | null = null, rideG: GainNode | null = null, rideBp: BiquadFilterNode | null = null, rideK = 0, surfSamples: { buf: AudioBuffer | null; kind: 'bird' | 'insect'; gain: number; url: string }[] = [], birdT = 4, bugT = 9, panC = 0, panT = 0, width = 1, tension = 0, tenseG: GainNode | null = null, ciliaPan: StereoPannerNode | null = null, comp: DynamicsCompressorNode | null = null, bedBus: GainNode | null = null, dripT = 0.8, grainT = 0.2, gust = 0;
+  let vit = 0, mode: Mode = 'soil', growth = 0, chordDone = false, noteT = 1.5, bridges = 0, zones: number[] = [], motifT = 2, awoken = false, nb = 0, nc = 0, nt = 0, fizzT = 0, stepT = 0, stepL = false, cilia: GainNode | null = null, rideG: GainNode | null = null, rideBp: BiquadFilterNode | null = null, rideK = 0, creakN = 0, surfSamples: { buf: AudioBuffer | null; kind: 'bird' | 'insect'; gain: number; url: string }[] = [], birdT = 4, bugT = 9, panC = 0, panT = 0, width = 1, tension = 0, tenseG: GainNode | null = null, ciliaPan: StereoPannerNode | null = null, comp: DynamicsCompressorNode | null = null, bedBus: GainNode | null = null, dripT = 0.8, grainT = 0.2, gust = 0;
   const api: AudioEngine = {
     muted: false,
     state: () => ({ bridges, awoken, running: !!ctx && ctx.state === 'running', samples: surfSamples.filter((x) => x.buf).length }),
@@ -143,7 +147,7 @@ export function createAudio(): AudioEngine {
     setMode(m) { if (m !== mode) { mode = m; growth = 0; chordDone = false; } },
     setGrowth(g) { growth = g; },
     pause(p) { if (!ctx) return; if (p) void ctx.suspend(); else void ctx.resume(); },
-    onNote: null,
+    onNote: null, onSample: null,
     setBridges(zs) {
       const n = Math.min(MOTIF.length, zs.length);
       if (ctx && n > bridges) {   // 新しい音：まず加わった音を少し強く鳴らし、すぐ後に、増えたフレーズを通して聞かせる
@@ -164,6 +168,7 @@ export function createAudio(): AudioEngine {
       const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5 * v, t + 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
       const am = ctx.createGain(); am.gain.value = 0.5; const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.setValueAtTime(18, t); lfo.frequency.linearRampToValueAtTime(9, t + 1.4); const lg = ctx.createGain(); lg.gain.value = 0.5; lfo.connect(lg).connect(am.gain);
       src.connect(bp).connect(am).connect(g).connect(under); src.start(t); src.stop(t + 1.6); lfo.start(t); lfo.stop(t + 1.6);
+      creakN = Math.min(ROOTM.length, creakN + 1); ROOTM.slice(0, creakN).forEach((f, i) => piano(f, t + 1.4 + i * 0.5, 0.1 * (0.6 + v * 0.4), 4));   // きしみのあとに、根の旋律（段ごとに 1 音ずつ長く）
     },
     playSong(zs) {
       if (!ctx || !zs.length) return 0; const t = ctx.currentTime + 0.1, step = 0.36;
@@ -222,10 +227,11 @@ export function createAudio(): AudioEngine {
         noteT -= dt; if (noteT <= 0) { noteT = 2.6 + Math.random() * 3.2 - vit * 1.6 + bridges * 0.5; if (vit > 0.15) { const top = Math.min(SCALE.length - 1, 2 + Math.floor(vit * (SCALE.length - 2))); piano(SCALE[Math.floor(Math.random() * (top + 1))], t, 0.16 + vit * 0.1); } }
       } else {
         // 地上：子葉が開く瞬間に、和音が大きく開く
-        if (!chordDone && growth > 0.64) { chordDone = true; CHORD.forEach((f, i) => piano(f, t + i * 0.09, 0.2, 7)); }
+        if (!chordDone && growth > 0.64) { chordDone = true; ROOTM.forEach((f, i) => piano(f * 2, t + i * 0.32, 0.16, 5)); CHORD.forEach((f, i) => piano(f, t + ROOTM.length * 0.32 + i * 0.09, 0.2, 7)); }   // 根の旋律（1 オクターブ上）から、和音が開く
         // 本物の鳥の声：芽が開き始めたら、ときどき、遠く・中くらいの距離の、ちがう方向から（同じ録音の、ちがう部分を使う）
-        birdT -= dt; if (birdT <= 0) { birdT = 6 + Math.random() * 10; if (growth > 0.2) playSample('bird', t); }
-        bugT -= dt; if (bugT <= 0) { bugT = 10 + Math.random() * 14; playSample('insect', t); }
+        // 朝から昼へ：芽が開くにつれて、鳥の声がにぎやかになり（間が 16→6 秒ほどに）、ミツバチが増える
+        birdT -= dt; if (birdT <= 0) { birdT = (6 + Math.random() * 10) * (1.6 - growth); if (growth > 0.2) playSample('bird', t); }
+        bugT -= dt; if (bugT <= 0) { bugT = (10 + Math.random() * 14) * (1.8 - growth * 1.2); if (growth > 0.35) playSample('insect', t); }
         noteT -= dt; if (noteT <= 0) { noteT = 3 + Math.random() * 3; if (growth > 0.3) piano(SCALE[Math.floor(Math.random() * SCALE.length)] * 2, t, 0.08); }
       }
     },
@@ -243,7 +249,7 @@ export function createAudio(): AudioEngine {
     const src = ctx!.createBufferSource(); src.buffer = b; const g = ctx!.createGain(), pan = ctx!.createStereoPanner(), lp = ctx!.createBiquadFilter();
     const far = Math.random(); lp.type = 'lowpass'; lp.frequency.value = 9000 - far * 5000;   // 遠いほど、高い音が少し削れる
     const vol = sm.gain * (1 - far * 0.6); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.4); g.gain.setValueAtTime(vol, t + len - 0.8); g.gain.linearRampToValueAtTime(0.0001, t + len);
-    pan.pan.value = (Math.random() * 2 - 1) * 0.8 * width;
+    const p0 = (Math.random() * 2 - 1) * 0.8; pan.pan.value = p0 * width; api.onSample?.(sm.url, p0, len);
     if (kind === 'insect') pan.pan.linearRampToValueAtTime((Math.random() * 2 - 1) * width, t + len);   // 羽音は、そばを横切っていく
     src.connect(lp).connect(g).connect(pan).connect(surfBed); src.start(t, off, len + 0.05);
   }

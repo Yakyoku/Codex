@@ -11,7 +11,7 @@ import { makeHud } from './hud';
 import { buildSurface } from '../game/surface';
 import { makeTools } from '../game/tools';
 import { addVRPad, feel } from '../core/haptics';
-import { makeBridgeSong } from '../game/bridgeSong';
+import { makeBridgeSong, voiceOf } from '../game/bridgeSong';
 import { createAudio } from '../audio/engine';
 import { makePanel } from '../vr/panel';
 import { makeEncounters } from '../game/encounters';
@@ -116,6 +116,9 @@ async function main() {
     let say = true; try { say = localStorage.getItem('undersoil.say') !== 'off'; } catch { /* noop */ }
     if (mode === 'all' && say) narrate(`${s.nameJa}。${s.intro}${ask ? '　考えてみよう。' + ask : ''}`, s.id);
   } });
+  // 提案：VR で鳥が鳴いたら、その方を向くと名前が出る（声の左右の向きを、頭の向きに対する方角に直す。左右いっぱい＝約 70°）
+  let voice: { id: string; dir: THREE.Vector3; until: number } | null = null;
+  audio.onSample = (url, pan, sec) => { const id = voiceOf(url); if (!id) return; const q2 = camera.getWorldQuaternion(new THREE.Quaternion()); const d = new THREE.Vector3(0, 0, -1).applyQuaternion(q2); d.y = 0; d.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), -pan * 1.2); voice = { id, dir: d, until: performance.now() + Math.max(4000, sec * 1000 + 3000) }; };
   let surfSounds = false, wristSeen = 0, questShown = -1, resultShown = false, zkOpen = false, zkI = 0, zkFlip = true; const padPrev: Record<string, boolean> = {};
   const quest = makeQuest(world, { stats: tools.stats, wind: () => tools.wind, windOk: () => tools.stats.windSurvived, startWind: () => tools.startWind(), retryWind: () => tools.retryWind(), wake: () => game.wake, scanned: () => tools.scans + wristSeen });
   const showZukan = () => { const ids = Object.keys(SPECIES).filter((id) => met.has(id) && SPECIES[id].stage === 1); if (!ids.length) { panel.show({ tag: '図鑑', title: 'まだ誰にも会っていません', body: '土の中を進むと、生き物や土のしくみに出会い、図鑑に登録されます。', foot: '左手の X ボタンで閉じる' }); return; }
@@ -214,6 +217,8 @@ async function main() {
     if (where === 'soil' && quest.index !== questShown && !panel.open) { questShown = quest.index; const c = quest.current(); panel.show({ tag: `道しるべ　${c.n} / ${c.of}　${c.zone}`, title: c.text, foot: '手首の画面でも見られます', accent: 'rgba(143,208,255,.7)' }, 7); }
     if (where === 'surface' && surface.growth >= 1 && !resultShown) { resultShown = true; const st = tools.stats;
       panel.show({ tag: '今回の記録', title: '種が目を覚まし、地上で芽が開きました', body: `水をまいた回数 ${st.pours}　つないだ水の橋 ${st.links}　目覚めた区画 ${st.awakened}（12 のうち）　置いた糖のしずく ${st.sugars}　出会った生き物と土のしくみ ${met.size}　乾きの風 ${tools.wind === 'done' ? (st.windSurvived ? '○' : '△') : '—'}`, foot: '右手の B ボタンで閉じる' }); }
+    if (voice && where === 'surface') { if (performance.now() > voice.until) voice = null; else { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())); f.y = 0; f.normalize();
+      if (f.dot(voice.dir) > Math.cos(0.45) && !panel.open) { const s = SPECIES[voice.id]; meet(voice.id); panel.show({ tag: '聞こえた声', title: s.title ?? s.nameJa, sub: s.sci, body: s.intro, foot: '右手の B ボタンで閉じる', accent: 'rgba(255,214,120,.7)' }, 7); feel('grab'); voice = null; } } }
     panel.update(dt, camera);
     if (where === 'surface' && !surfSounds) { surfSounds = true; audio.setSurfaceSamples(SOUNDS.play.map((x) => ({ ...x, url: '../' + x.url, kind: x.kind as 'bird' | 'insect' }))); }
     audio.setMode(where); audio.setVitality(world.grid.mean()); bsong.update(camera.getWorldPosition(new THREE.Vector3()), camera, tools.wind === 'on' ? 1 : 0); audio.setGrowth(surface.growth); audio.update(dt);
@@ -221,7 +226,7 @@ async function main() {
     if (fadeT > 0) { renderer.setClearColor(0x000000, 1); renderer.clear(); }   // 切り替えの暗転
     else renderer.render(where === 'soil' ? scene : surface.scene, camera);
     hud.tick(now); frames++;
-    W.__vr = { tools, game, rig, goTo, toggleRide, panel, quest, met, showZukan, get zkOpen() { return zkOpen; }, set zkOpen(v: boolean) { zkOpen = v; }, get riding() { return riding; }, get rideU() { return rideU; }, frame, vig, get where() { return where; }, cam: () => camera.getWorldPosition(new THREE.Vector3()) };   // 確認用
+    W.__vr = { tools, game, rig, goTo, toggleRide, panel, get voice() { return voice; }, quest, met, showZukan, get zkOpen() { return zkOpen; }, set zkOpen(v: boolean) { zkOpen = v; }, get riding() { return riding; }, get rideU() { return rideU; }, frame, vig, get where() { return where; }, cam: () => camera.getWorldPosition(new THREE.Vector3()) };   // 確認用
     W.__state = { ready: frames > 3, frames, isWebGPU, supported, presenting: renderer.xr.isPresenting, errors, stats: world.stats };
   });
 }

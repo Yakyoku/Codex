@@ -25,7 +25,7 @@ import { showCard } from '../ui/card';
 import { makePointer } from '../ui/pointer';
 import type { Target } from '../game/encounters';
 import { mountSettings, savedOut, savedTier, savedBob, savedSpeed, savedLook, savedSwim } from '../ui/settings';
-import { makeBridgeSong } from '../game/bridgeSong';
+import { makeBridgeSong, voiceOf } from '../game/bridgeSong';
 import { feel } from '../core/haptics';
 import SOUNDS from '../data/sounds.json';
 import { createAudio } from '../audio/engine';
@@ -155,6 +155,13 @@ async function main() {
     if (peekOn) { scope.show('rhizophagus-irregularis', SPECIES['rhizophagus-irregularis']?.title ?? ''); if (!scope.compare) (document.querySelector('.scope-btn[data-a="cmp"]') as HTMLElement | null)?.click(); tools.say('管の中：細かい粒が、両方向に流れています。右は本物の動画です'); }
     else scope.hide(); };
   $('peekBtn').addEventListener('click', () => peek());
+  // 提案：地上で聞こえた声の字幕（どの生き物が、どちらの方から）。初めて聞いた声は図鑑に登録する
+  { const cap = document.createElement('div'); cap.className = 'sfx-cap'; document.body.append(cap); let capT = 0;
+    audio.onSample = (url, pan, sec) => { const id = voiceOf(url); const s = id ? SPECIES[id] : null; if (!s) return;
+      const side = pan < -0.3 ? '左のほうから' : pan > 0.3 ? '右のほうから' : '';
+      cap.innerHTML = `<b>♪</b> ${s.nameJa}${side ? `<small>${side}</small>` : ''}`; cap.className = 'sfx-cap on ' + (pan < -0.3 ? 'l' : pan > 0.3 ? 'r' : 'c');
+      clearTimeout(capT); capT = window.setTimeout(() => cap.classList.remove('on'), Math.min(8000, sec * 1000));
+      if (id && !zukan.has(id)) { zukan.meet(id); tools.say(`図鑑に「${s.nameJa}」の声が登録されました`); } }; }
   // 提案（細菌の速さは 2 種類）：菌糸の上の細菌を押すと、その速さが出る
   { let dx = 0, dy = 0; const ray = new THREE.Raycaster();
     canvas.addEventListener('pointerdown', (e) => { dx = e.clientX; dy = e.clientY; });
@@ -322,7 +329,7 @@ async function main() {
   const driftQ = new THREE.Quaternion(); const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const frame = (now: number) => {
     if (hidden || zukanOpen) return;
-    const t = fixedT !== null ? Number(fixedT) : now / 1000; const dt = (last ? Math.min(0.1, (now - last) / 1000) : 0) * FAST; last = now; const dtv = hitStop > 0 ? dt * 0.25 : dt; gameT += dt; hitStop = Math.max(0, hitStop - dt / FAST);   // ?fast=N：通しの自動確認用の早回し
+    const t = fixedT !== null ? Number(fixedT) : now / 1000; const dt = (last ? Math.min(0.1, (now - last) / 1000) : 0) * FAST; last = now; const dtv = hitStop > 0 ? dt * 0.25 : dt; gameT += dt; W.__gameT = gameT; hitStop = Math.max(0, hitStop - dt / FAST);   // ?fast=N：通しの自動確認用の早回し
     camera.quaternion.multiply(driftQ.invert()); driftQ.identity();   // 前のコマの手持ちの揺れを戻す
     if (dbg) { const v = (W.__pos as number[] | undefined) ?? dbg.split(',').map(Number);   // 確認用：W.__pos で、あとから置き直せる
     camera.position.set(v[0], v[1], v[2]); camera.lookAt(v[3], v[4], v[5]); }

@@ -1,0 +1,21 @@
+{
+  "id": "alauda-arvensis",
+  "kind": "organism",
+  "nameJa": "ヒバリ",
+  "sci": "Alauda arvensis",
+  "taxon": "鳥類 スズメ目 ヒバリ科",
+  "size": "全長 約 17 cm",
+  "sizeCompare": "スズメより少し大きい",
+  "intro": "春、畑や草地の上空へ高く舞い上がり、長く続けてさえずる鳥です。巣は地面に作ります。ここで聞こえるのは、フランスで録られた同じ種の声です（日本で録られた声で、使えるものが見つかりませんでした）。",
+  "stage": 1,
+  "sources": [
+    "Docs/SPECIES.md"
+  ],
+  "habitat": "surface",
+  "sound": "sounds/hibari-1.mp3",
+  "spect": "sounds/hibari.webp",
+  "look": "茶色に黒いすじの入った、地味な色。頭に短い冠羽（かんう。頭の上の、立てられる羽）がある。",
+  "motion": "空中の一か所にとどまるように羽ばたきながら、長くさえずり続ける。",
+  "role": "草の種や虫などを食べる。",
+  "relations": "畑や草地の地面に、草で巣を作る。"
+}
