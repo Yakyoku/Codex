@@ -267,3 +267,9 @@ body.free .btn.tool.peek { display: none; } body.free.riding .btn.tool.peek { di
 .sfx-cap { position: fixed; top: 22%; padding: 6px 14px; border-radius: 999px; background: rgba(16,13,10,.72); border: 1px solid rgba(255,255,255,.15); color: #efe6d8; font-size: clamp(12px, 1.1vw, 16px); opacity: 0; transition: opacity .6s ease; pointer-events: none; z-index: 30; }
 .sfx-cap.on { opacity: 1; } .sfx-cap.l { left: 4%; } .sfx-cap.r { right: 4%; } .sfx-cap.c { left: 50%; transform: translateX(-50%); }
 .sfx-cap b { color: #ffd678; margin-right: 6px; } .sfx-cap small { margin-left: 8px; color: var(--dim); }
+/* 見直し（2026-11-30、iPhone 横向き 844×390 で重なりを確認）：一度に出る板が重ならないように、
+   紹介カード・操作の案内が出ている間は「いまやること」を隠し、本物の姿の枠が出ている間はスキャンの板を隠す。
+   画面の高さが低いときは、乾きの風の知らせの間も「いまやること」を隠す */
+body:has(.card.show) .quest, body:has(.guide.on) .quest { opacity: 0 !important; pointer-events: none; }
+body:has(.scope.on) .scan.on { opacity: 0 !important; pointer-events: none; }
+@media (max-height: 500px) { body:has(.wind.on) .quest { opacity: 0 !important; } }
