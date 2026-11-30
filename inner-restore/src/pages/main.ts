@@ -10,7 +10,7 @@ import { Hud } from '../core/hud';
 import { DynamicResolution } from '../core/dynres';
 import { createPost } from '../core/post';
 import { addRealism } from '../core/realism';
-import { rumble, buzz } from '../core/feel';
+import { rumble, buzz, setHaptics } from '../core/feel';
 import { Input } from '../core/input';
 import { GameAudio, speak } from '../core/audio';
 import { ZONES, STAGES, stageZones } from '../stages/zone';
@@ -74,6 +74,10 @@ async function main() {
     el.onchange = () => { (view as Record<string, unknown>)[k] = k === 'ts' ? el.value : el.value === '1'; store.set(key, el.value); applyView(); };
   }
   $('rot-ok').onclick = () => document.body.classList.add('rot-ok');
+  { const hp = $('o-haptic') as HTMLSelectElement; hp.value = store.get('ir.haptic') ?? '1'; setHaptics(hp.value === '1'); hp.onchange = () => { store.set('ir.haptic', hp.value); setHaptics(hp.value === '1'); }; }
+  $('o-tutreset').onclick = () => { store.set('ir.tut', '0'); tut = 0; toast('操作の案内を、もう一度はじめから出します'); };
+  $('o-diag').onclick = () => { const info = { ua: navigator.userAgent, screen: `${innerWidth}×${innerHeight}@${devicePixelRatio}`, irReady: W.__irReady, res: dyn?.scale, errors: errors.slice(-10), zone: ZONES[zi].id };
+    void navigator.clipboard?.writeText(JSON.stringify(info, null, 1)).then(() => toast('端末の情報をコピーしました。報告に貼り付けてください'), () => toast('コピーできませんでした')); };
   // 操作の設定（視点の感度・上下の反転・浄化の押し方）。この端末に保存する
   const ctl = { look: Number(store.get('ir.look') ?? 1), inv: store.get('ir.inv') === '1', tog: store.get('ir.tog') === '1' };
   $('b-settings').onclick = (e) => { e.stopPropagation(); settingsUI.open(); };
@@ -154,7 +158,7 @@ async function main() {
   const camCol = new THREE.Vector3(), camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), tmp = new THREE.Vector3(), dir = new THREE.Vector3(), hit = new THREE.Vector3(), focus = new THREE.Vector3();
   let patientDone = false; let edgeT = 0; let swimming = stage.start.swimming, arrived = !stage.start.swimming; const swimVel = new THREE.Vector3(); let scanWas = false, diagT = 0;
   const F = tuning.feel; let hitStop = 0, shake = 0, rumbleT = 0, wasHitting = false, lastStep = -1;
-  let focusAmt = 0; let focusOn = false; let scanT = 0; let curSpeed = 0; let glow = 0, gradeH = 0, lastFoot = -1, prefetched = false, rtT = 0, retT = 0, fovKick = 0, guideT = 0; const lookS = { x: 0, y: 0 }, guideP = new THREE.Vector3(), hitS = new THREE.Vector3(); let guideOn = false, hitSOk = false;
+  let focusAmt = 0; let focusOn = false; let scanT = 0; let curSpeed = 0; let shotReq = false; let glow = 0, gradeH = 0, lastFoot = -1, prefetched = false, rtT = 0, retT = 0, fovKick = 0, guideT = 0; const lookS = { x: 0, y: 0 }, guideP = new THREE.Vector3(), hitS = new THREE.Vector3(); let guideOn = false, hitSOk = false;
   const sbarI = $('sbar').querySelector('i') as HTMLElement, sbarS = $('sbar').querySelector('span') as HTMLElement; let sbarV = 0, sbarW = 0;
   const hud = new Hud(`${backendLabel} · ${TIER_LABEL[tier]} · ${DEVICE_LABEL[device]}`, () => dyn ? `解像度 ×${dyn.scale.toFixed(2)}` : '');
   $('pf').textContent = String(M.perception ?? tuning.flow.perceptionFactor); if (M.scaleNote) $('scalenote').textContent = M.scaleNote;
@@ -174,7 +178,9 @@ async function main() {
     const pages: string[] = []; let cur = ''; for (const q of parts) { if (cur && (cur + q).length > cap) { pages.push(cur); cur = q; } else cur += q; } if (cur) pages.push(cur);
     return pages;
   };
+  const sayLog: string[] = [];
   const say = (text: string, dur = 6, voice = true) => {
+    sayLog.push(text); if (sayLog.length > 30) sayLog.shift();
     subs.classList.add('on'); subPages = paginate(text);
     if (subPages.length > 1) { subs.textContent = subPages[0]; subPageT = pageTime(subPages[0]); subT = Math.max(dur, subPages.reduce((a, p) => a + pageTime(p), 0) + 0.5); subPages.shift(); }
     else { subs.textContent = text; subT = dur; subPages = []; }
@@ -221,9 +227,17 @@ async function main() {
     if (a === 'atlas') openAtlas($('atlas').classList.contains('hide')); if (a === 'pause') setPause(!paused); if (a === 'view') firstPerson = !firstPerson;
   };
   $('p-settings').onclick = () => settingsUI.open();
+  // 一時停止：操作の一覧・語りの履歴（聞き逃した案内を読み返せる）・写真
+  const panel = $('p-panel'); const showPanel = (html: string) => { panel.innerHTML = html; panel.classList.toggle('hide', !html); };
+  $('p-help').onclick = () => showPanel(`<b>操作の一覧</b>${Object.entries({ kbm: 'キーボード＋マウス', pad: 'コントローラー', touch: 'タッチ' }).map(([k, n]) => `<div><i>${n}</i>${hints[k]}</div>`).join('')}`);
+  $('p-log').onclick = () => showPanel(`<b>語りの履歴（新しい順）</b>${sayLog.length ? [...sayLog].reverse().map((x) => `<div>${x}</div>`).join('') : '<div>まだありません</div>'}`);
+  $('p-shot').onclick = () => { shotReq = true; setPause(false); };
   $('p-resume').onclick = () => setPause(false); $('p-atlas').onclick = () => openAtlas(true); $('a-close').onclick = () => openAtlas(false);
   $('p-full').onclick = full; $('b-full').onclick = full; $('b-atlas').onclick = () => openAtlas(true); $('b-pause').onclick = () => setPause(true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });
+  // 5分のあいだ何も操作がなければ、一時停止して描画を休ませる（電池と発熱のため）
+  { let idle = 0; const reset = () => (idle = 0); for (const ev of ['pointerdown', 'keydown', 'touchstart', 'mousemove']) addEventListener(ev, reset, { passive: true });
+    setInterval(() => { const pad = Array.from(navigator.getGamepads?.() ?? []).some((p) => p && (p.buttons.some((b) => b.pressed) || p.axes.some((a) => Math.abs(a) > 0.2))); if (pad) idle = 0; if ((idle += 5) >= 300 && started && !paused && !finished) { setPause(true); toast('しばらく操作がなかったので、一時停止しました'); } }, 5000); }
 
   // ---- 図鑑の3Dビューア ----
   const viewer = new AtlasViewer(renderer, canvas);
@@ -572,7 +586,7 @@ async function main() {
     if (!prefetched && prog > 0.6 && SZS[si + 1]) { prefetched = true; void SZS[si + 1].load().catch(() => {}); void fetch(`/static/audio/${SZS[si + 1].id}.m4a`).catch(() => {}); }
     // 一区切り（10% ごと）回復するたびに、和音と振動と光の脈で知らせる
     const stepNow = Math.floor(prog * 10);
-    if (stepNow > lastStep && lastStep >= 0 && !finished) { glow = 1; { const pw = $('patient'); pw.classList.remove('lift'); void pw.offsetWidth; pw.classList.add('lift'); } audio.restored(stepNow); rumble(0.5 * F.rumble, 0.5 * F.rumble, 180); buzz(30); purify.burst(); shake = Math.max(shake, 0.6); }
+    if (stepNow > lastStep && lastStep >= 0 && !finished) { glow = 1; { const hm = $('hud'); hm.classList.remove('step'); void hm.offsetWidth; hm.classList.add('step'); } { const pw = $('patient'); pw.classList.remove('lift'); void pw.offsetWidth; pw.classList.add('lift'); } audio.restored(stepNow); rumble(0.5 * F.rumble, 0.5 * F.rumble, 180); buzz(30); purify.burst(); shake = Math.max(shake, 0.6); }
     lastStep = Math.max(lastStep, stepNow);
     // 実際の体の中で流れた時間（ゲームの時間 ÷ 知覚加速）。ゆっくり見ている、ということを数字でも示す
     if ((rtT -= dt) <= 0) { rtT = 0.5; const real = t / (M.perception ?? tuning.flow.perceptionFactor); $('rt').textContent = `　実際の体では ${real < 10 ? real.toFixed(2) : real.toFixed(0)}秒`; }
@@ -673,13 +687,15 @@ async function main() {
   // タイトルのメニュー：続きがあれば「つづきから」
   const hasSave = !!(save.done?.length || save.zone || save.arrived);
   $('start').textContent = hasSave ? `つづきから（${ZONES[zi].name}）` : 'はじめる';
+  if (hasSave) { const dn = (save.done ?? []).length; const sm = document.createElement('div'); sm.className = 'tsum'; sm.textContent = `治した区域 ${dn} / ${ZONES.length}　・　図鑑 ${known.size} / ${ATLAS.length}`; $('tmenu').prepend(sm); }
   $('b-new').classList.toggle('hide', !hasSave);
   $('tmenu').classList.remove('hide'); $('load').classList.add('hide'); $('start').addEventListener('click', begin);
   $('b-new').onclick = () => { if (!confirm('進み具合と図鑑を消して、はじめから遊びますか？（元に戻せません）')) return; resetSave(); store.set('ir.known', ''); location.href = location.pathname; };
   // ゲームパッド：認識したら知らせる（Safari は、ボタンを1回押すまで認識しない）。タイトルでは A／× ボタンでも開始できる
   const toast = (m: string) => { const t = $('toast'); t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2600); };
+  addEventListener('offline', () => toast('ネットにつながっていません。読み込み済みの区域は、そのまま遊べます')); addEventListener('online', () => toast('ネットにつながりました'));
   addEventListener('gamepaddisconnected', () => { toast('コントローラーの接続が切れました。一時停止します'); setPause(true); });
-  addEventListener('gamepadconnected', (e) => { toast(`コントローラーを認識しました（${(e as GamepadEvent).gamepad.id.slice(0, 28)}）`); input.kind = 'pad'; setKind('pad'); });
+  addEventListener('gamepadconnected', (e) => { if (!started) $('start').textContent += '（A ボタンでも始まります）'; toast(`コントローラーを認識しました（${(e as GamepadEvent).gamepad.id.slice(0, 28)}）`); input.kind = 'pad'; setKind('pad'); });
   const padStart = () => { if (started) return; const pad = Array.from(navigator.getGamepads?.() ?? []).find((p) => p && p.connected); if (pad && pad.buttons.some((b) => b.pressed)) begin(); else requestAnimationFrame(padStart); };
   requestAnimationFrame(padStart);
   if (device !== 'pc') input.kind = 'touch';
@@ -710,10 +726,14 @@ async function main() {
     if (hub.active) { hub.render(renderer, dt); } else if (viewer.active) { viewer.render(renderer, dt); } else if (post) {
       if (post.useDof) post.focus.value += (camera.position.distanceTo(debugCam ? dbgTarget : diver.root.position) + 0.3 + (live ? 0.35 * Math.sin(tt * 0.45) : 0) - post.focus.value) * (debugCam ? 1 : 0.2);
       gradeH += (Math.min(1, stage.progress() * 1.1) - gradeH) * Math.min(1, dt * 0.8); post.health.value = Q.has('grade') ? Number(Q.get('grade')) : gradeH; post.pulse.value = glow; post.vig.value = focusAmt; glow = Math.max(0, glow - dt * 1.4);
-      post.exposure.value = live ? 1 + 0.022 * Math.pow(0.5 + 0.5 * Math.sin(stage.u.heartPhase.value), 3) + 0.015 * Math.sin(tt * 0.21) : 1;
+      // 区域ごとの明るさのばらつきをそろえる係数（scripts/measure-exposure.mjs で測った値。?expo で切る）
+      const ex0 = Q.has('expo') ? 1 : (tuning as unknown as { exposure?: Record<string, number> }).exposure?.[M.id] ?? 1;
+      post.exposure.value = ex0 * (live ? 1 + 0.022 * Math.pow(0.5 + 0.5 * Math.sin(stage.u.heartPhase.value), 3) + 0.015 * Math.sin(tt * 0.21) : 1);
       try { post.render(); } catch (e) { report('post', e); post = null; renderer.render(stage.scene, camera); }
     } else renderer.render(stage.scene, camera);
     if (live) camera.position.sub(sway);
+    // 写真：描いた直後の絵を、文字や枠を入れずに画像として保存する
+    if (shotReq) { shotReq = false; try { canvas.toBlob((b) => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `inner-restore-${M.id}-${Date.now()}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('写真を保存しました'); }); } catch { toast('この端末では写真を保存できませんでした'); } }
     drawWisps(now / 1000);
     hud.tick();
     W.__irFrames = ((W.__irFrames as number) || 0) + 1;

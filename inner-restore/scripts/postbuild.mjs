@@ -24,6 +24,11 @@ fs.writeFileSync(path.join(dist, '_headers'), `/assets/*
   X-Content-Type-Options: nosniff
   Cross-Origin-Opener-Policy: same-origin
 `);
+// 使われなくなった声の素材（語りの文を直す前の古い録音）は、公開物に入れない
+{ const vd = path.join(dist, 'static', 'voice'); const mf = path.join(vd, 'manifest.json');
+  if (fs.existsSync(mf)) { const keep = new Set(JSON.parse(fs.readFileSync(mf, 'utf8')).keys); let n = 0;
+    for (const v of fs.readdirSync(vd, { withFileTypes: true })) if (v.isDirectory()) for (const f of fs.readdirSync(path.join(vd, v.name))) if (f.endsWith('.m4a') && !keep.has(f.slice(0, -4))) { fs.rmSync(path.join(vd, v.name, f)); n++; }
+    console.log('使われない声の素材を除いた：', n); } }
 // 写真（患者の窓・図鑑・締めくくり）を、同じ見た目でより軽い WebP にも書き出す（ゲームは WebP を読む。元の JPEG も残す）
 { const sharp = (await import('sharp')).default; const imgs = []; const w0 = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) w0(p); else if (/\.jpe?g$/i.test(f.name)) imgs.push(p); } };
   w0(path.join(dist, 'static', 'img')); let a = 0, b = 0;

@@ -60,7 +60,7 @@ export function buildUI() {
   <div id="rotate"><div><b>横向きにすると遊びやすくなります</b><span>画面を横にしてください（このままでも遊べます）</span><button class="btn" id="rot-ok">このまま遊ぶ</button></div></div><div id="errline" class="hide"></div><div id="fade"></div><div id="toast" role="status" aria-live="polite"></div>
   <div id="done" class="hide"><h2>区域の血流が戻りました</h2><p id="donetext"></p><button class="btn" id="b-next">次の区域へ</button> <button class="btn" id="b-dhub">全身マップへ</button> <button class="btn" id="b-cont">探索を続ける</button></div>
   <div id="pause" class="sheet hide" role="dialog" aria-modal="true" aria-label="一時停止"><h2 style="font-weight:300;letter-spacing:.3em">一時停止</h2><button class="btn" id="p-resume">再開する</button><button class="btn" id="p-atlas">図鑑</button><button class="btn" id="p-full">全画面表示</button>
-    <div style="font-size:.88em;color:#b7c6cc;max-width:34em;line-height:1.8;text-align:center">セーブはこのブラウザの中に保存され、別のブラウザや端末には引き継がれません。</div><button class="btn" id="p-hub">全身マップ</button><button class="btn" id="p-settings">設定</button><a class="btn" href="/vr/" style="text-decoration:none">VR 版へ</a></div>
+    <div style="font-size:.88em;color:#b7c6cc;max-width:34em;line-height:1.8;text-align:center">セーブはこのブラウザの中に保存され、別のブラウザや端末には引き継がれません。</div><button class="btn" id="p-help">操作の一覧</button><button class="btn" id="p-log">語りの履歴</button><button class="btn" id="p-shot">写真を撮る</button><div id="p-panel" class="hide"></div><button class="btn" id="p-hub">全身マップ</button><button class="btn" id="p-settings">設定</button><a class="btn" href="/vr/" style="text-decoration:none">VR 版へ</a></div>
   <div id="settings" class="sheet hide" role="dialog" aria-modal="true" aria-label="設定"><h2 style="font-weight:300;letter-spacing:.3em">設定</h2>
     <div class="sgrid">
       <section><h3>読み上げ（字幕を声で読む）</h3>
@@ -79,6 +79,7 @@ export function buildUI() {
         <label>初登場の紹介 <select id="o-intro"><option value="all">すべて表示</option><option value="name">名前だけ</option><option value="off">表示しない</option></select></label>        <label>字幕・文字の大きさ <select id="o-tsize"><option value="s">小</option><option value="m">中（ふつう）</option><option value="l">大</option></select></label>
         <label>文字を見やすく <select id="o-hc"><option value="0">ふつう</option><option value="1">背景を濃く・文字をくっきり</option></select></label>
         <label>動きを控えめに <select id="o-calm"><option value="0">ふつう</option><option value="1">画面の揺れ・ゆらぎを止める（酔いやすい人向け）</option></select></label>
+        <label>振動 <select id="o-haptic"><option value="1">あり</option><option value="0">なし</option></select></label>
         <label>省電力 <select id="o-saver"><option value="0">ふつう（なめらか）</option><option value="1">1秒に30コマに抑える（電池・発熱を減らす）</option></select></label>
       </section><section><h3>操作</h3>
         <label>視点の感度 <input type="range" id="o-look" min="0.4" max="2" step="0.05"><output id="o-look-v"></output></label>
@@ -89,7 +90,7 @@ export function buildUI() {
         <div class="snote">進み具合と図鑑は、このブラウザの中だけに保存されます。別のブラウザや端末には引き継がれません。続きを別の端末で遊ぶときは、下の「書き出す」で出た文字列を、その端末の「読み込む」に貼り付けてください。</div>
         <button class="btn" id="o-export">書き出す（文字列をコピー）</button>
         <textarea id="o-code" rows="3" placeholder="ここに書き出した文字列が出ます／貼り付けて読み込みます" style="width:100%;font:inherit;font-size:.85em"></textarea>
-        <button class="btn" id="o-import">読み込む</button><div class="snote" id="o-msg"></div></section>
+        <button class="btn" id="o-import">読み込む</button><div class="snote" id="o-msg"></div><button class="btn" id="o-tutreset">操作の案内をもう一度出す</button><button class="btn" id="o-diag">不具合の報告用に、端末の情報をコピー</button></section>
       <section><h3>描画</h3>
         <label>映像の仕上げ <select id="o-post"><option value="on">入れる（ぼけ・光のにじみ・色調）</option><option value="off">切る（軽い・不具合のとき）</option></select></label>
         <label>描画方式 <select id="o-backend"><option value="auto">自動</option><option value="webgpu">WebGPU</option><option value="webgl">WebGL 2</option></select></label>
@@ -109,7 +110,7 @@ export function buildUI() {
 }
 export function renderAtlas(grid: HTMLElement, known: Set<string>, onView?: (id: string) => void, has3d: (id: string) => boolean = () => false) {
   // 本物の顕微鏡写真（使ってよい条件の写真だけ）。ゲームの絵と見比べられるよう、器官ごとに図鑑の前に並べる
-  const real = Object.entries(REAL).map(([st, ps]) => `<div class="real"><h4>本物の顕微鏡写真（${st}）</h4>${ps.map((p) => `<figure><img src="/static/img/real/${p.src}.webp" alt="${p.ja}" loading="lazy"><figcaption>${p.ja}<small>写真：${p.credit}</small></figcaption></figure>`).join('')}</div>`).join('');
+  const real = `<div class="real"><h4>本物の顕微鏡写真と見比べる（横にスクロール）</h4><div class="rs">${Object.entries(REAL).flatMap(([st, ps]) => ps.map((p) => `<figure><img src="/static/img/real/${p.src}.webp" alt="${p.ja}" loading="lazy"><figcaption><b>${st}</b>　${p.ja}<small>写真：${p.credit}</small></figcaption></figure>`)).join('')}</div></div>`;
   grid.innerHTML = real + ATLAS.map((e) => {
     const k = known.has(e.id);
     return `<div class="it ${k ? '' : 'unk'}"><img src="/static/img/atlas/${e.id}.webp" alt="${k ? e.ja : 'まだ出会っていないもの'}" loading="lazy" onerror="this.remove()">${k ? '<span class="mk">ゲームの模型</span>' : ''}${k && has3d(e.id) ? `<button class="btn v3d" data-id="${e.id}">3Dで回して見る</button>` : ''}<h3>${k ? e.ja : '？？？'}</h3><div class="e">${k ? e.en : 'まだ出会っていません'}</div>${

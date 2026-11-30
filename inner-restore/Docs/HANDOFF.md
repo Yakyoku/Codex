@@ -230,3 +230,12 @@
 - 再現：`node scripts/build-sources.mjs`（図鑑の出典）、`node scripts/check-sizes.mjs`（模型の大きさ）、`node scripts/check-compare.mjs`（髪の毛との比べ方）。
 - その他：PWA（`public/manifest.webmanifest`、アイコン `public/static/icons/`）、設定 ir.ts / ir.hc / ir.calm / ir.saver、セーブは `normalizeSave`＋控え ir.save.bak。
 - 計測：`node scripts/measure-load.mjs`（本番を、回線を絞って3回）。
+
+## 2026-11-30 第2弾（一覧：Docs/QUALITY_2026-11-30.md の後半）
+- 主人公の透ける輪郭：`diver.ts` の `xray`（depthFunc Greater ＋ 深さを 0.5µm 手前にずらす depthNode。体どうしの重なりでは出ない）。
+- 明るさの係数：`node scripts/measure-exposure.mjs` → `Docs/build-sizes/zone-exposure.json` → `tuning.json` の `exposure`（区域 id → 倍率）。`?expo` で切る。
+- 操作：道しるべ `#guide`、照準の輪の色（`#reticle.sick/.well/.far`）、操作の案内 `#tut`（ir.tut に進み具合）、タッチの「速く」`#tb-dash`、スキャンの切り替え ir.stog。
+- 音：育つ音楽 `layers`、うなり `aimSick`、リミッター、モノラル ir.mono、一時停止はこもらせる（suspend は止めない）。
+- 再現：図鑑の本物の写真 `src/data/realphotos.json`＋`public/static/img/real/`、本物との違い・実際の速さ `src/data/simplify.json`（一時停止に表示）。
+- 確認：`npm run check`（テスト・模型の大きさ・比べ方）、`npm run check:full`（＋声・全区域のエラー）、`node scripts/measure-zone-bytes.mjs`（区域ごとの量）。
+- 確認用の自動操作では、シェーダーの準備が終わってから `__irReady` を立てる（navigator.webdriver のとき）。

@@ -219,3 +219,13 @@ body.hubbing #guide, body.hubbing #tut, body.viewing #guide, body.viewing #tut {
 #pause .simp { max-width:34em; font-size:.85em; line-height:1.7; color:#cfdcdf; text-align:left; background:#ffffff0a; padding:.7em 1em; border-radius:8px; }
 #pause .simp b { display:block; color:var(--acc); font-weight:400; margin-bottom:.2em; } #pause .simp span { display:block; }
 #atlas .it { position:relative; } #atlas .it .mk { position:absolute; left:.6em; top:.6em; font-size:.7em; padding:.1em .5em; border-radius:1em; background:#000a; color:#cfdcdf; }
+/* 一時停止：操作の一覧・語りの履歴 */
+#p-panel { max-width:36em; max-height:40vh; overflow:auto; font-size:.85em; line-height:1.7; text-align:left; background:#ffffff0d; padding:.7em 1em; border-radius:8px; }
+#p-panel b { display:block; color:var(--acc); font-weight:400; margin-bottom:.3em; } #p-panel div { margin:.25em 0; } #p-panel i { font-style:normal; color:var(--warn); margin-right:.6em; }
+/* タイトル：続きの進み具合 */
+#tmenu .tsum { color:var(--dim); font-size:.85em; letter-spacing:.06em; }
+/* 一区切り回復したとき：回復の数字と目盛りが光る */
+#hud.step .val, #hud.step .meter i { animation: hstep 1.2s ease-out; }
+@keyframes hstep { 0% { filter:none; } 20% { filter:brightness(1.8) drop-shadow(0 0 6px #7fe0d2); } 100% { filter:none; } }
+#atlas .real { display:block; } #atlas .real .rs { display:flex; gap:.9em; overflow-x:auto; padding-bottom:.6em; scroll-snap-type:x mandatory; }
+#atlas .real figure { flex:0 0 min(70vw,260px); scroll-snap-align:start; } #atlas .real figcaption b { color:var(--warn); font-weight:400; }
