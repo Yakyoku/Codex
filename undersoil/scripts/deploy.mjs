@@ -10,6 +10,9 @@ import { join } from 'node:path';
 const mode = process.argv[2];
 if (mode !== 'draft' && mode !== 'prod') { console.error('使い方: node scripts/deploy.mjs draft|prod'); process.exit(2); }
 const root = new URL('..', import.meta.url).pathname;
+// 公開の前に、もう一度組み立てる（型と文法の誤りがあれば止まる）。失敗した組み立てのあとに、古い dist/ を公開してしまわないため（2026-11-30）
+try { execFileSync('npm', ['run', 'build', '--silent'], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] }); }
+catch { console.error('組み立てに失敗したので、公開をやめました'); process.exit(1); }
 const site = JSON.parse(readFileSync(join(root, 'netlify-site.json'), 'utf8'));
 const proxyFile = join(root, 'build-cache/proxy.txt');
 const proxy = (process.env.NETLIFY_PROXY ?? (existsSync(proxyFile) ? readFileSync(proxyFile, 'utf8') : '')).trim().replace(/\/$/, '');

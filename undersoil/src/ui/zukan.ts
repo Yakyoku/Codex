@@ -172,7 +172,8 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
     /** 紹介カードが出たときに呼ぶ */
     meet(id: string) { if (ORDER.includes(id) && !met.has(id)) { met.add(id); try { localStorage.setItem(KEY, JSON.stringify([...met])); } catch { /* noop */ } } },
     has(id: string) { return met.has(id); },
-    open(id?: string) { if (id && ORDER.includes(id)) cur = id; onOpenChange(true); render(); dlg.showModal(); void show3d(); },
+    // 開いたとき、出会ったものから見せる
+    open(id?: string) { if (id && ORDER.includes(id)) cur = id; else if (!met.has(cur)) cur = ORDER.find((x) => met.has(x)) ?? cur; onOpenChange(true); render(); dlg.showModal(); void show3d(); },
     get isOpen() { return dlg.open; },
   };
 }

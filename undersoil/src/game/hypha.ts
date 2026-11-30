@@ -100,7 +100,7 @@ export function buildHypha(world: World, seedPos: THREE.Vector3, o: HyphaOpts): 
   const sporeG = new THREE.Group(); sporeG.position.copy(spore); sporeG.name = 'amSpore'; group.add(sporeG);
   const wall = new THREE.Mesh(new THREE.SphereGeometry(o.spore, 48, 32), wallMat); wall.scale.set(1, 0.94, 1.04); sporeG.add(wall);
   const inner = new THREE.Mesh(new THREE.SphereGeometry(o.spore * 0.9, 40, 28), new THREE.MeshBasicMaterial({ color: new THREE.Color(sc0[0] * 0.55, sc0[1] * 0.45, sc0[2] * 0.25), transparent: true, opacity: 0.25, depthWrite: false })); inner.scale.copy(wall.scale); sporeG.add(inner);
-  { const nL = o.lite ? 260 : 700; const lip = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), lipidMat(sc0), nL);
+  { const nL = o.lite ? 260 : 700; const lip = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 5), lipidMat(sc0), nL);
     const r2 = makeRng(o.seed + 3), m = new THREE.Matrix4(), v = new THREE.Vector3(), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3();
     for (let i = 0; i < nL; i++) { do { v.set(r2.next() * 2 - 1, r2.next() * 2 - 1, r2.next() * 2 - 1); } while (v.lengthSq() > 1); v.multiplyScalar(o.spore * 0.8); lip.setMatrixAt(i, m.compose(v, q0, s0.setScalar(o.spore * (0.045 + r2.next() * 0.035)))); }
     sporeG.add(lip); }
@@ -125,7 +125,7 @@ export function buildHypha(world: World, seedPos: THREE.Vector3, o: HyphaOpts): 
       for (const su of [0.25, 0.55, 0.85]) { const d = new THREE.Mesh(new THREE.CircleGeometry(o.branchR * 1.6, 12), septMat); d.position.copy(bc.getPointAt(su)); d.lookAt(d.position.clone().add(bc.getTangentAt(su))); group.add(d); } } }
   // 動画（Oyarte Galvez 2025）：管の中は細かい粒でいっぱいで、それが流れる。
   // 中を流れる粒（油の粒や核）：両方向に並んで流れる（ふだん 2〜10 µm/秒、ときどき速い流れ ○）。管の中を、ゆっくり両方向へ流れる
-  const nDrop = o.lite ? 300 : 900; const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(o.color[0] * 0.2, o.color[1] * 0.19, o.color[2] * 0.17), transparent: true, opacity: 0.85, depthWrite: false, depthTest: true }), nDrop);
+  const nDrop = o.lite ? 300 : 900; const drops = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(o.color[0] * 0.2, o.color[1] * 0.19, o.color[2] * 0.17), transparent: true, opacity: 0.85, depthWrite: false, depthTest: true }), nDrop);
   drops.frustumCulled = false; drops.renderOrder = 5; group.add(drops);
   const dropU = Float32Array.from({ length: nDrop }, () => Math.random()), dropDir = Float32Array.from({ length: nDrop }, () => (Math.random() < 0.55 ? 1 : -1) * (Math.random() < 0.08 ? 4 + Math.random() * 2 : 0.4 + Math.random() * 1.4)), dropOff = Array.from({ length: nDrop }, () => new THREE.Vector2(Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(o.r * 1.3)), dropS = Float32Array.from({ length: nDrop }, () => o.r * (0.06 + Math.random() * 0.12));
 
