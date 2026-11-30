@@ -18,6 +18,7 @@ export function makeMinimap(path: THREE.Curve<THREE.Vector3>, seed: { c: THREE.V
     <ellipse cx="${X(seed.c.x)}" cy="${Y(seed.c.z)}" rx="${seed.r * s}" ry="${seed.r * 0.85 * s}" class="mm-seed"/>
     <text x="${X(seed.c.x)}" y="${Y(seed.c.z) + 3}" class="mm-l mm-goal" text-anchor="middle">種（ゴール）</text>
     <text x="${X(pts[0].x)}" y="${Y(pts[0].z) - 5}" class="mm-l" text-anchor="middle">入口</text>
+    <g class="mm-hints"></g>
     <g class="mm-me"><path d="M0,0 L-9,-5 L-9,5 Z" class="mm-cone"/><circle r="3.2" class="mm-dot"/></g>
   </svg>`;
   document.body.append(el);
@@ -27,6 +28,9 @@ export function makeMinimap(path: THREE.Curve<THREE.Vector3>, seed: { c: THREE.V
   el.addEventListener('click', (e) => { const r = el.querySelector('svg')!.getBoundingClientRect(); const mx = (e.clientX - r.left) / r.width * W, my = (e.clientY - r.top) / r.height * H; api.onGo?.(new THREE.Vector3((mx - 8) / s + x0, pts[0].y, (my - 20) / s + z0)); });
   return {
     el, set onGo(f: ((p: THREE.Vector3) => void) | null) { api.onGo = f; },
+    /** まだ見つけていない謎・課題がある区域に、うっすら「？」（場所そのものは出さない） */
+    setHints(ps: THREE.Vector3[]) { const g = el.querySelector('.mm-hints')!; const key = ps.map((p) => `${p.x.toFixed(0)},${p.z.toFixed(0)}`).join('|'); if (g.getAttribute('data-k') === key) return; g.setAttribute('data-k', key);
+      g.innerHTML = ps.map((p) => `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.z).toFixed(1)}" r="7" class="mm-hint"/><text x="${X(p.x).toFixed(1)}" y="${(Y(p.z) + 3.5).toFixed(1)}" class="mm-hint-t" text-anchor="middle">？</text>`).join(''); },
     update(cam: THREE.Camera, visible: boolean) {
       el.classList.toggle('on', visible); if (!visible) return;
       cam.getWorldDirection(f); const a = Math.atan2(f.z, f.x) * 180 / Math.PI + 180;

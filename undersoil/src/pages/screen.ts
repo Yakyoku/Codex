@@ -17,7 +17,7 @@ import { buildColloids } from '../game/colloids';
 import { makeTools } from '../game/tools';
 import { makeQuest } from '../game/quest';
 import { makeSizes } from '../ui/sizes';
-import { makeNotebook, saveSong, songDots, TASKS, markTask, tasksDone } from '../ui/notebook';
+import { makeNotebook, saveSong, songDots, TASKS, markTask, tasksDone, saveRec } from '../ui/notebook';
 import { foundSet, markFound } from '../ui/card';
 import { makeZukan } from '../ui/zukan';
 import { makeEncounters } from '../game/encounters';
@@ -195,13 +195,45 @@ async function main() {
     { key: 'spore', id: 'bacillus-subtilis', text: 'ここには、眠っている枯草菌の芽胞（がほう）がたくさんあります。顕微鏡では明るく光って見えるそうです。どうしてかな？', near: () => world.grid.cells[2].microbes < 0.25 && world.cellAt(camera.position) === 2 },
     { key: 'crack', id: 'clover-seed', text: '種の皮が割れて、白い根が顔を出しています。かたい皮は、どうして割れるのかな？', near: () => game.root > 0.05 && camera.position.distanceTo(game.seed.position) < 75 },
   ];
+  // 提案（雨のあとの特別な出会い）：雨のあとの条件でだけ、殻の中で 2 つに分かれて増えるコルポダ（分裂シスト）が見つかる
+  let divCyst: THREE.Vector3 | null = null;
+  if (COND === 'rain') { const g2 = new THREE.Group(); g2.name = 'divcyst'; const c0 = world.cellCenter(6).clone().add(new THREE.Vector3(0, -1.5, 3.5)); pushOut(c0, world.colliders, 3); g2.position.copy(c0);
+    // 写真（図鑑のコルポダ、殻の中で 2 つに分かれているシスト）に合わせる：薄く透けた殻の中に、黄みの灰緑で、細かい粒の詰まった 2 つの体が向かい合う
+    const wall = new THREE.Mesh(new THREE.SphereGeometry(2.6, 40, 28), new THREE.MeshPhysicalMaterial({ color: 0xd8d2b8, roughness: 0.2, transparent: true, opacity: 0.18, depthWrite: false, clearcoat: 1 })); g2.add(wall);
+    const rim = new THREE.Mesh(new THREE.SphereGeometry(2.62, 40, 28), new THREE.MeshBasicMaterial({ color: 0x3a3424, transparent: true, opacity: 0.35, side: THREE.BackSide, depthWrite: false })); g2.add(rim);
+    // 体は、ゲームの中のコルポダと同じ形と材質を使う（なければ、同じ色の楕円体）
+    const src = game.creatures.group.getObjectByName('colpoda_body_LOD0') as THREE.Mesh | undefined;
+    for (const sx of [-1, 1]) { let b: THREE.Object3D;
+      if (src) { const m = new THREE.Mesh(src.geometry, src.material); m.geometry.computeBoundingBox(); const sz = m.geometry.boundingBox!.getSize(new THREE.Vector3()); m.scale.setScalar(3.2 / Math.max(sz.x, sz.y, sz.z)); m.rotation.set(0, sx > 0 ? Math.PI : 0, Math.PI / 2); b = m; }
+      else { b = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), new THREE.MeshStandardMaterial({ color: 0x9a9264 })); b.scale.set(1, 1.7, 1.7); }
+      b.position.set(sx * 1.05, 0, 0); g2.add(b); }
+    scene.add(g2); divCyst = c0;
+    SPOTS.push({ key: 'divcyst', id: 'colpoda', text: '雨のあとだけの出会い：殻の中で、コルポダが 2 つに分かれています。何をしているのかな？', near: () => !!divCyst && divCyst.distanceTo(camera.position) < 14 }); }
   let found = foundSet();
   // 提案（観察の課題）：じっくり見ると、観察ノートにスタンプ
   const taskT: Record<string, number> = {}; let sugarAt = -999;
   const doneTask = (k: string) => { if (!markTask(k)) return; const t = TASKS.find((x) => x.key === k); audio.chime(); feel('link'); tools.say(`観察の課題をひとつ達成：${t?.text ?? ''}（観察ノートにスタンプ）`); };
+  // 提案（ヒントの地図）：まだの謎・課題がある区域（A＝区画 3、B＝区画 7、C＝区画 11 のあたり）に、地図でうっすら「？」
+  const zoneC = (z: 'A' | 'B' | 'C') => world.cellCenter(z === 'A' ? 2 : z === 'B' ? 6 : 10);
+  const HINT: Record<string, 'A' | 'B' | 'C'> = { spore: 'A', 'empty-hypha': 'A', tun: 'C', crack: 'C', divide: 'A', colpoda: 'B', claws: 'C', ride: 'B' };
+  // 提案（図鑑完成のごほうび）：土の一年を、同じ場所で早回しに見る（夏の乾き → 秋の雨 → 冬の寒さ → 春の目覚め）。終わったら元の土に戻す
+  const yearCap = document.createElement('div'); yearCap.className = 'year-cap'; document.body.append(yearCap);
+  const YEAR: [string, string, () => void][] = [
+    ['夏', '日照りが続くと、土が乾いていきます。細菌は芽胞に、コルポダは殻に、クマムシは樽の形になって、眠りにつきます。', () => demo.dry()],
+    ['秋', '雨が土をうるおし、落ち葉が分解されはじめます。眠っていた生き物が、また動き出します。', () => game.setWetAll(0.65)],
+    ['冬', '寒さで、生き物の動きはゆっくりになります。種や胞子は、土の中で春を待ちます。', () => game.setWetAll(0.35)],
+    ['春', '水と温かさがもどり、土が目を覚まします。また、新しい芽が出る季節です。', () => game.setWetAll(0.95)],
+  ];
+  addEventListener('undersoil:year', () => {
+    const snap = world.grid.toJSON(); let k = 0; feel('awake');
+    const step = () => { if (k >= YEAR.length) { const g2 = world.grid; snap.cells.forEach((c, i) => { const cc = g2.cells[i]; [cc.water, cc.carbon, cc.microbes, cc.structure, cc.nutrient] = c; cc.dryness = 1; }); for (let i = 0; i < g2.count; i++) for (const j of [...g2.links[i]]) g2.unlink(i, j); snap.links.forEach((l, a2) => l.forEach((b2) => g2.link(a2, b2))); yearCap.classList.remove('on'); tools.say('土の一年が、ひとめぐりしました'); return; }
+      const [t, txt, f] = YEAR[k++]; f(); audio.chime(); yearCap.innerHTML = `<b>${t}</b><span>${txt}</span>`; yearCap.classList.add('on'); setTimeout(step, 9000); };
+    step(); });
+  let hintT = 0;
+  const updateHints = () => { const done = tasksDone(); const zs = new Set<'A' | 'B' | 'C'>(); for (const [k, z] of Object.entries(HINT)) if (!found.has(k) && !done.has(k)) zs.add(z); minimap.setHints([...zs].map(zoneC)); };
   const watch = (k: string, ok: boolean, sec: number, dt: number) => { if (tasksDone().has(k)) return; taskT[k] = ok ? (taskT[k] ?? 0) + dt : 0; if (taskT[k] >= sec) doneTask(k); };
   const showNazo = (sp: (typeof SPOTS)[number]) => { markFound(sp.key); found = foundSet(); zukan.meet(sp.id);
-    nazo.innerHTML = `<b>ふしぎ発見　${found.size} / ${SPOTS.length}</b><p>${sp.text}</p><div><button type="button" class="btn primary" data-a="zk">図鑑（ずかん）で答えを見る</button><button type="button" class="btn" data-a="x">あとで</button></div>`;
+    nazo.innerHTML = `<b>ふしぎ発見　${sp.key === 'divcyst' ? '（雨のあとの特別）' : `${[...found].filter((k) => k !== 'divcyst').length} / 4`}</b><p>${sp.text}</p><div><button type="button" class="btn primary" data-a="zk">図鑑（ずかん）で答えを見る</button><button type="button" class="btn" data-a="x">あとで</button></div>`;
     nazo.classList.add('on'); feel('grab'); audio.chime();
     nazo.querySelector('[data-a="zk"]')!.addEventListener('click', () => { nazo.classList.remove('on'); zukan.open(sp.id); });
     nazo.querySelector('[data-a="x"]')!.addEventListener('click', () => nazo.classList.remove('on')); };
@@ -218,6 +250,7 @@ async function main() {
   // 結果の画面：地上で芽が開ききったら、今回の記録を出す（1 回だけ）
   const result = document.createElement('dialog'); result.className = 'notebook result'; document.body.append(result); let resultShown = false;
   const showResult = () => { resultShown = true; try { localStorage.setItem('undersoil.cleared', '1'); } catch { /* noop */ } const st = tools.stats, n = notebook.count();
+    saveRec({ d: new Date().toISOString(), min: Math.round(gameT / 6) / 10, links: st.links, awakened: st.awakened, carried, met: Object.keys(SPECIES).filter((id) => zukan.has(id)).length, tasks: tasksDone().size, found: [...foundSet()].filter((k) => k !== 'divcyst').length, cond: COND ?? undefined });
     result.innerHTML = `<h2>今回（こんかい）の記録（きろく）</h2><p class="nb-lead">種が目を覚まし、地上で芽が開きました。</p>
       <div class="res-grid"><div><b>${st.pours}</b><span>水をまいた回数</span></div><div><b>${st.links}</b><span>つないだ水の橋</span></div><div><b>${st.awakened}</b><span>目覚めた区画（12 のうち）</span></div><div><b>${st.sugars}</b><span>置いた糖のしずく</span></div><div><b>${carried}</b><span>菌糸で運ばれた細菌</span></div><div><b>${n}</b><span>出会った生き物（7 のうち）</span></div><div><b>${tools.wind === 'done' ? (st.windSurvived ? '○' : '△') : '—'}</b><span>乾きの風</span></div></div>
       ${bsong.song.length ? `<div class="res-song"><b>自分の土の歌</b><span>つないだ水の橋の順に、音が並んでいます ${songDots(bsong.song)}</span><div><button type="button" class="btn primary" data-play>▶ 聞く</button><button type="button" class="btn" data-keep>観察ノートに残す</button></div></div>` : ''}
@@ -230,7 +263,7 @@ async function main() {
       const grd = g.createLinearGradient(0, 0, 0, H2); grd.addColorStop(0, '#1b140e'); grd.addColorStop(1, '#0c0907'); g.fillStyle = grd; g.fillRect(0, 0, W2, H2);
       g.strokeStyle = 'rgba(217,164,65,.6)'; g.lineWidth = 3; g.strokeRect(20, 20, W2 - 40, H2 - 40);
       g.fillStyle = '#efe6d8'; g.font = '300 54px sans-serif'; g.fillText('U N D E R S O I L', 60, 105); g.fillStyle = '#bfb3a0'; g.font = '26px sans-serif'; g.fillText('土の下の、小さな春 ― 今回の記録　' + new Date().toLocaleDateString('ja-JP'), 62, 148);
-      const items: [string, string][] = [[String(st.pours), '水をまいた回数'], [String(st.links), 'つないだ水の橋'], [`${st.awakened} / 12`, '目覚めた区画'], [String(st.sugars), '置いた糖のしずく'], [String(carried), '菌糸で運ばれた細菌'], [tools.wind === 'done' ? (st.windSurvived ? '○' : '△') : '—', '乾きの風'], [`${tasksDone().size} / ${TASKS.length}`, '観察の課題'], [`${foundSet().size} / 4`, 'ふしぎ発見']];
+      const items: [string, string][] = [[String(st.pours), '水をまいた回数'], [String(st.links), 'つないだ水の橋'], [`${st.awakened} / 12`, '目覚めた区画'], [String(st.sugars), '置いた糖のしずく'], [String(carried), '菌糸で運ばれた細菌'], [tools.wind === 'done' ? (st.windSurvived ? '○' : '△') : '—', '乾きの風'], [`${tasksDone().size} / ${TASKS.length}`, '観察の課題'], [`${[...foundSet()].filter((k) => k !== 'divcyst').length} / 4`, 'ふしぎ発見']];
       items.forEach(([v, k], i) => { const x = 60 + (i % 4) * 275, y = 215 + Math.floor(i / 4) * 120; g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x, y, 255, 100); g.fillStyle = '#ffd27a'; g.font = 'bold 40px sans-serif'; g.fillText(v, x + 18, y + 52); g.fillStyle = '#bfb3a0'; g.font = '22px sans-serif'; g.fillText(k, x + 18, y + 84); });
       const metNames = Object.keys(SPECIES).filter((id) => zukan.has(id)).map((id) => SPECIES[id].nameJa); g.fillStyle = '#efe6d8'; g.font = '24px sans-serif'; g.fillText(`出会った生き物・土のしくみ（${metNames.length}）`, 60, 498);
       g.fillStyle = '#d8cdbb'; g.font = '21px sans-serif'; let line = '', y2 = 532; for (const n of metNames) { if (g.measureText(line + n + '、').width > W2 - 130) { g.fillText(line, 60, y2); y2 += 30; line = ''; } line += n + '、'; } if (line) g.fillText(line.replace(/、$/, ''), 60, y2);
@@ -384,6 +417,7 @@ async function main() {
           doneTask('ride'); tools.say(`胞子のそばから種の近くまで ${sec} 秒${sec < best ? '（新記録）' : ''}。本物の菌糸が同じ長さ（約 0.7 mm）を伸びるには、およそ 3〜6 時間かかります`); } }
       else rideT = -1;
       if (!yokokuShown && started && mode === 'soil' && game.root > 0.5 && game.hypha.grow > 0.97) showYokoku();
+      hintT -= dt; if (hintT <= 0) { hintT = 1; updateHints(); }
       if (started && mode === 'soil' && !touring) { const hp = camera.position;
         const cp = game.creatures.anyActive() ? game.creatures.nearest(hp) : null; watch('colpoda', !!cp && cp.distanceTo(hp) < 15, 10, dt);
         const tg = game.tardigrade.active() ? game.tardigrade.target() : null; watch('claws', !!tg && tg.p.distanceTo(hp) < 10, 4, dt);

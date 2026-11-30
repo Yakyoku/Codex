@@ -22,6 +22,14 @@ export const TASKS: { key: string; text: string }[] = [
   { key: 'ride', text: '胞子のそばから種の近くまで、菌糸に乗って滑りきる' },
   { key: 'voices', text: '地上で、ウグイス・ヒバリ・ミツバチの声を、ぜんぶ聞く' },
 ];
+/** これまでの記録（結果の画面に来るたびに 1 件。最大 10 件） */
+export type Rec = { d: string; min: number; links: number; awakened: number; carried: number; met: number; tasks: number; found: number; cond?: string };
+export const loadRecs = (): Rec[] => { try { const a = JSON.parse(localStorage.getItem('undersoil.records') ?? '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+export const saveRec = (r: Rec) => { const a = loadRecs(); a.unshift(r); try { localStorage.setItem('undersoil.records', JSON.stringify(a.slice(0, 10))); } catch { /* noop */ } };
+const recTable = () => { const a = loadRecs(); if (!a.length) return '';
+  const cols: [keyof Rec, string][] = [['min', '遊んだ時間（分）'], ['links', '水の橋'], ['awakened', '目覚めた区画'], ['carried', '運ばれた細菌'], ['met', '出会った数'], ['tasks', '課題'], ['found', 'ふしぎ']];
+  const diff = (k: keyof Rec, i: number) => { const p = a[i + 1]; if (!p) return ''; const v = Math.round((Number(a[i][k]) - Number(p[k])) * 10) / 10; return v > 0 ? `<em class="up">▲${v}</em>` : v < 0 ? `<em class="dn">▼${-v}</em>` : ''; };
+  return `<div class="nb-recs"><h3>これまでの記録 <small>新しい順。▲▼は前の回とのちがい</small></h3><table><tr><th>日付</th>${cols.map(([, n]) => `<th>${n}</th>`).join('')}</tr>${a.slice(0, 5).map((r, i) => `<tr><td>${new Date(r.d).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}${r.cond === 'summer' ? '（夏）' : r.cond === 'rain' ? '（雨）' : ''}</td>${cols.map(([k]) => `<td>${r[k]}${diff(k, i)}</td>`).join('')}</tr>`).join('')}</table></div>`; };
 export const tasksDone = () => { try { return new Set<string>(JSON.parse(localStorage.getItem('undersoil.tasks') ?? '[]')); } catch { return new Set<string>(); } };
 export const markTask = (k: string) => { const a = tasksDone(); if (a.has(k)) return false; a.add(k); try { localStorage.setItem('undersoil.tasks', JSON.stringify([...a])); } catch { /* noop */ } return true; };
 export type Song = { d: string; z: number[] };
@@ -45,15 +53,17 @@ export function makeNotebook(base: string, open: (id: string) => void, play?: (z
       <div class="nb-grid">${ORDER.map((id) => met.has(id)
         ? `<button type="button" class="nb-card" data-id="${id}"><img src="${thumb(id)}" alt=""><b>${SPECIES[id]?.title ?? SPECIES[id]?.nameJa ?? id}</b>${notes[id] ? '<em>✎ 観察メモあり</em>' : ''}</button>`
         : `<div class="nb-card nb-off"><i>？</i><b>まだ会っていない</b></div>`).join('')}</div>
+      ${recTable()}
       <div class="nb-tasks"><h3>観察の課題 <small>${tasksDone().size} / ${TASKS.length}</small></h3>${TASKS.map((t) => `<div class="${tasksDone().has(t.key) ? 'ok' : ''}"><i>${tasksDone().has(t.key) ? '✓' : ''}</i>${t.text}</div>`).join('')}</div>
       ${loadSongs().length ? `<div class="nb-songs"><h3>土の歌 <small>つないだ水の橋の順でできた旋律。● 区域 A（ピアノ）● 区域 B（木琴）● 区域 C（鐘）</small></h3>${loadSongs().map((sg, i) => `<button type="button" class="btn nb-song" data-song="${i}">▶ ${new Date(sg.d).toLocaleDateString('ja-JP', { month: 'long', day: 'numeric' })}　${sg.z.length} 音 ${songDots(sg.z)}</button>`).join('')}</div>` : ''}
       ${(() => { let b = NaN; try { b = Number(localStorage.getItem('undersoil.rideBest') ?? NaN); } catch { /* noop */ } return Number.isFinite(b) ? `<div class="nb-ride"><h3>菌糸の滑走の記録</h3><p>胞子のそばから種の近くまで（約 0.7 mm）<b>${b} 秒</b>。本物の菌糸が同じ長さを伸びるには、およそ 3〜6 時間かかります（約 ${Math.round(3 * 3600 / b).toLocaleString()}〜${Math.round(6 * 3600 / b).toLocaleString()} 倍）。</p></div>` : ''; })()}
-      <div class="nb-actions"><button type="button" class="btn" data-notes>自分の観察を書く</button><button type="button" class="btn primary" data-quiz ${quizItems().length < 2 ? 'disabled' : ''}>部分の名前クイズ</button><button type="button" class="btn" data-close>とじる</button></div>
+      <div class="nb-actions"><button type="button" class="btn" data-notes>自分の観察を書く</button><button type="button" class="btn primary" data-quiz ${quizItems().length < 2 ? 'disabled' : ''}>部分の名前クイズ</button><button type="button" class="btn" data-quiz2 ${quizItems().length < 2 ? 'disabled' : ''}>2人で交代クイズ</button><button type="button" class="btn" data-close>とじる</button></div>
       ${quizItems().length < 2 ? '<p class="nb-hint">クイズは、生き物に 2 種類以上会うとできます。</p>' : ''}`;
     dlg.querySelectorAll<HTMLButtonElement>('.nb-card[data-id]').forEach((b) => b.addEventListener('click', () => { dlg.close(); open(b.dataset.id!); }));
     dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());
     dlg.querySelectorAll<HTMLButtonElement>('[data-song]').forEach((b) => b.addEventListener('click', () => { const sg = loadSongs()[+b.dataset.song!]; if (sg) play?.(sg.z); }));
-    dlg.querySelector<HTMLButtonElement>('[data-quiz]')!.addEventListener('click', startQuiz);
+    dlg.querySelector<HTMLButtonElement>('[data-quiz]')!.addEventListener('click', () => startQuiz(false));
+    dlg.querySelector<HTMLButtonElement>('[data-quiz2]')?.addEventListener('click', () => startQuiz(true));
     dlg.querySelector<HTMLButtonElement>('[data-notes]')!.addEventListener('click', renderNotes);
   };
 
@@ -81,19 +91,21 @@ export function makeNotebook(base: string, open: (id: string) => void, play?: (z
     for (const id of ORDER) if (met.has(id)) for (const m of MEDIA[id] ?? []) for (const p of m.parts ?? []) q.push({ id, m, p });
     return q;
   };
-  let queue: ReturnType<typeof quizItems> = [], total = 0, wrongOnce = 0;
-  const startQuiz = () => { queue = shuffle(quizItems()); total = queue.length; wrongOnce = 0; ask(); };
+  // 2人で交代：1問ごとに答える人が入れかわる（VR の人と画面の人、家族どうしで）
+  let queue: ReturnType<typeof quizItems> = [], total = 0, wrongOnce = 0, two = false, turn = 0; const score = [0, 0];
+  const startQuiz = (pair: boolean) => { queue = shuffle(quizItems()); total = queue.length; wrongOnce = 0; two = pair; turn = 0; score[0] = score[1] = 0; ask(); };
   const ask = () => {
     if (!queue.length) {
       stamps++; try { localStorage.setItem(KSTAMP, String(stamps)); } catch { /* noop */ }
-      dlg.innerHTML = `<h2>全問正解（ぜんもんせいかい）！</h2><p class="nb-lead">${total} 問すべて正しく答えられました。${wrongOnce ? `まちがえた問題も、もう一度解いて覚えましたね。` : '一度もまちがえませんでした。'} スタンプを 1 つもらいました（${stamps} つめ）。</p>
+      dlg.innerHTML = two ? `<h2>2人で、全問正解！</h2><p class="nb-lead">${total} 問を、力を合わせて答えきりました。1ばんの人 ${score[0]} 問、2ばんの人 ${score[1]} 問、正解しました。スタンプを 1 つ押しました。</p>
+        <div class="nb-actions"><button type="button" class="btn primary" data-back>ノートにもどる</button></div>` : `<h2>全問正解（ぜんもんせいかい）！</h2><p class="nb-lead">${total} 問すべて正しく答えられました。${wrongOnce ? `まちがえた問題も、もう一度解いて覚えましたね。` : '一度もまちがえませんでした。'} スタンプを 1 つもらいました（${stamps} つめ）。</p>
         <div class="nb-actions"><button type="button" class="btn primary" data-back>ノートにもどる</button></div>`;
       dlg.querySelector('[data-back]')!.addEventListener('click', renderList); return;
     }
     const cur = queue[0];
     const others = shuffle([...new Set(quizItems().map((x) => x.p.label).filter((l) => l !== cur.p.label))]).slice(0, 2);
     const choices = shuffle([cur.p.label, ...others]);   // 正解の位置は毎回変わる
-    dlg.innerHTML = `<h2>部分（ぶぶん）の名前クイズ <small>のこり ${queue.length} 問</small></h2>
+    dlg.innerHTML = `<h2>部分（ぶぶん）の名前クイズ <small>のこり ${queue.length} 問</small></h2>${two ? `<p class="nb-turn t${turn}">いま答える人：<b>${turn ? '2ばんの人' : '1ばんの人'}</b>　（1ばん ${score[0]} ／ 2ばん ${score[1]}）</p>` : ''}
       <p class="nb-lead">${SPECIES[cur.id]?.title ?? SPECIES[cur.id]?.nameJa ?? ''}：光っている <b>○</b> の所は、なんでしょう？</p>
       <div class="nb-q"><img src="${base}${cur.m.src}" alt=""><i style="left:${cur.p.x}%;top:${cur.p.y}%"></i></div>
       <div class="nb-choices">${choices.map((c) => `<button type="button" class="btn nb-choice">${c}</button>`).join('')}</div>
@@ -101,8 +113,9 @@ export function makeNotebook(base: string, open: (id: string) => void, play?: (z
     dlg.querySelectorAll<HTMLButtonElement>('.nb-choice').forEach((b) => b.addEventListener('click', () => {
       const ok = b.textContent === cur.p.label; const res = dlg.querySelector('.nb-res')!;
       dlg.querySelectorAll<HTMLButtonElement>('.nb-choice').forEach((x) => { x.disabled = true; if (x.textContent === cur.p.label) x.classList.add('ok'); });
-      if (ok) { res.textContent = 'せいかい！'; queue.shift(); }
+      if (ok) { res.textContent = 'せいかい！'; queue.shift(); if (two) score[turn]++; }
       else { b.classList.add('ng'); res.textContent = `ざんねん。正しくは「${cur.p.label}」。あとでもう一度出ます。`; wrongOnce++; queue.push(queue.shift()!); }
+      if (two) turn = 1 - turn;
       setTimeout(ask, ok ? 900 : 2200);
     }));
   };
