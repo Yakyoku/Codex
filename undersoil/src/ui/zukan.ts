@@ -15,7 +15,7 @@ const KEY = 'undersoil.zukan';
 const makeRngZ = (seed: number) => { let x = seed * 9301 + 49297; return () => ((x = (x * 9301 + 49297) % 233280) / 233280); };
 const ORDER = ['water-film', 'aggregate', 'sand', 'humus', 'clay', 'bacillus-subtilis', 'pseudomonas-fluorescens', 'colpoda', 'paramacrobiotus-metropolitanus', 'rhizophagus-irregularis', 'clover-seed', 'trifolium-repens', 'horornis-diphone', 'alauda-arvensis', 'apis-mellifera'];
 /** 大きさくらべ用のおおよその大きさ（µm）。カードの「実際の大きさ」と同じ値 */
-const UM: Record<string, number> = { 'water-film': 0.015, aggregate: 250, sand: 200, humus: 50, clay: 1, 'bacillus-subtilis': 3, 'pseudomonas-fluorescens': 2.5, colpoda: 60, 'rhizophagus-irregularis': 90, 'horornis-diphone': 150000, 'alauda-arvensis': 170000, 'apis-mellifera': 12500, 'paramacrobiotus-metropolitanus': 500, 'clover-seed': 1200, 'trifolium-repens': 4000 };
+const UM: Record<string, number> = { 'water-film': 0.015, aggregate: 250, sand: 200, humus: 50, clay: 1, 'bacillus-subtilis': 3, 'pseudomonas-fluorescens': 2.5, colpoda: 60, 'rhizophagus-irregularis': 90, 'horornis-diphone': 150000, 'alauda-arvensis': 170000, 'apis-mellifera': 13000, 'paramacrobiotus-metropolitanus': 500, 'clover-seed': 1200, 'trifolium-repens': 4000 };
 const fmt = (x: number) => (x >= 10 ? Math.round(x).toLocaleString() : x >= 1 ? x.toFixed(1).replace(/\.0$/, '') : x >= 0.01 ? x.toFixed(2) : x.toFixed(3));
 
 type Model = { group: THREE.Object3D; animate?: (t: number) => void; cut?: (on: boolean) => void };

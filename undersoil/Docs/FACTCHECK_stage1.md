@@ -407,3 +407,148 @@
 - Savary et al. 2018：https://doi.org/10.1038/ismej.2017.153
 - Stockinger et al. 2009：https://doi.org/10.1111/j.1469-8137.2009.02874.x
 - GBIF：https://api.gbif.org/v1/species/match?name=Rhizophagus%20irregularis
+
+## 追加：地上の生き物（ウグイス・ヒバリ・セイヨウミツバチ）（2026-11-30）
+
+- 確認日：2026-11-30
+- 確認者：制作に関わっていない独立のサブエージェント（この節を書き足した以外、ファイルは変更していない）
+- 対象：`src/data/species/horornis-diphone.json`／`alauda-arvensis.json`／`apis-mellifera.json` の nameJa・sci・taxon・size・sizeCompare・intro・look・motion・role・relations。あわせて `Docs/LICENSES.md` の「録音」の節と `src/data/sounds.json` の食い違い（内部の一致だけ。ライセンスは元のページを開けたものだけ見た）
+- 方法：資料のページを自分で取得して本文を読んだ。PDF は取得して文字を取り出し、本文を読んだ。開けなかったものは「開けなかった」と書いた。検索結果の要約や二次資料（Wikipedia など）でしか裏づけられなかったものは「弱い確認」とした。
+
+### 資料を開けたか
+
+| 資料 | 結果 |
+|---|---|
+| キヤノン 野鳥写真図鑑（ウグイス・ヒバリ） https://global.canon/ja/bird-branch/photo-gallery/uguisu/ ／ …/hibari/ | 開けた（取得ツールの要約。引用は本文どおり） |
+| キヤノン 野鳥写真図鑑（スズメ） https://global.canon/ja/bird-branch/photo-gallery/suzume/ | 検索結果の要約のみ（「全長約14.5cm」） |
+| 国土交通省 航空局 鳥種別の資料（ヒバリ） https://www.mlit.go.jp/koku/content/001728472.pdf | PDF を取得し、文字を取り出して本文を読んだ |
+| 農研機構 花粉団子の DNA 解析の資料 https://www.naro.go.jp/brain/h27kakushin/keiei/result/files/keiei_2020_result-k022-y03.pdf | PDF を取得し、文字を取り出して本文を読んだ |
+| 名古屋市 ミツバチの解説 https://www.city.nagoya.jp/kenkofukushi/eisei/1015269/1034848/1015298/1034489/1034408/1015369.html | 開けた |
+| 科研費 17K07582 成果報告（ウグイスの谷渡り鳴き） https://kaken.nii.ac.jp/ja/report/KAKENHI-PROJECT-17K07582/17K07582seika | 開けた |
+| tenki.jp「七十二候 黄鶯睍睆」 https://tenki.jp/lite/suppl/usagida/2017/02/08/20021.html | 開けた（一般向けの記事なので二次資料扱い） |
+| 英語版 Wikipedia "Japanese bush warbler"、oiseaux.net "Eurasian Skylark" | 開けた（二次資料） |
+| サントリー 日本の鳥百科（ウグイス 1384・ヒバリ 1481） | **開けなかった**（403）。検索結果の要約のみ（ウグイス ♂15.5cm・♀13.5cm、ヒバリ 17cm「頭には小さな冠羽」） |
+| All About Birds（ウグイス）、BirdForum | **開けなかった**（403）。検索結果の要約のみ |
+| 国立科学博物館 プレスリリース（谷渡り鳴き、2024） | **開けなかった**（移転）。検索結果の要約のみ |
+| 吉田ら 1997（玉川大学 ミツバチ科学 18(4)）、静岡県の資料、愛知県の資料（農林水産省調べの全国値） | 検索結果の要約のみ |
+| Altshuler et al. 2005 PNAS（PMC1312389） | 検索結果の要約のみ |
+| 録音の元ページ：archive.org（ウグイス）、Freesound（ミツバチ） | 開けた ／ xeno-canto（ヒバリ）は**開けなかった**（機械判定で拒否） |
+
+### 集計
+
+| 判定 | 件数 |
+|---|---|
+| 確認 | 28 |
+| 弱い確認 | 11（うち UG03・HB10・MB08 は下の「直す文の案」を出した） |
+| 未確認 | 0 |
+| 誤り | 0 |
+
+録音の RC01〜RC07 は別に数えた：確認 5、未確認 1（RC07）、誤り 1（RC03＝RC-A、数え方）。
+
+（下の「主張ごとの判定」の UG01〜UG15、HB01〜HB12、MB01〜MB12 の 39 件を数えた。録音の RC 行は別に数えた。）
+
+全体の評価：**3種とも、作り話や取り違えは見つからなかった。** 「うぐいす色は実際のウグイスの色と違う」「谷渡り（ケキョケキョ…）」「ヒバリは地面に巣」「花粉を後ろ脚に団子にして運ぶ」「セイヨウミツバチがシロツメクサの花粉を集める」はどれも資料で裏づけた。直すとよいのは、(1) ウグイスの全長の上限「16 cm」が図鑑より少し大きい、(2) セイヨウミツバチの体色「茶色と黒」は、資料では「黄褐色〜黄橙色で、黒い部分がせまい」、(3) ヒバリの「一か所にとどまるように」は合うが、輪をえがくように飛ぶことも多い、(4) LICENSES.md／sounds.json の「uguisu-shiga-1.mp3 ほか 5 本」は、実際は全部で 5 本（1 本＋ほか 4 本）、の4点。
+
+### 直す文の案
+
+| # | ファイル・項目 | 今の文 | 判定 | 理由 | 直す文の案 |
+|---|---|---|---|---|---|
+| UG-A | `horornis-diphone.json` size | 「全長 約 14〜16 cm」 | 弱い確認（上限がやや大きい） | キヤノン「全長約14～15.5cm」。サントリー（検索要約）「オス 15.5cm、メス 13.5cm」。英語版 Wikipedia「typically 15.5 centimetres」。16 cm と書いた資料は見つからなかった。 | 「全長 約 14〜15.5 cm（オスのほうが大きい）」 |
+| MB-A | `apis-mellifera.json` look | 「体は茶色と黒のしま模様で、」 | 弱い確認（色の言い方がずれる） | 名古屋市「体色は品種によって異なるが、黄褐色から黄橙色で、黒色部の狭いものが多い」。黒っぽいのはニホンミツバチのほう。「茶色と黒」だと、黒の多いハチに読める。 | 「体は黄色っぽい茶色と黒のしま模様で、」 |
+| HB-A | `alauda-arvensis.json` motion | 「空中の一か所にとどまるように羽ばたきながら、長くさえずり続ける。」 | 弱い確認（言い換えを勧める） | RSPB のブログ「rising vertically up in the air with rapid wing beats, then hovering in mid-air」（検索要約）で、停空は合う。ただし oiseaux.net は、高く上がったあと「slow orbits over its territory」（なわばりの上をゆっくり回る）と書く。一か所だけに読めるのは少し強い。 | 「空高く上がり、羽ばたきながら一か所にとどまったり、ゆっくり輪をえがいたりして、長くさえずり続ける。」 |
+| RC-A | `Docs/LICENSES.md` 録音の表／`src/data/sounds.json` items[0].file | 「uguisu-shiga-1.mp3 ほか 5 本（1・5・6・7・8）」 | 誤り（数え方） | `public/sounds/` にあるのは 1・5・6・7・8 の 5 本で、`play` の行も 5 本。「1 ほか 5 本」は全部で 6 本に読める。LICENSES.md は `scripts/licenses.py` で sounds.json から書き出すので、sounds.json を直す。 | 「sounds/uguisu-shiga-1・5・6・7・8.mp3（5 本）」 |
+
+### 言い換えを勧めるもの・注意（誤りではない）
+
+| # | ファイル・項目 | 内容 | 文の案 |
+|---|---|---|---|
+| MB-B | `apis-mellifera.json` size | 名古屋市「約13mm」、吉田ら 1997・静岡県の比較表（検索要約）「12〜14mm」。今の「12〜13」は範囲の中なので誤りではない。 | 資料にそろえるなら「働きバチの体長 約 12〜14 mm」 |
+| HB-B | `alauda-arvensis.json` intro | 「日本で録られた声で、使えるものが見つからなかった」は、sounds.json の「日本で録られた、商用利用できる録音が見つからなかった」と意味が少しずれる（日本の録音はあるが、ライセンスが合わない）。また日本のヒバリは亜種 *A. a. japonica* で、録音はヨーロッパの亜種。sounds.json はそう書いている。 | 「（日本で録られた声で、自由に使えるものが見つかりませんでした）」 |
+| RC-B | `public/sounds/uguisu.webp`・`hibari.webp`・`honeybee.webp`（声の図） | 録音から作った図なので元の録音のライセンス（ウグイス・ヒバリは CC BY-SA）を引き継ぐが、LICENSES.md の録音の表に載っていない。 | 録音の表の各行の「ファイル」に `…webp（声の図）` を足す |
+| RC-C | ウグイスの録音 | archive.org の題は「Japanese bush warbler, pheasant, and crows」。切り出した 7 秒にキジやカラスの声が入っていないか、耳で確かめるとよい。元の録音にもすでに 1000 Hz のハイパスがかかっている（説明文「high-pass filter at 1000 Hz」）。 | 入っていれば、その切り出しは外す |
+
+### 主張ごとの判定
+
+#### ウグイス（`horornis-diphone.json`）
+
+| # | 項目 | 主張 | 判定 | 出典・根拠 |
+|---|---|---|---|---|
+| UG01 | nameJa・sci | ウグイス *Horornis diphone* | 確認 | 英語版 Wikipedia「The Japanese bush warbler (Horornis diphone), known in Japanese as uguisu」。米国鳥学会のチェックリスト（検索要約）「Formerly included in the genus Cettia」 |
+| UG02 | taxon | 鳥類 スズメ目 ウグイス科 | 確認 | キヤノン「スズメ目ウグイス科」 |
+| UG03 | size | 全長 約 14〜16 cm | 弱い確認（上限やや大） | UG-A |
+| UG04 | sizeCompare | スズメと同じくらい | 確認 | スズメ「全長約14.5cm」（キヤノン、検索要約）。ウグイス 14〜15.5 cm と同じくらい |
+| UG05 | intro | 春の里山で「ホーホケキョ」とさえずる | 確認 | キヤノン「「ホーホケキョ」は繁殖期の春夏にメスを呼び、なわばりを宣言するための「さえずり」」 |
+| UG06 | intro | やぶの中にいて姿はなかなか見えない | 確認 | キヤノン（検索要約）「たいてい、人目につかない笹薮などの中にいます」 |
+| UG07 | intro | 滋賀県の竹やぶで録られた本物の声 | 確認 | archive.org「a small bamboo grove along the Yasugawa river」、守山市の座標、2015-04-19 |
+| UG08 | look | 背中は緑がかった地味な茶色 | 弱い確認 | 英語版 Wikipedia「olive brown above and tending toward dusky colors below」。tenki.jp「真のウグイスとは、地味な茶系」 |
+| UG09 | look | 目の上に白っぽい線 | 弱い確認 | 英語版 Wikipedia「pale eyebrows」。eBird・BirdForum（検索要約）「narrow white line above the eye」「pale supercilium」 |
+| UG10 | look | 「うぐいす色」（黄緑）より、ずっと地味な色 | 確認 | キヤノン「鶯（うぐいす）色も、実際のウグイスの色彩より、メジロの明るい黄緑のほうが近いようだ」。tenki.jp も、梅で見る「きれいな鶯色の小鳥」はメジロだと説明 |
+| UG11 | motion | やぶの中を枝から枝へ移りながら、虫などを探して食べる | 弱い確認 | tenki.jp（やぶでクモなどを集める）。食べ物を書いた図鑑の本文は開けなかった |
+| UG12 | motion | 春から夏にかけて、オスがさえずる | 確認 | キヤノン「繁殖期の春夏に…オスだけの特別な鳴き方」 |
+| UG13 | motion | 「ケキョケキョケキョ…」と長く続けて鳴くこともある（谷渡り） | 確認 | tenki.jp「『谷渡り』と呼ばれる「ケキョケキョケキョ」というさえずり」。科研費 17K07582：雄が捕食者や雌が現れたときに出す鳴き方で、雌が渡ってきた後に多い。国立科学博物館（検索要約）「ピルルルルルケッキョケッキョ……」 |
+| UG14 | role | 虫などを食べる | 弱い確認 | UG11 と同じ |
+| UG15 | relations | やぶの中に巣を作る | 確認 | キヤノン「子育てするにも低いやぶが不可欠」。All About Birds（検索要約）巣は低いやぶやササの中、地上約 1 m 以下 |
+
+#### ヒバリ（`alauda-arvensis.json`）
+
+| # | 項目 | 主張 | 判定 | 出典・根拠 |
+|---|---|---|---|---|
+| HB01 | nameJa・sci | ヒバリ *Alauda arvensis* | 確認 | 国交省「スズメ目 ヒバリ科 ヒバリ（Alauda arvensis）」 |
+| HB02 | taxon | 鳥類 スズメ目 ヒバリ科 | 確認 | 同上 |
+| HB03 | size | 全長 約 17 cm | 確認 | 国交省「全長 17cm、翼開長 32cm、体重 32～38g」。キヤノン「全長約17cm」 |
+| HB04 | sizeCompare | スズメより少し大きい | 確認 | 17 cm と 14.5 cm。キヤノンもスズメと比べ「翼が大きく、体が長く見え、尾は短め」 |
+| HB05 | intro | 春、畑や草地の上空へ高く舞い上がり、長く続けてさえずる | 確認 | 国交省「繁殖期には雄が飛びながら空中で囀り、なわばりを誇示する」。キヤノン「空中で飛びながら長時間さえずる」。oiseaux.net「a quick rise to a variable high altitude」 |
+| HB06 | intro・relations | 巣は（畑や草地の）地面に作る | 確認 | 国交省「畑地、草地、河原など、開けた環境を好む」「地上で営巣する」 |
+| HB07 | intro | フランスで録られた同じ種の声 | 確認（内部の一致） | sounds.json・LICENSES.md と一致。xeno-canto のページは開けなかった |
+| HB08 | look | 茶色に黒いすじの入った、地味な色 | 確認 | 国交省「上面は淡い黄褐色で、黒褐色の班がある」「胸には淡い黒褐色の縦斑」 |
+| HB09 | look | 頭に短い冠羽（立てられる羽） | 確認 | 国交省「雄は頭頂の羽をよく立てるが、雌は雄ほど立てない」。oiseaux.net「can become a short crest」。サントリー（検索要約）「頭には小さな冠羽」 |
+| HB10 | motion | 空中の一か所にとどまるように羽ばたきながら、長くさえずり続ける | 弱い確認 | HB-A |
+| HB11 | role | 草の種や虫などを食べる | 確認 | 国交省「繁殖期には昆虫類、クモ類など動物質を多く食し、非繁殖期には植物の種子などが主食」。キヤノン「虫や草の種子を食べる」 |
+| HB12 | relations | 草で巣を作る | 弱い確認 | oiseaux.net：雌が地面に浅いくぼみを作り、草の株の陰にする。巣材を書いた日本の資料は開けなかった |
+
+#### セイヨウミツバチ（`apis-mellifera.json`）
+
+| # | 項目 | 主張 | 判定 | 出典・根拠 |
+|---|---|---|---|---|
+| MB01 | nameJa・sci | セイヨウミツバチ *Apis mellifera* | 確認 | 名古屋市、農研機構の資料 |
+| MB02 | taxon | 昆虫 ハチ目 ミツバチ科 | 確認 | 標準の分類（ミツバチ属はミツバチ科）。名古屋市の解説と矛盾なし |
+| MB03 | size | 働きバチの体長 約 12〜13 mm | 確認 | 名古屋市「働きバチの体長約13mm」。吉田ら 1997・静岡県（検索要約）「12〜14mm」（MB-B） |
+| MB04 | sizeCompare | シロツメクサの種の 10 倍ほど | 確認（計算） | 種は 1〜1.5 mm（上の J03、USDA 314「averaging about 1½ mm」）、写真の説明は 1 粒約 1.2 mm。12.5 ÷ 1.2 ＝ 10.4、範囲では 8〜13 倍。「ほど」で許される |
+| MB05 | intro・role | 花から花へ飛び、蜜と花粉を集める | 確認 | 農研機構「ミツバチは花蜜の他に、花粉を花粉団子とよばれる塊にして後ろ脚に付着させ、巣に持ち帰ります」 |
+| MB06 | intro | 日本でも、はちみつを採るために広く飼われている | 弱い確認 | 愛知県の資料（農林水産省調べ、検索要約）：2022 年 1 月の全国の飼育戸数 11,276 戸、蜂群 24.2 万群、2021 年のはちみつ生産 2,745 t。農林水産省「養蜂をめぐる情勢」の本文は開けていない |
+| MB07 | intro・relations | シロツメクサの受粉を助ける | 確認 | 農研機構の図「シロツメクサで花粉を集めるセイヨウミツバチ（左）と、巣に持ち帰った花粉団子（右）」「シロツメクサの花粉団子はこのように緑褐色」。McGregor「Insect Pollination of Cultivated Crop Plants」の白クローバーの項（検索要約）：多くの株は自家不和合で種をつけるのに虫が必要、ミツバチが最も重要な送粉者 |
+| MB08 | look | 茶色と黒のしま模様 | 弱い確認 | MB-A |
+| MB09 | look | 細かい毛におおわれている | 弱い確認 | 農研機構の写真（体の毛に花粉がつく）。毛を説明した本文は開けなかった |
+| MB10 | look | 後ろ脚に、花粉を団子にしてつけて運ぶ | 確認 | 農研機構「セイヨウミツバチの後ろ脚の外側に、団子状の塊が付着しているのがわかります。これが花粉団子」 |
+| MB11 | motion | とても速く羽ばたく。その羽ばたきが「ブーン」という音になる | 弱い確認 | Altshuler et al. 2005 PNAS（検索要約）：ホバリング時の羽ばたきは約 230 回／秒。録音の 120 Hz より下を削っても、この音は残る |
+| MB12 | relations | 巣で、はちみつを作る | 確認 | 名古屋市の解説（群れの構成）、農研機構。養蜂の統計（MB06）とも合う |
+
+#### 録音（`Docs/LICENSES.md` の「録音」と `src/data/sounds.json` の食い違い）
+
+| # | 主張 | 判定 | 根拠 |
+|---|---|---|---|
+| RC01 | 3 行の録音者・場所・日付・ライセンス・ページ・改変が、LICENSES.md と sounds.json で一字一句同じ | 確認 | 2 つを突き合わせた（LICENSES.md は `public/` を前につけているだけ） |
+| RC02 | ファイルが実在する | 確認 | `public/sounds/` に uguisu-shiga-1・5・6・7・8、hibari-1・2、honeybee-1・2 と、声の図 3 枚がある。`play` の 9 行と一致 |
+| RC03 | 「uguisu-shiga-1.mp3 ほか 5 本（1・5・6・7・8）」 | 誤り（数え方） | RC-A |
+| RC04 | ウグイス：Greg Peterson、滋賀県守山市、野洲川沿いの竹やぶ、2015-04-19、CC BY-SA 3.0 | 確認 | archive.org：creator Greg Peterson、所在地 Moriyama-shi、「bamboo grove along the Yasugawa river」、2015-04-19 14:26、CC BY-SA 3.0（題には「Yasu City」とあるが、座標と所在地は守山市） |
+| RC05 | ミツバチ：dobroide、スペイン南部、ローズマリーの花、2007-02-28、CC BY 4.0 | 確認 | Freesound「buzz of a group of honeybees foraging in Rosmary flowers」、タグ south-spain、ファイル名 20070228、Attribution 4.0。日付はファイル名からの推定（ページの日付は投稿日 2007-03-04） |
+| RC06 | ミツバチの種を「スペインの録音なので、この種と判断」 | 確認 | スペインで飼われ・野生でいるミツバチは *Apis mellifera*（イベリア亜種）だけで、判断は妥当 |
+| RC07 | ヒバリ：Benoît Van Hecke、フランス・ヴィエンヌ県、2023-04-10、CC BY-SA 4.0 | 未確認 | xeno-canto のページが機械判定で開けなかった（内部の一致は確認） |
+
+### 参照した主な URL
+
+- キヤノン 野鳥写真図鑑：https://global.canon/ja/bird-branch/photo-gallery/uguisu/ ／ https://global.canon/ja/bird-branch/photo-gallery/hibari/ ／ https://global.canon/ja/bird-branch/photo-gallery/suzume/
+- 国土交通省（ヒバリ）：https://www.mlit.go.jp/koku/content/001728472.pdf
+- サントリー 日本の鳥百科：https://www.suntory.co.jp/eco/birds/encyclopedia/detail/1384.html ／ https://www.suntory.co.jp/eco/birds/encyclopedia/detail/1481.html
+- 科研費 17K07582：https://kaken.nii.ac.jp/ja/report/KAKENHI-PROJECT-17K07582/17K07582seika
+- tenki.jp：https://tenki.jp/lite/suppl/usagida/2017/02/08/20021.html
+- 英語版 Wikipedia：https://en.wikipedia.org/wiki/Japanese_bush_warbler
+- oiseaux.net：https://oiseaux.net/birds/eurasian.skylark.html
+- RSPB Geltsdale のブログ：https://community.rspb.org.uk/placestovisit/geltsdale/b/geltsdale-blog/posts/listen-out-for-the-uplifting-song-of-the-skylark-in-and-around-rspb-geltsdale
+- 名古屋市：https://www.city.nagoya.jp/kenkofukushi/eisei/1015269/1034848/1015298/1034489/1034408/1015369.html
+- 農研機構：https://www.naro.go.jp/brain/h27kakushin/keiei/result/files/keiei_2020_result-k022-y03.pdf
+- 吉田ら 1997：https://tamagawa.repo.nii.ac.jp/record/821/files/18-4_1997_165-174_Yoshida.pdf
+- 愛知県（農林水産省調べの全国値）：https://www.pref.aichi.jp/uploaded/attachment/492953.pdf
+- McGregor（白クローバー）：https://webarchive.library.unt.edu/eot2008/20090116180524/http:/www.beeculture.com/content/pollination_handbook/white.html
+- Altshuler et al. 2005：https://pmc.ncbi.nlm.nih.gov/articles/PMC1312389
+- 録音：https://archive.org/details/aporee_27605_31824 ／ https://freesound.org/people/dobroide/sounds/31832/ ／ https://xeno-canto.org/792347
