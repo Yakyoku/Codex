@@ -47,13 +47,13 @@ export function buildUI() {
   <div id="hud" class="hide"><div class="lab">網膜・内側の面　血流の回復</div><div class="val"><span id="hv">0</span><small>%</small></div><div class="meter"><i id="hm"></i></div>
     <div class="small">知覚加速 ×<span id="pf"></span>（体内の時間をゆっくり見ています）<span id="rt"></span><br><span id="scalenote">潜行士の身長 2µm ／ 赤血球の直径 7.8µm</span></div><div id="sbar"><i></i><span></span></div></div>
   <div id="patient" class="hide"><img src="/static/img/patient_view.webp" alt="患者の目に映る景色"><canvas class="wisps"></canvas><div class="spot"></div><div class="cap">患者の視界</div></div>
-  <div id="reticle" class="hide" aria-hidden="true"></div><div id="hint" class="hide"></div><div id="subs" role="status" aria-live="polite"></div>
+  <div id="reticle" class="hide" aria-hidden="true"></div><div id="guide" aria-hidden="true"><i></i><span></span></div><div id="tut" role="status" aria-live="polite"></div><div id="hint" class="hide"></div><div id="subs" role="status" aria-live="polite"></div>
   <div id="card" role="status" aria-live="polite"><div class="k">初めて出会ったもの</div><div class="n"></div><div class="e"></div><div class="s"></div><div class="d"></div><div class="p"><i></i></div><div class="h"></div></div>
   <div id="hubui" class="hide"><div class="hh"><b>全身マップ</b><span>患者：灯（あかり）— ナノスーツの基礎理論を作った研究者。全身の器官が、順に働きを失っている。</span></div>
     <div class="vit"></div><div class="org hide"><h3></h3><p class="on"></p><div class="zl"></div></div>
     <button class="btn" id="h-close">戻る</button><div class="hn">器官をタップ（クリック）して選ぶ・ドラッグで回す</div></div>
   <div id="viewer" class="hide"><div class="vt"><b></b><span></span></div><button class="btn" id="v-close">図鑑に戻る</button><div class="vh">ドラッグで回す・ホイールで寄る。青緑の物差しは潜行士の身長（2µm）</div></div><div id="dx" class="hide"><div class="t">スキャン診断</div><div class="l"></div></div><div id="tags"><div class="tag"></div><div class="tag"></div><div class="tag"></div></div>
-  <div id="touch" class="hide"><div id="stick" class="hide"><i></i></div><button class="tb" id="tb-fire">浄化</button><button class="tb" id="tb-scan">スキャン</button><button class="tb tb-s" id="tb-up">上へ</button><button class="tb tb-s" id="tb-down">下へ</button></div>
+  <div id="touch" class="hide"><div id="stick" class="hide"><i></i></div><button class="tb" id="tb-fire">浄化</button><button class="tb tb-s" id="tb-dash">速く</button><button class="tb" id="tb-scan">スキャン</button><button class="tb tb-s" id="tb-up">上へ</button><button class="tb tb-s" id="tb-down">下へ</button></div>
   <div id="topbtns" class="hide"><button id="b-atlas">図鑑</button><button id="b-pause">一時停止</button><button id="b-full">全画面</button></div>
   <div id="rotate"><div><b>横向きにすると遊びやすくなります</b><span>画面を横にしてください（このままでも遊べます）</span><button class="btn" id="rot-ok">このまま遊ぶ</button></div></div><div id="errline" class="hide"></div><div id="fade"></div><div id="toast" role="status" aria-live="polite"></div>
   <div id="done" class="hide"><h2>区域の血流が戻りました</h2><p id="donetext"></p><button class="btn" id="b-next">次の区域へ</button> <button class="btn" id="b-dhub">全身マップへ</button> <button class="btn" id="b-cont">探索を続ける</button></div>
@@ -80,6 +80,7 @@ export function buildUI() {
       </section><section><h3>操作</h3>
         <label>視点の感度 <input type="range" id="o-look" min="0.4" max="2" step="0.05"><output id="o-look-v"></output></label>
         <label>視点の上下 <select id="o-inv"><option value="0">ふつう</option><option value="1">反転</option></select></label>
+        <label>スキャン <select id="o-stog"><option value="0">押している間だけ</option><option value="1">1回押すと続く／もう1回で止まる</option></select></label>
         <label>浄化の光 <select id="o-tog"><option value="0">押している間だけ</option><option value="1">1回押すと出る／もう1回で止まる</option></select></label></section>
       <section><h3>進み具合（セーブ）</h3>
         <div class="snote">進み具合と図鑑は、このブラウザの中だけに保存されます。別のブラウザや端末には引き継がれません。続きを別の端末で遊ぶときは、下の「書き出す」で出た文字列を、その端末の「読み込む」に貼り付けてください。</div>

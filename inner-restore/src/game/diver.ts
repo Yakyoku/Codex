@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { loadGLB } from '../core/assets';
 import { tsl } from '../core/tsl';
-const { vertexColor, color, float, pow, saturate, dot, normalView, positionViewDirection, mix, vec3 } = tsl;
+const { vertexColor, color, float, pow, saturate, dot, normalView, positionViewDirection, mix, vec3, positionView, viewZToPerspectiveDepth, cameraNear, cameraFar } = tsl;
 
 /** 主人公（ナノスーツの潜行士）。継ぎ目のない体を、ボーン（骨）で曲げて動かす。
  *  ボーンの向き（ねじれ）に左右されないよう、「体の向きを基準にした軸」で回す：
@@ -31,6 +31,7 @@ export class Diver {
   private lastSpeed = 0;
   lamp = new THREE.SpotLight(0xfff2dc, 0, 46, 0.62, 0.7, 1.4);
   hand: THREE.Object3D = new THREE.Object3D();
+  xray: THREE.Mesh[] = [];
   static async load(rich = true) {
     const d = new Diver();
     const g = await loadGLB('/static/models/diver.glb', true);
@@ -52,6 +53,18 @@ export class Diver {
       d.b[n] = { bone, rest: bone.quaternion.clone(), ax: X.clone().applyQuaternion(inv), ay: Y.clone().applyQuaternion(inv), az: Z.clone().applyQuaternion(inv) };
       const soft = n.startsWith('upperArm') || n.startsWith('foreArm') || n === 'chest' || n === 'head' || n.startsWith('hand');
       d.sp[n] = [new Spring(soft ? 70 : 140, soft ? 0.62 : 0.85), new Spring(soft ? 70 : 140, soft ? 0.62 : 0.85), new Spring(soft ? 70 : 140, soft ? 0.62 : 0.85)];
+    }
+    // 透けて見える輪郭：主人公が細胞や柱の陰に入っても、隠れた部分だけ淡い青緑の影として見える（どこにいるかを見失わない）
+    const xm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthFunc: THREE.GreaterDepth });
+    // 深さを 0.5µm 手前にずらして比べる：主人公の体どうしの重なり（腕が胴の陰に入る など）では出さず、物の陰に入ったときだけ出す
+    xm.depthNode = viewZToPerspectiveDepth(positionView.z.add(0.5), cameraNear, cameraFar);
+    xm.colorNode = color(0x7fe0d2); xm.opacityNode = pow(float(1).sub(saturate(dot(normalView, positionViewDirection))), float(1.2)).mul(0.6).add(0.28);
+    const meshes: THREE.Mesh[] = []; model.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
+    for (const m of meshes) {
+      let x: THREE.Mesh;
+      if ((m as THREE.SkinnedMesh).isSkinnedMesh) { const sm = m as THREE.SkinnedMesh; const s = new THREE.SkinnedMesh(sm.geometry, xm); s.bind(sm.skeleton, sm.bindMatrix); s.bindMode = sm.bindMode; s.position.copy(sm.position); s.quaternion.copy(sm.quaternion); s.scale.copy(sm.scale); sm.parent!.add(s); x = s; }
+      else { x = new THREE.Mesh(m.geometry, xm); m.add(x); }
+      x.renderOrder = 60; x.frustumCulled = false; x.castShadow = false; x.receiveShadow = false; d.xray.push(x);
     }
     if (nodes.emitterTip) d.hand = nodes.emitterTip;
     d.initAnimations(g.animations, model);

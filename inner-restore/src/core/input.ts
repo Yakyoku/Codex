@@ -12,7 +12,7 @@ export class Input {
   private keys = new Set<string>(); private mouseFire = false; private mouseScan = false;
   private stick = { id: -1, ox: 0, oy: 0, x: 0, y: 0 }; private stickFull = false; private fullT = 0; private look = { id: -1, x: 0, y: 0 };
   lockFailed = false;
-  touchFire = false; touchScan = false; touchUp = false; touchDown = false; private padPrev: boolean[] = [];
+  touchFire = false; touchDash = false; scanToggle = false; private scanLatched = false; private scanPrev = false; touchScan = false; touchUp = false; touchDown = false; private padPrev: boolean[] = [];
   sens = { mouse: 0.0022, pad: 2.2, touch: 0.005 };
   /** 設定：視点の感度の倍率・上下の反転・浄化の押し方（長押し／1回押すと切り替え） */
   lookMul = 1; invertY = false; fireToggle = false; private fireLatched = false; private firePrev = false;
@@ -90,7 +90,7 @@ export class Input {
       const [sx, sy] = stickCurve(this.stick.x, this.stick.y); mx += sx; my -= sy;
       this.fullT = this.stickFull ? this.fullT + dt : 0; if (this.fullT > 0.35) dash = true;
     }
-    fire ||= this.touchFire; scan ||= this.touchScan;
+    fire ||= this.touchFire; scan ||= this.touchScan; dash ||= this.touchDash;
     const pad = Array.from(navigator.getGamepads?.() ?? []).find((p) => p && p.connected);
     if (pad) {
       const dz = (v: number) => (Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v) * 0.15) / 0.85);
@@ -105,6 +105,7 @@ export class Input {
     }
     const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
     // 浄化を「1回押すと切り替え」にした場合（長く押し続けるのがつらい人向け）
+    if (this.scanToggle) { if (scan && !this.scanPrev) this.scanLatched = !this.scanLatched; this.scanPrev = scan; scan = this.scanLatched; }
     if (this.fireToggle) { if (fire && !this.firePrev) this.fireLatched = !this.fireLatched; this.firePrev = fire; fire = this.fireLatched; }
     this.moveX = mx; this.moveY = my; this.fire = fire; this.scan = scan; this.dash = dash; this.swimUp = up; this.swimDown = down;
     const out = { dx: this.lookDX * this.lookMul, dy: this.lookDY * this.lookMul * (this.invertY ? -1 : 1) }; this.lookDX = this.lookDY = 0;

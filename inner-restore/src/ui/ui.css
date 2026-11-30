@@ -186,3 +186,18 @@ body.hc #subs, body.hc #card, body.hc #dx, body.hc #hud, body.hc .tag, body.hc #
 body.hc #subs { border: 1px solid #fff; }
 /* キーボードで操作するときの、選んでいるボタンの印 */
 button:focus-visible, .btn:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+/* タッチの「速く」（押すたびに切り替え）。左下の隅、移動の指の届く所 */
+#tb-dash { left:max(14px,env(safe-area-inset-left)); bottom:max(14px,env(safe-area-inset-bottom)); width:3.4em !important; height:3.4em !important; font-size:.85em; }
+@media (max-height: 520px) { #tb-dash { width:calc(var(--b) * .8) !important; height:calc(var(--b) * .8) !important; } }
+/* 照準の輪：狙う所が病んでいる＝暖かい色／治っている＝青緑／光が届かない＝薄く */
+#reticle { transition: border-color .15s, opacity .15s, transform .1s; }
+#reticle.sick { border-color:#ffb37a; box-shadow:0 0 10px #ff9a5c88; } #reticle.well { border-color:#7fe0d2aa; } #reticle.far { opacity:.35; }
+/* 道しるべ：画面の外の、まだ病んでいる所への矢印と距離 */
+#guide { position:absolute; width:0; height:0; pointer-events:none; opacity:0; transition:opacity .4s; z-index:6; }
+#guide i { position:absolute; left:-14px; top:-10px; width:0; height:0; border-left:22px solid #ffb37acc; border-top:10px solid transparent; border-bottom:10px solid transparent; transform-origin:14px 10px; filter:drop-shadow(0 0 4px #000); }
+#guide span { position:absolute; left:-30px; top:14px; width:60px; text-align:center; font-size:.75em; color:#ffd9b8; text-shadow:0 1px 3px #000; }
+/* 操作の案内（初めての人向け）：画面の上の中ほどに小さく（主人公の上に重ならない） */
+#tut { position:absolute; left:50%; top:calc(max(12px,env(safe-area-inset-top)) + 3.2em); transform:translateX(-50%); max-width:min(80vw,30em); padding:.45em 1em; border-radius:2em; background:#0c1416cc; border:1px solid #7fe0d266; color:#e9f6f3; font-size:.92em; text-align:center; opacity:0; transition:opacity .4s; pointer-events:none; z-index:7; }
+#tut.on { opacity:1; }
+@media (max-height: 520px) { #tut { top:calc(var(--b) + 3.4em); font-size:.78em; } }
+body.hubbing #guide, body.hubbing #tut, body.viewing #guide, body.viewing #tut { visibility:hidden; }

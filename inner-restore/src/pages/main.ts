@@ -122,6 +122,7 @@ async function main() {
     lk.oninput = () => { input.lookMul = Number(lk.value); $('o-look-v').textContent = `×${input.lookMul.toFixed(2)}`; store.set('ir.look', lk.value); };
     iv.onchange = () => { input.invertY = iv.value === '1'; store.set('ir.inv', iv.value); };
     tg.onchange = () => { input.fireToggle = tg.value === '1'; store.set('ir.tog', tg.value); }; }
+  { const st = $('o-stog') as HTMLSelectElement; st.value = store.get('ir.stog') ?? '0'; input.scanToggle = st.value === '1'; st.onchange = () => { input.scanToggle = st.value === '1'; store.set('ir.stog', st.value); }; }
 
   // 浄化ビーム（治療の光）。原色を避け、淡い白にわずかな青緑
   const noiseTex = new THREE.TextureLoader().load('/static/img/noise.png'); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
@@ -140,7 +141,7 @@ async function main() {
   const camCol = new THREE.Vector3(), camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), tmp = new THREE.Vector3(), dir = new THREE.Vector3(), hit = new THREE.Vector3(), focus = new THREE.Vector3();
   let patientDone = false; let edgeT = 0; let swimming = stage.start.swimming, arrived = !stage.start.swimming; const swimVel = new THREE.Vector3(); let scanWas = false, diagT = 0;
   const F = tuning.feel; let hitStop = 0, shake = 0, rumbleT = 0, wasHitting = false, lastStep = -1;
-  let focusAmt = 0; let focusOn = false; let scanT = 0; let curSpeed = 0; let glow = 0, gradeH = 0, lastFoot = -1, prefetched = false, rtT = 0;
+  let focusAmt = 0; let focusOn = false; let scanT = 0; let curSpeed = 0; let glow = 0, gradeH = 0, lastFoot = -1, prefetched = false, rtT = 0, retT = 0, fovKick = 0, guideT = 0; const lookS = { x: 0, y: 0 }, guideP = new THREE.Vector3(), hitS = new THREE.Vector3(); let guideOn = false, hitSOk = false;
   const sbarI = $('sbar').querySelector('i') as HTMLElement, sbarS = $('sbar').querySelector('span') as HTMLElement; let sbarV = 0, sbarW = 0;
   const hud = new Hud(`${backendLabel} · ${TIER_LABEL[tier]} · ${DEVICE_LABEL[device]}`, () => dyn ? `解像度 ×${dyn.scale.toFixed(2)}` : '');
   $('pf').textContent = String(M.perception ?? tuning.flow.perceptionFactor); if (M.scaleNote) $('scalenote').textContent = M.scaleNote;
@@ -195,7 +196,7 @@ async function main() {
   input.onStick = (on, ox, oy, dx, dy) => { const s = $('stick'); s.classList.toggle('hide', !on); if (on) { s.style.left = ox + 'px'; s.style.top = oy + 'px'; (s.firstElementChild as HTMLElement).style.transform = `translate(${dx}px,${dy}px)`; } };
   const hold = (id: string, set: (v: boolean) => void) => { const b = $(id); const on = (e: Event) => { e.preventDefault(); set(true); b.classList.add('on'); }; const off = () => { set(false); b.classList.remove('on'); };
     b.addEventListener('touchstart', on, { passive: false }); b.addEventListener('touchend', off); b.addEventListener('touchcancel', off); b.addEventListener('mousedown', on); b.addEventListener('mouseup', off); };
-  hold('tb-fire', (v) => (input.touchFire = v)); hold('tb-scan', (v) => (input.touchScan = v)); hold('tb-up', (v) => (input.touchUp = v)); hold('tb-down', (v) => (input.touchDown = v));
+  hold('tb-fire', (v) => (input.touchFire = v)); { const b = $('tb-dash'); b.addEventListener('touchstart', (e) => { e.preventDefault(); input.touchDash = !input.touchDash; b.classList.toggle('on', input.touchDash); }, { passive: false }); } hold('tb-scan', (v) => (input.touchScan = v)); hold('tb-up', (v) => (input.touchUp = v)); hold('tb-down', (v) => (input.touchDown = v));
   const setPause = (p: boolean) => { if (!started || finished) return; paused = p; $('pause').classList.toggle('hide', !p); audio.suspend(p); if (p) document.exitPointerLock?.(); };
   const openAtlas = (o: boolean) => { if (o) renderAtlas($('atlas').querySelector('.grid') as HTMLElement, known, openViewer, hasModel); $('atlas').classList.toggle('hide', !o); if (o) { paused = true; document.exitPointerLock?.(); } else if ($('pause').classList.contains('hide')) paused = false; };
   const full = () => { const d = document as Document & { webkitFullscreenElement?: Element }; const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
@@ -378,6 +379,14 @@ async function main() {
     }
   }
 
+  // ---- 操作の案内（初めての人向け）----
+  const TUT: Record<'kbm' | 'pad' | 'touch', string>[] = [
+    { kbm: 'W A S D で歩いてみましょう', pad: '左スティックで歩いてみましょう', touch: '画面の左側に触れて、指を動かすと歩けます' },
+    { kbm: 'マウスを動かすと、まわりを見回せます', pad: '右スティックで、まわりを見回せます', touch: '画面の右側をドラッグすると、まわりを見回せます' },
+    { kbm: '右クリック（または Q）でスキャン。病んでいる所がわかります', pad: 'LT でスキャン。病んでいる所がわかります', touch: '「スキャン」を押すと、病んでいる所がわかります' },
+    { kbm: '左クリックを押し続けると、浄化の光で治せます', pad: 'RT を押し続けると、浄化の光で治せます', touch: '「浄化」を押し続けると、光で治せます' },
+  ];
+  let tut = Number(store.get('ir.tut') ?? 0), tutT = 0, firedT = 0, lookMoved = 0;
   // ---- 1コマぶんの更新 ----
   function demoInput(time: number) {   // 自動操作（確認用の決まった経路）
     const cyc = time % 11; input.moveX = 0; input.moveY = cyc < 2.6 ? 1 : 0; input.fire = cyc >= 2.9 && cyc < 10.6; input.scan = time > 4.2 && time < 5.4; input.dash = false; input.swimUp = false; input.swimDown = false;
@@ -388,6 +397,8 @@ async function main() {
     t += dt;
     const force = W.__force as { x: number; y: number; up?: boolean; down?: boolean; pitch?: number; yaw?: number; scan?: boolean; fire?: boolean } | undefined;   // 確認用：入力を固定して1コマずつ進める
     const look = force ? (input.moveX = force.x, input.moveY = force.y, input.fire = !!force.fire, input.scan = !!force.scan, input.dash = false, input.swimUp = !!force.up, force.yaw !== undefined && (yaw = force.yaw), input.swimDown = !!force.down, force.pitch !== undefined && (pitch = force.pitch), { dx: 0, dy: 0 }) : sim !== null || Q.has('demo') ? (demoInput(t), { dx: 0, dy: 0 }) : input.poll(dt);
+    // コントローラー・タッチの視点は、小刻みな揺れをならしてから使う（マウスはそのまま。遅れを感じさせない）
+    if (input.kind !== 'kbm' && !force) { lookS.x += (look.dx - lookS.x) * Math.min(1, dt * 24); lookS.y += (look.dy - lookS.y) * Math.min(1, dt * 24); look.dx = lookS.x; look.dy = lookS.y; }
     yaw -= look.dx; pitch = Math.min(tuning.camera.pitchMax, Math.max(tuning.camera.pitchMin, pitch + look.dy));
     // コントローラーとタッチ：視点を動かさずに歩いていると、カメラがゆっくり主人公の後ろへ回りこむ（マウスでは回さない）
     if (!force && input.kind !== 'kbm' && input.lookIdle > 1.2 && curSpeed > 0.4 && !input.fire && !swimming) { let dy = facing - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); if (Math.abs(dy) < 2.4) yaw += dy * Math.min(1, dt * 0.9); }
@@ -443,6 +454,9 @@ async function main() {
     stage.setDiver?.(pos);
     stage.collide?.(pos, 0.45);
     const px0 = pos.x, pz0 = pos.z;
+    // 区域の端：急に止めず、端に近づくほど押し返す（壁にぶつかる感じを和らげる）。それでも越えた分だけ戻す
+    { const ex = SX / 2 - 14, ez = SZ / 2 - 12, soft = 6; const push = (v: number, e: number) => (Math.abs(v) > e - soft ? -Math.sign(v) * (Math.abs(v) - (e - soft)) * 2.2 * dt : 0);
+      pos.x += push(pos.x, ex); pos.z += push(pos.z, ez); }
     pos.x = Math.max(-SX / 2 + 14, Math.min(SX / 2 - 14, pos.x)); pos.z = Math.max(-SZ / 2 + 12, Math.min(SZ / 2 - 12, pos.z));
     if ((px0 !== pos.x || pz0 !== pos.z) && (edgeT -= dt) <= 0 && started) { edgeT = 8; toast('区域の端です。向きを変えて、中ほどへ進んでください。'); }
     const speed = curSpeed;
@@ -467,7 +481,8 @@ async function main() {
     if (view.calm) shake = 0;
     if (shake > 0.001) { const a = shake * shake * F.shake; camera.position.x += (Math.random() - 0.5) * a; camera.position.y += (Math.random() - 0.5) * a; shake = Math.max(0, shake - dt * 5); }
     tmp.copy(firstPerson ? camPos : camTarget).addScaledVector(dir, 12); if (focusAmt > 0.001 && focus.distanceTo(pos) < 26) tmp.lerp(focus, focusAmt * 0.4);
-    camera.lookAt(tmp); camera.fov = tuning.camera.fov - 8 * focusAmt; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    fovKick += ((!swimming && curSpeed > P.walkSpeed * 1.2 ? Math.min(1, (curSpeed - P.walkSpeed) / (P.dashSpeed - P.walkSpeed)) : 0) - fovKick) * Math.min(1, dt * 3);   // 走ると視野が少し広がる（速さの手応え）
+    camera.lookAt(tmp); camera.fov = tuning.camera.fov - 8 * focusAmt + (view.calm ? 0 : 5 * fovKick); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     camera.getWorldDirection(dir); audio.listen(camera.position, dir);
     // 目盛り（顕微鏡の写真の目盛りと同じ）：主人公の位置で、画面の何ピクセルが何 µm かを示す（世界の 1 単位＝1µm）
     { const d = camera.position.distanceTo(pos), px = innerHeight / (2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
@@ -489,10 +504,16 @@ async function main() {
       if (!wasHitting && hBefore < 0.6) { hitStop = F.hitStop; shake = 1; rumble(0.35 * F.rumble, 0.8 * F.rumble, 110); buzz(18); audio.hit(hit); }
       audio.beamHealth(hBefore);
       if ((rumbleT -= dt) <= 0) { rumbleT = 0.22; if (hBefore < 0.8) rumble(0.05 * F.rumble, 0.22 * F.rumble, 200); }
-      diver.hand.getWorldPosition(beamFrom); beamTo.copy(hit);
+      // 光の当たる点は、床の凹凸でぴくぴく跳ねないよう、少しだけならす（狙いの遅れは 0.05秒ほど）
+      if (!hitSOk) { hitS.copy(hit); hitSOk = true; } else hitS.lerp(hit, Math.min(1, dt * 20));
+      diver.hand.getWorldPosition(beamFrom); beamTo.copy(hitS);
       stage.u.beamPos.value.copy(hit);
     }
-    wasHitting = firing;
+    wasHitting = firing; if (!firing) hitSOk = false;
+    // 照準の輪：狙っている所が病んでいれば暖かい色、治っていれば青緑。光の届く範囲の外なら薄く（どこを狙えばよいかが一目でわかる）
+    if ((retT -= dt) <= 0 && started) { retT = 0.08; camera.getWorldDirection(dir); let hh = -1;
+      for (let s2 = 2; s2 < tuning.beam.range + tuning.camera.distance; s2 += 0.6) { tmp.copy(camera.position).addScaledVector(dir, s2); if (tmp.y <= stage.floorHeight(tmp.x, tmp.z)) { hh = stage.health.sample(tmp.x, tmp.z); break; } }
+      const ret = $('reticle'); ret.classList.toggle('far', hh < 0); ret.classList.toggle('sick', hh >= 0 && hh < 0.55); ret.classList.toggle('well', hh >= 0.85); }
     const bo = stage.u.beamOn.value as number; stage.u.beamOn.value = bo + ((firing ? 1 : 0) - bo) * Math.min(1, dt * 10);
     if (!firing) diver.hand.getWorldPosition(beamFrom);
     purify.update(dt, beamFrom, beamTo, firing, camera);
@@ -512,8 +533,26 @@ async function main() {
       if (cardCur) { cardT += dt; (card.querySelector('.p i') as HTMLElement).style.width = `${Math.min(100, (cardT / cardDur) * 100)}%`; { const tp = stage.track?.(cardCur); if (tp) focus.copy(tp); } if (cardT > cardDur) hideCard(); }
       else if ((cardGap -= dt) <= 0 && queue.length && !firing && subT <= 0 && t > 1.5) { const q = queue.shift()!; showCard(q.id, q.at); }
     }
+    // 初めて遊ぶ人への、操作の案内（一度できたら次へ。全部できたら二度と出さない）
+    if (started && tut < TUT.length && !cardCur && subT <= 0) {
+      const done = [() => walked > 6, () => lookMoved > 0.6, () => scanWas, () => firedT > 1.2][tut]();
+      const el = $('tut'); if (done) { tut++; store.set('ir.tut', String(tut)); el.classList.remove('on'); tutT = 0; }
+      else if ((tutT += dt) > 2.5) { el.textContent = TUT[tut][input.kind as 'kbm' | 'pad' | 'touch'] ?? TUT[tut].kbm; el.classList.add('on'); }
+    } else $('tut').classList.remove('on');
+    if (firing) firedT += dt; lookMoved += Math.abs(look.dx) + Math.abs(look.dy);
     if (subT > 0) { subT -= dt; if (subPages.length && (subPageT -= dt) <= 0) { const p = subPages.shift()!; subs.textContent = p; subPageT = pageTime(p); } if (subT <= 0) subs.classList.remove('on'); }
     const prog = stage.progress();
+    // 道しるべ：いちばん近い、まだ病んでいる所を 0.5秒ごとに探し、画面の外なら縁に矢印と距離を出す（迷わないように）
+    if ((guideT -= dt) <= 0 && started && !finished) { guideT = 0.5; guideOn = false;
+      for (let r = 6; r <= 72 && !guideOn; r += 6) for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2 + r, x = pos.x + Math.cos(a) * r, z = pos.z + Math.sin(a) * r;
+        if (Math.abs(x) > SX / 2 - 14 || Math.abs(z) > SZ / 2 - 12) continue; if (stage.health.sample(x, z) < 0.45) { guideP.set(x, stage.floorHeight(x, z) + 1, z); guideOn = true; break; } } }
+    { const g = $('guide'); const show = guideOn && !finished && started && diag.show < 0.3 && !cardCur;
+      if (show) { pv.copy(guideP).project(camera); const behind = pv.z > 1; let gx = pv.x, gy = pv.y; if (behind) { gx = -gx; gy = -gy; }
+        const inView = !behind && Math.abs(gx) < 0.85 && Math.abs(gy) < 0.8; const d = Math.round(guideP.distanceTo(pos));
+        if (inView || d < 8) g.style.opacity = '0'; else { const a = Math.atan2(gy, gx), m = Math.max(Math.abs(Math.cos(a)) / 0.9, Math.abs(Math.sin(a)) / 0.82);
+          g.style.left = `${(0.5 + Math.cos(a) / m * 0.5) * innerWidth}px`; g.style.top = `${(0.5 - Math.sin(a) / m * 0.5) * innerHeight}px`; g.style.opacity = '1';
+          (g.firstElementChild as HTMLElement).style.transform = `rotate(${-a}rad)`; (g.lastElementChild as HTMLElement).textContent = `${d}µm`; } }
+      else g.style.opacity = '0'; }
     // 次の区域のプログラムを、治療が6割進んだころに前もって読んでおく（次へ進んだとき、待ち時間が短くなる）
     if (!prefetched && prog > 0.6 && SZS[si + 1]) { prefetched = true; void SZS[si + 1].load().catch(() => {}); }
     // 一区切り（10% ごと）回復するたびに、和音と振動と光の脈で知らせる
@@ -614,6 +653,7 @@ async function main() {
   $('b-new').onclick = () => { if (!confirm('進み具合と図鑑を消して、はじめから遊びますか？（元に戻せません）')) return; resetSave(); store.set('ir.known', ''); location.href = location.pathname; };
   // ゲームパッド：認識したら知らせる（Safari は、ボタンを1回押すまで認識しない）。タイトルでは A／× ボタンでも開始できる
   const toast = (m: string) => { const t = $('toast'); t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2600); };
+  addEventListener('gamepaddisconnected', () => { toast('コントローラーの接続が切れました。一時停止します'); setPause(true); });
   addEventListener('gamepadconnected', (e) => { toast(`コントローラーを認識しました（${(e as GamepadEvent).gamepad.id.slice(0, 28)}）`); input.kind = 'pad'; setKind('pad'); });
   const padStart = () => { if (started) return; const pad = Array.from(navigator.getGamepads?.() ?? []).find((p) => p && p.connected); if (pad && pad.buttons.some((b) => b.pressed)) begin(); else requestAnimationFrame(padStart); };
   requestAnimationFrame(padStart);
