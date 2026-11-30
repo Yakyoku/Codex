@@ -1,4 +1,8 @@
 // 入力の共通化：キーボード＋マウス、ゲームパッド、タッチ。（Quest のコントローラーは VR 側で扱う）
+/** 視点のスティック：少し倒すとゆっくり（細かく狙える）、大きく倒すと速く回る */
+export const lookCurve = (v: number) => Math.sign(v) * (0.35 * Math.abs(v) + 0.65 * v * v);
+/** 移動のスティック（タッチ）：中心の近くは細かく、端へ倒すほど大きく */
+export const stickCurve = (x: number, y: number): [number, number] => { const l = Math.hypot(x, y); if (l <= 0) return [0, 0]; const c = Math.pow(Math.min(1, l), 1.5) / l; return [x * c, y * c]; };
 export type InputKind = 'kbm' | 'pad' | 'touch';
 export class Input {
   moveX = 0; moveY = 0; lookDX = 0; lookDY = 0; fire = false; scan = false; dash = false; swimUp = false; swimDown = false;
@@ -83,8 +87,7 @@ export class Input {
     let up = k.has('Space') || this.touchUp, down = k.has('KeyC') || k.has('ControlLeft') || this.touchDown;
     if (this.stick.id >= 0) {
       // 中心の近くは細かく、端へ倒すほど大きく（狙いを付けながら少しずつ歩ける）。端まで倒し続けると走る
-      const l0 = Math.hypot(this.stick.x, this.stick.y), c = l0 > 0 ? Math.pow(l0, 1.5) / l0 : 0;
-      mx += this.stick.x * c; my -= this.stick.y * c;
+      const [sx, sy] = stickCurve(this.stick.x, this.stick.y); mx += sx; my -= sy;
       this.fullT = this.stickFull ? this.fullT + dt : 0; if (this.fullT > 0.35) dash = true;
     }
     fire ||= this.touchFire; scan ||= this.touchScan;
@@ -95,8 +98,7 @@ export class Input {
       const b = (i: number) => !!pad.buttons[i]?.pressed || (pad.buttons[i]?.value ?? 0) > 0.4;
       if (ax || ay || rx || ry || pad.buttons.some((x) => x.pressed)) this.setKind('pad');
       // 視点のスティックは、少し倒すとゆっくり（細かく狙える）、大きく倒すと速く回る
-      const ex = (v: number) => Math.sign(v) * (0.35 * Math.abs(v) + 0.65 * v * v);
-      mx += ax; my -= ay; this.lookDX += ex(rx) * this.sens.pad * dt; this.lookDY += ex(ry) * this.sens.pad * dt;
+      mx += ax; my -= ay; this.lookDX += lookCurve(rx) * this.sens.pad * dt; this.lookDY += lookCurve(ry) * this.sens.pad * dt;
       fire ||= b(7) || b(5); scan ||= b(6) || b(2); dash ||= b(10); up ||= b(0); down ||= b(1);
       const edge = (i: number, a: Parameters<Input['onAction']>[0]) => { const p = b(i); if (p && !this.padPrev[i]) this.onAction(a); this.padPrev[i] = p; };
       edge(3, 'skip'); edge(8, 'atlas'); edge(9, 'pause'); edge(11, 'view');

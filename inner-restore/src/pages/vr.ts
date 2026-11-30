@@ -10,7 +10,7 @@ import { Hud } from '../core/hud';
 import { GameAudio } from '../core/audio';
 import { ZONES, STAGES, stageZones } from '../stages/zone';
 import { LINES } from '../data/lines';
-import { loadSave, writeSave } from '../core/save';
+import { loadSave, writeSave , setValidZones } from '../core/save';
 import { ATLAS } from '../game/ui';
 import { PurifyBeam } from '../game/beam';
 import tuning from '../data/tuning.json';
@@ -43,6 +43,7 @@ class Panel {
 const FONT = '"IRJP","Hiragino Sans","Yu Gothic UI","Noto Sans JP","Noto Sans CJK JP",sans-serif';
 
 async function main() {
+  setValidZones(ZONES.map((z) => z.id));
   try { await document.fonts?.load('40px IRJP'); } catch { /* 端末のフォントで描く */ }
   const canvas = $('view') as unknown as HTMLCanvasElement, btn = $('entervr') as HTMLButtonElement, msg = $('vrmsg');
   const device = detectDevice();
@@ -91,7 +92,7 @@ async function main() {
   // 世界に置くパネル：紹介カード（対象の横）、字幕（視線の少し下に、ゆるやかについてくる）、患者の視界の窓
   const cardP = new Panel(1024, 560, 1.5 * K), subP = new Panel(1024, 200, 1.5 * K), patP = new Panel(640, 360, 1.0 * K);
   stage.scene.add(cardP.mesh, subP.mesh, patP.mesh);
-  const pImg = new Image(); pImg.src = M.patient && !['sight', 'conscious'].includes(M.patient) ? `/static/img/patient_${M.patient}.jpg` : '/static/img/patient_view.jpg';
+  const pImg = new Image(); pImg.src = M.patient && !['sight', 'conscious'].includes(M.patient) ? `/static/img/patient_${M.patient}.webp` : '/static/img/patient_view.webp';
   let patDrawn = -1;
   function drawPatient(m: number) {
     if (!pImg.complete || Math.abs(m - patDrawn) < 0.02) return; patDrawn = m;

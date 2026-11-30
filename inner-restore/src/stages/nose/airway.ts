@@ -29,7 +29,7 @@ export const MUCUS_META: ZoneMeta = { ...common, id: 'mucus', hud: '鼻・粘液
   done: '粘液の川が流れはじめました。ほこりも細菌も、喉へ運ばれていきます。', doneTitle: '粘液の流れが戻りました', causeMain: '粘液栓による流れのせき止め' };
 
 // 肺の細気管支（ステージ3 区域A）も、この形を使う（線毛の森＋粘液。杯細胞の代わりにクラブ細胞、拍子の代わりに呼吸）
-export const BRONCH_META: ZoneMeta = { id: 'bronchiole', hud: '肺・細気管支　空気の通り道の回復', perception: 2, scaleNote: '潜行士の身長 2µm ／ 細気管支の太さ 約0.5mm', patient: 'breath', swimCeil: 18,
+export const BRONCH_META: ZoneMeta = { id: 'bronchiole', hud: '肺・細気管支　空気の通り道の回復', perception: 2, scaleNote: '潜行士の身長 2µm ／ 細気管支の太さ 約0.5mm（線毛の打つ速さだけは ×12 ゆっくり）', patient: 'breath', swimCeil: 18,
   enter: 'こちらオペレーター。気管支の奥へ入りました。吸う息に乗って、細い気管支へ降ります。',
   arrive: 'こちらオペレーター。肺の奥の細い気管支、細気管支です。丸く盛り上がった細胞はクラブ細胞。吸いこんだ細かな粒子が粘液にからまって固まり、線毛を止めています。吸う息と吐く息で、空気の流れが行き来します。吐く息のときに光を当てると、粒子がはがれやすくなります。',
   plugName: '粒子のかたまり', plugHit: '吸いこんだ粒子が、粘液と固まった塊です。光を当て続けて、ほどいてください。',

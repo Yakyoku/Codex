@@ -24,6 +24,11 @@ fs.writeFileSync(path.join(dist, '_headers'), `/assets/*
   X-Content-Type-Options: nosniff
   Cross-Origin-Opener-Policy: same-origin
 `);
+// 写真（患者の窓・図鑑・締めくくり）を、同じ見た目でより軽い WebP にも書き出す（ゲームは WebP を読む。元の JPEG も残す）
+{ const sharp = (await import('sharp')).default; const imgs = []; const w0 = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) w0(p); else if (/\.jpe?g$/i.test(f.name)) imgs.push(p); } };
+  w0(path.join(dist, 'static', 'img')); let a = 0, b = 0;
+  for (const p of imgs) { const out = p.replace(/\.jpe?g$/i, '.webp'); await sharp(p).webp({ quality: 80, effort: 5 }).toFile(out); a += fs.statSync(p).size; b += fs.statSync(out).size; }
+  console.log(`WebP ${imgs.length} 枚：${(a / 1024).toFixed(0)}KB → ${(b / 1024).toFixed(0)}KB`); }
 // 2回目からの読み込みを速くする仕組み（Service Worker）。公開する中身から作った版の印を埋めこみ、中身が変わったら古い控えを捨てる
 { const crypto = await import('node:crypto'); const h = crypto.createHash('sha1');
   const walk0 = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) { const p = path.join(d, f.name); if (f.isDirectory()) { if (f.name !== 'progress') walk0(p); } else if (!/sw\.js$/.test(f.name)) { h.update(path.relative(dist, p)); h.update(fs.readFileSync(p)); } } };

@@ -45,21 +45,21 @@ export function buildUI() {
   const ui = document.createElement('div'); ui.id = 'ui';
   ui.innerHTML = `
   <div id="hud" class="hide"><div class="lab">網膜・内側の面　血流の回復</div><div class="val"><span id="hv">0</span><small>%</small></div><div class="meter"><i id="hm"></i></div>
-    <div class="small">知覚加速 ×<span id="pf"></span>（体内の時間をゆっくり見ています）<br><span id="scalenote">潜行士の身長 2µm ／ 赤血球の直径 7.8µm</span></div><div id="sbar"><i></i><span></span></div></div>
-  <div id="patient" class="hide"><img src="/static/img/patient_view.jpg" alt=""><canvas class="wisps"></canvas><div class="spot"></div><div class="cap">患者の視界</div></div>
-  <div id="reticle" class="hide"></div><div id="hint" class="hide"></div><div id="subs"></div>
-  <div id="card"><div class="k">初めて出会ったもの</div><div class="n"></div><div class="e"></div><div class="s"></div><div class="d"></div><div class="p"><i></i></div><div class="h"></div></div>
+    <div class="small">知覚加速 ×<span id="pf"></span>（体内の時間をゆっくり見ています）<span id="rt"></span><br><span id="scalenote">潜行士の身長 2µm ／ 赤血球の直径 7.8µm</span></div><div id="sbar"><i></i><span></span></div></div>
+  <div id="patient" class="hide"><img src="/static/img/patient_view.webp" alt="患者の目に映る景色"><canvas class="wisps"></canvas><div class="spot"></div><div class="cap">患者の視界</div></div>
+  <div id="reticle" class="hide" aria-hidden="true"></div><div id="hint" class="hide"></div><div id="subs" role="status" aria-live="polite"></div>
+  <div id="card" role="status" aria-live="polite"><div class="k">初めて出会ったもの</div><div class="n"></div><div class="e"></div><div class="s"></div><div class="d"></div><div class="p"><i></i></div><div class="h"></div></div>
   <div id="hubui" class="hide"><div class="hh"><b>全身マップ</b><span>患者：灯（あかり）— ナノスーツの基礎理論を作った研究者。全身の器官が、順に働きを失っている。</span></div>
     <div class="vit"></div><div class="org hide"><h3></h3><p class="on"></p><div class="zl"></div></div>
     <button class="btn" id="h-close">戻る</button><div class="hn">器官をタップ（クリック）して選ぶ・ドラッグで回す</div></div>
   <div id="viewer" class="hide"><div class="vt"><b></b><span></span></div><button class="btn" id="v-close">図鑑に戻る</button><div class="vh">ドラッグで回す・ホイールで寄る。青緑の物差しは潜行士の身長（2µm）</div></div><div id="dx" class="hide"><div class="t">スキャン診断</div><div class="l"></div></div><div id="tags"><div class="tag"></div><div class="tag"></div><div class="tag"></div></div>
   <div id="touch" class="hide"><div id="stick" class="hide"><i></i></div><button class="tb" id="tb-fire">浄化</button><button class="tb" id="tb-scan">スキャン</button><button class="tb tb-s" id="tb-up">上へ</button><button class="tb tb-s" id="tb-down">下へ</button></div>
   <div id="topbtns" class="hide"><button id="b-atlas">図鑑</button><button id="b-pause">一時停止</button><button id="b-full">全画面</button></div>
-  <div id="errline" class="hide"></div><div id="fade"></div><div id="toast"></div>
+  <div id="rotate"><div><b>横向きにすると遊びやすくなります</b><span>画面を横にしてください（このままでも遊べます）</span><button class="btn" id="rot-ok">このまま遊ぶ</button></div></div><div id="errline" class="hide"></div><div id="fade"></div><div id="toast" role="status" aria-live="polite"></div>
   <div id="done" class="hide"><h2>区域の血流が戻りました</h2><p id="donetext"></p><button class="btn" id="b-next">次の区域へ</button> <button class="btn" id="b-dhub">全身マップへ</button> <button class="btn" id="b-cont">探索を続ける</button></div>
-  <div id="pause" class="sheet hide"><h2 style="font-weight:300;letter-spacing:.3em">一時停止</h2><button class="btn" id="p-resume">再開する</button><button class="btn" id="p-atlas">図鑑</button><button class="btn" id="p-full">全画面表示</button>
+  <div id="pause" class="sheet hide" role="dialog" aria-modal="true" aria-label="一時停止"><h2 style="font-weight:300;letter-spacing:.3em">一時停止</h2><button class="btn" id="p-resume">再開する</button><button class="btn" id="p-atlas">図鑑</button><button class="btn" id="p-full">全画面表示</button>
     <div style="font-size:.88em;color:#b7c6cc;max-width:34em;line-height:1.8;text-align:center">セーブはこのブラウザの中に保存され、別のブラウザや端末には引き継がれません。</div><button class="btn" id="p-hub">全身マップ</button><button class="btn" id="p-settings">設定</button><a class="btn" href="/vr/" style="text-decoration:none">VR 版へ</a></div>
-  <div id="settings" class="sheet hide"><h2 style="font-weight:300;letter-spacing:.3em">設定</h2>
+  <div id="settings" class="sheet hide" role="dialog" aria-modal="true" aria-label="設定"><h2 style="font-weight:300;letter-spacing:.3em">設定</h2>
     <div class="sgrid">
       <section><h3>読み上げ（字幕を声で読む）</h3>
         <label>読み上げ <select id="o-tts"><option value="on">あり</option><option value="off">なし</option></select></label>
@@ -73,7 +73,11 @@ export function buildUI() {
         <div class="snote">「AI の声」は、ゲームのナレーションを前もって4種類の声で録ったものです（速さも変えられます）。「端末の声」は、お使いの端末に入っている声です。iPhone・iPad は「設定 → アクセシビリティ → 読み上げコンテンツ → 声 → 日本語」で声を追加すると、ここに増えます。</div></section>
       <section><h3>表示</h3>
         <label>字幕 <select id="o-subs"><option value="on">表示する</option><option value="off">表示しない</option></select></label>
-        <label>初登場の紹介 <select id="o-intro"><option value="all">すべて表示</option><option value="name">名前だけ</option><option value="off">表示しない</option></select></label></section><section><h3>操作</h3>
+        <label>初登場の紹介 <select id="o-intro"><option value="all">すべて表示</option><option value="name">名前だけ</option><option value="off">表示しない</option></select></label>        <label>字幕・文字の大きさ <select id="o-tsize"><option value="s">小</option><option value="m">中（ふつう）</option><option value="l">大</option></select></label>
+        <label>文字を見やすく <select id="o-hc"><option value="0">ふつう</option><option value="1">背景を濃く・文字をくっきり</option></select></label>
+        <label>動きを控えめに <select id="o-calm"><option value="0">ふつう</option><option value="1">画面の揺れ・ゆらぎを止める（酔いやすい人向け）</option></select></label>
+        <label>省電力 <select id="o-saver"><option value="0">ふつう（なめらか）</option><option value="1">1秒に30コマに抑える（電池・発熱を減らす）</option></select></label>
+      </section><section><h3>操作</h3>
         <label>視点の感度 <input type="range" id="o-look" min="0.4" max="2" step="0.05"><output id="o-look-v"></output></label>
         <label>視点の上下 <select id="o-inv"><option value="0">ふつう</option><option value="1">反転</option></select></label>
         <label>浄化の光 <select id="o-tog"><option value="0">押している間だけ</option><option value="1">1回押すと出る／もう1回で止まる</option></select></label></section>
@@ -88,7 +92,7 @@ export function buildUI() {
         <div class="snote">映像の仕上げと描画方式を変えると、ページを読み込み直します。動かない・止まるときは「WebGL 2」と「切る」を試してください。</div></section>
     </div>
     <button class="btn" id="s-close">閉じる</button></div>
-  <div id="atlas" class="sheet hide"><h2 style="font-weight:300;letter-spacing:.3em">体内図鑑</h2><div class="grid"></div><button class="btn" id="a-close">閉じる</button></div>
+  <div id="atlas" class="sheet hide" role="dialog" aria-modal="true" aria-label="体内図鑑"><h2 style="font-weight:300;letter-spacing:.3em">体内図鑑</h2><div class="grid"></div><button class="btn" id="a-close">閉じる</button></div>
   <div id="title"><div class="sub">体内紀行</div><h1>INNER RESTORE</h1>
     <div id="load"><div class="bar"><i></i></div><div class="tip"></div></div>
     <div id="tmenu" class="hide"><button class="btn" id="start">はじめる</button><button class="btn" id="b-hub">全身マップ</button><button class="btn ghost" id="b-new">はじめから</button></div>
@@ -102,7 +106,7 @@ export function buildUI() {
 export function renderAtlas(grid: HTMLElement, known: Set<string>, onView?: (id: string) => void, has3d: (id: string) => boolean = () => false) {
   grid.innerHTML = ATLAS.map((e) => {
     const k = known.has(e.id);
-    return `<div class="it ${k ? '' : 'unk'}"><img src="/static/img/atlas/${e.id}.jpg" alt="" loading="lazy" onerror="this.remove()">${k && has3d(e.id) ? `<button class="btn v3d" data-id="${e.id}">3Dで回して見る</button>` : ''}<h3>${k ? e.ja : '？？？'}</h3><div class="e">${k ? e.en : 'まだ出会っていません'}</div>${
+    return `<div class="it ${k ? '' : 'unk'}"><img src="/static/img/atlas/${e.id}.webp" alt="${k ? e.ja : 'まだ出会っていないもの'}" loading="lazy" onerror="this.remove()">${k && has3d(e.id) ? `<button class="btn v3d" data-id="${e.id}">3Dで回して見る</button>` : ''}<h3>${k ? e.ja : '？？？'}</h3><div class="e">${k ? e.en : 'まだ出会っていません'}</div>${
       k ? `<dl><dt>種類・大きさ</dt><dd>${e.kind}　${e.size}（${e.compare}）</dd><dt>姿</dt><dd>${e.look}</dd><dt>動き</dt><dd>${e.move}</dd><dt>働き</dt><dd>${e.role}</dd><dt>ほかとの関係</dt><dd>${e.relation}</dd>${SRC[e.id]?.length ? `<dt>出典（確かめた資料）</dt><dd class="src">${SRC[e.id].map((u) => `<a href="${u}" target="_blank" rel="noopener">${host(u)}</a>`).join('　')}</dd>` : ''}</dl>` : ''}</div>`;
   }).join('');
   if (onView) grid.querySelectorAll<HTMLButtonElement>('.v3d').forEach((b) => (b.onclick = () => onView(b.dataset.id!)));

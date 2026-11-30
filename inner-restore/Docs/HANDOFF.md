@@ -220,3 +220,13 @@
 - 作り直し：`python tools/blender/make_anims.py` → `node tools/pack-glb.mjs assets/models/diver.raw.glb public/static/models/diver.glb --plain 1 --ratio 1`。
 - 手の形（2026-11-28）：`make_anims.py` の `curl_hands()` が、diver.blend を開いた直後に、指を軽く曲げた形へ体の頂点を動かす（MakeHuman の指の関節 `mh_body.npz` を使う。付け根 0.52・第2 0.8・第1 0.45 rad、親指 0.3）。重みは位置だけで決まる（指ごとの距離のガウス）ので、スーツと手袋の殻が同じだけ動く。diver.blend 自体は変えない。
 - コンソールのエラーの総点検（2026-11-28）：`npm run build` → `node scripts/check-errors.mjs`（約30分）。全21区域の画面版・VR 版、タイトル・診断・進捗で エラー 0（WebGL 2）。警告は、この環境に WebGPU が無いこと・ソフトウェア描画の読み戻しの遅さ（GPU stall due to ReadPixels）だけ。WebGPU でのエラーは実機の /diag/ で確認する。
+
+## 2026-11-30 10点満点に近づけるための見直し（一覧：Docs/QUALITY_2026-11-30.md）
+- 後処理（`post.ts`）：`health`（回復の度合い）・`pulse`（回復の光の脈）の uniform。色の変換を自前で行い（outputColorTransform=false → renderOutput）、FXAA → 輪郭立て（compat 以外）→ ディザー。確認用に `?grade=0|1` で色調を固定できる。
+- VR：`addRealism(..., { grade: true })` で主光源・空の光の色に回復の色調。
+- 操作（`input.ts`）：`lookMul`・`invertY`・`fireToggle`・`lookIdle`、`lookCurve`／`stickCurve`（テストあり）。カメラの押し出しは `stage.collide`。設定は localStorage の ir.look / ir.inv / ir.tog。
+- 音（`audio.ts`）：music／sfx の2系統＋残響（合成の応答）。`step` `swim` `ping` `beamHealth` `click` `listen` `hit(位置)`、器官ごとの `events`。`speaking`（声が流れている間は音楽を半分）。設定は ir.mvol / ir.svol。
+- 読み込み：`src/sw.js`（postbuild が版の印を埋めて dist/sw.js に）。登録は `sw-register.ts`（自動操作のブラウザでは使わない。`?sw=1` で強制）。写真は postbuild が WebP を作り、ゲームは WebP を読む。フォントは `python tools/make_font.py`（元の ttf は tools/fonts に取得済み・リポジトリには入れない）。
+- 再現：`node scripts/build-sources.mjs`（図鑑の出典）、`node scripts/check-sizes.mjs`（模型の大きさ）、`node scripts/check-compare.mjs`（髪の毛との比べ方）。
+- その他：PWA（`public/manifest.webmanifest`、アイコン `public/static/icons/`）、設定 ir.ts / ir.hc / ir.calm / ir.saver、セーブは `normalizeSave`＋控え ir.save.bak。
+- 計測：`node scripts/measure-load.mjs`（本番を、回線を絞って3回）。

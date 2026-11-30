@@ -14,7 +14,7 @@ import { rumble, buzz } from '../core/feel';
 import { Input } from '../core/input';
 import { GameAudio, speak } from '../core/audio';
 import { ZONES, STAGES, stageZones } from '../stages/zone';
-import { loadSave, writeSave } from '../core/save';
+import { loadSave, writeSave , setValidZones } from '../core/save';
 import { Diver } from '../game/diver';
 import { PurifyBeam } from '../game/beam';
 import { Diagnosis } from '../game/diagnosis';
@@ -36,11 +36,14 @@ const Q = new URLSearchParams(location.search);
 const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* 保存できなくても続ける */ } } };
 
 async function main() {
+  setValidZones(ZONES.map((z) => z.id));
   const canvas = document.getElementById('view') as HTMLCanvasElement;
   const device = detectDevice();
   const debugCam = Q.get('cam');
   const sim = Q.has('sim') ? Number(Q.get('sim')) : null;
   const { $ } = buildUI();
+  // 描画が止まったとき（端末のメモリ不足やタブの切り替えで、画面の描画の権利を失ったとき）：案内と、読み込み直すボタンを出す。進み具合は保存済み
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); const el = $('errline'); el.innerHTML = '描画が止まりました（端末の負担が大きかったようです）。進み具合は保存されています。 <button class="btn" id="b-reload">読み込み直す</button>'; el.classList.remove('hide'); ($('b-reload') as HTMLButtonElement).onclick = () => location.reload(); });
   const tipEl = $('load').querySelector('.tip') as HTMLElement, barEl = $('load').querySelector('i') as HTMLElement;
   // 読み込む区域の器官に合った豆知識を出す
   const TIPS = TIPS_BY[ZONES.find((z) => z.id === (Q.get('zone') ?? loadSave().zone ?? 'retina'))?.stage ?? 'eye'] ?? TIPS_BY.eye;
@@ -57,6 +60,15 @@ async function main() {
   introSel.addEventListener('change', () => store.set('ir.intro', introSel.value)); ttsSel.addEventListener('change', () => store.set('ir.tts', ttsSel.value));
   // 設定画面（タイトルと一時停止から）
   const settingsUI = bindSettings($, () => {});
+  // 見やすさ・酔いにくさ・電池の設定（字幕の大きさ・文字のくっきり・動きを控えめに・省電力）。この端末に保存する
+  const view = { ts: store.get('ir.ts') ?? 'm', hc: store.get('ir.hc') === '1', calm: store.get('ir.calm') === '1', saver: store.get('ir.saver') === '1' };
+  const applyView = () => { document.body.classList.remove('ts-s', 'ts-m', 'ts-l'); document.body.classList.add('ts-' + view.ts); document.body.classList.toggle('hc', view.hc); };
+  applyView();
+  for (const [id, k, key] of [['o-tsize', 'ts', 'ir.ts'], ['o-hc', 'hc', 'ir.hc'], ['o-calm', 'calm', 'ir.calm'], ['o-saver', 'saver', 'ir.saver']] as const) {
+    const el = $(id) as HTMLSelectElement; el.value = typeof view[k] === 'boolean' ? (view[k] ? '1' : '0') : String(view[k]);
+    el.onchange = () => { (view as Record<string, unknown>)[k] = k === 'ts' ? el.value : el.value === '1'; store.set(key, el.value); applyView(); };
+  }
+  $('rot-ok').onclick = () => document.body.classList.add('rot-ok');
   // 操作の設定（視点の感度・上下の反転・浄化の押し方）。この端末に保存する
   const ctl = { look: Number(store.get('ir.look') ?? 1), inv: store.get('ir.inv') === '1', tog: store.get('ir.tog') === '1' };
   $('b-settings').onclick = (e) => { e.stopPropagation(); settingsUI.open(); };
@@ -128,7 +140,7 @@ async function main() {
   const camCol = new THREE.Vector3(), camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), tmp = new THREE.Vector3(), dir = new THREE.Vector3(), hit = new THREE.Vector3(), focus = new THREE.Vector3();
   let patientDone = false; let edgeT = 0; let swimming = stage.start.swimming, arrived = !stage.start.swimming; const swimVel = new THREE.Vector3(); let scanWas = false, diagT = 0;
   const F = tuning.feel; let hitStop = 0, shake = 0, rumbleT = 0, wasHitting = false, lastStep = -1;
-  let focusAmt = 0; let focusOn = false; let scanT = 0; let curSpeed = 0; let glow = 0, gradeH = 0, lastFoot = -1, prefetched = false;
+  let focusAmt = 0; let focusOn = false; let scanT = 0; let curSpeed = 0; let glow = 0, gradeH = 0, lastFoot = -1, prefetched = false, rtT = 0;
   const sbarI = $('sbar').querySelector('i') as HTMLElement, sbarS = $('sbar').querySelector('span') as HTMLElement; let sbarV = 0, sbarW = 0;
   const hud = new Hud(`${backendLabel} · ${TIER_LABEL[tier]} · ${DEVICE_LABEL[device]}`, () => dyn ? `解像度 ×${dyn.scale.toFixed(2)}` : '');
   $('pf').textContent = String(M.perception ?? tuning.flow.perceptionFactor); if (M.scaleNote) $('scalenote').textContent = M.scaleNote;
@@ -249,7 +261,7 @@ async function main() {
   // ---- 患者の視界 ----
   const pImg0 = $('patient').querySelector('img') as HTMLImageElement;
   // 器官ごとに、患者の目に映るものを変える（同じ病室の、花・カーテン・食事の盆・足もとの布団・点滴）。脳は、目覚めて最初に見る窓
-  { const pv = ({ smell: 'smell', breath: 'breath', comfort: 'comfort', circulation: 'circulation', rhythm: 'rhythm' } as Record<string, string>)[M.patient ?? '']; if (pv) pImg0.src = `/static/img/patient_${pv}.jpg`; }
+  { const pv = ({ smell: 'smell', breath: 'breath', comfort: 'comfort', circulation: 'circulation', rhythm: 'rhythm' } as Record<string, string>)[M.patient ?? '']; if (pv) pImg0.src = `/static/img/patient_${pv}.webp`; }
   const pImg = pImg0, pSpot = $('patient').querySelector('.spot') as HTMLElement;
   // におい（鼻のステージ）：部屋の景色の色と、ただよう香りの帯で見せる。病のあいだは灰色で、香りの帯がない
   const breathP = M.patient === 'breath', comfortP = M.patient === 'comfort', circP = M.patient === 'circulation', rhyP = M.patient === 'rhythm', conP = M.patient === 'conscious';
@@ -452,6 +464,7 @@ async function main() {
       if (stage.collide) { camCol.copy(tmp); stage.collide(camCol, 0.7); if (camCol.distanceToSquared(tmp) > 1e-6) { tmp.lerp(camCol, 1); } }
       camPos.lerp(tmp, started || sim !== null ? Math.min(1, dt * tuning.camera.follow) : 1); }
     camera.position.copy(camPos);
+    if (view.calm) shake = 0;
     if (shake > 0.001) { const a = shake * shake * F.shake; camera.position.x += (Math.random() - 0.5) * a; camera.position.y += (Math.random() - 0.5) * a; shake = Math.max(0, shake - dt * 5); }
     tmp.copy(firstPerson ? camPos : camTarget).addScaledVector(dir, 12); if (focusAmt > 0.001 && focus.distanceTo(pos) < 26) tmp.lerp(focus, focusAmt * 0.4);
     camera.lookAt(tmp); camera.fov = tuning.camera.fov - 8 * focusAmt; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
@@ -507,6 +520,8 @@ async function main() {
     const stepNow = Math.floor(prog * 10);
     if (stepNow > lastStep && lastStep >= 0 && !finished) { glow = 1; audio.restored(stepNow); rumble(0.5 * F.rumble, 0.5 * F.rumble, 180); buzz(30); purify.burst(); shake = Math.max(shake, 0.6); }
     lastStep = Math.max(lastStep, stepNow);
+    // 実際の体の中で流れた時間（ゲームの時間 ÷ 知覚加速）。ゆっくり見ている、ということを数字でも示す
+    if ((rtT -= dt) <= 0) { rtT = 0.5; const real = t / (M.perception ?? tuning.flow.perceptionFactor); $('rt').textContent = `　実際の体では ${real < 10 ? real.toFixed(2) : real.toFixed(0)}秒`; }
     $('hv').textContent = String(Math.round(prog * 100)); $('hm').style.width = `${prog * 100}%`;
     // 拍子（線毛の波）：照準の輪が脈打つ
     if (stage.beat) { const b = stage.beat(); $('reticle').style.transform = `scale(${(1 + 0.45 * Math.exp(-b * 9)).toFixed(3)})`; $('reticle').classList.toggle('beat', b < 0.3); }
@@ -568,7 +583,7 @@ async function main() {
     setTimeout(() => line(LINES.end1, 6), 2500);
     shots.forEach(([id, text], i) => setTimeout(() => {
       img.style.opacity = '0';
-      setTimeout(() => { img.style.transform = 'scale(1.04)'; img.src = `/static/img/ending/${id}.jpg`; void img.decode().catch(() => undefined).then(() => requestAnimationFrame(() => { img.style.opacity = '1'; img.style.transform = 'scale(1.0)'; })); line(text, 7); }, 900);
+      setTimeout(() => { img.style.transform = 'scale(1.04)'; img.src = `/static/img/ending/${id}.webp`; void img.decode().catch(() => undefined).then(() => requestAnimationFrame(() => { img.style.opacity = '1'; img.style.transform = 'scale(1.0)'; })); line(text, 7); }, 900);
     }, 9000 + i * 8000));
     const tEnd = 9000 + shots.length * 8000;
     setTimeout(() => { img.style.opacity = '0'; line(LINES.end8, 8); }, tEnd);
@@ -616,14 +631,15 @@ async function main() {
     const el = $('errline'); el.textContent = `内部エラー（${errSeen.size}）${m}　— 設定で「描画方式：WebGL 2」「映像の仕上げ：切る」にすると直る場合があります`; el.classList.remove('hide'); };
   let last = performance.now();
   renderer.setAnimationLoop(() => {
-    const now = performance.now(); const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const now = performance.now(); if (view.saver && now - last < 30) return;   // 省電力：1秒に30コマまで
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (ending) return;
     // 1コマの更新で思わぬ失敗が起きても、止まらずに続ける（失敗は画面の右下と __irErrors に残す）
-    try { if (!debugCam && sim === null && !paused) { if (started) { if (hitStop > 0) { hitStop -= dt; step(dt * F.hitStopScale); } else step(dt); } else { t += dt; stage.update(dt, t, camera); } dyn?.tick(dt); } }
+    try { if (!debugCam && sim === null && !paused) { if (started) { if (hitStop > 0) { hitStop -= dt; step(dt * F.hitStopScale); } else step(dt); } else { t += dt; stage.update(dt, t, camera); } if (!view.saver) dyn?.tick(dt); } }
     catch (e) { report('update', e); }
     try { real?.update(paused ? 0 : dt, now / 1000, diver.root.position, camera.position); } catch (e) { report('real', e); }
     // 顕微鏡の映像らしさ：手持ちでない機材でもわずかに揺れ、ピントがかすかに前後し、明るさが心拍に合わせて息づく（確認用の固定撮影では止める）
-    const live = !debugCam && sim === null && !Q.has('frames') && !Q.has('still');
+    const live = !debugCam && sim === null && !Q.has('frames') && !Q.has('still') && !view.calm;
     const tt = now / 1000;
     if (live) { sway.set(Math.sin(tt * 0.73) + 0.5 * Math.sin(tt * 1.91 + 1), Math.sin(tt * 0.61 + 2) + 0.4 * Math.sin(tt * 1.37), Math.sin(tt * 0.53 + 4)).multiplyScalar(0.012 * camera.position.distanceTo(diver.root.position)); camera.position.add(sway); }
     if (hub.active) { hub.render(renderer, dt); } else if (viewer.active) { viewer.render(renderer, dt); } else if (post) {

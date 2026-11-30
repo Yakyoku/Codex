@@ -1,0 +1,16 @@
+{
+  "name": "INNER RESTORE",
+  "short_name": "INNER RESTORE",
+  "description": "体の中にもぐって、器官を治す体内紀行",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#07090b",
+  "theme_color": "#07090b",
+  "lang": "ja",
+  "icons": [
+    { "src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

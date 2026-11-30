@@ -171,3 +171,18 @@ body.shot #viewer, body.shot #errline, body.shot .ir-hud { visibility:hidden; } 
 /* 目盛り（主人公の位置での実寸） */
 #sbar { display: flex; align-items: center; gap: .5em; margin-top: .35em; font-size: .78em; color: #d8e6e4; }
 #sbar i { display: block; height: 4px; border: 1px solid #d8e6e4; border-top: 0; min-width: 20px; }
+/* 縦向きのスマホ：横向きにする案内（このままでも遊べる） */
+#rotate { display: none; }
+@media (orientation: portrait) and (max-width: 600px) {
+  body:not(.rot-ok) #rotate { display: flex; position: fixed; inset: 0; z-index: 70; background: rgba(7,9,11,.88); align-items: center; justify-content: center; text-align: center; padding: 2em; }
+  #rotate div { display: flex; flex-direction: column; gap: .8em; align-items: center; }
+  #rotate b { font-size: 1.2em; font-weight: 400; letter-spacing: .1em; } #rotate span { color: var(--dim); font-size: .9em; }
+}
+/* 字幕・文字の大きさ */
+body.ts-s #subs { font-size: .85em; } body.ts-l #subs { font-size: 1.28em; }
+body.ts-s #card, body.ts-s #dx { font-size: .88em; } body.ts-l #card, body.ts-l #dx { font-size: 1.15em; }
+/* 文字を見やすく：背景を濃く、文字をくっきり */
+body.hc #subs, body.hc #card, body.hc #dx, body.hc #hud, body.hc .tag, body.hc #hint { background: rgba(0,0,0,.86) !important; color: #fff !important; text-shadow: none !important; }
+body.hc #subs { border: 1px solid #fff; }
+/* キーボードで操作するときの、選んでいるボタンの印 */
+button:focus-visible, .btn:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
