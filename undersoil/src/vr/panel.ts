@@ -45,8 +45,8 @@ export function makePanel(parent0: THREE.Object3D) {
     get open() { return want > 0; },
     get content() { return cur; },
     /** 板を出す。sec 秒たつと自動で閉じる（0 なら閉じない） */
-    show(c: PanelContent, sec = 0, done?: () => void) { cur = c; draw(c); want = 1; holdT = sec; onClose = done ?? null; if (c.img && !c.img.complete) c.img.onload = () => { if (cur === c) draw(c); }; },
-    hide() { if (!want) return; want = 0; cur = null; const d = onClose; onClose = null; d?.(); },
+    show(c: PanelContent, sec = 0, done?: () => void) { cur = c; draw(c); try { const cap = document.getElementById('vrCaption'); if (cap) cap.innerHTML = `<b>${c.tag ?? ''}</b> ${c.title}${c.body ? `<br><span>${c.body}</span>` : ''}`; } catch { /* noop */ } want = 1; holdT = sec; onClose = done ?? null; if (c.img && !c.img.complete) c.img.onload = () => { if (cur === c) draw(c); }; },
+    hide() { if (!want) return; want = 0; cur = null; try { const cap = document.getElementById('vrCaption'); if (cap) cap.textContent = ''; } catch { /* noop */ } const d = onClose; onClose = null; d?.(); },
     /** 毎コマ：頭の正面の少し下へ、ゆっくり追いかける */
     update(dt: number, camera: THREE.Camera) {
       const m = mesh.material as THREE.MeshBasicMaterial; m.opacity += (want - m.opacity) * (1 - Math.exp(-dt * 6)); mesh.visible = m.opacity > 0.02;

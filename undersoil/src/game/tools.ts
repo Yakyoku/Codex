@@ -51,6 +51,8 @@ export function makeTools(scene: THREE.Scene, camera: THREE.Camera, world: World
   };
   // ---- 水を運ぶ（ステージ1の固有の遊び）：水のある区画でくみ、乾いた区画でまく。となりの区画にも水があれば、水の橋がかかってつながる
   let tank = 0; const TANK = 3;
+  // ちがう条件（2 回目の楽しみ）：夏の乾き＝ふだんの乾きが強く、乾きの風が長い
+  const cond = { dry: 1, wind: 60 };
   const stats = { pours: 0, links: 0, sugars: 0, awakened: 0, windSurvived: false };
   // 水をまいた瞬間のしぶき：透明な輪が広がって消える（水の橋が伸びる手ごたえ）
   const splashes: { m: THREE.Mesh; t: number }[] = [];
@@ -61,7 +63,7 @@ export function makeTools(scene: THREE.Scene, camera: THREE.Camera, world: World
   const windEl = document.createElement('div'); windEl.className = 'wind'; document.body.append(windEl);
   const water = (pos?: THREE.Vector3) => {
     const i = world.cellAt(pos ?? camera.position), g = world.grid, c = g.cells[i];
-    if (wind !== 'on') for (const cc of g.cells) cc.dryness = 1;
+    if (wind !== 'on') for (const cc of g.cells) cc.dryness = cond.dry;
     if (tank < TANK && (i === 0 || c.water > 0.6)) {   // 入口の区画には、地上から雨水がしみ込んでくる（いつでもくめる）
       tank = TANK; if (i === 0) { g.addWater(0, 0.7); g.addCarbon(0, 0.15); } else c.water = Math.max(0.45, c.water - 0.1);
       chime(); say(i === 0 ? '入口にしみ込む雨水（あまみず）をくみました（3 回ぶん）' : '水をくみました（3 回ぶん）'); return 'take';
@@ -73,7 +75,7 @@ export function makeTools(scene: THREE.Scene, camera: THREE.Camera, world: World
     say(linked ? `水をまきました（残り ${tank}）。となりの区画と、水の橋（はし）がつながりました！` : `水をまきました（残り ${tank}）。となりにも水があると、水の橋がかかります`); return 'pour';
   };
   return {
-    scan, sugar, water, stats, /** ほかの係（菌糸の滑走など）からの短い知らせ */ say, get tank() { return tank; }, get wind() { return wind; }, /** 確認用：風の残り時間を 1 秒にする */ __endWind() { if (wind === 'on') windT = Math.min(windT, 1); }, get scans() { return scans; }, /** 山場を始める（道しるべから呼ぶ） */ startWind() { if (wind === 'wait') windArmed = true; }, /** 風のあと、種のまわりが乾いていたら、もう一度挑める */ retryWind() { if (wind === 'done' && !stats.windSurvived) { wind = 'wait'; windArmed = true; say('種のまわりに水が戻りました。もう一度、乾きの風が来ます'); } }, get message() { return lastSay; },
+    scan, sugar, water, stats, /** 条件を変える（夏の乾きなど） */ setCondition(c: { dry?: number; wind?: number }) { Object.assign(cond, c); for (const cc of world.grid.cells) cc.dryness = cond.dry; }, /** ほかの係（菌糸の滑走など）からの短い知らせ */ say, get tank() { return tank; }, get wind() { return wind; }, /** 確認用：風の残り時間を 1 秒にする */ __endWind() { if (wind === 'on') windT = Math.min(windT, 1); }, get scans() { return scans; }, /** 山場を始める（道しるべから呼ぶ） */ startWind() { if (wind === 'wait') windArmed = true; }, /** 風のあと、種のまわりが乾いていたら、もう一度挑める */ retryWind() { if (wind === 'done' && !stats.windSurvived) { wind = 'wait'; windArmed = true; say('種のまわりに水が戻りました。もう一度、乾きの風が来ます'); } }, get message() { return lastSay; },
     /** VR の手首の画面用：いまいる区画の数字 */
     read(pos?: THREE.Vector3) { const i = world.cellAt(pos ?? camera.position), c = world.grid.cells[i]; return { cell: i, water: c.water, carbon: c.carbon, microbes: c.microbes, structure: c.structure, vitality: world.grid.vitality(i), all: world.grid.cells.map((_, k) => world.grid.vitality(k)) }; },
     get stock() { return stock; },
@@ -94,12 +96,12 @@ export function makeTools(scene: THREE.Scene, camera: THREE.Camera, world: World
       { const g = world.grid; for (let k = 0; k < g.count; k++) if (!awake.has(k) && g.awakened(k)) { awake.add(k); stats.awakened = awake.size; if (stats.pours > 0) { (fx ? fx('awake') : chime()); say(k < 4 ? `区画 ${k + 1} が目覚めました。眠っていた細菌が、泳ぎ出しています` : k < 8 ? `区画 ${k + 1} が目覚めました。細菌を食べるコルポダが、殻から出てきます` : `区画 ${k + 1} が目覚めました。種（たね）まで、あと少しです`); } } }
       // 乾きの風（設計 GDD 4 の 5）：地表から乾いた空気が下りてきて、入口の側から順に水の膜が切れていく。
       // 切れる前に水を補い、種のまわり（区画 10〜12）の水をつなぎ続ける。失敗しても、乾いた所が休眠に戻るだけで、やり直せる
-      { const g = world.grid, N = g.count, DUR = 60;
+      { const g = world.grid, N = g.count, DUR = cond.wind;
         if (wind === 'wait' && windArmed) { wind = 'on'; windT = DUR; windEl.innerHTML = '<b>乾（かわ）きの風（かぜ）</b><span>入口の側から、水の膜が切れていきます。水を補って、種のまわりの水を守ろう</span><i></i>'; windEl.classList.add('on'); (fx ? fx('wind') : chime()); }
         if (wind === 'on') { windT -= dt; (windEl.querySelector('i') as HTMLElement).style.width = Math.max(0, windT / DUR * 100) + '%';
           const front = (1 - windT / DUR) * (N + 2);                       // 乾いた空気の先頭（区画の番号）。入口から種へ進む
           for (let k = 0; k < N; k++) { g.cells[k].dryness = k < front ? 12 : 1.5; if (g.cells[k].water < 0.15) for (const o of [...g.links[k]]) g.unlink(k, o); }   // 乾ききった区画は、水の橋が切れる
-          if (windT <= 0) { wind = 'done'; for (const c of g.cells) c.dryness = 1; windEl.classList.remove('on'); stats.windSurvived = g.cells.slice(N - 3).every((c) => c.water > 0.35);
+          if (windT <= 0) { wind = 'done'; for (const c of g.cells) c.dryness = cond.dry; windEl.classList.remove('on'); stats.windSurvived = g.cells.slice(N - 3).every((c) => c.water > 0.35);
             say(stats.windSurvived ? '乾きの風を乗りきりました！ 種のまわりの水は保たれています' : '風はやみました。種のまわりが乾いています。もう一度、水を運ぼう'); (fx ? fx(stats.windSurvived ? 'link' : 'awake') : chime()); } } }
       // 細菌は糖の濃いほうへ集まる（走化性）。いちばん新しいしずくへ、数秒かけて寄ってくる。水がないと動けない
       { const d = drops[drops.length - 1]; if (d && world.grid.cells[d.cell].water > 0.25) { pull = Math.min(1, pull + dt / 6); attract?.(d.m.position, pull * Math.max(0, 1 - d.t / 25) ** 0.3); } else { pull = 0; attract?.(null, 0); } }

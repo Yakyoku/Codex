@@ -4,7 +4,10 @@ import type { Species } from '../game/species';
 import ASKS from '../data/asks.json';
 import VOICES from '../data/voices.json';
 /** 紹介のあとの問いかけ（答えは図鑑で見つかる） */
-export const askOf = (id: string) => (ASKS as unknown as Record<string, { q: string; a: string; more?: { q: string; a: string }[] } | undefined>)[id];
+export const askOf = (id: string) => (ASKS as unknown as Record<string, { q: string; a: string; more?: { q: string; a: string; key?: string }[] } | undefined>)[id];
+/** 寄り道の謎で見つけたもの（見つけると、図鑑の問いかけが増える） */
+export const foundSet = () => { try { const a = new Set<string>(JSON.parse(localStorage.getItem('undersoil.found') ?? '[]')); if (localStorage.getItem('undersoil.nazoEmpty') === '1') a.add('empty-hypha'); return a; } catch { return new Set<string>(); } };
+export const markFound = (k: string) => { const a = foundSet(); a.add(k); try { localStorage.setItem('undersoil.found', JSON.stringify([...a])); } catch { /* noop */ } };
 
 export type IntroMode = 'all' | 'name' | 'off';
 export function introMode(): IntroMode { try { const v = localStorage.getItem('undersoil.intro'); if (v === 'name' || v === 'off') return v; } catch { /* noop */ } return 'all'; }

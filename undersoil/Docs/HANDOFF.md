@@ -13,6 +13,7 @@
   - 読み込み画面、紹介カード（`src/ui/card.ts`）、設定（`src/ui/settings.ts`）、VR 版（`src/pages/vr.ts`。同じ区画で見回す・歩く）
 - M1 の残り：下の「次の一手」。
 - 2026-11-28（夕）：**依頼書の M2「菌糸を滑る（M1 の環境の中で）」を、以前「ステージ4で作る」と自分で決めて後回しにしていた（依頼書との食い違い）。持ち主の「依頼書どおり順番に」を受けて M2 に戻した。** 実在のアーバスキュラー菌根菌 *Rhizophagus irregularis*（`src/game/hypha.ts`、`src/data/hypha.json`、調査 `REFERENCE/am-fungus.md`、第三者の事実確認 `FACTCHECK_stage1.md` 末尾）。滑走は `controls.ts`（riding）と `vr.ts`（toggleRide、乗り物の枠、視野を絞る）。振動 `src/core/haptics.ts`。確認：`scripts/check-ride.mjs`（画面版）、`scripts/check-vr-ride.mjs`（VR）、見え方 `scripts/shot-hypha.mjs`、動画 `scripts/video-m2.mjs`。
+- 2026-11-30（続き）：寄り道の謎・観察の課題・ちがう条件・記録カード・VR を家族で（GDD §6）。確認 `scripts/check-extra5.mjs`。見つけた不具合：`COND` を定義より前に使って、すぐ始まる起動で止まる（TDZ）→ 先頭へ。demo.ts が毎コマ乾きを 1 に戻していた → 乾かす（400）だけを戻す。
 - 2026-11-30：M3 の見直し。全場面の撮影 `scripts/shot-tour.mjs`（3 回：PC・iPhone 横向き）。直したもの：小さな画面での板の重なり（game.css の :has）、設定のスクロール、図鑑は出会ったものから開く、道しるべの操作の書き方（入力に合わせる）、菌糸の小さな粒の三角形を減らす、公開の前に組み立て直す（deploy.mjs）。通しの長さ：自動操作で 218 秒＋人の時間で 約 8〜12 分（依頼書 15〜25 分より短い。持ち主の実測待ち）。地上の生き物の声 3 種（台帳・事実確認済み）。
 - 2026-11-29：M3 の VR 版：`src/vr/panel.ts`（目の前に浮かぶ板）、encounters の present、quest の current()。確認 `scripts/check-vr-m3.mjs`。菌糸の遊び・第 2 弾は `scripts/check-hypha5b.mjs`。
 - 2026-11-29：菌糸の遊び 5 つ（GDD §6「菌糸の遊び」）。確認 `scripts/check-hypha5.mjs`（7 項目）。

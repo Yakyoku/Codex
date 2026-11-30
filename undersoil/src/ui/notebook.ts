@@ -14,6 +14,16 @@ const shuffle = <T,>(a: T[]) => { const b = a.slice(); for (let i = b.length - 1
 
 /** 土の歌：遊ぶたびに、つないだ水の橋の順でできる旋律（値は区域 0/1/2）。観察ノートに残して、あとで聞き直せる */
 const KSONG = 'undersoil.songs';
+/** 観察の課題（じっくり見ると、スタンプ） */
+export const TASKS: { key: string; text: string }[] = [
+  { key: 'colpoda', text: 'コルポダを、近くで 10 秒 見つづける' },
+  { key: 'claws', text: '歩いているクマムシの爪（つめ）を、近くで 4 秒 見る' },
+  { key: 'divide', text: '糖のしずくのそばで、細菌がふえるのを 8 秒 見まもる' },
+  { key: 'ride', text: '胞子のそばから種の近くまで、菌糸に乗って滑りきる' },
+  { key: 'voices', text: '地上で、ウグイス・ヒバリ・ミツバチの声を、ぜんぶ聞く' },
+];
+export const tasksDone = () => { try { return new Set<string>(JSON.parse(localStorage.getItem('undersoil.tasks') ?? '[]')); } catch { return new Set<string>(); } };
+export const markTask = (k: string) => { const a = tasksDone(); if (a.has(k)) return false; a.add(k); try { localStorage.setItem('undersoil.tasks', JSON.stringify([...a])); } catch { /* noop */ } return true; };
 export type Song = { d: string; z: number[] };
 export const loadSongs = (): Song[] => { try { const a = JSON.parse(localStorage.getItem(KSONG) ?? '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
 export const saveSong = (z: number[]) => { const a = loadSongs(); a.unshift({ d: new Date().toISOString(), z }); try { localStorage.setItem(KSONG, JSON.stringify(a.slice(0, 12))); return true; } catch { return false; } };
@@ -35,6 +45,7 @@ export function makeNotebook(base: string, open: (id: string) => void, play?: (z
       <div class="nb-grid">${ORDER.map((id) => met.has(id)
         ? `<button type="button" class="nb-card" data-id="${id}"><img src="${thumb(id)}" alt=""><b>${SPECIES[id]?.title ?? SPECIES[id]?.nameJa ?? id}</b>${notes[id] ? '<em>✎ 観察メモあり</em>' : ''}</button>`
         : `<div class="nb-card nb-off"><i>？</i><b>まだ会っていない</b></div>`).join('')}</div>
+      <div class="nb-tasks"><h3>観察の課題 <small>${tasksDone().size} / ${TASKS.length}</small></h3>${TASKS.map((t) => `<div class="${tasksDone().has(t.key) ? 'ok' : ''}"><i>${tasksDone().has(t.key) ? '✓' : ''}</i>${t.text}</div>`).join('')}</div>
       ${loadSongs().length ? `<div class="nb-songs"><h3>土の歌 <small>つないだ水の橋の順でできた旋律。● 区域 A（ピアノ）● 区域 B（木琴）● 区域 C（鐘）</small></h3>${loadSongs().map((sg, i) => `<button type="button" class="btn nb-song" data-song="${i}">▶ ${new Date(sg.d).toLocaleDateString('ja-JP', { month: 'long', day: 'numeric' })}　${sg.z.length} 音 ${songDots(sg.z)}</button>`).join('')}</div>` : ''}
       ${(() => { let b = NaN; try { b = Number(localStorage.getItem('undersoil.rideBest') ?? NaN); } catch { /* noop */ } return Number.isFinite(b) ? `<div class="nb-ride"><h3>菌糸の滑走の記録</h3><p>胞子のそばから種の近くまで（約 0.7 mm）<b>${b} 秒</b>。本物の菌糸が同じ長さを伸びるには、およそ 3〜6 時間かかります（約 ${Math.round(3 * 3600 / b).toLocaleString()}〜${Math.round(6 * 3600 / b).toLocaleString()} 倍）。</p></div>` : ''; })()}
       <div class="nb-actions"><button type="button" class="btn" data-notes>自分の観察を書く</button><button type="button" class="btn primary" data-quiz ${quizItems().length < 2 ? 'disabled' : ''}>部分の名前クイズ</button><button type="button" class="btn" data-close>とじる</button></div>

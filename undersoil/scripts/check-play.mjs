@@ -40,6 +40,7 @@ ok('地上の本物の鳥と虫の声を読み込む（9 本）', await until(()
 ok('聞こえた声の字幕と、図鑑への登録', await until(() => document.querySelector('.sfx-cap.on') && JSON.parse(localStorage.getItem('undersoil.zukan') ?? '[]').some((id) => ['horornis-diphone', 'alauda-arvensis', 'apis-mellifera'].includes(id)), 120000));
 const res = await ev(() => document.querySelector('dialog.result')?.textContent?.replace(/\s+/g, ' ').slice(0, 160));
 console.log('ゲームの中の経過時間（秒、移動なしの自動操作）:', await ev(() => Math.round(window.__gameT)));
+ok('記録カードを画像で保存・ちがう条件のボタン', await ev(() => { const r = document.querySelector('dialog.result'); r.querySelector('[data-card]')?.click(); return !!window.__cardMade && r.querySelectorAll('[data-cond]').length >= 2; }));
 ok('土の歌：結果の画面で聞けて、ノートに残せる', await ev(() => { const r = document.querySelector('dialog.result'); const p = r.querySelector('[data-play]'), k = r.querySelector('[data-keep]'); if (!p || !k) return false; p.click(); k.click(); return window.__bsong.song.length >= 8 && JSON.parse(localStorage.getItem('undersoil.songs') ?? '[]').length > 0; }));
 ok('観察ノートに土の歌', await ev(() => { document.querySelector('dialog.result [data-nb]').click(); const n = [...document.querySelectorAll('dialog.notebook')].find((d) => d.open); const b = n?.querySelector('[data-song]'); b?.click(); return !!b; }));
 console.log('song', await ev(() => JSON.stringify(window.__bsong.song)), 'audio', await ev(() => JSON.stringify(window.__audio.state())));

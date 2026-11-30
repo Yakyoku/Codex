@@ -273,3 +273,8 @@ body.free .btn.tool.peek { display: none; } body.free.riding .btn.tool.peek { di
 body:has(.card.show) .quest, body:has(.guide.on) .quest { opacity: 0 !important; pointer-events: none; }
 body:has(.scope.on) .scan.on { opacity: 0 !important; pointer-events: none; }
 @media (max-height: 500px) { body:has(.wind.on) .quest { opacity: 0 !important; } }
+.nb-tasks { margin: 14px 0 0; display: grid; gap: 4px; } .nb-tasks h3 { margin: 0 0 4px; font-size: 1em; font-weight: 600; } .nb-tasks h3 small { color: var(--dim); font-weight: 400; margin-left: 6px; }
+.nb-tasks div { display: flex; gap: 8px; align-items: center; font-size: .9em; color: var(--dim); } .nb-tasks div.ok { color: #d8f0c8; } .nb-tasks i { display: inline-flex; width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); align-items: center; justify-content: center; font-style: normal; font-size: 12px; } .nb-tasks .ok i { background: #6fae6a; border-color: #6fae6a; color: #10200c; }
+.res-again { margin: 10px 0 4px; display: grid; gap: 6px; } .res-again b { color: #ffd27a; letter-spacing: .06em; } .res-again div { display: flex; gap: 8px; flex-wrap: wrap; }
+.res-card { margin: 10px 0 0; }
+.vr-caption { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(720px, 92vw); color: #efe6d8; font-size: 15px; line-height: 1.6; text-align: center; text-shadow: 0 1px 3px #000; pointer-events: none; } .vr-caption b { color: #ffd27a; margin-right: 6px; } .vr-caption span { color: #d8cdbb; font-size: 13px; }
