@@ -10,6 +10,8 @@ export class GameAudio {
   volume = 0.8;
   /** 音楽（持続音・環境音）と効果音の大きさ（設定画面）。声の大きさは読み上げの設定 */
   musicVol = 1; sfxVol = 1;
+  /** 片耳で聞く人向け：左右の音をまとめる */
+  mono = false; private out!: AudioNode; private layers: { g: GainNode; at: number }[] = []; private hum!: GainNode; private beamWas = false; private foot = 1; private root = 1; private paused = false;
   /** 声が流れている間は、音楽を少し下げて声を聞き取りやすくする */
   speaking: () => boolean = () => false;
   /** 器官の音色の主題（start() の前に決める）：eye / nose / lung / gut / vessel / heart / brain */
@@ -18,12 +20,15 @@ export class GameAudio {
     if (this.ctx) { void this.ctx.resume(); return; }
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
-    const c = (this.ctx = new AC());
+    const c = (this.ctx = new AC({ latencyHint: 'interactive' }));
     this.master = c.createGain(); this.master.gain.value = this.volume;
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
     this.muffle = c.createBiquadFilter(); this.muffle.type = 'lowpass'; this.muffle.frequency.value = 900; this.muffle.Q.value = 0.4;
     this.music = c.createGain(); this.sfx = c.createGain(); this.music.connect(this.master); this.sfx.connect(this.master);
-    this.muffle.connect(comp); comp.connect(this.music); this.master.connect(c.destination);
+    this.muffle.connect(comp); comp.connect(this.music); // 最後に、音が割れないよう強くおさえる（いくつもの音が重なったとき）
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12;
+    this.master.connect(lim); lim.connect(c.destination); this.out = lim;
+    if (this.mono) { c.destination.channelCount = 1; c.destination.channelCountMode = 'explicit'; c.destination.channelInterpretation = 'speakers'; }
     // 残響：体の中の、濡れた小さな部屋の響き（器官ごとに長さを変える。心臓・肺は長め、目・脳は短め）。雑音から合成した応答を畳み込む
     const rt = ({ eye: 0.9, nose: 1.1, lung: 1.8, gut: 1.4, vessel: 1.3, heart: 2.0, brain: 1.0 } as Record<string, number>)[this.theme] ?? 1.2;
     this.verb = c.createConvolver(); this.verb.buffer = this.impulse(rt); this.verbG = c.createGain(); this.verbG.gain.value = 0.22;
@@ -49,6 +54,16 @@ export class GameAudio {
       if (th.vib > 0) { const v = c.createOscillator(); v.frequency.value = th.vib * (0.9 + 0.2 * Math.random()); const vg = c.createGain(); vg.gain.value = sick * k * 0.004; v.connect(vg); vg.connect(o.frequency); v.start(); }
       this.drone.push({ o, g, sick: sick * k, well: well * k });
     });
+    // 回復とともに育つ音楽：治るほど、上の声部（5度・オクターブ・9度）が一つずつ加わり、ゆっくり揺れる和音になる
+    this.root = k;
+    [[220, 0.25], [329.63, 0.45], [440, 0.65], [493.88, 0.85]].forEach(([f, at]) => {
+      const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f * k; const g = c.createGain(); g.gain.value = 0;
+      const tr = c.createOscillator(); tr.frequency.value = 0.18 + Math.random() * 0.1; const tg = c.createGain(); tg.gain.value = 0.006; tr.connect(tg); tg.connect(g.gain); tr.start();
+      o.connect(g); g.connect(tone); o.start(); this.layers.push({ g, at });
+    });
+    // 病んだ所を狙っているときの、かすかな濁ったうなり（どこを治せばよいかを、耳でも知らせる）
+    { const a = c.createOscillator(), b = c.createOscillator(); a.type = b.type = 'triangle'; a.frequency.value = 196 * k; b.frequency.value = 207.65 * k; this.hum = c.createGain(); this.hum.gain.value = 0;
+      a.connect(this.hum); b.connect(this.hum); this.hum.connect(this.sfx); a.start(); b.start(); }
     // 血流：低く濾した雑音
     const noise = this.noise(4);
     const ns = c.createBufferSource(); ns.buffer = noise; ns.loop = true;
@@ -88,15 +103,20 @@ export class GameAudio {
     if (this.bedLP && this.ctx) this.bedLP.frequency.setTargetAtTime(400 + 5200 * mean * mean, this.ctx.currentTime, 0.8);
     const c = this.ctx; if (!c) return; const t = c.currentTime;
     this.master.gain.setTargetAtTime(this.volume, t, 0.1);
-    const sp = this.speaking(); this.music.gain.setTargetAtTime(this.musicVol * (sp ? 0.5 : 1), t, sp ? 0.15 : 0.6);
+    const sp = this.speaking(); if (!this.paused) this.music.gain.setTargetAtTime(this.musicVol * (sp ? 0.5 : 1), t, sp ? 0.15 : 0.6);
     this.sfx.gain.setTargetAtTime(this.sfxVol, t, 0.1);
     this.events(t);
-    this.muffle.frequency.setTargetAtTime(700 + 5200 * mean * mean, t, 0.4);
+    if (!this.paused) this.muffle.frequency.setTargetAtTime(700 + 5200 * mean * mean, t, 0.4);
     this.drone.forEach((d, i) => {
       d.o.frequency.setTargetAtTime(d.sick + (d.well - d.sick) * smooth(mean), t, 0.8);
       d.g.gain.setTargetAtTime((i === 0 ? 0.11 : 0.05) * (0.7 + 0.3 * mean), t, 0.5);
     });
     this.flowG.gain.setTargetAtTime(0.02 + 0.3 * flow, t, 0.5);
+    for (const l of this.layers) l.g.gain.setTargetAtTime(mean > l.at ? 0.018 * Math.min(1, (mean - l.at) / 0.12) : 0, t, 1.2);
+    // 光を出し始めた瞬間（ふくらむ音）と、止めた瞬間（抜ける音）
+    if (beam !== this.beamWas) { this.beamWas = beam; const o = c.createOscillator(), e = c.createGain(); o.type = 'sine';
+      if (beam) { o.frequency.setValueAtTime(440, t); o.frequency.exponentialRampToValueAtTime(880, t + 0.18); } else { o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(330, t + 0.22); }
+      e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(0.035, t + 0.03); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.25); o.connect(e); e.connect(this.sfx); o.start(t); o.stop(t + 0.3); }
     this.beamG.gain.setTargetAtTime(beam ? 0.05 : 0, t, 0.08);
     // 心拍：位相が一回りするたびに、低い二つの音（ドッ・クン）
     const beat = Math.floor(heartPhase / (Math.PI * 2));
@@ -142,7 +162,8 @@ export class GameAudio {
     const src = c.createBufferSource(); src.buffer = this.noiseBuf ?? (this.noiseBuf = this.noise(1)); src.playbackRate.value = 0.8 + Math.random() * 0.4;
     const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = ({ heart: 260, vessel: 320, gut: 380, lung: 520, nose: 600, eye: 700, brain: 480 } as Record<string, number>)[this.theme] ?? 450; bp.Q.value = 1.4;
     const e = c.createGain(); e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(0.12 * strength, t + 0.012); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-    src.connect(bp); bp.connect(e); e.connect(this.sfx); src.start(t, Math.random() * 0.5); src.stop(t + 0.2);
+    const pan = c.createStereoPanner(); this.foot = -this.foot; pan.pan.value = this.mono ? 0 : 0.18 * this.foot;   // 左右の足で、わずかに左右に振る
+    src.connect(bp); bp.connect(e); e.connect(pan); pan.connect(this.sfx); src.start(t, Math.random() * 0.5); src.stop(t + 0.2);
   }
   /** 泳ぎ：速さに応じて、水をかく音の大きさと明るさを変える */
   swim(speed: number) { const c = this.ctx; if (!c || !this.swimG) return; const k = Math.min(1, speed / 3); this.swimG.gain.setTargetAtTime(0.14 * k, c.currentTime, 0.2); this.swimLP.frequency.setTargetAtTime(220 + 900 * k, c.currentTime, 0.2); }
@@ -152,6 +173,8 @@ export class GameAudio {
     const e = c.createGain(); e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(0.05, t + 0.01); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.9); o.connect(e); e.connect(this.sfx); o.start(t); o.stop(t + 1);
   }
   /** 浄化の光の音の高さ：病んだ所に当たっているほど低く、治るにつれて澄んで高くなる */
+  /** 狙っている所の病の度合い（0＝健康〜1＝重い）。うなりの大きさにする */
+  aimSick(v: number) { const c = this.ctx; if (!c || !this.hum) return; this.hum.gain.setTargetAtTime(this.paused ? 0 : 0.012 * Math.max(0, Math.min(1, v)), c.currentTime, 0.25); }
   beamHealth(h: number) { const c = this.ctx; if (!c || !this.beamTone) return; this.beamTone.frequency.setTargetAtTime(660 + 440 * Math.max(0, Math.min(1, h)), c.currentTime, 0.15); }
   /** ボタンを押したときの、小さく柔らかい音 */
   click() {
@@ -179,10 +202,15 @@ export class GameAudio {
     else this.evT = t + 10;
   }
   /** 一区切り回復したとき：小さく和音が開く（回復の手応え） */
-  restored(step: number) { const base = [392, 440, 493.9, 523.3, 587.3, 659.3][step % 6]; this.chime([base, base * 1.5, base * 2], 0.05); }
+  restored(step: number) { const k = this.root; const base = [440, 493.88, 554.37, 659.25, 739.99, 880][step % 6] * k; this.chime([base, base * 1.5, base * 2], 0.05); }   // 器官の持続音と同じ調で鳴らす
   /** 回復の瞬間：和音が開く */
-  resolve() { this.chime([220, 277.18, 329.63, 440, 554.37, 659.25], 0.09); }
-  suspend(on: boolean) { if (this.ctx) void (on ? this.ctx.suspend() : this.ctx.resume()); }
+  resolve() { const k = this.root; this.chime([220, 277.18, 329.63, 440, 554.37, 659.25].map((f) => f * k * 2), 0.09); }
+  /** 一時停止：音を止めずに、遠くでこもって聞こえるようにする（ボタンの音は鳴る） */
+  suspend(on: boolean) { const c = this.ctx; if (!c) return; this.paused = on; const t = c.currentTime; this.muffle.frequency.setTargetAtTime(on ? 300 : 2000, t, 0.2); this.music.gain.setTargetAtTime(on ? this.musicVol * 0.35 : this.musicVol, t, 0.2); if (on) this.beamG.gain.setTargetAtTime(0, t, 0.05); }
+  /** 床に降り立ったとき・泳ぎ出したとき */
+  land(strength: number) { const c = this.ctx; if (!c) return; this.thump(c.currentTime, 70, 0.2 * strength); this.step(strength); }
+  swimOff() { const c = this.ctx; if (!c) return; const t = c.currentTime; const s = c.createBufferSource(); s.buffer = this.noiseBuf ?? (this.noiseBuf = this.noise(1)); const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(1200, t + 0.4);
+    const e = c.createGain(); e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(0.08, t + 0.1); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.5); s.connect(bp); bp.connect(e); e.connect(this.sfx); s.start(t); s.stop(t + 0.55); }
 }
 const smooth = (x: number) => x * x * (3 - 2 * x);
 

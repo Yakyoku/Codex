@@ -201,3 +201,21 @@ button:focus-visible, .btn:focus-visible, select:focus-visible, input:focus-visi
 #tut.on { opacity:1; }
 @media (max-height: 520px) { #tut { top:calc(var(--b) + 3.4em); font-size:.78em; } }
 body.hubbing #guide, body.hubbing #tut, body.viewing #guide, body.viewing #tut { visibility:hidden; }
+/* タイトルの背景：これから入る区域の住人の絵を、暗くぼかして */
+#title::before { content:''; position:absolute; inset:-4%; background:var(--zbg) center/cover no-repeat; filter:blur(14px) brightness(.32) saturate(.8); opacity:.9; z-index:-1; }
+/* 一区切り回復したとき：患者の窓がふわっと明るくなる */
+#patient.lift { animation: lift 1.4s ease-out; }
+@keyframes lift { 0% { box-shadow:0 0 0 #7fe0d200; filter:brightness(1); } 25% { box-shadow:0 0 26px #7fe0d2aa; filter:brightness(1.35); } 100% { box-shadow:0 0 0 #7fe0d200; filter:brightness(1); } }
+#title { isolation:isolate; overflow:hidden; }
+/* 字幕・紹介カード・診断・患者の窓：後ろの景色をぼかす、すりガラスの板（文字が景色に負けない） */
+#subs.on, #card.on, #dx, #patient, #tut { -webkit-backdrop-filter: blur(6px) saturate(1.1); backdrop-filter: blur(6px) saturate(1.1); }
+#load .st { color:#7fe0d2aa; font-size:.78em; margin-top:.6em; min-height:1.2em; letter-spacing:.08em; }
+/* 図鑑：本物の顕微鏡写真 */
+#atlas .real { grid-column: 1 / -1; display:flex; flex-wrap:wrap; gap:.8em; align-items:flex-start; padding:.6em 0 1em; border-bottom:1px solid #ffffff1a; }
+#atlas .real h4 { width:100%; margin:.2em 0; font-weight:400; color:var(--acc); letter-spacing:.08em; }
+#atlas .real figure { margin:0; width:min(100%,300px); } #atlas .real img { width:100%; border-radius:6px; display:block; }
+#atlas .real figcaption { font-size:.8em; color:#cfdcdf; line-height:1.6; margin-top:.3em; } #atlas .real small { display:block; color:var(--dim); font-size:.9em; }
+/* 一時停止：本物との違い */
+#pause .simp { max-width:34em; font-size:.85em; line-height:1.7; color:#cfdcdf; text-align:left; background:#ffffff0a; padding:.7em 1em; border-radius:8px; }
+#pause .simp b { display:block; color:var(--acc); font-weight:400; margin-bottom:.2em; } #pause .simp span { display:block; }
+#atlas .it { position:relative; } #atlas .it .mk { position:absolute; left:.6em; top:.6em; font-size:.7em; padding:.1em .5em; border-radius:1em; background:#000a; color:#cfdcdf; }

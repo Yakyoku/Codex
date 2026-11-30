@@ -1,0 +1,11 @@
+{
+ "鼻": [{ "src": "airway_cilia", "ja": "気道の上皮（走査電子顕微鏡）：線毛がびっしり生えた細胞の表面", "credit": "Louisa Howard（Dartmouth 電子顕微鏡施設）・パブリックドメイン" }],
+ "肺": [{ "src": "alveolar_sac", "ja": "肺胞の壁（透過電子顕微鏡、マウス）：薄い壁の中を毛細血管が通る", "credit": "Louisa Howard, Michael Binder・パブリックドメイン" }],
+ "腸": [{ "src": "ecoli", "ja": "大腸菌（走査電子顕微鏡、12,800倍）", "credit": "CDC / Evangeline Sowers, Janice Carr・パブリックドメイン" }],
+ "血管": [{ "src": "blood_clot", "ja": "血のかたまり（走査電子顕微鏡）：赤血球がフィブリンの網にからめとられている", "credit": "Janice Carr（CDC）・パブリックドメイン" },
+          { "src": "blood_cells", "ja": "血液の細胞（走査電子顕微鏡）：赤血球・血小板・白血球", "credit": "Bruce Wetzel, Harry Schaefer（米国国立がん研究所）・パブリックドメイン" }],
+ "心臓": [{ "src": "cardiac_muscle", "ja": "心筋の縦切り（光学顕微鏡、200倍）：縞もようと、細胞の境目の介在板", "credit": "Berkshire Community College Bioscience Image Library・CC0" }],
+ "脳": [{ "src": "brain_capillaries", "ja": "脳の毛細血管（走査電子顕微鏡、マウス、色は後から付けたもの）", "credit": "Suffian ほか（Wellcome Collection）・CC BY 4.0" },
+        { "src": "neuron", "ja": "海馬の神経細胞（共焦点顕微鏡）：枝分かれした樹状突起", "credit": "Claudius Griesinger（Wellcome Collection）・CC BY 4.0" },
+        { "src": "microglia", "ja": "ミクログリア（赤く染めたもの。青は核）", "credit": "J. Wegiel・CC BY 4.0" }]
+}

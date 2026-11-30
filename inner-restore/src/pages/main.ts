@@ -27,6 +27,7 @@ import { HubView, organs, vitals } from '../game/hub';
 import { resetSave } from '../core/save';
 import { buildUI, renderAtlas, ATLAS, TIPS_BY } from '../game/ui';
 import tuning from '../data/tuning.json';
+import simplify from '../data/simplify.json';
 
 const W = window as unknown as Record<string, unknown>;
 const errors: string[] = (W.__irErrors = []) as string[];
@@ -47,9 +48,13 @@ async function main() {
   const tipEl = $('load').querySelector('.tip') as HTMLElement, barEl = $('load').querySelector('i') as HTMLElement;
   // 読み込む区域の器官に合った豆知識を出す
   const TIPS = TIPS_BY[ZONES.find((z) => z.id === (Q.get('zone') ?? loadSave().zone ?? 'retina'))?.stage ?? 'eye'] ?? TIPS_BY.eye;
+  // タイトルと読み込みの背景に、これから入る区域の主な住人の写真（図鑑の絵）を、暗くぼかして敷く
+  { const ZB: Record<string, string> = { retina: 'rbc', lens: 'lens_fiber', photo: 'rod', cilia: 'cilium', mucus: 'goblet_cell', olfactory: 'olfactory_neuron', bronchiole: 'club_cell', alveolus: 'alveolus', alvwall: 'alveolus', villi: 'villus', colon: 'bacteroides', crypt: 'paneth_cell', valve: 'vein_valve', plaque: 'plaque', clot: 'fibrin', endo: 'purkinje_fiber', myo: 'cardiomyocyte', scar: 'collagen_scar', bbb: 'bbb', cortex: 'neuron', amyloid: 'amyloid_plaque' };
+    const zid = Q.get('zone') ?? loadSave().zone ?? 'retina'; if (ZB[zid]) $('title').style.setProperty('--zbg', `url(/static/img/atlas/${ZB[zid]}.webp)`); }
   let tipI = Math.floor(Math.random() * TIPS.length); tipEl.textContent = TIPS[tipI];
   const tipTimer = setInterval(() => { tipI = (tipI + 1) % TIPS.length; tipEl.textContent = TIPS[tipI]; }, 5000);
   const progress = (p: number) => (barEl.style.width = `${p * 100}%`);
+  const stat = (m: string) => { const el = $('load').querySelector('.st'); if (el) el.textContent = m; };
   if (device === 'quest') { $('l-vr').style.cssText = 'font-size:1.5em;border:1px solid var(--acc);padding:.5em 1em'; }
   ($('o-backend') as HTMLSelectElement).value = backendPrefFromURL();
   ($('o-post') as HTMLSelectElement).value = store.get('ir.post') ?? 'on';
@@ -73,7 +78,9 @@ async function main() {
   const ctl = { look: Number(store.get('ir.look') ?? 1), inv: store.get('ir.inv') === '1', tog: store.get('ir.tog') === '1' };
   $('b-settings').onclick = (e) => { e.stopPropagation(); settingsUI.open(); };
 
-  progress(0.1);
+  progress(0.1); stat('描画の準備をしています');
+  // 区域のプログラムは、描画の準備と同時に取りに行く（待ち時間を重ねる）
+  { const z0 = ZONES.find((z) => z.id === (Q.get('zone') ?? loadSave().zone ?? 'retina')) ?? ZONES[0]; void z0.load().catch(() => {}); }
   let info = await createRenderer(canvas, { pref: backendPrefFromURL() });
   const { renderer, isWebGPU, backendLabel } = info;
   const tier = pickTier(device, isWebGPU);
@@ -81,7 +88,10 @@ async function main() {
   const dprMax = Math.min(window.devicePixelRatio || 1, tier === 'pc-high' ? 1.5 : tier === 'compat' ? 1.25 : 1.5);
   fitRenderer(renderer, camera, dprMax);
   // モバイルは画素数が多いので、最初は控えめな解像度から始め、速さを見て上げ下げする
-  const dyn = Q.has('frames') || Q.has('sim') ? null : new DynamicResolution(renderer, 0.6, dprMax, tier === 'mobile-high' ? Math.min(1.1, dprMax) : dprMax);
+  // 描画解像度：前回この端末でちょうどよかった値から始める（毎回、重い所から下げ直さない）
+  const dynKey = `ir.dyn.${tier}`, dynPrev = Number(store.get(dynKey) ?? 0);
+  const dyn = Q.has('frames') || Q.has('sim') ? null : new DynamicResolution(renderer, 0.6, dprMax, dynPrev > 0 ? Math.min(dprMax, Math.max(0.6, dynPrev)) : tier === 'mobile-high' ? Math.min(1.1, dprMax) : dprMax);
+  addEventListener('pagehide', () => { if (dyn) store.set(dynKey, dyn.scale.toFixed(2)); });
   W.__dyn = dyn;
   progress(0.3);
   // 区域：URL の ?zone= か、保存した続きから。区域ごとに別のファイルを後から読み込む
@@ -94,7 +104,9 @@ async function main() {
   // 読み込みを並べて進める：主人公の模型・区域の環境音・最初の語りの声を、区域の組み立てと同時に取りに行く
   const diverP = Diver.load(tier === 'pc-high' || tier === 'mobile-high');
   const bedP = fetch(`/static/audio/${ZONES[zi].id}.m4a`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+  stat('区域を組み立てています');
   const stage = await (await ZONES[zi].load()).build(renderer, tier, { entrance });
+  stat('潜行士の準備をしています');
   void preloadLine(stage.start.swimming && stage.meta.enter ? stage.meta.enter : stage.meta.arrive);
   // 同じステージ（器官）の区域の並び。区域を治しきると、この中の次へ進む
   const SZS = stageZones(ZONES[zi].stage), si = SZS.indexOf(ZONES[zi]);
@@ -109,6 +121,7 @@ async function main() {
   // 映像の仕上げは設定で切れる（ir.post=off）。失敗したら自動で切って、そのまま描き続ける
   let post = Q.get('post') === 'off' || (store.get('ir.post') === 'off' && !Q.has('post')) ? null : createPost(renderer, stage.scene, camera, Q.get('post') === 'full' ? 'pc-high' : tier, { ao: Q.get('ao') !== '0' && (tier === 'pc-high' || Q.has('ao')) });
   const audio = new GameAudio(); audio.theme = ZONES[zi].stage; audio.speaking = isSpeaking;
+  audio.mono = store.get('ir.mono') === '1'; { const mo = $('o-mono') as HTMLSelectElement; mo.value = audio.mono ? '1' : '0'; mo.onchange = () => { store.set('ir.mono', mo.value); toast('次に読み込んだときから反映されます'); }; }
   audio.musicVol = Number(store.get('ir.mvol') ?? 1); audio.sfxVol = Number(store.get('ir.svol') ?? 1);
   for (const [id, k, key] of [['o-mvol', 'musicVol', 'ir.mvol'], ['o-svol', 'sfxVol', 'ir.svol']] as const) { const r = $(id) as HTMLInputElement; r.value = String(audio[k]); $(id + '-v').textContent = `×${audio[k].toFixed(2)}`;
     r.oninput = () => { audio[k] = Number(r.value); $(id + '-v').textContent = `×${audio[k].toFixed(2)}`; store.set(key, r.value); }; r.onchange = () => { if (k === 'sfxVol') audio.chime(); }; }
@@ -197,6 +210,8 @@ async function main() {
   const hold = (id: string, set: (v: boolean) => void) => { const b = $(id); const on = (e: Event) => { e.preventDefault(); set(true); b.classList.add('on'); }; const off = () => { set(false); b.classList.remove('on'); };
     b.addEventListener('touchstart', on, { passive: false }); b.addEventListener('touchend', off); b.addEventListener('touchcancel', off); b.addEventListener('mousedown', on); b.addEventListener('mouseup', off); };
   hold('tb-fire', (v) => (input.touchFire = v)); { const b = $('tb-dash'); b.addEventListener('touchstart', (e) => { e.preventDefault(); input.touchDash = !input.touchDash; b.classList.toggle('on', input.touchDash); }, { passive: false }); } hold('tb-scan', (v) => (input.touchScan = v)); hold('tb-up', (v) => (input.touchUp = v)); hold('tb-down', (v) => (input.touchDown = v));
+  // 一時停止の画面に「この区域の、本物との違い」（遊びやすさのために変えた所・作り事の所）を出す
+  { const SM = simplify as unknown as Record<string, string[]> & { _speed: Record<string, string> }; const el = document.createElement('div'); el.className = 'simp'; el.innerHTML = `<b>この区域の、本物との違い</b>${[...(SM[ZONES[zi].id] ?? []), ...SM._all].map((x) => `<span>・${x}</span>`).join('')}${SM._speed[ZONES[zi].id] ? `<b style="margin-top:.5em">実際の速さ</b><span>・${SM._speed[ZONES[zi].id]}</span>` : ''}`; $('pause').insertBefore(el, $('p-hub')); }
   const setPause = (p: boolean) => { if (!started || finished) return; paused = p; $('pause').classList.toggle('hide', !p); audio.suspend(p); if (p) document.exitPointerLock?.(); };
   const openAtlas = (o: boolean) => { if (o) renderAtlas($('atlas').querySelector('.grid') as HTMLElement, known, openViewer, hasModel); $('atlas').classList.toggle('hide', !o); if (o) { paused = true; document.exitPointerLock?.(); } else if ($('pause').classList.contains('hide')) paused = false; };
   const full = () => { const d = document as Document & { webkitFullscreenElement?: Element }; const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
@@ -304,7 +319,7 @@ async function main() {
         y += b.pvc ? -0.35 * g(d, 0, 0.05) + 1.0 * g(d, 0.06, 0.06) - 0.4 * g(d, 0.25, 0.09) : 0.12 * g(d, -0.16, 0.035) - 0.12 * g(d, -0.02, 0.01) + 1.0 * g(d, 0, 0.012) - 0.22 * g(d, 0.025, 0.012) + 0.25 * g(d, 0.28, 0.06); } return y; };
       wx.beginPath(); for (let x = 0; x <= w; x += 2) { const tt = time - (w - x) / w * sec; const y = base - v(tt) * h * 0.42; if (x === 0) wx.moveTo(x, y); else wx.lineTo(x, y); }
       wx.strokeStyle = 'rgba(120,255,170,.95)'; wx.lineWidth = Math.max(1.5, h * 0.016); wx.shadowBlur = h * 0.05; wx.shadowColor = 'rgba(120,255,170,.8)'; wx.stroke(); wx.shadowBlur = 0;
-      wx.fillStyle = 'rgba(220,255,235,.92)'; wx.font = `${Math.round(h * 0.11)}px IRJP, sans-serif`; wx.fillText(`心拍 ${rate}回/分　${wispM > 0.95 ? 'リズム 正常' : wispM > 0.4 ? 'リズム 少し乱れ' : 'リズム 乱れ'}`, w * 0.05, h * 0.18);
+      wx.fillStyle = 'rgba(220,255,235,.92)'; wx.font = `${Math.round(h * 0.11)}px IRJP, sans-serif`; wx.fillText(`心拍 ${rate}回/分　${wispM > 0.95 ? 'リズム 正常' : wispM > 0.4 ? 'リズム 少し乱れ' : 'リズム 乱れ'}`, w * 0.05, h * 0.18); wx.font = `${Math.round(h * 0.08)}px IRJP, sans-serif`; wx.fillText('正常の目安 60〜100回/分', w * 0.05, h * 0.95);
       return;
     }
     if (circP) {
@@ -332,7 +347,7 @@ async function main() {
       const rate = 22 - 7 * wispM, amp = 0.12 + 0.26 * wispM;
       wx.beginPath(); for (let x = 0; x <= w; x += 3) { const tt = time - (w - x) / w * 8; const y = h * 0.62 - Math.sin(tt * rate / 60 * Math.PI * 2) * h * amp; if (x === 0) wx.moveTo(x, y); else wx.lineTo(x, y); }
       wx.strokeStyle = `rgba(150,235,220,${(0.5 + 0.5 * wispM).toFixed(2)})`; wx.lineWidth = Math.max(2, h * 0.025); wx.shadowBlur = h * 0.05; wx.shadowColor = 'rgba(150,235,220,.8)'; wx.stroke();
-      wx.fillStyle = 'rgba(230,250,245,.9)'; wx.font = `${Math.round(h * 0.11)}px IRJP, sans-serif`; wx.fillText(`呼吸 ${Math.round(rate)}回/分　酸素 ${Math.round(91 + 7 * wispM)}%`, w * 0.05, h * 0.2);
+      wx.fillStyle = 'rgba(230,250,245,.9)'; wx.font = `${Math.round(h * 0.11)}px IRJP, sans-serif`; wx.fillText(`呼吸 ${Math.round(rate)}回/分　酸素 ${Math.round(91 + 7 * wispM)}%`, w * 0.05, h * 0.2); wx.font = `${Math.round(h * 0.08)}px IRJP, sans-serif`; wx.fillText('正常の目安 呼吸 12〜20回/分・酸素 96〜99%', w * 0.05, h * 0.95);
       return;
     }
     if (!smell) return; const w = (wc.width = wc.clientWidth || 300), h = (wc.height = wc.clientHeight || 170); wx.clearRect(0, 0, w, h);
@@ -407,7 +422,7 @@ async function main() {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     let turnRate = 0;
     // 床から上へ泳ぎ出す（上へボタン）。床に向かって泳いで着くと、歩きに戻る
-    if (!swimming && input.swimUp && !finished) { swimming = true; swimVel.set(vel.x, P.swimLift, vel.z); }
+    if (!swimming && input.swimUp && !finished) { swimming = true; swimVel.set(vel.x, P.swimLift, vel.z); audio.swimOff(); }
     if (swimming) {
       // 体液の中：視点の向き（上下も含む）へ進む。上へ／下へボタンで浮き沈み。水の抵抗で、ゆっくり加速しゆっくり止まる
       const S = P.swimSpeed * (input.dash ? P.swimDash : 1) * (input.fire ? 0.5 : 1) * (input.scan ? 0.5 : 1);
@@ -420,7 +435,7 @@ async function main() {
       pos.addScaledVector(swimVel, dt);
       const fy = stage.floorHeight(pos.x, pos.z);
       if (pos.y > fy + (M.swimCeil ?? P.swimCeil)) { pos.y = fy + (M.swimCeil ?? P.swimCeil); swimVel.y = Math.min(0, swimVel.y); }
-      if (pos.y <= fy + 0.02 && swimVel.y <= 0.05 && !input.swimUp) { pos.y = fy; swimming = false; curSpeed = Math.hypot(swimVel.x, swimVel.z); if (!arrived) { arrived = true; writeSave({ arrived: true }); if (started) say(M.arrive, 10); } }
+      if (pos.y <= fy + 0.02 && swimVel.y <= 0.05 && !input.swimUp) { pos.y = fy; swimming = false; audio.land(Math.min(1, 0.4 + Math.abs(swimVel.y))); curSpeed = Math.hypot(swimVel.x, swimVel.z); if (!arrived) { arrived = true; writeSave({ arrived: true }); if (started) say(M.arrive, 10); } }
       else pos.y = Math.max(pos.y, fy);
       const hs = Math.hypot(swimVel.x, swimVel.z), vs = swimVel.length();
       const wantFace = hs > 0.35 ? Math.atan2(swimVel.x, swimVel.z) : input.fire ? yaw : facing;
@@ -513,7 +528,7 @@ async function main() {
     // 照準の輪：狙っている所が病んでいれば暖かい色、治っていれば青緑。光の届く範囲の外なら薄く（どこを狙えばよいかが一目でわかる）
     if ((retT -= dt) <= 0 && started) { retT = 0.08; camera.getWorldDirection(dir); let hh = -1;
       for (let s2 = 2; s2 < tuning.beam.range + tuning.camera.distance; s2 += 0.6) { tmp.copy(camera.position).addScaledVector(dir, s2); if (tmp.y <= stage.floorHeight(tmp.x, tmp.z)) { hh = stage.health.sample(tmp.x, tmp.z); break; } }
-      const ret = $('reticle'); ret.classList.toggle('far', hh < 0); ret.classList.toggle('sick', hh >= 0 && hh < 0.55); ret.classList.toggle('well', hh >= 0.85); }
+      const ret = $('reticle'); ret.classList.toggle('far', hh < 0); ret.classList.toggle('sick', hh >= 0 && hh < 0.55); ret.classList.toggle('well', hh >= 0.85); audio.aimSick(hh < 0 ? 0 : Math.max(0, (0.6 - hh) / 0.6)); }
     const bo = stage.u.beamOn.value as number; stage.u.beamOn.value = bo + ((firing ? 1 : 0) - bo) * Math.min(1, dt * 10);
     if (!firing) diver.hand.getWorldPosition(beamFrom);
     purify.update(dt, beamFrom, beamTo, firing, camera);
@@ -524,7 +539,7 @@ async function main() {
     if (input.scan && (!scanWas || (diagT -= dt) <= 0)) { diag.analyze(pos.x, pos.z); diagT = 1; }
     scanWas = input.scan; diag.update(dt, input.scan, pos.x, pos.z); showDiag();
     stage.u.scanR.value = scanT * 48; stage.u.scanOrigin.value.copy(pos); stage.u.scanPulse.value = scanT > 0 && scanT < 1.4 ? 1 - scanT / 1.4 : 0;
-    diver.lamp.intensity = tier === 'pc-high' ? 16 : 0;
+    diver.lamp.intensity = tier === 'pc-high' ? 16 : tier === 'mobile-high' ? 9 : 0;   // 頭の灯り：モバイル高画質でも、主人公の前の細胞を少し照らす
     stage.update(dt, t, camera);
     // 出会い（落ち着いている時だけ出す）
     const mean = stage.health.mean();
@@ -554,10 +569,10 @@ async function main() {
           (g.firstElementChild as HTMLElement).style.transform = `rotate(${-a}rad)`; (g.lastElementChild as HTMLElement).textContent = `${d}µm`; } }
       else g.style.opacity = '0'; }
     // 次の区域のプログラムを、治療が6割進んだころに前もって読んでおく（次へ進んだとき、待ち時間が短くなる）
-    if (!prefetched && prog > 0.6 && SZS[si + 1]) { prefetched = true; void SZS[si + 1].load().catch(() => {}); }
+    if (!prefetched && prog > 0.6 && SZS[si + 1]) { prefetched = true; void SZS[si + 1].load().catch(() => {}); void fetch(`/static/audio/${SZS[si + 1].id}.m4a`).catch(() => {}); }
     // 一区切り（10% ごと）回復するたびに、和音と振動と光の脈で知らせる
     const stepNow = Math.floor(prog * 10);
-    if (stepNow > lastStep && lastStep >= 0 && !finished) { glow = 1; audio.restored(stepNow); rumble(0.5 * F.rumble, 0.5 * F.rumble, 180); buzz(30); purify.burst(); shake = Math.max(shake, 0.6); }
+    if (stepNow > lastStep && lastStep >= 0 && !finished) { glow = 1; { const pw = $('patient'); pw.classList.remove('lift'); void pw.offsetWidth; pw.classList.add('lift'); } audio.restored(stepNow); rumble(0.5 * F.rumble, 0.5 * F.rumble, 180); buzz(30); purify.burst(); shake = Math.max(shake, 0.6); }
     lastStep = Math.max(lastStep, stepNow);
     // 実際の体の中で流れた時間（ゲームの時間 ÷ 知覚加速）。ゆっくり見ている、ということを数字でも示す
     if ((rtT -= dt) <= 0) { rtT = 0.5; const real = t / (M.perception ?? tuning.flow.perceptionFactor); $('rt').textContent = `　実際の体では ${real < 10 ? real.toFixed(2) : real.toFixed(0)}秒`; }
@@ -628,21 +643,31 @@ async function main() {
     setTimeout(() => { img.style.opacity = '0'; line(LINES.end8, 8); }, tEnd);
     setTimeout(() => { cap.textContent = ''; title.style.opacity = '1'; }, tEnd + 9000);
   }
-  $('b-next').onclick = () => { const next = SZS[si + 1]; if (next) location.href = `${location.pathname}?zone=${next.id}&go=1`; };   // 次の区域は、タイトルを挟まずに始める
+  $('b-next').onclick = () => { const next = SZS[si + 1]; if (!next) return; const f = $('fade'); f.style.transition = 'opacity .6s'; f.style.opacity = '1'; setTimeout(() => { location.href = `${location.pathname}?zone=${next.id}&go=1`; }, 600); };   // 次の区域は、タイトルを挟まずに始める
   $('b-cont').onclick = () => { $('done').classList.add('hide'); finished = true; };
 
   // ---- 開始 ----
   camPos.set(pos.x - 6, 4, pos.z - 3);
   step(0.016);
-  try { await renderer.compileAsync(stage.scene, camera); } catch { /* 事前準備に失敗しても、そのまま描く */ }
+  // 光と色の計算（シェーダー）の準備は、タイトルを出したあとも裏で続ける。準備の前に「はじめる」が押されたら、終わりしだい始める
+  stat('光の計算を準備しています');
+  let compiled = false; const compileP = renderer.compileAsync(stage.scene, camera).catch(() => { /* 事前準備に失敗しても、そのまま描く */ }).then(() => { compiled = true; stat(''); });
+  await Promise.race([compileP, new Promise((r) => setTimeout(r, 2500))]);
   progress(1); clearInterval(tipTimer);
-  const begin = () => {
+  const begin = (): void => {
+    if (!compiled) { $('start').textContent = '準備しています…'; void compileP.then(begin); return; }
     if (started) return; started = true; audio.start(); void audio.bed(`/static/audio/${M.id}.m4a`, bedP);
     $('title').style.opacity = '0'; setTimeout(() => $('title').classList.add('hide'), 900);
+    { const f = $('fade'); f.style.transition = 'none'; f.style.opacity = '1'; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = 'opacity 1.4s ease-out'; f.style.opacity = '0'; })); }   // 黒から、ゆっくり体の中の景色が現れる
     for (const id of ['hud', 'patient', 'hint', 'topbtns']) $(id).classList.remove('hide');
     setTimeout(() => { $('hint').style.transition = 'opacity 2s'; $('hint').style.opacity = '0'; }, 20000);   // 操作の案内は、20秒で消える（一時停止の画面でいつでも見られる）
     setKind(input.kind); if (device === 'pc') canvas.requestPointerLock?.();
     say(stage.start.swimming && M.enter ? M.enter : M.arrive, 10);
+    // 遊び始めて少ししたら、この区域で流れる語りの声と、全身マップの模型を、空いている時間に少しずつ取っておく（後で待たない）
+    setTimeout(() => { const st = STAGES.find((x) => x.id === ZONES[zi].stage);
+      const ls = [M.done, M.plugHit, ...[0, 1, 2].map((n) => M.plugCleared?.(n)), ...ATLAS.filter((e) => e.stage === st?.ja).map((e) => `${e.ja}。${e.intro}`)].filter((x): x is string => typeof x === 'string');
+      ls.forEach((l, i) => setTimeout(() => void preloadLine(l), i * 400));
+      void fetch('/static/data/hub.json').catch(() => {}); void fetch('/static/models/hub_body.glb').catch(() => {}); }, 6000);
     $('hud').querySelector('.lab')!.textContent = M.hud;
   };
   // タイトルのメニュー：続きがあれば「つづきから」
@@ -684,7 +709,7 @@ async function main() {
     if (live) { sway.set(Math.sin(tt * 0.73) + 0.5 * Math.sin(tt * 1.91 + 1), Math.sin(tt * 0.61 + 2) + 0.4 * Math.sin(tt * 1.37), Math.sin(tt * 0.53 + 4)).multiplyScalar(0.012 * camera.position.distanceTo(diver.root.position)); camera.position.add(sway); }
     if (hub.active) { hub.render(renderer, dt); } else if (viewer.active) { viewer.render(renderer, dt); } else if (post) {
       if (post.useDof) post.focus.value += (camera.position.distanceTo(debugCam ? dbgTarget : diver.root.position) + 0.3 + (live ? 0.35 * Math.sin(tt * 0.45) : 0) - post.focus.value) * (debugCam ? 1 : 0.2);
-      gradeH += (Math.min(1, stage.progress() * 1.1) - gradeH) * Math.min(1, dt * 0.8); post.health.value = Q.has('grade') ? Number(Q.get('grade')) : gradeH; post.pulse.value = glow; glow = Math.max(0, glow - dt * 1.4);
+      gradeH += (Math.min(1, stage.progress() * 1.1) - gradeH) * Math.min(1, dt * 0.8); post.health.value = Q.has('grade') ? Number(Q.get('grade')) : gradeH; post.pulse.value = glow; post.vig.value = focusAmt; glow = Math.max(0, glow - dt * 1.4);
       post.exposure.value = live ? 1 + 0.022 * Math.pow(0.5 + 0.5 * Math.sin(stage.u.heartPhase.value), 3) + 0.015 * Math.sin(tt * 0.21) : 1;
       try { post.render(); } catch (e) { report('post', e); post = null; renderer.render(stage.scene, camera); }
     } else renderer.render(stage.scene, camera);
@@ -707,6 +732,7 @@ async function main() {
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }
   if (Q.has('tune')) tunePanel(tuning as unknown as Record<string, unknown>);
   W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
+  if (navigator.webdriver) await compileP;   // 確認用の自動操作では、準備が終わってから始める（毎回同じ条件で撮るため）
   W.__irReady = { backend: backendLabel, tier, device };
   if (Q.has('go')) { begin(); const wake = () => { audio.start(); removeEventListener('pointerdown', wake); removeEventListener('keydown', wake); }; addEventListener('pointerdown', wake); addEventListener('keydown', wake); }   // 区域から区域へ進むときは、タイトルを挟まない
 }

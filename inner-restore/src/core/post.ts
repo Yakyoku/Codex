@@ -36,7 +36,7 @@ export function createPost(renderer: THREE.WebGPURenderer, scene: THREE.Scene, c
   if (useDof) col = dof(col, sp.getViewZNode(), focus, float(12), float(0.55));
   if (useBloom) col = col.add(bloom(col, 0.32, 0.7, 0.55));
   // 区域の回復の度合い（0＝病・1＝健康）と、一区切り回復したときの光の脈（1→0）
-  const health = uniform(0), pulse = uniform(0);
+  const health = uniform(0), pulse = uniform(0), vig = uniform(0);
   // 色調：黒を暖かく持ち上げ、彩度とコントラストを少し下げる（顕微鏡の映像は、暗部も光に満ちている）
   const c = col.rgb.mul(exposure.add(pulse.mul(0.35)));
   const lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -48,6 +48,8 @@ export function createPost(renderer: THREE.WebGPURenderer, scene: THREE.Scene, c
   // 周辺の減光（顕微鏡の視野のように、縁がやわらかく暗く暖かい）。病のあいだは視野がせまく、治るほど開ける
   const r = length(screenUV.sub(0.5).mul(vec2(1.25, 1)));
   g = g.mul(mix(float(1), float(0.62), smoothstep(mix(float(0.26), float(0.38), health), 0.85, r)));
+  // 紹介カードで住人に寄っている間は、周りを少し暗くして目を引く
+  g = g.mul(mix(float(1), float(0.7), smoothstep(0.25, 0.8, r).mul(vig)));
   // 細かな粒子感
   const n = fract(sin(dot(uv().add(fract(time.mul(0.37))), vec2(12.9898, 78.233))).mul(43758.5453));
   g = g.add(n.sub(0.5).mul(0.022));
@@ -60,7 +62,7 @@ export function createPost(renderer: THREE.WebGPURenderer, scene: THREE.Scene, c
   const dith = fract(sin(dot(screenCoordinate.xy, vec2(12.9898, 78.233))).mul(43758.5453)).add(fract(sin(dot(screenCoordinate.xy.add(17.3), vec2(39.346, 11.135))).mul(24634.6345))).sub(1).div(255);
   pipe.outputNode = vec4(out.rgb.add(dith), 1);
   return {
-    pipe, focus, exposure, useDof, health, pulse,
+    pipe, focus, exposure, useDof, health, pulse, vig,
     render() { pipe.render(); },
   };
 }

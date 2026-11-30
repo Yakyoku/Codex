@@ -1,6 +1,8 @@
 import atlasData from '../data/atlas.json';
 import sources from '../data/sources.json';
-const SRC = sources as Record<string, string[]>;
+import realphotos from '../data/realphotos.json';
+const REAL = realphotos as Record<string, { src: string; ja: string; credit: string }[]>;
+const SRC = sources as Record<string, { kind: string; urls: string[] }>;
 const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 export type AtlasEntry = (typeof atlasData.entries)[number];
 export const ATLAS: AtlasEntry[] = atlasData.entries;
@@ -69,6 +71,7 @@ export function buildUI() {
         <label>声の大きさ <input type="range" id="o-vol" min="0.1" max="1" step="0.05"><output id="o-vol-v"></output></label>
         <label>音楽・環境音の大きさ <input type="range" id="o-mvol" min="0" max="1.5" step="0.05"><output id="o-mvol-v"></output></label>
         <label>効果音の大きさ <input type="range" id="o-svol" min="0" max="1.5" step="0.05"><output id="o-svol-v"></output></label>
+        <label>左右の音 <select id="o-mono"><option value="0">ステレオ（左右に分ける）</option><option value="1">モノラル（片耳でも全部聞こえる）</option></select></label>
         <button class="btn" id="o-test">試しに聞く</button>
         <div class="snote">「AI の声」は、ゲームのナレーションを前もって4種類の声で録ったものです（速さも変えられます）。「端末の声」は、お使いの端末に入っている声です。iPhone・iPad は「設定 → アクセシビリティ → 読み上げコンテンツ → 声 → 日本語」で声を追加すると、ここに増えます。</div></section>
       <section><h3>表示</h3>
@@ -95,7 +98,7 @@ export function buildUI() {
     <button class="btn" id="s-close">閉じる</button></div>
   <div id="atlas" class="sheet hide" role="dialog" aria-modal="true" aria-label="体内図鑑"><h2 style="font-weight:300;letter-spacing:.3em">体内図鑑</h2><div class="grid"></div><button class="btn" id="a-close">閉じる</button></div>
   <div id="title"><div class="sub">体内紀行</div><h1>INNER RESTORE</h1>
-    <div id="load"><div class="bar"><i></i></div><div class="tip"></div></div>
+    <div id="load"><div class="bar"><i></i></div><div class="st"></div><div class="tip"></div></div>
     <div id="tmenu" class="hide"><button class="btn" id="start">はじめる</button><button class="btn" id="b-hub">全身マップ</button><button class="btn ghost" id="b-new">はじめから</button></div>
     <button class="btn ghost" id="b-settings">設定（声・速さ・字幕など）</button>
     <div class="links"><a href="/vr/" id="l-vr">VR で遊ぶ（Meta Quest 3）</a><a href="/diag/">実機診断</a><a href="/progress/">進捗</a></div>
@@ -105,10 +108,12 @@ export function buildUI() {
   return { ui, $ };
 }
 export function renderAtlas(grid: HTMLElement, known: Set<string>, onView?: (id: string) => void, has3d: (id: string) => boolean = () => false) {
-  grid.innerHTML = ATLAS.map((e) => {
+  // 本物の顕微鏡写真（使ってよい条件の写真だけ）。ゲームの絵と見比べられるよう、器官ごとに図鑑の前に並べる
+  const real = Object.entries(REAL).map(([st, ps]) => `<div class="real"><h4>本物の顕微鏡写真（${st}）</h4>${ps.map((p) => `<figure><img src="/static/img/real/${p.src}.webp" alt="${p.ja}" loading="lazy"><figcaption>${p.ja}<small>写真：${p.credit}</small></figcaption></figure>`).join('')}</div>`).join('');
+  grid.innerHTML = real + ATLAS.map((e) => {
     const k = known.has(e.id);
-    return `<div class="it ${k ? '' : 'unk'}"><img src="/static/img/atlas/${e.id}.webp" alt="${k ? e.ja : 'まだ出会っていないもの'}" loading="lazy" onerror="this.remove()">${k && has3d(e.id) ? `<button class="btn v3d" data-id="${e.id}">3Dで回して見る</button>` : ''}<h3>${k ? e.ja : '？？？'}</h3><div class="e">${k ? e.en : 'まだ出会っていません'}</div>${
-      k ? `<dl><dt>種類・大きさ</dt><dd>${e.kind}　${e.size}（${e.compare}）</dd><dt>姿</dt><dd>${e.look}</dd><dt>動き</dt><dd>${e.move}</dd><dt>働き</dt><dd>${e.role}</dd><dt>ほかとの関係</dt><dd>${e.relation}</dd>${SRC[e.id]?.length ? `<dt>出典（確かめた資料）</dt><dd class="src">${SRC[e.id].map((u) => `<a href="${u}" target="_blank" rel="noopener">${host(u)}</a>`).join('　')}</dd>` : ''}</dl>` : ''}</div>`;
+    return `<div class="it ${k ? '' : 'unk'}"><img src="/static/img/atlas/${e.id}.webp" alt="${k ? e.ja : 'まだ出会っていないもの'}" loading="lazy" onerror="this.remove()">${k ? '<span class="mk">ゲームの模型</span>' : ''}${k && has3d(e.id) ? `<button class="btn v3d" data-id="${e.id}">3Dで回して見る</button>` : ''}<h3>${k ? e.ja : '？？？'}</h3><div class="e">${k ? e.en : 'まだ出会っていません'}</div>${
+      k ? `<dl><dt>種類・大きさ</dt><dd>${e.kind}　${e.size}（${e.compare}）</dd><dt>姿</dt><dd>${e.look}</dd><dt>動き</dt><dd>${e.move}</dd><dt>働き</dt><dd>${e.role}</dd><dt>ほかとの関係</dt><dd>${e.relation}</dd>${SRC[e.id]?.urls.length ? `<dt>出典（確かめた資料）${SRC[e.id].kind === 'stage' ? '　※この器官全体の資料' : ''}</dt><dd class="src">${SRC[e.id].urls.map((u) => `<a href="${u}" target="_blank" rel="noopener">${host(u)}</a>`).join('　')}</dd>` : ''}</dl>` : ''}</div>`;
   }).join('');
   if (onView) grid.querySelectorAll<HTMLButtonElement>('.v3d').forEach((b) => (b.onclick = () => onView(b.dataset.id!)));
 }

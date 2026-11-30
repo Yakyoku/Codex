@@ -10,7 +10,7 @@ const RE = /https?:\/\/[A-Za-z0-9._~:/?#@!$&+,;=%-]+/g;
 const clean = (u) => u.replace(/[.,;:]+$/, '');
 const img = (u) => /wikimedia\.org\/wiki\/File|upload\.wikimedia|\.(jpg|png|svg)$/i.test(u);
 const read = (p) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '');
-const out = {};
+const out = {}; const kind = {};
 for (const e of atlas) {
   let urls = [...read(`Docs/REFERENCE/atlas/${e.id}.md`).matchAll(RE)].map((m) => clean(m[0]));
   const stageMd = read(`Docs/REFERENCE/${STAGE[e.stage] ?? 'eye'}.md`);
@@ -18,11 +18,11 @@ for (const e of atlas) {
     const keys = [e.ja, e.en, e.ja.replace(/（.*?）/g, '')].filter((k) => k && k.length > 1);
     for (const line of stageMd.split('\n')) if (keys.some((k) => line.includes(k))) urls.push(...[...line.matchAll(RE)].map((m) => clean(m[0])));
   }
-  urls = urls.filter((u) => !img(u));
+  urls = urls.filter((u) => !img(u)); kind[e.id] = urls.length && fs.existsSync(`Docs/REFERENCE/atlas/${e.id}.md`) && [...read(`Docs/REFERENCE/atlas/${e.id}.md`).matchAll(RE)].length ? 'entry' : urls.length ? 'line' : 'stage';
   if (!urls.length) urls = [...stageMd.matchAll(RE)].map((m) => clean(m[0])).filter((u) => !img(u)).slice(0, 2);
   urls = [...new Set(urls)].slice(0, 3);
   out[e.id] = urls;
 }
-fs.writeFileSync('src/data/sources.json', JSON.stringify(out, null, 1));
-const n = Object.values(out).filter((u) => u.length).length;
-console.log(`出典のある項目 ${n} / ${atlas.length}`);
+fs.writeFileSync('src/data/sources.json', JSON.stringify(Object.fromEntries(Object.entries(out).map(([k, v]) => [k, { kind: kind[k], urls: v }])), null, 1));
+const n = Object.values(out).filter((u) => u.length).length, c = (k) => Object.values(kind).filter((x) => x === k).length;
+console.log(`出典のある項目 ${n} / ${atlas.length}（項目の仕様書から ${c('entry')}・器官の資料の該当箇所から ${c('line')}・器官の資料全体から ${c('stage')}）`);

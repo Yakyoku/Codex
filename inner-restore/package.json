@@ -6,7 +6,9 @@
   "scripts": {
     "build": "tsc --noEmit && vite build && node scripts/build-progress.mjs && node scripts/postbuild.mjs",
     "test": "vitest run",
-    "shots": "node scripts/shots.mjs"
+    "shots": "node scripts/shots.mjs",
+    "check": "vitest run && node scripts/check-sizes.mjs && node scripts/check-compare.mjs",
+    "check:full": "npm run build && npm run check && node scripts/check-voices.mjs && node scripts/check-errors.mjs"
   },
   "dependencies": {
     "three": "0.187.0"
