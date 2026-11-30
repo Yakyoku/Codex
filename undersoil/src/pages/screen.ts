@@ -136,7 +136,7 @@ async function main() {
   const lureHypha = (p: THREE.Vector3 | null, k: number) => { if (!p || k <= 0) return; const n = game.hypha.near(p); if (n.d > 4) return; game.hypha.lure(n.u, 30); if (lureAt < 0) { lureAt = gameT; lureCell = world.cellAt(p); }
     window.setTimeout(() => tools.say('糖のにおいに細菌が集まり、菌糸を道にして、種のほうへ運ばれていきます'), 1400); };
   const tools = makeTools(scene, camera, world, game.seed.position, () => audio.chime(), (p, k) => { game.swarm.attract(p, k); game.swarm2.attract(p, k); lureHypha(p, k); }, (k) => { audio.fx(k); feel(k); if (k === 'link') hitStop = 0.16; });   // 橋がつながった瞬間：振動と、一瞬の間（世界が 0.16 秒だけゆっくりになる）
-  controls.hypha = game.hypha;
+  controls.hypha = game.hypha; W.__tools = tools;   // 確認用
   const ride = () => { const was = controls.riding; if (controls.toggleRide()) { feel('grab'); game.hypha.highlight(false); tools.say(was ? '菌糸から降りました' : '菌糸に乗りました。前へ進むと、菌糸に沿って滑ります（もう一度押すと降ります）'); } else tools.say('菌糸の近くで乗れます。地図の「菌」の印のあたりを探そう'); };
   controls.onAction = (a) => { if (a === 'scan') tools.scan(); else if (a === 'sugar') tools.sugar(); else if (a === 'ride') ride(); else tools.water(); };
   $('rideBtn').addEventListener('click', ride);
