@@ -3,7 +3,7 @@
 export class GameAudio {
   ctx: AudioContext | null = null;
   private master!: GainNode; private muffle!: BiquadFilterNode;
-  private drone: { o: OscillatorNode; g: GainNode; sick: number; well: number }[] = [];
+  private drone: { o: OscillatorNode; o2?: OscillatorNode; g: GainNode; sick: number; well: number }[] = [];
   private flowG!: GainNode; private beamG!: GainNode; private lastBeat = 0;
   private music!: GainNode; private sfx!: GainNode; private verb!: ConvolverNode; private verbG!: GainNode; private beamTone!: OscillatorNode;
   private swimG!: GainNode; private swimLP!: BiquadFilterNode; private evT = 0; private noiseBuf?: AudioBuffer;
@@ -24,11 +24,16 @@ export class GameAudio {
     this.master = c.createGain(); this.master.gain.value = this.volume;
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
     this.muffle = c.createBiquadFilter(); this.muffle.type = 'lowpass'; this.muffle.frequency.value = 900; this.muffle.Q.value = 0.4;
-    this.music = c.createGain(); this.sfx = c.createGain(); this.music.connect(this.master); this.sfx.connect(this.master);
+    this.music = c.createGain(); this.sfx = c.createGain();
+    // 音楽の低音を少し抑え（150Hz 以下を -5dB）、スマホでも聞こえる 300〜600Hz をわずかに持ち上げる。大きなスピーカーでは重みが少し減るが、小さなスピーカーで消えにくくなる
+    const ls = c.createBiquadFilter(); ls.type = 'lowshelf'; ls.frequency.value = 150; ls.gain.value = -5;
+    const pk = c.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 450; pk.Q.value = 0.8; pk.gain.value = 3;
+    this.music.connect(ls); ls.connect(pk); pk.connect(this.master); this.sfx.connect(this.master);
     this.muffle.connect(comp); comp.connect(this.music); // 最後に、音が割れないよう強くおさえる（いくつもの音が重なったとき）
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -9;   // 重なった瞬間の山を -3dBTP 程度までに（脳の区域で -1.7 まで来ていた）
      lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12;
-    this.master.connect(lim); lim.connect(c.destination); this.out = lim;
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 30; hp.Q.value = 0.7;   // 聞こえない 30Hz 未満を削り、音割れの余裕を作る
+    this.master.connect(hp); hp.connect(lim); lim.connect(c.destination); this.out = lim;
     // 確認用：最終の出力を録音できる口（scripts/audio-check.mjs が使う）
     if (new URLSearchParams(location.search).has('audiotap')) { const d = c.createMediaStreamDestination(); lim.connect(d); (window as unknown as { __audioTap?: MediaStream }).__audioTap = d.stream; }
     if (this.mono) { c.destination.channelCount = 1; c.destination.channelCountMode = 'explicit'; c.destination.channelInterpretation = 'speakers'; }
@@ -55,7 +60,10 @@ export class GameAudio {
       const g = c.createGain(); g.gain.value = 0.0; const tg = c.createGain(); tg.gain.value = th.gain * (o.type === 'sawtooth' && th.type !== 'sawtooth' ? 0.5 : 1); o.connect(g); g.connect(tg); tg.connect(tone); o.start();
       const l = c.createOscillator(); l.frequency.value = 0.07 + Math.random() * 0.1; const lg = c.createGain(); lg.gain.value = 0.012; l.connect(lg); lg.connect(g.gain); l.start();
       if (th.vib > 0) { const v = c.createOscillator(); v.frequency.value = th.vib * (0.9 + 0.2 * Math.random()); const vg = c.createGain(); vg.gain.value = sick * k * 0.004; v.connect(vg); vg.connect(o.frequency); v.start(); }
-      this.drone.push({ o, g, sick: sick * k, well: well * k });
+      // スマホの小さなスピーカーは 約150Hz より低い音をほとんど鳴らせない。低い声部には1オクターブ上の音を重ね、小さなスピーカーでも音の高さが聞こえるようにする（録音して測ると、心臓・血管などの音楽は5〜7割が 40〜150Hz だった）
+      let o2: OscillatorNode | undefined;
+      if (sick * k < 160) { o2 = c.createOscillator(); o2.type = 'sine'; o2.frequency.value = sick * k * 2; const g2 = c.createGain(); g2.gain.value = 0.85; o2.connect(g2); g2.connect(g); o2.start(); }
+      this.drone.push({ o, o2, g, sick: sick * k, well: well * k });
     });
     // 回復とともに育つ音楽：治るほど、上の声部（5度・オクターブ・9度）が一つずつ加わり、ゆっくり揺れる和音になる
     this.root = k;
@@ -114,7 +122,7 @@ export class GameAudio {
     this.events(t);
     if (!this.paused) this.muffle.frequency.setTargetAtTime(700 + 5200 * mean * mean, t, 0.4);
     this.drone.forEach((d, i) => {
-      d.o.frequency.setTargetAtTime(d.sick + (d.well - d.sick) * smooth(mean), t, 0.8);
+      const fq = d.sick + (d.well - d.sick) * smooth(mean); d.o.frequency.setTargetAtTime(fq, t, 0.8); d.o2?.frequency.setTargetAtTime(fq * 2, t, 0.8);
       d.g.gain.setTargetAtTime((i === 0 ? 0.11 : 0.05) * (0.7 + 0.3 * mean), t, 0.5);
     });
     this.flowG.gain.setTargetAtTime(0.02 + 0.3 * flow, t, 0.5);
@@ -126,13 +134,18 @@ export class GameAudio {
     this.beamG.gain.setTargetAtTime(beam ? 0.05 : 0, t, 0.08);
     // 心拍：位相が一回りするたびに、低い二つの音（ドッ・クン）
     const beat = Math.floor(heartPhase / (Math.PI * 2));
-    if (beat !== this.lastBeat) { this.lastBeat = beat; this.thump(t, 58, 0.5); this.thump(t + 0.16, 46, 0.32); }
+    if (beat !== this.lastBeat) { this.lastBeat = beat; this.thump(t, 58, 0.5); this.thump(t + 0.16, 46, 0.32); this.knock(t, 0.06); this.knock(t + 0.16, 0.04); }
   }
   private thump(t: number, f: number, g: number, out?: AudioNode) {
     const c = this.ctx!; const o = c.createOscillator(); const e = c.createGain();
     o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.08);
     e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(g, t + 0.02); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
     o.connect(e); e.connect(out ?? this.sfx); o.start(t); o.stop(t + 0.35);
+  }
+  /** 心拍の「こつっ」：低い「ドッ・クン」（46〜58Hz）はスマホでは聞こえないため、300Hz あたりの短い音を重ねる */
+  private knock(t: number, g: number) {
+    const c = this.ctx!; const s = c.createBufferSource(); s.buffer = this.noiseBuf ?? (this.noiseBuf = this.noise(1)); const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 320; bp.Q.value = 2.2;
+    const e = c.createGain(); e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(g, t + 0.008); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.09); s.connect(bp); bp.connect(e); e.connect(this.sfx); s.start(t, Math.random() * 0.5); s.stop(t + 0.12);
   }
   /** ガラス質の短い音（紹介・図鑑登録）。freqs を少しずつずらして鳴らす */
   chime(freqs = [1318.5, 1975.5], gain = 0.12) {
