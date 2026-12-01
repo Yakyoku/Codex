@@ -754,7 +754,7 @@ async function main() {
   // 読み上げの台本（AI の声を前もって録る道具が使う）
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }
   if (Q.has('tune')) tunePanel(tuning as unknown as Record<string, unknown>);
-  W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
+  W.__audio = audio; W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
   if (navigator.webdriver) await compileP;   // 確認用の自動操作では、準備が終わってから始める（毎回同じ条件で撮るため）
   W.__irReady = { backend: backendLabel, tier, device };
   if (Q.has('go')) { begin(); const wake = () => { audio.start(); removeEventListener('pointerdown', wake); removeEventListener('keydown', wake); }; addEventListener('pointerdown', wake); addEventListener('keydown', wake); }   // 区域から区域へ進むときは、タイトルを挟まない

@@ -26,8 +26,11 @@ export class GameAudio {
     this.muffle = c.createBiquadFilter(); this.muffle.type = 'lowpass'; this.muffle.frequency.value = 900; this.muffle.Q.value = 0.4;
     this.music = c.createGain(); this.sfx = c.createGain(); this.music.connect(this.master); this.sfx.connect(this.master);
     this.muffle.connect(comp); comp.connect(this.music); // 最後に、音が割れないよう強くおさえる（いくつもの音が重なったとき）
-    const lim = c.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12;
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -9;   // 重なった瞬間の山を -3dBTP 程度までに（脳の区域で -1.7 まで来ていた）
+     lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12;
     this.master.connect(lim); lim.connect(c.destination); this.out = lim;
+    // 確認用：最終の出力を録音できる口（scripts/audio-check.mjs が使う）
+    if (new URLSearchParams(location.search).has('audiotap')) { const d = c.createMediaStreamDestination(); lim.connect(d); (window as unknown as { __audioTap?: MediaStream }).__audioTap = d.stream; }
     if (this.mono) { c.destination.channelCount = 1; c.destination.channelCountMode = 'explicit'; c.destination.channelInterpretation = 'speakers'; }
     // 残響：体の中の、濡れた小さな部屋の響き（器官ごとに長さを変える。心臓・肺は長め、目・脳は短め）。雑音から合成した応答を畳み込む
     const rt = ({ eye: 0.9, nose: 1.1, lung: 1.8, gut: 1.4, vessel: 1.3, heart: 2.0, brain: 1.0 } as Record<string, number>)[this.theme] ?? 1.2;
@@ -103,8 +106,11 @@ export class GameAudio {
     if (this.bedLP && this.ctx) this.bedLP.frequency.setTargetAtTime(400 + 5200 * mean * mean, this.ctx.currentTime, 0.8);
     const c = this.ctx; if (!c) return; const t = c.currentTime;
     this.master.gain.setTargetAtTime(this.volume, t, 0.1);
-    const sp = this.speaking(); if (!this.paused) this.music.gain.setTargetAtTime(this.musicVol * (sp ? 0.5 : 1), t, sp ? 0.15 : 0.6);
-    this.sfx.gain.setTargetAtTime(this.sfxVol, t, 0.1);
+    // 器官ごとの音楽の大きさをそろえる係数（録音して測った値から、どの器官も 約 -26 LUFS に。scripts/audio-check.mjs）
+    const trim = ({ eye: 0.78, nose: 0.88, lung: 1.05, gut: 1, vessel: 1.93, heart: 2.19, brain: 1.38 } as Record<string, number>)[this.theme] ?? 1;
+    const sp = this.speaking(); if (!this.paused) this.music.gain.setTargetAtTime(this.musicVol * trim * 0.85 * (sp ? 0.4 : 1), t, sp ? 0.15 : 0.6);   // 声（約 -22 LUFS）と音楽がほぼ同じ大きさだったため、音楽を少し下げ、声の間は -8dB
+    // 効果音は、録音して測ると音楽より 約11 LU 小さく、手応えが埋もれていた（scripts/audio-check.mjs）。基準を上げる
+    this.sfx.gain.setTargetAtTime(this.sfxVol * 1.6, t, 0.1);   // 2倍では、光の当たり始めに山が -2.5dBTP まで来たため 1.6倍（+4dB）
     this.events(t);
     if (!this.paused) this.muffle.frequency.setTargetAtTime(700 + 5200 * mean * mean, t, 0.4);
     this.drone.forEach((d, i) => {
@@ -138,7 +144,7 @@ export class GameAudio {
     });
   }
   /** 浄化の光が病んだ組織に触れた瞬間：やわらかく「ぽっ」と当たる音 */
-  hit(at?: { x: number; y: number; z: number }) { const c = this.ctx; if (!c) return; this.thump(c.currentTime, 220, 0.18, at ? this.panAt(at) : undefined); this.chime([987.8], 0.03); }
+  hit(at?: { x: number; y: number; z: number }) { const c = this.ctx; if (!c) return; this.thump(c.currentTime, 220, 0.13, at ? this.panAt(at) : undefined); this.chime([987.8], 0.025); }
   /** 立体音響：世界の位置に置いた音の出口（聞き手の向きに合わせて、左右・前後に聞こえる） */
   private panAt(p: { x: number; y: number; z: number }) {
     const c = this.ctx!, pn = c.createPanner(); pn.panningModel = 'HRTF'; pn.distanceModel = 'inverse'; pn.refDistance = 4; pn.rolloffFactor = 0.8;
@@ -195,14 +201,14 @@ export class GameAudio {
     };
     if (th === 'lung') { burst(420, 0.7, 0.06, 1.6, 2.2, 0.6); this.evT = t + 4; }   // 息を吸って吐く（1分に 約15回）
     else if (th === 'gut') { for (let i = 0; i < 5; i++) tone(t + i * 0.09 + Math.random() * 0.05, 90 + Math.random() * 60, 50, 0.05, 0.15, 'sine'); this.evT = t + 5 + Math.random() * 9; }
-    else if (th === 'brain') { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) tone(t + i * (0.03 + Math.random() * 0.05), 2400 + Math.random() * 1200, 2000, 0.012, 0.025, 'square'); this.evT = t + 0.6 + Math.random() * 2.5; }
+    else if (th === 'brain') { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) tone(t + i * (0.03 + Math.random() * 0.05), 2400 + Math.random() * 1200, 2000, 0.005, 0.025, 'triangle'); this.evT = t + 0.6 + Math.random() * 2.5; }
     else if (th === 'nose') { burst(1800, 0.5, 0.025, 1.2, 1.8, 1.2); this.evT = t + 3.5 + Math.random() * 2; }
     else if (th === 'vessel') { burst(160, 1.2, 0.05, 0.08, 0.5, 0.5); this.evT = t + 0.9; }
     else if (th === 'eye') { this.chime([2637 + Math.random() * 400], 0.008); this.evT = t + 4 + Math.random() * 6; }
     else this.evT = t + 10;
   }
   /** 一区切り回復したとき：小さく和音が開く（回復の手応え） */
-  restored(step: number) { const k = this.root; const base = [440, 493.88, 554.37, 659.25, 739.99, 880][step % 6] * k; this.chime([base, base * 1.5, base * 2], 0.05); }   // 器官の持続音と同じ調で鳴らす
+  restored(step: number) { const k = this.root; const base = [440, 493.88, 554.37, 659.25, 739.99, 880][step % 6] * k; this.chime([base, base * 1.5, base * 2], 0.04); }   // 器官の持続音と同じ調で鳴らす
   /** 回復の瞬間：和音が開く */
   resolve() { const k = this.root; this.chime([220, 277.18, 329.63, 440, 554.37, 659.25].map((f) => f * k * 2), 0.09); }
   /** 一時停止：音を止めずに、遠くでこもって聞こえるようにする（ボタンの音は鳴る） */
