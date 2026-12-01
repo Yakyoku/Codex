@@ -110,7 +110,7 @@ export function buildUI() {
 }
 export function renderAtlas(grid: HTMLElement, known: Set<string>, onView?: (id: string) => void, has3d: (id: string) => boolean = () => false) {
   // 本物の顕微鏡写真（使ってよい条件の写真だけ）。ゲームの絵と見比べられるよう、器官ごとに図鑑の前に並べる
-  const real = `<div class="real"><h4>本物の顕微鏡写真と見比べる（横にスクロール）</h4><div class="rs">${Object.entries(REAL).flatMap(([st, ps]) => ps.map((p) => `<figure><img src="/static/img/real/${p.src}.webp" alt="${p.ja}" loading="lazy"><figcaption><b>${st}</b>　${p.ja}<small>写真：${p.credit}</small></figcaption></figure>`)).join('')}</div></div>`;
+  const real = `<div class="real"><h4>本物の顕微鏡写真と見比べる（横にスクロール）</h4><div tabindex="0" role="region" aria-label="本物の顕微鏡写真（左右の矢印キーで送る）" class="rs">${Object.entries(REAL).flatMap(([st, ps]) => ps.map((p) => `<figure><img src="/static/img/real/${p.src}.webp" alt="${p.ja}" loading="lazy"><figcaption><b>${st}</b>　${p.ja}<small>写真：${p.credit}</small></figcaption></figure>`)).join('')}</div></div>`;
   grid.innerHTML = real + ATLAS.map((e) => {
     const k = known.has(e.id);
     return `<div class="it ${k ? '' : 'unk'}"><img src="/static/img/atlas/${e.id}.webp" alt="${k ? e.ja : 'まだ出会っていないもの'}" loading="lazy" onerror="this.remove()">${k ? '<span class="mk">ゲームの模型</span>' : ''}${k && has3d(e.id) ? `<button class="btn v3d" data-id="${e.id}">3Dで回して見る</button>` : ''}<h3>${k ? e.ja : '？？？'}</h3><div class="e">${k ? e.en : 'まだ出会っていません'}</div>${
