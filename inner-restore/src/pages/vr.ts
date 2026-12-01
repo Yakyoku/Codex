@@ -60,6 +60,8 @@ async function main() {
   let zi = ZONES.findIndex((z) => z.id === (Qv.get('zone') ?? save.zone ?? 'retina')); if (zi < 0) zi = 0;
   setLowModels(true, ['photo']);   // VR は視細胞の模型も軽い版
   const stage = await (await ZONES[zi].load()).build(renderer, 'vr');
+  // VR 版は後処理がないので、区域ごとの明るさのばらつきを、色の変換の露出でそろえる（scripts/measure-exposure-vr.mjs で測った値。?expo で切る）
+  if (!new URLSearchParams(location.search).has('expo')) renderer.toneMappingExposure = (tuning as unknown as { exposureVR?: Record<string, number> }).exposureVR?.[ZONES[zi].id] ?? 1;
   const real = addRealism(stage, renderer, 'vr', { grade: true }), realCam = new THREE.Vector3(), vrDir = new THREE.Vector3();   // 探照灯・足もとの影・漂う粒（VR は軽い設定）
   const M = stage.meta;
   stage.scene.add(rig);

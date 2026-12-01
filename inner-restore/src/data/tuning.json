@@ -88,5 +88,28 @@
     "bbb": 1.04,
     "cortex": 0.87,
     "amyloid": 0.98
+  },
+  "exposureVR": {
+    "retina": 0.89,
+    "lens": 1.22,
+    "photo": 1.8,
+    "cilia": 1.05,
+    "mucus": 1.05,
+    "olfactory": 1.09,
+    "bronchiole": 0.96,
+    "alveolus": 0.7,
+    "alvwall": 0.75,
+    "villi": 0.72,
+    "colon": 0.76,
+    "crypt": 0.81,
+    "valve": 0.95,
+    "plaque": 0.76,
+    "clot": 0.95,
+    "endo": 1.09,
+    "myo": 1.7,
+    "scar": 1.26,
+    "bbb": 1.01,
+    "cortex": 0.79,
+    "amyloid": 0.87
   }
 }

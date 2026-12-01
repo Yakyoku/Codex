@@ -1,0 +1,86 @@
+{
+ "retina": {
+  "lum": 0.475,
+  "gain": 0.89
+ },
+ "lens": {
+  "lum": 0.345,
+  "gain": 1.22
+ },
+ "photo": {
+  "lum": 0.129,
+  "gain": 1.8
+ },
+ "cilia": {
+  "lum": 0.4,
+  "gain": 1.05
+ },
+ "mucus": {
+  "lum": 0.4,
+  "gain": 1.05
+ },
+ "olfactory": {
+  "lum": 0.384,
+  "gain": 1.09
+ },
+ "bronchiole": {
+  "lum": 0.435,
+  "gain": 0.96
+ },
+ "alveolus": {
+  "lum": 0.612,
+  "gain": 0.7
+ },
+ "alvwall": {
+  "lum": 0.557,
+  "gain": 0.75
+ },
+ "villi": {
+  "lum": 0.58,
+  "gain": 0.72
+ },
+ "colon": {
+  "lum": 0.549,
+  "gain": 0.76
+ },
+ "crypt": {
+  "lum": 0.522,
+  "gain": 0.81
+ },
+ "valve": {
+  "lum": 0.443,
+  "gain": 0.95
+ },
+ "plaque": {
+  "lum": 0.553,
+  "gain": 0.76
+ },
+ "clot": {
+  "lum": 0.443,
+  "gain": 0.95
+ },
+ "endo": {
+  "lum": 0.384,
+  "gain": 1.09
+ },
+ "myo": {
+  "lum": 0.247,
+  "gain": 1.7
+ },
+ "scar": {
+  "lum": 0.333,
+  "gain": 1.26
+ },
+ "bbb": {
+  "lum": 0.416,
+  "gain": 1.01
+ },
+ "cortex": {
+  "lum": 0.529,
+  "gain": 0.79
+ },
+ "amyloid": {
+  "lum": 0.482,
+  "gain": 0.87
+ }
+}
