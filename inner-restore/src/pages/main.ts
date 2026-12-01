@@ -415,6 +415,9 @@ async function main() {
     { kbm: '右クリック（または Q）でスキャン。病んでいる所がわかります', pad: 'LT でスキャン。病んでいる所がわかります', touch: '「スキャン」を押すと、病んでいる所がわかります' },
     { kbm: '左クリックを押し続けると、浄化の光で治せます', pad: 'RT を押し続けると、浄化の光で治せます', touch: '「浄化」を押し続けると、光で治せます' },
   ];
+  // 画面の安全な範囲（iPhone の切り欠き・角の丸み）の幅を、CSS の env() から読む。向きが変わったら読み直す
+  const safe = { l: 0, r: 0, t: 0, b: 0 }; { const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(pr);
+    const rd = () => { const cs = getComputedStyle(pr); safe.t = parseFloat(cs.paddingTop) || 0; safe.r = parseFloat(cs.paddingRight) || 0; safe.b = parseFloat(cs.paddingBottom) || 0; safe.l = parseFloat(cs.paddingLeft) || 0; }; rd(); addEventListener('resize', rd); }
   let tut = Number(store.get('ir.tut') ?? 0), tutT = 0, firedT = 0, lookMoved = 0;
   // ---- 1コマぶんの更新 ----
   function demoInput(time: number) {   // 自動操作（確認用の決まった経路）
@@ -588,7 +591,9 @@ async function main() {
       if (show) { pv.copy(guideP).project(camera); const behind = pv.z > 1; let gx = pv.x, gy = pv.y; if (behind) { gx = -gx; gy = -gy; }
         const inView = !behind && Math.abs(gx) < 0.85 && Math.abs(gy) < 0.8; const d = Math.round(guideP.distanceTo(pos));
         if (inView || d < 8) g.style.opacity = '0'; else { const a = Math.atan2(gy, gx), m = Math.max(Math.abs(Math.cos(a)) / 0.9, Math.abs(Math.sin(a)) / 0.82);
-          g.style.left = `${(0.5 + Math.cos(a) / m * 0.5) * innerWidth}px`; g.style.top = `${(0.5 - Math.sin(a) / m * 0.5) * innerHeight}px`; g.style.opacity = '1';
+          // iPhone の切り欠き・角の丸み（safe area）の内側に収める
+          const L = safe.l + 24, R = innerWidth - safe.r - 24, T = safe.t + 24, B = innerHeight - safe.b - 24;
+          g.style.left = `${Math.min(R, Math.max(L, (0.5 + Math.cos(a) / m * 0.5) * innerWidth))}px`; g.style.top = `${Math.min(B, Math.max(T, (0.5 - Math.sin(a) / m * 0.5) * innerHeight))}px`; g.style.opacity = '1';
           (g.firstElementChild as HTMLElement).style.transform = `rotate(${-a}rad)`; (g.lastElementChild as HTMLElement).textContent = `${d}µm`; } }
       else g.style.opacity = '0'; }
     // 次の区域のプログラムを、治療が6割進んだころに前もって読んでおく（次へ進んだとき、待ち時間が短くなる）
