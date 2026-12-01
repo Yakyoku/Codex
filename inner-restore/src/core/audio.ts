@@ -26,7 +26,7 @@ export class GameAudio {
     this.muffle = c.createBiquadFilter(); this.muffle.type = 'lowpass'; this.muffle.frequency.value = 900; this.muffle.Q.value = 0.4;
     this.music = c.createGain(); this.sfx = c.createGain();
     // 音楽の低音を少し抑え（150Hz 以下を -5dB）、スマホでも聞こえる 300〜600Hz をわずかに持ち上げる。大きなスピーカーでは重みが少し減るが、小さなスピーカーで消えにくくなる
-    const ls = c.createBiquadFilter(); ls.type = 'lowshelf'; ls.frequency.value = 150; ls.gain.value = -5;
+    const ls = c.createBiquadFilter(); ls.type = 'lowshelf'; ls.frequency.value = 150; ls.gain.value = -5 + (({ heart: -4, vessel: -3, lung: -1 } as Record<string, number>)[this.theme] ?? 0);   // 低音の多い器官（心臓・血管）は、さらに抑える
     const pk = c.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 450; pk.Q.value = 0.8; pk.gain.value = 3;
     this.music.connect(ls); ls.connect(pk); pk.connect(this.master); this.sfx.connect(this.master);
     this.muffle.connect(comp); comp.connect(this.music); // 最後に、音が割れないよう強くおさえる（いくつもの音が重なったとき）
@@ -115,7 +115,7 @@ export class GameAudio {
     const c = this.ctx; if (!c) return; const t = c.currentTime;
     this.master.gain.setTargetAtTime(this.volume, t, 0.1);
     // 器官ごとの音楽の大きさをそろえる係数（録音して測った値から、どの器官も 約 -26 LUFS に。scripts/audio-check.mjs）
-    const trim = ({ eye: 0.78, nose: 0.88, lung: 1.05, gut: 1, vessel: 1.93, heart: 2.19, brain: 1.38 } as Record<string, number>)[this.theme] ?? 1;
+    const trim = ({ eye: 0.78, nose: 0.88, lung: 1.05, gut: 1, vessel: 2.7, heart: 3.2, brain: 1.38 } as Record<string, number>)[this.theme] ?? 1;
     const sp = this.speaking(); if (!this.paused) this.music.gain.setTargetAtTime(this.musicVol * trim * 0.85 * (sp ? 0.4 : 1), t, sp ? 0.15 : 0.6);   // 声（約 -22 LUFS）と音楽がほぼ同じ大きさだったため、音楽を少し下げ、声の間は -8dB
     // 効果音は、録音して測ると音楽より 約11 LU 小さく、手応えが埋もれていた（scripts/audio-check.mjs）。基準を上げる
     this.sfx.gain.setTargetAtTime(this.sfxVol * 1.6, t, 0.1);   // 2倍では、光の当たり始めに山が -2.5dBTP まで来たため 1.6倍（+4dB）
@@ -226,6 +226,8 @@ export class GameAudio {
   resolve() { const k = this.root; this.chime([220, 277.18, 329.63, 440, 554.37, 659.25].map((f) => f * k * 2), 0.09); }
   /** 一時停止：音を止めずに、遠くでこもって聞こえるようにする（ボタンの音は鳴る） */
   suspend(on: boolean) { const c = this.ctx; if (!c) return; this.paused = on; const t = c.currentTime; this.muffle.frequency.setTargetAtTime(on ? 300 : 2000, t, 0.2); this.music.gain.setTargetAtTime(on ? this.musicVol * 0.35 : this.musicVol, t, 0.2); if (on) this.beamG.gain.setTargetAtTime(0, t, 0.05); }
+  /** 区域を移るとき：音をぷつっと切らず、0.5秒で静かに消す */
+  fadeOut(sec = 0.5) { const c = this.ctx; if (!c) return; this.master.gain.cancelScheduledValues(c.currentTime); this.master.gain.setTargetAtTime(0, c.currentTime, sec / 4); this.volume = 0; }
   /** 床に降り立ったとき・泳ぎ出したとき */
   land(strength: number) { const c = this.ctx; if (!c) return; this.thump(c.currentTime, 70, 0.2 * strength); this.step(strength); }
   swimOff() { const c = this.ctx; if (!c) return; const t = c.currentTime; const s = c.createBufferSource(); s.buffer = this.noiseBuf ?? (this.noiseBuf = this.noise(1)); const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(1200, t + 0.4);

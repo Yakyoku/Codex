@@ -665,7 +665,7 @@ async function main() {
     setTimeout(() => { img.style.opacity = '0'; line(LINES.end8, 8); }, tEnd);
     setTimeout(() => { cap.textContent = ''; title.style.opacity = '1'; }, tEnd + 9000);
   }
-  $('b-next').onclick = () => { const next = SZS[si + 1]; if (!next) return; const f = $('fade'); f.style.transition = 'opacity .6s'; f.style.opacity = '1'; setTimeout(() => { location.href = `${location.pathname}?zone=${next.id}&go=1`; }, 600); };   // 次の区域は、タイトルを挟まずに始める
+  $('b-next').onclick = () => { const next = SZS[si + 1]; if (!next) return; const f = $('fade'); f.style.transition = 'opacity .6s'; f.style.opacity = '1'; audio.fadeOut(0.5); setTimeout(() => { location.href = `${location.pathname}?zone=${next.id}&go=1`; }, 600); };   // 次の区域は、タイトルを挟まずに始める
   $('b-cont').onclick = () => { $('done').classList.add('hide'); finished = true; };
 
   // ---- 開始 ----
