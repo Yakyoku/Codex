@@ -479,7 +479,8 @@ async function main() {
     diver.setSwim(false, 0, 0);
     }
     // 流れ（粘液の川など）に乗ると、体ごと運ばれる
-    if (stage.drift && !swimming) { const dv = stage.drift(pos); pos.addScaledVector(dv, dt); }
+    // 流れ（粘液の川など）に押される速さは、歩く速さの5割までにする。治るほど速くなる粘液の川（最大 毎秒5µm）では、歩き（3.1）・走り（4.2）でも上流へ戻れなくなっていた
+    if (stage.drift && !swimming) { const dv = stage.drift(pos); const m = dv.length(), cap = P.walkSpeed * 0.5; if (m > cap) dv.multiplyScalar(cap / m); pos.addScaledVector(dv, dt); }
     stage.setDiver?.(pos);
     stage.collide?.(pos, 0.45);
     const px0 = pos.x, pz0 = pos.z;
