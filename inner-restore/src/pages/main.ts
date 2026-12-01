@@ -727,6 +727,7 @@ async function main() {
       if (post.useDof) post.focus.value += (camera.position.distanceTo(debugCam ? dbgTarget : diver.root.position) + 0.3 + (live ? 0.35 * Math.sin(tt * 0.45) : 0) - post.focus.value) * (debugCam ? 1 : 0.2);
       gradeH += (Math.min(1, stage.progress() * 1.1) - gradeH) * Math.min(1, dt * 0.8); post.health.value = Q.has('grade') ? Number(Q.get('grade')) : gradeH; post.pulse.value = glow; post.vig.value = focusAmt; glow = Math.max(0, glow - dt * 1.4);
       // 区域ごとの明るさのばらつきをそろえる係数（scripts/measure-exposure.mjs で測った値。?expo で切る）
+      post.clarity.value = Q.has('clar') ? Number(Q.get('clar')) : ({ retina: 0.7, lens: 0.5, cilia: 0.65, mucus: 0.65, olfactory: 0.65, bronchiole: 0.55, alveolus: 0.45, alvwall: 0.45 } as Record<string, number>)[M.id] ?? 0.35;
       const ex0 = Q.has('expo') ? 1 : (tuning as unknown as { exposure?: Record<string, number> }).exposure?.[M.id] ?? 1;
       post.exposure.value = ex0 * (live ? 1 + 0.022 * Math.pow(0.5 + 0.5 * Math.sin(stage.u.heartPhase.value), 3) + 0.015 * Math.sin(tt * 0.21) : 1);
       try { post.render(); } catch (e) { report('post', e); post = null; renderer.render(stage.scene, camera); }

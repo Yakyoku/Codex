@@ -239,3 +239,8 @@
 - 再現：図鑑の本物の写真 `src/data/realphotos.json`＋`public/static/img/real/`、本物との違い・実際の速さ `src/data/simplify.json`（一時停止に表示）。
 - 確認：`npm run check`（テスト・模型の大きさ・比べ方）、`npm run check:full`（＋声・全区域のエラー）、`node scripts/measure-zone-bytes.mjs`（区域ごとの量）。
 - 確認用の自動操作では、シェーダーの準備が終わってから `__irReady` を立てる（navigator.webdriver のとき）。
+
+## 2026-12-01 第3弾
+- 網膜・鼻の見た目：`realism.ts` の FOGK（霧の色）・AMBK（全体の光）・DENK（霧の濃さ）、`post.ts` の `clarity`（明瞭度。区域ごとの値は main.ts、`?clar=` で試せる）。
+- 図鑑の出典：`Docs/REFERENCE/sources_extra.json`（項目ごとに確かめた資料）を `scripts/build-sources.mjs` が優先して使う。
+- 図鑑の本物の写真：目の2枚を追加（`Docs/REFERENCE/eye_real_photos.json` に出どころ）。

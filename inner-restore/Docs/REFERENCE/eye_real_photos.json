@@ -1,0 +1,46 @@
+[
+  {
+    "file": "mouse_photoreceptor_sem_plos.png",
+    "page": "https://doi.org/10.1371/journal.pone.0013127",
+    "image_url": "https://journals.plos.org/plosone/article/figure/image?size=large&id=10.1371/journal.pone.0013127.g006",
+    "title": "Figure 6. Scanning electron micrographs of photoreceptor outer segments taken from animals at 3, 6, 12 and 24 months of age (Hoh Kam J et al., 'Viewing ageing eyes: diverse sites of amyloid Beta accumulation in the ageing mouse retina...', PLoS ONE 5(10): e13127, 2010)",
+    "credit": "Hoh Kam J, Lenassi E, Jeffery G. PLoS ONE 2010, doi:10.1371/journal.pone.0013127",
+    "license": "CC BY 4.0 (as stated on the article in PMC; originally published under the Creative Commons Attribution License)",
+    "scale": "Scale bars 2 µm (left and right columns); right panels are higher magnification of left",
+    "species": "Mouse (C57BL/6, aged 3–24 months)",
+    "caption_ja": "網膜の視細胞（走査電子顕微鏡・マウス）：光を受け取る細長い「外節」がびっしりと平行に並ぶ。年をとると表面にゴミのような沈着物がつく"
+  },
+  {
+    "file": "rat_retinal_capillaries_wellcome.jpg",
+    "page": "https://wellcomecollection.org/works/f7y5wk63",
+    "image_url": "https://iiif.wellcomecollection.org/image/B0004116/full/1600,/0/default.jpg",
+    "title": "Branching blood vessels in the retina",
+    "credit": "Jean Wade and Linda Sharp. Wellcome Collection",
+    "license": "CC BY 4.0",
+    "scale": "Field of view about 1 mm x 1 mm (confocal micrograph)",
+    "species": "Rat",
+    "caption_ja": "網膜の毛細血管（共焦点顕微鏡・ラット）：太い血管から細い毛細血管が網の目のように枝分かれして網膜に血を届ける（約1mm四方）"
+  },
+  {
+    "file": "mouse_rpe_sbfsem_mdpi.png",
+    "page": "https://doi.org/10.3390/ijms21218408",
+    "image_url": "https://www.mdpi.com/ijms/ijms-21-08408/article_deploy/html/images/ijms-21-08408-g001.png",
+    "title": "Figure 1. 3D architecture of the retinal pigment epithelium (RPE) (Keeling E et al., '3D-Reconstructed Retinal Pigment Epithelial Cells Provide Insights into the Anatomy of the Outer Retina', Int J Mol Sci 21(21):8408, 2020)",
+    "credit": "Keeling E, Chatelet DS, Tan NYT, Khan F, Richards R, Thisainathan T, Goggin P, Page A, et al. Int J Mol Sci 2020, doi:10.3390/ijms21218408",
+    "license": "CC BY 4.0",
+    "scale": "Scale bars 5 µm (panel b: 15 µm). Panel a = serial block-face SEM slice; b = confocal RPE flat mount; c–g = 3D reconstructions",
+    "species": "Mouse",
+    "caption_ja": "網膜色素上皮（電子顕微鏡と3D再構成・マウス）：視細胞の先端を、色素上皮細胞の細かい毛（微絨毛）が包み込んで支えている"
+  },
+  {
+    "file": "mouse_lens_fiber_sem_hmg.jpg",
+    "page": "https://doi.org/10.1093/hmg/ddaa096",
+    "image_url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7390939.1/ddaa096f5.jpg",
+    "title": "Figure 5. Scanning electron microscopy demonstrates Tdrd7-/- lenses have abnormal fiber cell morphology (Barnum CE, Al Saai S, Patel SD, et al., Hum Mol Genet 29(12):2076–2097, 2020)",
+    "credit": "Barnum CE, Al Saai S, Patel SD, et al. (Lachke SA lab). Human Molecular Genetics 2020, doi:10.1093/hmg/ddaa096",
+    "license": "CC BY 4.0",
+    "scale": "Scale bars 20 µm (x2,000) and 10 µm (x5,000)",
+    "species": "Mouse (left column = normal control; right column = Tdrd7 knockout with cataract)",
+    "caption_ja": "水晶体の線維細胞（走査電子顕微鏡・マウス）：透明な細長い細胞が帯のように並び、縁の小さな突起でかみ合っている（右列は白内障モデル）"
+  }
+]

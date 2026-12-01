@@ -29,6 +29,12 @@ export function createPost(renderer: THREE.WebGPURenderer, scene: THREE.Scene, c
     aoPass = (ao as unknown as (d: unknown, n: unknown, c: THREE.Camera) => typeof aoPass)(sp.getTextureNode('depth'), null, camera); aoPass!.radius.value = 3.2; aoPass!.resolutionScale = 0.5;
     col = col.mul(mix(float(1), gaussianBlur(aoPass!.getTextureNode() as never, 2, 3).r, float(0.8)));   // ざらつきが出ないよう、陰はぼかしてから掛ける
   }
+  // 明瞭度（局所コントラスト）：大きくぼかした絵との差だけを強める。白っぽく平板な区域でも、ひだ・膜・管の立体感が出る。
+  //   色は変えず、明るさの差だけに掛ける。強さは区域ごと（clarity）
+  const clarity = uniform(0.3);
+  { const bl = gaussianBlur(col, null, 8, { resolutionScale: 0.25 });
+    const lw = vec3(0.2126, 0.7152, 0.0722), d = dot(col.rgb, lw).sub(dot(bl.rgb, lw));
+    col = vec4(col.rgb.add(d.mul(clarity)).max(0), 1); }
   const focus = uniform(5.5);
   const exposure = uniform(1);   // 露出のゆらぎ（顕微鏡のカメラが明るさを追いかける感じ）
   const useDof = tier === 'pc-high';
@@ -62,7 +68,7 @@ export function createPost(renderer: THREE.WebGPURenderer, scene: THREE.Scene, c
   const dith = fract(sin(dot(screenCoordinate.xy, vec2(12.9898, 78.233))).mul(43758.5453)).add(fract(sin(dot(screenCoordinate.xy.add(17.3), vec2(39.346, 11.135))).mul(24634.6345))).sub(1).div(255);
   pipe.outputNode = vec4(out.rgb.add(dith), 1);
   return {
-    pipe, focus, exposure, useDof, health, pulse, vig,
+    pipe, focus, exposure, useDof, health, pulse, vig, clarity,
     render() { pipe.render(); },
   };
 }

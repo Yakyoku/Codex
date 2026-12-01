@@ -114,7 +114,7 @@ export function renderAtlas(grid: HTMLElement, known: Set<string>, onView?: (id:
   grid.innerHTML = real + ATLAS.map((e) => {
     const k = known.has(e.id);
     return `<div class="it ${k ? '' : 'unk'}"><img src="/static/img/atlas/${e.id}.webp" alt="${k ? e.ja : 'まだ出会っていないもの'}" loading="lazy" onerror="this.remove()">${k ? '<span class="mk">ゲームの模型</span>' : ''}${k && has3d(e.id) ? `<button class="btn v3d" data-id="${e.id}">3Dで回して見る</button>` : ''}<h3>${k ? e.ja : '？？？'}</h3><div class="e">${k ? e.en : 'まだ出会っていません'}</div>${
-      k ? `<dl><dt>種類・大きさ</dt><dd>${e.kind}　${e.size}（${e.compare}）</dd><dt>姿</dt><dd>${e.look}</dd><dt>動き</dt><dd>${e.move}</dd><dt>働き</dt><dd>${e.role}</dd><dt>ほかとの関係</dt><dd>${e.relation}</dd>${SRC[e.id]?.urls.length ? `<dt>出典（確かめた資料）${SRC[e.id].kind === 'stage' ? '　※この器官全体の資料' : ''}</dt><dd class="src">${SRC[e.id].urls.map((u) => `<a href="${u}" target="_blank" rel="noopener">${host(u)}</a>`).join('　')}</dd>` : ''}</dl>` : ''}</div>`;
+      k ? `<dl><dt>種類・大きさ</dt><dd>${e.kind}　${e.size}（${e.compare}）</dd><dt>姿</dt><dd>${e.look}</dd><dt>動き</dt><dd>${e.move}</dd><dt>働き</dt><dd>${e.role}</dd><dt>ほかとの関係</dt><dd>${e.relation}</dd>${SRC[e.id]?.urls.length ? `<dt>出典（確かめた資料）${SRC[e.id].kind === 'stage' ? '　※この器官全体の資料' : SRC[e.id].kind === 'wiki' ? '　※百科事典（論文での裏付けは不十分）' : ''}</dt><dd class="src">${SRC[e.id].urls.map((u) => `<a href="${u}" target="_blank" rel="noopener">${host(u)}</a>`).join('　')}</dd>` : ''}</dl>` : ''}</div>`;
   }).join('');
   if (onView) grid.querySelectorAll<HTMLButtonElement>('.v3d').forEach((b) => (b.onclick = () => onView(b.dataset.id!)));
 }

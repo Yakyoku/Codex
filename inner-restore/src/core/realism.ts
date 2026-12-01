@@ -17,7 +17,14 @@ export function addRealism(stage: ZoneStage, renderer: THREE.WebGPURenderer, tie
   // ---- 1. 探照灯 ----
   const lamp = new THREE.PointLight(0xfff2e4, 20, 52, 2); scene.add(lamp);
   // 明るさの基調：全体を白っぽく均一に照らさない。まわりの光を落とし、探照灯の届く所が明るく、遠くは沈む（内視鏡・顕微鏡の映像の明暗）
-  const LOOK = { hemi: 0.55, sun: 0.8, fog: 0.72, env: 0.8 };
+  // 遠くが明るい灰色の霧に溶けると、絵が平板になる（網膜・鼻で目立った）。内視鏡の映像のように、遠くほど暗く沈むよう、霧の色を区域ごとにさらに暗くする
+  const FOGK: Record<string, number> = { retina: 0.5, lens: 0.75, cilia: 0.5, mucus: 0.5, olfactory: 0.55, bronchiole: 0.6 };
+  // あわせて、全体を照らす光を弱め、霧を少し濃くする：探照灯の届く足もとが明るく、奥へ向かって暗く沈む（明暗の差で奥行きが出る）
+  const AMBK: Record<string, number> = { retina: 0.6, cilia: 0.6, mucus: 0.6, olfactory: 0.62, bronchiole: 0.7 };
+  const DENK: Record<string, number> = { retina: 1.5, cilia: 1.45, mucus: 1.45, olfactory: 1.4, bronchiole: 1.3 };
+  const ak = AMBK[stage.meta.id] ?? 1;
+  const LOOK = { hemi: 0.55 * ak, sun: 0.8 * (0.5 + 0.5 * ak), fog: 0.72 * (FOGK[stage.meta.id] ?? 1), env: 0.8 * (0.4 + 0.6 * ak) };
+  if (scene.fog && (scene.fog as THREE.FogExp2).density) (scene.fog as THREE.FogExp2).density *= DENK[stage.meta.id] ?? 1;
   scene.traverse((o) => { if ((o as THREE.HemisphereLight).isHemisphereLight) (o as THREE.HemisphereLight).intensity *= LOOK.hemi; });
   scene.environmentIntensity *= LOOK.env;
   const fogOut = new THREE.Color(-1, -1, -1), bgOut = new THREE.Color(-1, -1, -1); let sunOut = -1;

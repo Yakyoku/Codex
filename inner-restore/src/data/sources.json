@@ -8,10 +8,10 @@
   ]
  },
  "endothelial": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://webvision.med.utah.edu/book/part-i-foundations/gross-anatomy-of-the-ey/",
-   "https://webvision.med.utah.edu/book/part-i-foundations/simple-anatomy-of-the-retina/"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC7401967/",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC10503221/"
   ]
  },
  "pericyte": {
@@ -45,10 +45,11 @@
   ]
  },
  "crystallin_aggregate": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://webvision.med.utah.edu/book/part-i-foundations/gross-anatomy-of-the-ey/",
-   "https://webvision.med.utah.edu/book/part-i-foundations/simple-anatomy-of-the-retina/"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC1364483/",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC4724511/",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC4374893/"
   ]
  },
  "rod": {
@@ -84,9 +85,9 @@
   ]
  },
  "fovea": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://webvision.med.utah.edu/book/part-i-foundations/gross-anatomy-of-the-ey/",
+   "https://webvision.med.utah.edu/book/part-xiii-facts-and-figures-concerning-the-human-retina/",
    "https://webvision.med.utah.edu/book/part-i-foundations/simple-anatomy-of-the-retina/"
   ]
  },
@@ -99,24 +100,23 @@
   ]
  },
  "drusen": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://webvision.med.utah.edu/book/part-i-foundations/gross-anatomy-of-the-ey/",
-   "https://webvision.med.utah.edu/book/part-i-foundations/simple-anatomy-of-the-retina/"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC11551519/"
   ]
  },
  "ciliated_cell": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3199822/",
-   "https://www.jstage.jst.go.jp/article/bpb/38/4/38_b14-00398/_html"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC4465242/"
   ]
  },
  "cilium": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC3199822/",
-   "https://www.jstage.jst.go.jp/article/bpb/38/4/38_b14-00398/_html"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC4465242/",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC3199822/"
   ]
  },
  "goblet_cell": {
@@ -134,17 +134,17 @@
   ]
  },
  "olfactory_neuron": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC3199822/",
-   "https://www.jstage.jst.go.jp/article/bpb/38/4/38_b14-00398/_html"
+   "https://pubmed.ncbi.nlm.nih.gov/7143026/",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC9666374/"
   ]
  },
  "sustentacular_cell": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC3199822/",
-   "https://www.jstage.jst.go.jp/article/bpb/38/4/38_b14-00398/_html"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC9666374/",
+   "https://pubmed.ncbi.nlm.nih.gov/30801684/"
   ]
  },
  "neutrophil": {
@@ -155,10 +155,10 @@
   ]
  },
  "odorant": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC3199822/",
-   "https://www.jstage.jst.go.jp/article/bpb/38/4/38_b14-00398/_html"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC6627536/",
+   "https://bioengineering.hyperbook.mcgill.ca/the-biochemical-basis-for-olfaction"
   ]
  },
  "alveolus": {
@@ -168,87 +168,86 @@
   ]
  },
  "type1_pneumocyte": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://wellcomecollection.org/works/a5azfeu6",
+   "https://pubmed.ncbi.nlm.nih.gov/7103258/",
    "https://pmc.ncbi.nlm.nih.gov/articles/PMC5026132/"
   ]
  },
  "type2_pneumocyte": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://wellcomecollection.org/works/a5azfeu6",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC5026132/"
+   "https://pubmed.ncbi.nlm.nih.gov/7103258/",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC59567/"
   ]
  },
  "alveolar_macrophage": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://wellcomecollection.org/works/a5azfeu6",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC5026132/"
+   "https://pubmed.ncbi.nlm.nih.gov/9400735/"
   ]
  },
  "surfactant": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://wellcomecollection.org/works/a5azfeu6",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC5026132/"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC6267411/"
   ]
  },
  "alveolar_capillary": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://wellcomecollection.org/works/a5azfeu6",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC5026132/"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC5026132/",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC8397636/"
   ]
  },
  "club_cell": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://wellcomecollection.org/works/a5azfeu6",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC5026132/"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC4860431/"
   ]
  },
  "particle_pm": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://wellcomecollection.org/works/a5azfeu6",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC5026132/"
+   "https://www.epa.gov/pm-pollution/particulate-matter-pm-basics",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC5576734/"
   ]
  },
  "villus": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://pubmed.ncbi.nlm.nih.gov/24694282/",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC4242837/"
+   "https://pubmed.ncbi.nlm.nih.gov/20017102/",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC6040026/",
+   "https://en.wikipedia.org/wiki/Intestinal_villus"
   ]
  },
  "enterocyte": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://pubmed.ncbi.nlm.nih.gov/24694282/",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC4242837/"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC2343570/",
+   "https://pubmed.ncbi.nlm.nih.gov/8333150/"
   ]
  },
  "microvilli": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://pubmed.ncbi.nlm.nih.gov/24694282/",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC4242837/"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC4242837/",
+   "https://bionumbers.hms.harvard.edu/bionumber.aspx?id=111734"
   ]
  },
  "paneth_cell": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://pubmed.ncbi.nlm.nih.gov/24694282/",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC4242837/"
+   "https://en.wikipedia.org/wiki/Paneth_cell",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC9906427/",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC1808949/"
   ]
  },
  "gut_mucus": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://pubmed.ncbi.nlm.nih.gov/24694282/",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC4242837/"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC4281373/",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC3758667/"
   ]
  },
  "bifidobacterium": {
@@ -275,45 +274,45 @@
   ]
  },
  "butyrate": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://pubmed.ncbi.nlm.nih.gov/24694282/",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC4242837/"
+   "https://pubmed.ncbi.nlm.nih.gov/7429343/",
+   "https://pubmed.ncbi.nlm.nih.gov/3678950/"
   ]
  },
  "enterobacteria": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://pubmed.ncbi.nlm.nih.gov/24694282/",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC4242837/"
+   "https://en.wikipedia.org/wiki/Escherichia_coli",
+   "https://bionumbers.hms.harvard.edu/bionumber.aspx?id=104113",
+   "https://pubmed.ncbi.nlm.nih.gov/23393266/"
   ]
  },
  "artery_wall": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10065270/",
-   "https://pubmed.ncbi.nlm.nih.gov/11390341/"
+   "https://pubmed.ncbi.nlm.nih.gov/1535570/"
   ]
  },
  "smooth_muscle_cell": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC10065270/",
-   "https://pubmed.ncbi.nlm.nih.gov/11390341/"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC4012690/"
   ]
  },
  "monocyte": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC10065270/",
-   "https://pubmed.ncbi.nlm.nih.gov/11390341/"
+   "https://www.ncbi.nlm.nih.gov/books/NBK557618/",
+   "https://en.wikipedia.org/wiki/Monocyte"
   ]
  },
  "foam_cell": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC10065270/",
-   "https://pubmed.ncbi.nlm.nih.gov/11390341/"
+   "https://pubmed.ncbi.nlm.nih.gov/9400735/",
+   "https://pubmed.ncbi.nlm.nih.gov/28785870/"
   ]
  },
  "ldl": {
@@ -333,10 +332,10 @@
   ]
  },
  "plaque": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC10065270/",
-   "https://pubmed.ncbi.nlm.nih.gov/11390341/"
+   "https://pubmed.ncbi.nlm.nih.gov/11390341/",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC11588187/"
   ]
  },
  "thrombus": {
@@ -346,94 +345,95 @@
   ]
  },
  "vein_valve": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC10065270/",
-   "https://pubmed.ncbi.nlm.nih.gov/11390341/"
+   "https://pubmed.ncbi.nlm.nih.gov/14695589/",
+   "https://en.wikipedia.org/wiki/Vein"
   ]
  },
  "cardiomyocyte": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC3123935/",
    "https://www.med.oita-u.ac.jp/matrix/member/shimada/4_Ono_Shimada_2008.pdf",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC7028821/"
+   "https://en.wikipedia.org/wiki/Cardiac_muscle"
   ]
  },
  "intercalated_disc": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://www.med.oita-u.ac.jp/matrix/member/shimada/4_Ono_Shimada_2008.pdf",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC7028821/"
+   "https://en.wikipedia.org/wiki/Gap_junction",
+   "https://www.vhlab.umn.edu/atlas/conduction-system-tutorial/gap-junctions.shtml",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC3244566/"
   ]
  },
  "sarcomere": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://www.med.oita-u.ac.jp/matrix/member/shimada/4_Ono_Shimada_2008.pdf",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC7028821/"
+   "https://en.wikipedia.org/wiki/Frank%E2%80%93Starling_law",
+   "https://rupress.org/jgp/article/155/3/e202213200/213800"
   ]
  },
  "purkinje_fiber": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
    "https://www.med.oita-u.ac.jp/matrix/member/shimada/4_Ono_Shimada_2008.pdf",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC7028821/"
+   "https://pubmed.ncbi.nlm.nih.gov/20513977/"
   ]
  },
  "sa_node_cell": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://www.med.oita-u.ac.jp/matrix/member/shimada/4_Ono_Shimada_2008.pdf",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC7028821/"
+   "https://en.wikipedia.org/wiki/Sinoatrial_node",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC4244803/"
   ]
  },
  "chordae_tendineae": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://www.med.oita-u.ac.jp/matrix/member/shimada/4_Ono_Shimada_2008.pdf",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC7028821/"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC7077931/",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC1467811/"
   ]
  },
  "cardiac_fibroblast": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://www.med.oita-u.ac.jp/matrix/member/shimada/4_Ono_Shimada_2008.pdf",
-   "https://pmc.ncbi.nlm.nih.gov/articles/PMC7028821/"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC3345531/",
+   "https://pubmed.ncbi.nlm.nih.gov/15621032/"
   ]
  },
  "collagen_scar": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://www.med.oita-u.ac.jp/matrix/member/shimada/4_Ono_Shimada_2008.pdf",
+   "https://pubmed.ncbi.nlm.nih.gov/8353918/",
    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7028821/"
   ]
  },
  "neuron": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://en.wikipedia.org/wiki/Neuron",
-   "https://en.wikipedia.org/wiki/Pyramidal_cell"
+   "https://synapseweb.clm.utexas.edu/tutorials/morphology-dendrites/some-typical-dimensions-dendrites-few-types-neurons",
+   "https://en.wikipedia.org/wiki/Neuron"
   ]
  },
  "dendritic_spine": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://en.wikipedia.org/wiki/Neuron",
-   "https://en.wikipedia.org/wiki/Pyramidal_cell"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC2518053/",
+   "https://en.wikipedia.org/wiki/Dendritic_spine"
   ]
  },
  "synapse": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://en.wikipedia.org/wiki/Neuron",
-   "https://en.wikipedia.org/wiki/Pyramidal_cell"
+   "https://bionumbers.hms.harvard.edu/bionumber.aspx?id=100721",
+   "https://en.wikipedia.org/wiki/Synaptic_vesicle"
   ]
  },
  "myelin": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://en.wikipedia.org/wiki/Neuron",
-   "https://en.wikipedia.org/wiki/Pyramidal_cell"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC5313058/"
   ]
  },
  "oligodendrocyte": {
@@ -455,24 +455,24 @@
   ]
  },
  "bbb": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://en.wikipedia.org/wiki/Neuron",
-   "https://en.wikipedia.org/wiki/Pyramidal_cell"
+   "https://pubmed.ncbi.nlm.nih.gov/16393942/",
+   "https://www.zib.de/prohaska/2005/docs/Cassot_et_al_Microcirculation2006.pdf"
   ]
  },
  "amyloid_plaque": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://en.wikipedia.org/wiki/Neuron",
-   "https://en.wikipedia.org/wiki/Pyramidal_cell"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC42212/",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC23870/"
   ]
  },
  "tau_tangle": {
-  "kind": "stage",
+  "kind": "entry",
   "urls": [
-   "https://en.wikipedia.org/wiki/Neuron",
-   "https://en.wikipedia.org/wiki/Pyramidal_cell"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC51216/",
+   "https://en.wikipedia.org/wiki/Neurofibrillary_tangle"
   ]
  }
 }

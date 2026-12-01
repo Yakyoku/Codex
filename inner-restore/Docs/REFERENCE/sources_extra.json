@@ -1,0 +1,530 @@
+{
+ "endothelial": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7401967/",
+   "title": "An et al. 2020 IOVS, retinal capillary networks",
+   "supports": "human retinal capillary lumen 6.6±0.9 µm (4.3–8.3)"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10503221/",
+   "title": "Sargent/Bonney et al. 2023, endothelial structure and brain capillary diameter",
+   "supports": "capillary wall formed by 1 or 2 endothelial cells in cross-section"
+  }
+ ],
+ "crystallin_aggregate": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1364483/",
+   "title": "Simpanya et al. 2005 IOVS, lens crystallin aggregation (DLS)",
+   "supports": "light-scattering aggregates 20–200+ nm (theory), 100–500 nm in human nuclear cataract; α-crystallin 10–15 nm"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4724511/",
+   "title": "2016 IOVS, longitudinal DLS study of age-related cataract",
+   "supports": "loss of α-crystallin and high-MW aggregates in nuclear cataract"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4374893/",
+   "title": "Lampi et al. 2014, lens β-crystallins in aging and cataract",
+   "supports": "age-related crystallin modification and insoluble aggregation"
+  }
+ ],
+ "fovea": [
+  {
+   "url": "https://webvision.med.utah.edu/book/part-xiii-facts-and-figures-concerning-the-human-retina/",
+   "title": "Kolb, Webvision: Facts and Figures of the Human Retina",
+   "supports": "fovea 1.2–1.5 mm; foveola ~200 µm; retinal thickness at fovea"
+  },
+  {
+   "url": "https://webvision.med.utah.edu/book/part-i-foundations/simple-anatomy-of-the-retina/",
+   "title": "Kolb, Webvision: Simple Anatomy of the Retina",
+   "supports": "inner layers displaced; light reaches cones directly"
+  }
+ ],
+ "drusen": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11551519/",
+   "title": "Ferris et al. 2013 Ophthalmology, Clinical classification of AMD",
+   "supports": "small <63 µm, medium ≥63–<125 µm, large ≥125 µm"
+  }
+ ],
+ "ciliated_cell": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3199822/",
+   "title": "Beule 2010, Physiology of nasal respiratory mucosa",
+   "supports": "ciliated cell height 15–20 µm; ~200–300 cilia, ~6 µm long"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4465242/",
+   "title": "Tilley et al. 2015, Cilia dysfunction in lung disease",
+   "supports": "200–300 cilia per cell, length 6–7 µm, coordinated beating"
+  }
+ ],
+ "cilium": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4465242/",
+   "title": "Tilley et al. 2015, Cilia dysfunction in lung disease",
+   "supports": "cilium length 6–7 µm, diameter ~0.2–0.3 µm, 9+2 axoneme, dynein motors"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3199822/",
+   "title": "Beule 2010, Physiology of nasal respiratory mucosa",
+   "supports": "nasal cilia 5–10 µm (~6 µm) long, ~0.3 µm thick"
+  }
+ ],
+ "olfactory_neuron": [
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/7143026/",
+   "title": "Moran et al. 1982, Fine structure of the olfactory mucosa in man",
+   "supports": "human olfactory knob bears ~10–30 immotile cilia"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9666374/",
+   "title": "Butowt et al. 2023 Trends Neurosci, olfactory dysfunction in COVID-19",
+   "supports": "olfactory cilia up to ~100 µm; ~10 million neurons; neuronal turnover"
+  }
+ ],
+ "sustentacular_cell": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9666374/",
+   "title": "Butowt et al. 2023 Trends Neurosci",
+   "supports": "sustentacular cells span epithelium; ~10 million, similar to number of OSNs"
+  },
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/30801684/",
+   "title": "2019 study, ATP shuttles and glucose transfer across olfactory mucosa",
+   "supports": "glucose transport via sustentacular cells to mucus/cilia (rat)"
+  }
+ ],
+ "odorant": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6627536/",
+   "title": "2019 IJMS review, predicting odor from structure",
+   "supports": "odorants: low-MW (<300 Da) volatile compounds"
+  },
+  {
+   "url": "https://bioengineering.hyperbook.mcgill.ca/the-biochemical-basis-for-olfaction",
+   "title": "McGill Bioengineering hyperbook: biochemical basis of olfaction",
+   "supports": "most smelled molecules MW under 300; must be volatile and dissolve in mucus"
+  }
+ ],
+ "type1_pneumocyte": [
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/7103258/",
+   "title": "Crapo et al. 1982, Cell number and characteristics of the normal human lung",
+   "supports": "type I cell surface area ~5,098 µm²"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5026132/",
+   "title": "Hsia, Hyde & Weibel 2016 Compr Physiol, lung structure and gas exchange",
+   "supports": "type I cell covers ~5,000 µm²; thin air–blood barrier"
+  }
+ ],
+ "type2_pneumocyte": [
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/7103258/",
+   "title": "Crapo et al. 1982",
+   "supports": "type II cell volume (basis for ~9–10 µm cuboid estimate)"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC59567/",
+   "title": "Fehrenbach 2001 Respir Res, Alveolar type II cell",
+   "supports": "cuboidal cell in alveolar corners; surfactant production; epithelial repair"
+  }
+ ],
+ "alveolar_macrophage": [
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/9400735/",
+   "title": "Krombach et al. 1997 EHP, cell size of alveolar macrophages",
+   "supports": "human AM diameter 21.2 µm (lavaged, in suspension)"
+  }
+ ],
+ "surfactant": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6267411/",
+   "title": "Knudsen & Ochs 2018, micromechanics of alveoli and surfactant",
+   "supports": "alveolar lining fluid ~0.2 µm mean thickness (rat); surfactant film reduces surface tension"
+  }
+ ],
+ "alveolar_capillary": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5026132/",
+   "title": "Hsia, Hyde & Weibel 2016",
+   "supports": "capillary surface/volume data (~6–7 µm mean diameter); capillary sheet covering alveolar wall"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8397636/",
+   "title": "Mühlfeld 2021, stereology of pulmonary vasculature",
+   "supports": "short capillary segments forming dense network"
+  }
+ ],
+ "club_cell": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4860431/",
+   "title": "Rokicki et al. 2016, club cells in respiratory disease",
+   "supports": "club cells in bronchioles; secretory granules ~0.3 µm; CC16 secretion and xenobiotic metabolism"
+  }
+ ],
+ "particle_pm": [
+  {
+   "url": "https://www.epa.gov/pm-pollution/particulate-matter-pm-basics",
+   "title": "US EPA: Particulate Matter (PM) Basics",
+   "supports": "PM2.5 = diameter ≤2.5 µm; hair ~70 µm"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5576734/",
+   "title": "Jelic et al. 2017, coal mine dust interstitial pneumonia",
+   "supports": "silica particles <1–2 µm in lung tissue"
+  }
+ ],
+ "villus": [
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/20017102/",
+   "title": "Trbojević-Stanković et al. 2010, jejunal/ileal mucosa morphometry",
+   "supports": "human villus height/width measurements"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6040026/",
+   "title": "Ensari & Marsh 2018, Exploring the villus",
+   "supports": "villus structure and mucosal amplification"
+  },
+  {
+   "url": "https://en.wikipedia.org/wiki/Intestinal_villus",
+   "title": "Wikipedia: Intestinal villus",
+   "supports": "villus height 0.5–1.6 mm (last resort)"
+  }
+ ],
+ "enterocyte": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2343570/",
+   "title": "Pappenheimer & Michel 2003 J Physiol, villus microcirculation",
+   "supports": "human jejunal enterocyte apical radius 5.5 µm (~11 µm wide)"
+  },
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/8333150/",
+   "title": "Crowe & Marsh 1993, small intestinal cell volumes",
+   "supports": "enterocyte volume measurements"
+  }
+ ],
+ "microvilli": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4242837/",
+   "title": "Crawley, Mooseker & Tyska 2014 JCB, Shaping the brush border",
+   "supports": "microvillus length ~1–3 µm, ~0.1 µm diameter"
+  },
+  {
+   "url": "https://bionumbers.hms.harvard.edu/bionumber.aspx?id=111734",
+   "title": "BioNumbers 111734: length of enterocyte microvilli",
+   "supports": "~1 µm (Wheater's Functional Histology)"
+  }
+ ],
+ "paneth_cell": [
+  {
+   "url": "https://en.wikipedia.org/wiki/Paneth_cell",
+   "title": "Wikipedia: Paneth cell",
+   "supports": "5–12 Paneth cells per crypt (flagged as needing better sources)"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9906427/",
+   "title": "Wallaeys et al. 2023 EMBO Mol Med, Paneth cell primer",
+   "supports": "crypt-base location, antimicrobial granules, stem-cell niche"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1808949/",
+   "title": "Kelly et al. 2004 Clin Exp Immunol, human Paneth cell counts",
+   "supports": "measured human counts ~2.6–3.3 per crypt-base zone per section (lower than 5–12)"
+  }
+ ],
+ "gut_mucus": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4281373/",
+   "title": "Pelaseyed et al. 2014 Immunol Rev, mucus and mucins",
+   "supports": "inner colonic mucus layer 200–300 µm in human; bacteria excluded"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3758667/",
+   "title": "Johansson, Sjövall & Hansson 2013 Nat Rev Gastro, GI mucus system",
+   "supports": "two-layer colonic mucus; inner layer impenetrable to bacteria"
+  }
+ ],
+ "butyrate": [
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/7429343/",
+   "title": "Roediger 1980 Gut, anaerobic bacteria and colonic mucosa",
+   "supports": "butyrate is the preferred fuel of human colonocytes"
+  },
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/3678950/",
+   "title": "Cummings et al. 1987 Gut, SCFA in human large intestine and blood",
+   "supports": "bacterial SCFA (incl. butyrate) concentrations in colon"
+  }
+ ],
+ "enterobacteria": [
+  {
+   "url": "https://en.wikipedia.org/wiki/Escherichia_coli",
+   "title": "Wikipedia: Escherichia coli",
+   "supports": "rod ~2 µm long, 0.25–1 µm diameter (last resort)"
+  },
+  {
+   "url": "https://bionumbers.hms.harvard.edu/bionumber.aspx?id=104113",
+   "title": "BioNumbers 104113: dimensions of E. coli K-12",
+   "supports": "length ~2.6–4 µm, diameter ~0.7–1 µm depending on growth"
+  },
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/23393266/",
+   "title": "Winter et al. 2013 Science, nitrate boosts E. coli in inflamed gut",
+   "supports": "Enterobacteriaceae bloom under inflammation"
+  }
+ ],
+ "artery_wall": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10065270/",
+   "title": "Konishi et al. 2023 PLoS One, coronary medial thickness",
+   "supports": "coronary media median 0.20 mm; vessel diameter ~2.9 mm"
+  },
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/1535570/",
+   "title": "Dodge et al. 1992 Circulation, lumen diameter of normal coronary arteries",
+   "supports": "coronary lumen diameters (~2–4.5 mm by segment)"
+  }
+ ],
+ "smooth_muscle_cell": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4012690/",
+   "title": "Chen et al. 2013 Biomaterials, porcine coronary media model",
+   "supports": "SMC length 56.0±10.3 µm, width 3.9±0.7 µm (pig)"
+  }
+ ],
+ "monocyte": [
+  {
+   "url": "https://www.ncbi.nlm.nih.gov/books/NBK557618/",
+   "title": "StatPearls: Histology, Monocytes",
+   "supports": "largest leukocyte, 12–20 µm; circulate 1–3 days then become macrophages"
+  },
+  {
+   "url": "https://en.wikipedia.org/wiki/Monocyte",
+   "title": "Wikipedia: Monocyte",
+   "supports": "15–22 µm (last resort)"
+  }
+ ],
+ "foam_cell": [
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/9400735/",
+   "title": "Krombach et al. 1997",
+   "supports": "human macrophage diameter ~21 µm (precursor size)"
+  },
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/28785870/",
+   "title": "2017 review, Mechanisms of foam cell formation in atherosclerosis",
+   "supports": "lipid-droplet-laden macrophages give foamy appearance"
+  }
+ ],
+ "plaque": [
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/11390341/",
+   "title": "Tuzcu et al. 2001 Circulation, IVUS in young adults",
+   "supports": "atherosclerosis defined as intima ≥0.5 mm; mean ~1.08 mm"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11588187/",
+   "title": "Sakamoto et al. 2022, vulnerable plaque review",
+   "supports": "ruptured cap 23±19 µm; thin cap <65 µm (TCFA)"
+  }
+ ],
+ "vein_valve": [
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/14695589/",
+   "title": "Phillips et al. 2004 Clin Anat, micro-venous valves of lower limb",
+   "supports": "94% of valves in veins <300 µm lumen diameter"
+  },
+  {
+   "url": "https://en.wikipedia.org/wiki/Vein",
+   "title": "Wikipedia: Vein",
+   "supports": "~95% of venous valves in veins <300 µm (last resort)"
+  }
+ ],
+ "cardiomyocyte": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3123935/",
+   "title": "Tracy & Sander 2011, histologic cardiomyocyte size",
+   "supports": "human LV myocyte breadth ~17 µm, length ~134 µm; older data 17–25 × 60–140 µm"
+  },
+  {
+   "url": "https://www.med.oita-u.ac.jp/matrix/member/shimada/4_Ono_Shimada_2008.pdf",
+   "title": "Ono et al. 2009 Arch Histol Cytol (PDF)",
+   "supports": "human ventricular myocytes ~10 µm diameter"
+  },
+  {
+   "url": "https://en.wikipedia.org/wiki/Cardiac_muscle",
+   "title": "Wikipedia: Cardiac muscle",
+   "supports": "100–150 µm × 10–40 µm (last resort)"
+  }
+ ],
+ "intercalated_disc": [
+  {
+   "url": "https://en.wikipedia.org/wiki/Gap_junction",
+   "title": "Wikipedia: Gap junction",
+   "supports": "membrane gap 2–4 nm"
+  },
+  {
+   "url": "https://www.vhlab.umn.edu/atlas/conduction-system-tutorial/gap-junctions.shtml",
+   "title": "U Minnesota Visible Heart Lab: gap junctions",
+   "supports": "gap junctions in intercalated discs pass action potentials between cardiomyocytes"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3244566/",
+   "title": "Cx43 C-terminus and cardiac gap junction organization (2012)",
+   "supports": "Cx43 gap junctions at intercalated discs"
+  }
+ ],
+ "sarcomere": [
+  {
+   "url": "https://en.wikipedia.org/wiki/Frank%E2%80%93Starling_law",
+   "title": "Wikipedia: Frank–Starling law",
+   "supports": "max force at ~2.2 µm sarcomere length (last resort)"
+  },
+  {
+   "url": "https://rupress.org/jgp/article/155/3/e202213200/213800",
+   "title": "J Gen Physiol 2023, sarcomere length and Ca2+ sensitivity in human myocardium",
+   "supports": "human myocardium force rises over 1.9–2.3 µm SL"
+  }
+ ],
+ "purkinje_fiber": [
+  {
+   "url": "https://www.med.oita-u.ac.jp/matrix/member/shimada/4_Ono_Shimada_2008.pdf",
+   "title": "Ono et al. 2009 Arch Histol Cytol (PDF)",
+   "supports": "human Purkinje cells ~20–40 µm vs ventricular myocytes ~10 µm"
+  },
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/20513977/",
+   "title": "Ono et al. 2009, PubMed record",
+   "supports": "same study (Purkinje network morphology)"
+  }
+ ],
+ "sa_node_cell": [
+  {
+   "url": "https://en.wikipedia.org/wiki/Sinoatrial_node",
+   "title": "Wikipedia: Sinoatrial node",
+   "supports": "cells ~8 µm diameter, 20–30 µm long, smaller/paler than atrial cells (last resort)"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4244803/",
+   "title": "Unudurthi et al. 2014 Front Physiol, SAN architecture",
+   "supports": "SAN spindle cells up to 40 µm, elongated spindle up to 80 µm (rabbit)"
+  }
+ ],
+ "chordae_tendineae": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7077931/",
+   "title": "Khalighi et al. 2017, mitral chordae topology",
+   "supports": "cites human mitral chordae: 8–12 chords, 15–20 mm long, ~0.45 mm diameter"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1467811/",
+   "title": "Millington-Sanders et al. 1998 J Anat, structure of human chordae",
+   "supports": "original human chordae structure study"
+  }
+ ],
+ "cardiac_fibroblast": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3345531/",
+   "title": "Souders et al. 2009, Cardiac fibroblast: the renaissance cell",
+   "supports": "flat spindle-shaped cells; numerous; myofibroblasts deposit collagen in scars (no size values)"
+  },
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/15621032/",
+   "title": "Camelliti et al. 2005, characterisation of cardiac fibroblasts",
+   "supports": "fibroblast morphology and relation to myocytes"
+  }
+ ],
+ "collagen_scar": [
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/8353918/",
+   "title": "de Bakker et al. 1993 Circulation, zigzag conduction in infarcted heart",
+   "supports": "surviving myocyte bundles separated by collagenous septa; detoured conduction"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7028821/",
+   "title": "Michaud et al. 2020 Virchows Arch, MI at autopsy",
+   "supports": "healed infarct scar morphology and extent"
+  }
+ ],
+ "neuron": [
+  {
+   "url": "https://synapseweb.clm.utexas.edu/tutorials/morphology-dendrites/some-typical-dimensions-dendrites-few-types-neurons",
+   "title": "SynapseWeb (UT Austin), typical neuron/dendrite dimensions",
+   "supports": "average soma diameters and dendrite dimensions by neuron type"
+  },
+  {
+   "url": "https://en.wikipedia.org/wiki/Neuron",
+   "title": "Wikipedia: Neuron",
+   "supports": "soma 4–100 µm (last resort)"
+  }
+ ],
+ "dendritic_spine": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2518053/",
+   "title": "Arellano et al. 2007 Front Neurosci, spine ultrastructure",
+   "supports": "head volume 0.01–0.30 µm³, neck 0.20 µm wide, 0.1–2.2 µm long (mouse)"
+  },
+  {
+   "url": "https://en.wikipedia.org/wiki/Dendritic_spine",
+   "title": "Wikipedia: Dendritic spine",
+   "supports": "head volume 0.01–0.8 µm³; up to ~5 spines/µm (last resort)"
+  }
+ ],
+ "synapse": [
+  {
+   "url": "https://bionumbers.hms.harvard.edu/bionumber.aspx?id=100721",
+   "title": "BioNumbers 100721: typical synaptic cleft distance",
+   "supports": "cleft 20–40 nm (Kandel)"
+  },
+  {
+   "url": "https://en.wikipedia.org/wiki/Synaptic_vesicle",
+   "title": "Wikipedia: Synaptic vesicle",
+   "supports": "mean vesicle diameter 39.5 nm (last resort)"
+  }
+ ],
+ "myelin": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5313058/",
+   "title": "Arancibia-Cárcamo et al. 2017 eLife, node of Ranvier length",
+   "supports": "internode ~82 µm (cortex)/~139 µm (optic nerve); node 0.4–3.7 µm (rat)"
+  }
+ ],
+ "bbb": [
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/16393942/",
+   "title": "Cassot et al. 2006 Microcirculation, human cortical microvessels",
+   "supports": "mean capillary diameter 5.9 µm, length 57.4 µm (one brain)"
+  },
+  {
+   "url": "https://www.zib.de/prohaska/2005/docs/Cassot_et_al_Microcirculation2006.pdf",
+   "title": "Cassot et al. 2006 full text (PDF)",
+   "supports": "same values in results"
+  }
+ ],
+ "amyloid_plaque": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC42212/",
+   "title": "Hyman et al. 1995 PNAS, log-normal size distribution of senile plaques",
+   "supports": "plaque size distribution (basis of 400–450 µm² mean area)"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC23870/",
+   "title": "Cruz et al. 1997 PNAS, aggregation of senile plaques",
+   "supports": "plaque sizes peaked around characteristic size; tens of µm"
+  }
+ ],
+ "tau_tangle": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC51216/",
+   "title": "Crowther 1991 PNAS, straight and paired helical filaments",
+   "supports": "PHF 8–20 nm wide, 80 nm crossover; tangle filaments in neurons"
+  },
+  {
+   "url": "https://en.wikipedia.org/wiki/Neurofibrillary_tangle",
+   "title": "Wikipedia: Neurofibrillary tangle",
+   "supports": "intraneuronal hyperphosphorylated tau aggregates (last resort)"
+  }
+ ]
+}
