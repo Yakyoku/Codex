@@ -102,8 +102,11 @@ async function main() {
   // シェーダーの初回コンパイルの引っかかりを避けるため、読み込み中に準備しておく
   await renderer.compileAsync(scene, camera);
   ($('loadBar') as HTMLElement).style.width = '100%';
+  // 物語（GDD 2、第 1 案「祖父の畑の跡」）：ステージの初めに、短い一言だけ（説明しすぎない）
+  const story = document.createElement('div'); story.className = 'story'; document.body.append(story);
+  const showStory = () => { story.innerHTML = '<span>祖父の畑だった土は、十数年、車に踏み固められてきた。</span><span>その下で、一粒の種が、まだ眠っている。</span>'; story.classList.add('on'); setTimeout(() => story.classList.remove('on'), 7000); };
   const begin = () => { if (COND === 'rain') { game.setWetAll(0.55); setTimeout(() => tools.say('雨のあと：土はしっとりしています。生き物を、じっくり観察しよう'), 1500); } else if (COND === 'summer') setTimeout(() => tools.say('夏の乾き：土が乾きやすく、乾きの風も長く吹きます'), 1500);
-    started = true; audio.start(); audio.setOutput(savedOut()); setTimeout(() => $('loading').classList.add('hide'), 250); stopFacts(); if (wetQ === null && !testing) setTimeout(() => demo.start(), 2500); };
+    started = true; if (!testing) setTimeout(showStory, 600); audio.start(); audio.setOutput(savedOut()); setTimeout(() => $('loading').classList.add('hide'), 250); stopFacts(); if (wetQ === null && !testing) setTimeout(() => demo.start(), 2500); };
   // 確認用：?card=<id> で紹介カードをすぐ出す
   const cardQ = Q.get('card'); if (cardQ && SPECIES[cardQ]) setTimeout(() => { const T: Record<string, () => Target> = { sand: grain('quartz'), aggregate: grain('aggregate'), humus: grain('humus'), clay: grain('clay'), 'water-film': bridge, 'bacillus-subtilis': bacteria, 'pseudomonas-fluorescens': pseudo, colpoda, 'trifolium-repens': seedling, 'paramacrobiotus-metropolitanus': tardi }; const t = T[cardQ]; showCard(SPECIES[cardQ], { narration: false, holdMs: 600000, pointing: !!t }); pointer.show(t ?? null, SPECIES[cardQ].nameJa); if (ORGANISMS.includes(cardQ)) beginVisit(cardQ, t ?? null); scope.show(cardQ, SPECIES[cardQ].title ?? SPECIES[cardQ].nameJa); }, 1500);
   if (testing) begin(); else { const b = $('start') as HTMLButtonElement; b.hidden = false; b.addEventListener('click', begin, { once: true }); }
@@ -142,7 +145,7 @@ async function main() {
   const tools = makeTools(scene, camera, world, game.seed.position, () => audio.chime(), (p, k) => { game.swarm.attract(p, k); game.swarm2.attract(p, k); lureHypha(p, k); if (p && k > 0) sugarAt = gameT; }, (k) => { audio.fx(k); feel(k); if (k === 'link') hitStop = 0.16; });   // 橋がつながった瞬間：振動と、一瞬の間（世界が 0.16 秒だけゆっくりになる）
   controls.hypha = game.hypha; W.__tools = tools;   // 確認用
   // 提案（2 回目の楽しみ）：クリアしたあと、ちがう条件でもう一度。?cond=summer（夏の乾き）／rain（雨のあと）
-  if (COND === 'summer') tools.setCondition({ dry: 1.8, wind: 90 });
+  if (COND === 'summer') tools.setCondition({ dry: 1.8, wind: 90, front: 11 });
   const ride = () => { const was = controls.riding; if (controls.toggleRide()) { feel('grab'); game.hypha.highlight(false); tools.say(was ? '菌糸から降りました' : '菌糸に乗りました。前へ進むと、菌糸に沿って滑ります（もう一度押すと降ります）'); } else tools.say('菌糸の近くで乗れます。地図の「菌」の印のあたりを探そう'); };
   controls.onAction = (a) => { if (a === 'scan') tools.scan(); else if (a === 'sugar') tools.sugar(); else if (a === 'ride') ride(); else tools.water(); };
   $('rideBtn').addEventListener('click', ride);
