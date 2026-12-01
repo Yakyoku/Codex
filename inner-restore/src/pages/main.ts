@@ -577,6 +577,12 @@ async function main() {
     if ((guideT -= dt) <= 0 && started && !finished) { guideT = 0.5; guideOn = false;
       for (let r = 6; r <= 72 && !guideOn; r += 6) for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2 + r, x = pos.x + Math.cos(a) * r, z = pos.z + Math.sin(a) * r;
         if (Math.abs(x) > SX / 2 - 14 || Math.abs(z) > SZ / 2 - 12) continue; if (stage.health.sample(x, z) < 0.45) { guideP.set(x, stage.floorHeight(x, z) + 1, z); guideOn = true; break; } } }
+      // 近く（72µm 以内）に見つからなければ、残っている閉塞点、それもなければ区域全体（8µm おき）から、いちばん近い病んだ所を探す（遠くに取り残しがあっても迷わない）
+      if (!guideOn) { let bd = 1e9; for (const pl of stage.plugs) { if (pl.cleared) continue; const d = Math.hypot(pl.p.x - pos.x, pl.p.z - pos.z); if (d < bd) { bd = d; guideP.set(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z) + 1, pl.p.z); guideOn = true; } }
+        if (!guideOn) for (let x = -SX / 2 + 14; x <= SX / 2 - 14; x += 8) for (let z = -SZ / 2 + 12; z <= SZ / 2 - 12; z += 8) { if (stage.health.sample(x, z) < 0.45) { const d = Math.hypot(x - pos.x, z - pos.z); if (d < bd) { bd = d; guideP.set(x, stage.floorHeight(x, z) + 1, z); guideOn = true; } } } }
+      // 病んだ所が閉塞点（細菌の群れ・血栓など）のまわりなら、縁ではなく閉塞点そのものを指す（ほぐさないと、まわりは治りきらない）
+      if (guideOn) { let best: { p: THREE.Vector3 } | null = null, bd = 1e9; for (const pl of stage.plugs) { if (pl.cleared) continue; const d = Math.hypot(pl.p.x - guideP.x, pl.p.z - guideP.z); if (d < 26 && d < bd) { bd = d; best = pl; } }
+        if (best) guideP.set(best.p.x, stage.floorHeight(best.p.x, best.p.z) + 1, best.p.z); }
     { const g = $('guide'); const show = guideOn && !finished && started && diag.show < 0.3 && !cardCur;
       if (show) { pv.copy(guideP).project(camera); const behind = pv.z > 1; let gx = pv.x, gy = pv.y; if (behind) { gx = -gx; gy = -gy; }
         const inView = !behind && Math.abs(gx) < 0.85 && Math.abs(gy) < 0.8; const d = Math.round(guideP.distanceTo(pos));
@@ -754,7 +760,7 @@ async function main() {
   // 読み上げの台本（AI の声を前もって録る道具が使う）
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }
   if (Q.has('tune')) tunePanel(tuning as unknown as Record<string, unknown>);
-  W.__audio = audio; W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
+  W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
   if (navigator.webdriver) await compileP;   // 確認用の自動操作では、準備が終わってから始める（毎回同じ条件で撮るため）
   W.__irReady = { backend: backendLabel, tier, device };
   if (Q.has('go')) { begin(); const wake = () => { audio.start(); removeEventListener('pointerdown', wake); removeEventListener('keydown', wake); }; addEventListener('pointerdown', wake); addEventListener('keydown', wake); }   // 区域から区域へ進むときは、タイトルを挟まない
