@@ -229,3 +229,4 @@ body.hubbing #guide, body.hubbing #tut, body.viewing #guide, body.viewing #tut {
 @keyframes hstep { 0% { filter:none; } 20% { filter:brightness(1.8) drop-shadow(0 0 6px #7fe0d2); } 100% { filter:none; } }
 #atlas .real { display:block; } #atlas .real .rs { display:flex; gap:.9em; overflow-x:auto; padding-bottom:.6em; scroll-snap-type:x mandatory; }
 #atlas .real figure { flex:0 0 min(70vw,260px); scroll-snap-align:start; } #atlas .real figcaption b { color:var(--warn); font-weight:400; }
+#guide i { animation: gpulse 1.6s ease-in-out infinite; } @keyframes gpulse { 0%,100% { opacity:.75; } 50% { opacity:1; filter:drop-shadow(0 0 6px #ffb37a); } }

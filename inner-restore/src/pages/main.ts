@@ -563,10 +563,12 @@ async function main() {
       else if ((cardGap -= dt) <= 0 && queue.length && !firing && subT <= 0 && t > 1.5) { const q = queue.shift()!; showCard(q.id, q.at); }
     }
     // 初めて遊ぶ人への、操作の案内（一度できたら次へ。全部できたら二度と出さない）
-    if (started && tut < TUT.length && !cardCur && subT <= 0) {
+    // 判断（2026-12-01）：語りが終わるまで待つと、初めての人が20秒以上歩き方もわからないまま待つことになる。語りの最中でも出し、字幕の下に重ならないよう置く
+    if (started && tut < TUT.length && !cardCur) {
       const done = [() => walked > 6, () => lookMoved > 0.6, () => scanWas, () => firedT > 1.2][tut]();
       const el = $('tut'); if (done) { tut++; store.set('ir.tut', String(tut)); el.classList.remove('on'); tutT = 0; }
-      else if ((tutT += dt) > 2.5) { el.textContent = TUT[tut][input.kind as 'kbm' | 'pad' | 'touch'] ?? TUT[tut].kbm; el.classList.add('on'); }
+      else if ((tutT += dt) > 2.5) { el.textContent = TUT[tut][input.kind as 'kbm' | 'pad' | 'touch'] ?? TUT[tut].kbm; el.classList.add('on');
+        const sb = subs.classList.contains('on') ? subs.getBoundingClientRect() : null; el.style.top = sb && sb.height > 0 && sb.top < innerHeight * 0.5 ? `${Math.round(sb.bottom + 8)}px` : ''; }
     } else $('tut').classList.remove('on');
     if (firing) firedT += dt; lookMoved += Math.abs(look.dx) + Math.abs(look.dy);
     if (subT > 0) { subT -= dt; if (subPages.length && (subPageT -= dt) <= 0) { const p = subPages.shift()!; subs.textContent = p; subPageT = pageTime(p); } if (subT <= 0) subs.classList.remove('on'); }

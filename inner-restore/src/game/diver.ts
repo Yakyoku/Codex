@@ -58,7 +58,7 @@ export class Diver {
     const xm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthFunc: THREE.GreaterDepth });
     // 深さを 0.5µm 手前にずらして比べる：主人公の体どうしの重なり（腕が胴の陰に入る など）では出さず、物の陰に入ったときだけ出す
     xm.depthNode = viewZToPerspectiveDepth(positionView.z.add(0.5), cameraNear, cameraFar);
-    xm.colorNode = color(0x7fe0d2); xm.opacityNode = pow(float(1).sub(saturate(dot(normalView, positionViewDirection))), float(1.2)).mul(0.6).add(0.28);
+    xm.colorNode = color(0xc4a6ff);   // 判断（2026-12-01）：青緑は画面の目印（照準・道しるべ）と同じ色で、主人公だと気づきにくい。スーツと同じ紫に xm.opacityNode = pow(float(1).sub(saturate(dot(normalView, positionViewDirection))), float(1.2)).mul(0.6).add(0.28);
     const meshes: THREE.Mesh[] = []; model.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
     for (const m of meshes) {
       let x: THREE.Mesh;
