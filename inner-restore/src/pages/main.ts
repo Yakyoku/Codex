@@ -762,6 +762,16 @@ async function main() {
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }
   if (Q.has('tune')) tunePanel(tuning as unknown as Record<string, unknown>);
   W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
+  // WebGPU で不具合が出て WebGL 2 に切り替えたときは、一度だけ知らせる（設定の「描画方式」で戻せる）
+  try { if (sessionStorage.getItem('ir.fellback') === '1' && !sessionStorage.getItem('ir.fellbackShown')) { sessionStorage.setItem('ir.fellbackShown', '1'); setTimeout(() => toast('表示の不具合を避けるため、描画方式を WebGL 2 に切り替えました（設定で戻せます）'), 1500); } } catch { /* 保存領域が使えない */ }
+  // WebGPU の見張り：WebGPU 関係のエラー（Instance dropped など）が続く、または画面が真っ黒のままでエラーも出ている → 確かめ済みの WebGL 2 に切り替えて読み込み直す（1回だけ）
+  if (isWebGPU) {
+    const gpuErr = () => errors.filter((e) => /popErrorScope|Instance dropped|WebGPU|GPUValidation|Device Lost/i.test(e)).length;
+    const fallback = () => { try { if (sessionStorage.getItem('ir.fellback')) return; sessionStorage.setItem('ir.fellback', '1'); localStorage.setItem('ir.backend', 'webgl'); } catch { return; } location.reload(); };
+    const blackNow = () => { try { const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d')!; x.drawImage(canvas, 0, 0, 8, 8); const d = x.getImageData(0, 0, 8, 8).data; let m = 0; for (let i = 0; i < d.length; i += 4) m = Math.max(m, d[i], d[i + 1], d[i + 2]); return m < 3; } catch { return false; } };
+    let blacks = 0; const watch = setInterval(() => { if (gpuErr() >= 3) { clearInterval(watch); fallback(); return; } if (blackNow()) blacks++; if (blacks >= 2 && gpuErr() >= 1) { clearInterval(watch); fallback(); } }, 2500);
+    setTimeout(() => clearInterval(watch), 30000);
+  }
   if (navigator.webdriver) await compileP;   // 確認用の自動操作では、準備が終わってから始める（毎回同じ条件で撮るため）
   W.__irReady = { backend: backendLabel, tier, device };
   if (Q.has('go')) { begin(); const wake = () => { audio.start(); removeEventListener('pointerdown', wake); removeEventListener('keydown', wake); }; addEventListener('pointerdown', wake); addEventListener('keydown', wake); }   // 区域から区域へ進むときは、タイトルを挟まない

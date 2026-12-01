@@ -38,6 +38,12 @@ export async function createRenderer(canvas: HTMLCanvasElement, opts: { pref?: B
   // WebGPU のデバイスが失われたら（表示の停止）、次回から WebGL 2 にして読み込み直す（1回だけ）
   if (isWebGPU) {
     const dev = (renderer.backend as unknown as { device?: GPUDeviceLike }).device;
+    // 描画の検証エラー（シェーダーや描画の設定の誤り）が、始めて20秒のうちに3回続いたら、絵が正しく出ていない恐れがあるので、確かめ済みの WebGL 2 に切り替えて読み込み直す（1回だけ）
+    let gpuErr = 0; const t0 = performance.now();
+    (dev as unknown as EventTarget | undefined)?.addEventListener?.('uncapturederror', (ev) => {
+      const msg = String((ev as unknown as { error?: { message?: string } }).error?.message ?? '').slice(0, 200); console.error('WebGPU の検証エラー', msg); (window as unknown as { __irErrors?: string[] }).__irErrors?.push('webgpu: ' + msg);
+      if (++gpuErr >= 3 && performance.now() - t0 < 20000) { try { if (sessionStorage.getItem('ir.fellback')) return; sessionStorage.setItem('ir.fellback', '1'); localStorage.setItem('ir.backend', 'webgl'); } catch { return; } location.reload(); }
+    });
     void dev?.lost?.then((info) => {
       if (info?.reason === 'destroyed') return;
       try { if (sessionStorage.getItem('ir.fellback')) return; sessionStorage.setItem('ir.fellback', '1'); localStorage.setItem('ir.backend', 'webgl'); } catch { return; }
@@ -70,4 +76,4 @@ export function fitRenderer(renderer: THREE.WebGPURenderer, camera: THREE.Perspe
   return apply;
 }
 
-interface GPUDeviceLike { lost?: Promise<{ reason?: string }>; }
+interface GPUDeviceLike { lost?: Promise<{ reason?: string }>; addEventListener?: (t: string, f: (e: Event) => void) => void; }
