@@ -254,3 +254,14 @@ body.tch #topbtns { left:auto; right:max(18px, env(safe-area-inset-right)); tran
   body.tch #topbtns { top:max(6px, env(safe-area-inset-top)); right:calc(max(18px, env(safe-area-inset-right)) + min(22vw, 50vh) + 10px); }
   body.tch #subs { top:max(58px, calc(env(safe-area-inset-top) + 52px)); }
 }
+/* 定期実行㉕：字幕が主人公に重ならないように（全21区域の画面写真で、始まりの語り 4〜5行が主人公をほぼ隠し、後ろのぼかしで主人公がにじんでいた）
+   大きい画面：字幕を画面の下端へ下げ、横に広げて 2〜3行に。語りの間は、下の操作の説明を隠す（同じ場所を使うため） */
+@media (min-height: 521px) {
+  /* 中央から右端までの幅（画面の半分）で折り返していたので、幅は中身に合わせ、上限で折り返す */
+  #subs { bottom:max(12px, env(safe-area-inset-bottom)); width:max-content; max-width:min(92vw, 62em); font-size:1.02em; line-height:1.55; }
+  body.ts-s #subs { font-size:.86em; } body.ts-l #subs { font-size:1.2em; }
+  #hint { transition:opacity .4s; }
+  #ui:has(#subs.on) #hint { opacity:0; }
+  /* タッチ（タブレット）：左の「速く」と右のボタンのあいだに収める */
+  body.tch #subs { left:calc(max(14px, env(safe-area-inset-left)) + 4.4em); right:calc(var(--tR) + var(--tu) * 2.2 + 30px); transform:none; width:auto; max-width:none; }
+}

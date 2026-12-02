@@ -171,8 +171,13 @@ async function main() {
   let subPages: string[] = [], subPageT = 0;
   const pageTime = (p: string) => Math.max(2.4, p.length * 0.17);   // 読み上げの速さ（1秒に 約6文字）に合わせる
   const paginate = (text: string): string[] => {
-    if (!matchMedia('(max-height: 520px)').matches) return [text];
-    const cs = getComputedStyle(subs), cap = Math.max(16, Math.floor(innerWidth * 0.5 / parseFloat(cs.fontSize) - 2) * 2);
+    const cs = getComputedStyle(subs), fs = parseFloat(cs.fontSize); let cap: number;
+    if (matchMedia('(max-height: 520px)').matches) cap = Math.max(16, Math.floor(innerWidth * 0.5 / fs - 2) * 2);
+    else {   // 大きい画面：字幕は画面の下端に3行まで（主人公に重ならないように）。幅は CSS と同じ計算
+      const tu = Math.min(92, Math.max(64, Math.min(innerWidth, innerHeight) * 0.1));
+      const w = document.body.classList.contains('tch') ? innerWidth - 14 - 4.4 * fs - (20 + tu * 2.2 + 30) : Math.min(innerWidth * 0.92, 62 * fs);
+      cap = Math.max(24, Math.floor(w / fs - 1) * 3);
+    }
     if (text.length <= cap) return [text];
     // 「。」で文に分け、長い文は「、」でも分ける。入るだけ詰めて1枚にする
     const parts: string[] = []; for (const sen of text.split(/(?<=。)/)) { if (sen.length <= cap) parts.push(sen); else for (const c of sen.split(/(?<=、)/)) { if (c.length <= cap) parts.push(c); else for (let i = 0; i < c.length; i += cap) parts.push(c.slice(i, i + cap)); } }
