@@ -13,6 +13,7 @@ import { LINES } from '../data/lines';
 import { loadSave, writeSave , setValidZones } from '../core/save';
 import { ATLAS } from '../game/ui';
 import { PurifyBeam } from '../game/beam';
+import { HealFX } from '../game/healfx';
 import tuning from '../data/tuning.json';
 import { haptic } from '../core/feel';
 import { speak, voiceSettings, isSpeaking } from '../core/voice';
@@ -83,7 +84,7 @@ async function main() {
   const wrist = new Panel(512, 384, 0.11); wrist.mesh.visible = true; wrist.mesh.rotation.x = -Math.PI / 2; wrist.mesh.position.set(0, 0.046, 0.09);
   // 浄化の光線は画面版と同じもの（VR では少し細く）
   const noiseTex = new THREE.TextureLoader().load('/static/img/noise.webp'); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
-  const purify = new PurifyBeam(noiseTex, 0.8); stage.scene.add(purify.group);
+  const purify = new PurifyBeam(noiseTex, 0.8); stage.scene.add(purify.group); const healfx = new HealFX(0.8); stage.scene.add(healfx.group);   // 治った瞬間の光の帯と粒
   const beamFrom = new THREE.Vector3(), beamTo = new THREE.Vector3();
 
   // 視界の基準になる動かない枠（バイザーの縁）と、移動中に視野の周辺を暗くする幕
@@ -200,9 +201,10 @@ async function main() {
   const diag = new Diagnosis(stage.health, stage.size as [number, number], stage.floorHeight, (x: number, z: number) => stage.causeAt(x, z), 0.8, stage.plugs); stage.scene.add(diag.group);
   let hubVR: Awaited<ReturnType<typeof buildHubModel>> | null = null; const hq = new THREE.Quaternion();
   let wasHit = false, scanWas = false, diagT = 0, lastStep = -1;
+  const healAt = (i: number) => { const pl = stage.plugs[i]; if (pl) healfx.play(new THREE.Vector3(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z), pl.p.z), true); };
   stage.setOnPlug((i, kind) => {
     if (kind === 'hit' || kind === 'pulse') { if (kind === 'pulse') haptic(srcOf(left), 0.4, 200); return; }
-    const rest = stage.plugs.filter((p) => !p.cleared).length; audio.resolve(); purify.burst(); haptic(srcOf(right), 1, 300); haptic(srcOf(left), 0.6, 300);
+    const rest = stage.plugs.filter((p) => !p.cleared).length; audio.resolve(); purify.burst(); healAt(i); haptic(srcOf(right), 1, 300); haptic(srcOf(left), 0.6, 300);
     say(rest ? `塊がほぐれ、血が流れはじめました。残りの閉塞点は ${rest} か所です。` : 'すべての閉塞点がほぐれました。', 7);
   });
   let last = performance.now();
@@ -262,7 +264,7 @@ async function main() {
         for (let s2 = 0.5; s2 < tuning.beam.range; s2 += 0.5) { hit.copy(v).addScaledVector(d, s2); if (hit.y <= stage.floorHeight(hit.x, hit.z)) { stage.heal(hit.x, hit.z, dt * 0.5); if (Math.random() < dt * 3) haptic(srcOf(left), 0.08, 40); break; } } }
     }
     const bo = stage.u.beamOn.value as number; stage.u.beamOn.value = bo + ((firing ? 1 : 0) - bo) * Math.min(1, dt * 10);
-    purify.update(dt, beamFrom, beamTo, firing, camera);
+    purify.update(dt, beamFrom, beamTo, firing, camera); healfx.update(dt);
     // スキャン：左手首の端末を自分の顔に向けている間
     if (session) { left.grip.getWorldQuaternion(q); d.set(0, 1, 0).applyQuaternion(q); left.grip.getWorldPosition(v); camera.getWorldPosition(hit); scanOn = d.dot(hit.sub(v).normalize()) > 0.72; } else scanOn = keys.has('KeyQ');
     const sc = stage.u.scan.value as number; stage.u.scan.value = sc + ((scanOn ? 1 : 0) - sc) * Math.min(1, dt * 4);
@@ -271,7 +273,7 @@ async function main() {
     camera.getWorldPosition(realCam); real.update(dt, t, rig.position, realCam, Math.min(1, stage.progress() * 1.1)); camera.getWorldDirection(vrDir); audio.listen(realCam, vrDir);
     // 進み具合、紹介、字幕、患者の窓
     const mean = stage.health.mean(), prog = stage.progress();
-    const stepNow = Math.floor(prog * 10); if (stepNow > lastStep && lastStep >= 0 && !finished) { audio.restored(stepNow); purify.burst(); haptic(srcOf(right), 0.8, 160); haptic(srcOf(left), 0.5, 160); } lastStep = Math.max(lastStep, stepNow);
+    const stepNow = Math.floor(prog * 10); if (stepNow > lastStep && lastStep >= 0 && !finished) { audio.restored(stepNow); purify.burst(); healfx.play(beamTo, false); haptic(srcOf(right), 0.8, 160); haptic(srcOf(left), 0.5, 160); } lastStep = Math.max(lastStep, stepNow);
     wristT -= dt; if (wristT <= 0 && (Math.abs(prog - lastProg) > 0.004 || scanOn)) { drawWrist(prog, scanOn); wristT = 0.25; lastProg = prog; }
     if (started) {
       const near = (p: THREE.Vector3, r: number) => Math.hypot(p.x - rig.position.x, p.z - rig.position.z) < r && stage.health.sample(p.x, p.z) > 0.55;
