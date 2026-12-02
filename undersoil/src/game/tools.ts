@@ -50,10 +50,10 @@ export function makeTools(scene: THREE.Scene, camera: THREE.Camera, world: World
     return true;
   };
   // ---- 水を運ぶ（ステージ1の固有の遊び）：水のある区画でくみ、乾いた区画でまく。となりの区画にも水があれば、水の橋がかかってつながる
-  let tank = 0; const TANK = 3;
+  let tank = 0, TANK = 3;
   // ちがう条件（2 回目の楽しみ）：夏の乾き＝ふだんの乾きが強く、乾きの風が長い
   // 風の先頭の乾き（ふだんの何倍か）：人の速さ（4 秒に 1 回まく）で、ていねいに守れば乗りきれる強さ（2026-12-01 に 12 → 8。12 では 3 秒に 1 回でも守れなかった）
-  const cond = { dry: 1, wind: 60, front: 8 };
+  const cond = { dry: 1, wind: 60, front: 8, shield: 1 };
   const stats = { pours: 0, links: 0, sugars: 0, awakened: 0, windSurvived: false };
   // 水をまいた瞬間のしぶき：透明な輪が広がって消える（水の橋が伸びる手ごたえ）
   const splashes: { m: THREE.Mesh; t: number }[] = [];
@@ -76,7 +76,8 @@ export function makeTools(scene: THREE.Scene, camera: THREE.Camera, world: World
     say(linked ? `水をまきました（残り ${tank}）。となりの区画と、水の橋（はし）がつながりました！` : `水をまきました（残り ${tank}）。となりにも水があると、水の橋がかかります`); return 'pour';
   };
   return {
-    scan, sugar, water, stats, /** 条件を変える（夏の乾きなど） */ setCondition(c: { dry?: number; wind?: number; front?: number }) { Object.assign(cond, c); for (const cc of world.grid.cells) cc.dryness = cond.dry; }, /** ほかの係（菌糸の滑走など）からの短い知らせ */ say, get tank() { return tank; }, get wind() { return wind; }, /** 確認用：風の残り時間を 1 秒にする */ __endWind() { if (wind === 'on') windT = Math.min(windT, 1); }, get scans() { return scans; }, /** 山場を始める（道しるべから呼ぶ） */ startWind() { if (wind === 'wait') windArmed = true; }, /** 風のあと、種のまわりが乾いていたら、もう一度挑める */ retryWind() { if (wind === 'done' && !stats.windSurvived) { wind = 'wait'; windArmed = true; say('種のまわりに水が戻りました。もう一度、乾きの風が来ます'); } }, get message() { return lastSay; },
+    /** 山場の準備：水をくめる回数を変える */ setTankSize(n: number) { TANK = n; },
+    scan, sugar, water, stats, /** 条件を変える（夏の乾きなど） */ setCondition(c: { dry?: number; wind?: number; front?: number; shield?: number }) { Object.assign(cond, c); for (const cc of world.grid.cells) cc.dryness = cond.dry; }, /** ほかの係（菌糸の滑走など）からの短い知らせ */ say, get tank() { return tank; }, get wind() { return wind; }, /** 確認用：風の残り時間を 1 秒にする */ __endWind() { if (wind === 'on') windT = Math.min(windT, 1); }, get scans() { return scans; }, /** 山場を始める（道しるべから呼ぶ） */ startWind() { if (wind === 'wait') windArmed = true; }, /** 風のあと、種のまわりが乾いていたら、もう一度挑める */ retryWind() { if (wind === 'done' && !stats.windSurvived) { wind = 'wait'; windArmed = true; say('種のまわりに水が戻りました。もう一度、乾きの風が来ます'); } }, get message() { return lastSay; },
     /** VR の手首の画面用：いまいる区画の数字 */
     read(pos?: THREE.Vector3) { const i = world.cellAt(pos ?? camera.position), c = world.grid.cells[i]; return { cell: i, water: c.water, carbon: c.carbon, microbes: c.microbes, structure: c.structure, vitality: world.grid.vitality(i), all: world.grid.cells.map((_, k) => world.grid.vitality(k)) }; },
     get stock() { return stock; },
@@ -101,7 +102,7 @@ export function makeTools(scene: THREE.Scene, camera: THREE.Camera, world: World
         if (wind === 'wait' && windArmed) { wind = 'on'; windT = DUR; windEl.innerHTML = '<b>乾（かわ）きの風（かぜ）</b><span>入口の側から、水の膜が切れていきます。水を補って、種のまわりの水を守ろう</span><i></i>'; windEl.classList.add('on'); (fx ? fx('wind') : chime()); }
         if (wind === 'on') { windT -= dt; (windEl.querySelector('i') as HTMLElement).style.width = Math.max(0, windT / DUR * 100) + '%';
           const front = (1 - windT / DUR) * (N + 2);                       // 乾いた空気の先頭（区画の番号）。入口から種へ進む
-          for (let k = 0; k < N; k++) { g.cells[k].dryness = k < front ? cond.front : 1.5; if (g.cells[k].water < 0.15) for (const o of [...g.links[k]]) g.unlink(k, o); }   // 乾ききった区画は、水の橋が切れる
+          for (let k = 0; k < N; k++) { g.cells[k].dryness = (k < front ? cond.front : 1.5) * (k >= N - 3 ? cond.shield : 1); if (g.cells[k].water < 0.15) for (const o of [...g.links[k]]) g.unlink(k, o); }   // 乾ききった区画は、水の橋が切れる
           if (windT <= 0) { wind = 'done'; for (const c of g.cells) c.dryness = cond.dry; windEl.classList.remove('on'); stats.windSurvived = g.cells.slice(N - 3).every((c) => c.water > 0.35);
             say(stats.windSurvived ? '乾きの風を乗りきりました！ 種のまわりの水は保たれています' : '風はやみました。種のまわりが乾いています。もう一度、水を運ぼう'); (fx ? fx(stats.windSurvived ? 'link' : 'awake') : chime()); } } }
       // 細菌は糖の濃いほうへ集まる（走化性）。いちばん新しいしずくへ、数秒かけて寄ってくる。水がないと動けない

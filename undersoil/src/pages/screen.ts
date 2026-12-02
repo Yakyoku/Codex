@@ -241,7 +241,19 @@ async function main() {
     nazo.querySelector('[data-a="zk"]')!.addEventListener('click', () => { nazo.classList.remove('on'); zukan.open(sp.id); });
     nazo.querySelector('[data-a="x"]')!.addEventListener('click', () => nazo.classList.remove('on')); };
   $('waterBtn').addEventListener('click', () => tools.water());
-  const quest = makeQuest(world, { stats: tools.stats, wind: () => tools.wind, windOk: () => tools.stats.windSurvived, startWind: () => tools.startWind(), retryWind: () => tools.retryWind(), wake: () => game.wake, scanned: () => tools.scans });
+  // 自己評価「遊びごたえ」（2026-12-02）：山場の前に、準備を 1 つ選ぶ（どれも本当の土で起きること）
+  const prep = document.createElement('div'); prep.className = 'nazo prep'; document.body.append(prep);
+  const PREP: [string, string, string, () => void][] = [
+    ['aggregate', '団粒の中に水をためる', '団粒のすき間は、水をたくわえます。種のまわりの水が、はじめから多くなります', () => { for (const k of [9, 10, 11]) world.grid.addWater(k, 0.3); }],
+    ['biofilm', '細菌のねばりで膜を守る', '細菌が出すねばねばした物質は、水を抱えこんで、乾きにくくします。種のまわりが乾く速さが、2 割ゆっくりに', () => tools.setCondition({ shield: 0.8 })],
+    ['carry', '水を多めにくんでおく', '一度にくめる水が、3 回分から 5 回分になります', () => tools.setTankSize(5)],
+  ];
+  const askPrep = (force = false) => { if (!force && (testing || !started)) { tools.startWind(); return; }
+    prep.innerHTML = `<b>乾きの風が来る前に</b><p>入口のほうから、乾いた風の気配がします。準備を 1 つ選ぼう。</p><div class="prep-opts">${PREP.map(([k, t, d]) => `<button type="button" class="btn" data-k="${k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>`;
+    prep.classList.add('on'); feel('grab');
+    prep.querySelectorAll<HTMLButtonElement>('[data-k]').forEach((b) => b.addEventListener('click', () => { const o = PREP.find((x) => x[0] === b.dataset.k)!; o[3](); prep.classList.remove('on'); W.__prep = o[0]; tools.say(`準備：${o[1]}。乾きの風が来ます`); setTimeout(() => tools.startWind(), 1500); })); };
+  W.__askPrep = () => askPrep(true);   // 確認用
+  const quest = makeQuest(world, { stats: tools.stats, wind: () => tools.wind, windOk: () => tools.stats.windSurvived, startWind: () => askPrep(), retryWind: () => tools.retryWind(), wake: () => game.wake, scanned: () => tools.scans });
   $('scanBtn').addEventListener('click', () => tools.scan()); $('sugarBtn').addEventListener('click', () => tools.sugar());
   const scope = await buildMicroscope('./');
   const sizes = makeSizes('./');
