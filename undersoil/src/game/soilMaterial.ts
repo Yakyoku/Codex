@@ -1,7 +1,7 @@
 // 土の粒のマテリアル（TSL）。WebGPU と WebGL 2 で同じ記述が動く。
 // 「濡れ」（0=乾いて粉をふいた状態、1=水の膜に覆われた状態）を粒ごとに持ち、色・粗さ・クリアコートを同時に動かす。
 import * as THREE from 'three/webgpu';
-import { texture, uv, vec3, float, mix, normalMap, positionWorld, positionLocal, normalWorld, triplanarTexture, instancedBufferAttribute, saturate, uniform, positionViewDirection, normalView, dot, pow, oneMinus, smoothstep, fract, floor, min, mx_worley_noise_float, time } from 'three/tsl';
+import { mx_noise_float, texture, uv, vec3, float, mix, normalMap, positionWorld, positionLocal, normalWorld, triplanarTexture, instancedBufferAttribute, saturate, uniform, positionViewDirection, normalView, dot, pow, oneMinus, smoothstep, fract, floor, min, mx_worley_noise_float, time } from 'three/tsl';
 
 export type GrainKind = 'quartz' | 'aggregate' | 'humus' | 'clay';
 interface Look { dry: [number, number, number]; wet: [number, number, number]; roughDry: number; roughWet: number; coat: number; detail: number; bump: number; }
@@ -107,6 +107,11 @@ export function makeSoilMaterial(kind: GrainKind, na: THREE.Texture, detail: THR
     const sc = mix(vec3(0.42, 0.13, 0.05), vec3(0.08, 0.42, 0.40), smoothstep(0.25, 0.75, vit)).mul(band).mul(soilUniforms.scan).mul(0.32);
     const prev = m.emissiveNode as ReturnType<typeof vec3> | null; m.emissiveNode = prev ? prev.add(sc) : sc;
   }
+  // 光のむら（2026-12-02、自己評価「見た目」）：上のすき間から漏れてくる光で、場所ごとに明るさが大きくちがう。
+  // 一様に照らされていると CG らしく見えるので、とても大きな模様（約 0.2 mm ごと）で明るさを 0.7〜1.25 倍にゆらし、上を向いた面を少し明るくする
+  { const patch = smoothstep(float(-0.35), float(0.55), mx_noise_float(positionWorld.mul(0.045)));
+    const lift = saturate(normalWorld.y.mul(0.5).add(0.5)).mul(0.15).add(0.92);
+    m.colorNode = (m.colorNode as ReturnType<typeof vec3>).mul(mix(float(0.7), float(1.25), patch)).mul(lift); }
   m.envMapIntensity = 1;
   return m;
 }
