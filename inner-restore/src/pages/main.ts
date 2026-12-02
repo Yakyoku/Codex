@@ -211,7 +211,7 @@ async function main() {
     pad: '左スティック：移動　A／B：上へ／下へ泳ぐ　右スティック：視点　RT：浄化　LT：スキャン　L3：速く　Select：図鑑　Start：一時停止',
     touch: '左側：移動　右側をドラッグ：視点　上へ／下へ：泳ぐ　浄化ボタンを長押し（コントローラーはボタンを1回押すと使えます）',
   };
-  const setKind = (k: string) => { $('hint').textContent = hints[k]; $('touch').classList.toggle('hide', k !== 'touch' || !started); $('reticle').classList.toggle('hide', !started); };
+  const setKind = (k: string) => { $('hint').textContent = hints[k]; document.body.classList.toggle('tch', k === 'touch'); $('touch').classList.toggle('hide', k !== 'touch' || !started); $('reticle').classList.toggle('hide', !started); };
   input.onKind = setKind;
   input.onStick = (on, ox, oy, dx, dy) => { const s = $('stick'); s.classList.toggle('hide', !on); if (on) { s.style.left = ox + 'px'; s.style.top = oy + 'px'; (s.firstElementChild as HTMLElement).style.transform = `translate(${dx}px,${dy}px)`; } };
   const hold = (id: string, set: (v: boolean) => void) => { const b = $(id); const on = (e: Event) => { e.preventDefault(); set(true); b.classList.add('on'); }; const off = () => { set(false); b.classList.remove('on'); };

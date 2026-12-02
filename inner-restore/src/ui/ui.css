@@ -230,3 +230,27 @@ body.hubbing #guide, body.hubbing #tut, body.viewing #guide, body.viewing #tut {
 #atlas .real { display:block; } #atlas .real .rs { display:flex; gap:.9em; overflow-x:auto; padding-bottom:.6em; scroll-snap-type:x mandatory; }
 #atlas .real figure { flex:0 0 min(70vw,260px); scroll-snap-align:start; } #atlas .real figcaption b { color:var(--warn); font-weight:400; }
 #guide i { animation: gpulse 1.6s ease-in-out infinite; } @keyframes gpulse { 0%,100% { opacity:.75; } 50% { opacity:1; filter:drop-shadow(0 0 6px #ffb37a); } }
+/* 定期実行㉓：タッチの押しやすさ（scripts/check-touch-layout.mjs で7機種を確認）
+   大きい画面（タブレット）：右下のボタンを 2列×2段 の格子に。位置を1つずつ決めていたため、浄化・スキャン・下へが数px重なっていた */
+:root { --tu: clamp(64px, 10vmin, 92px); --tR: max(20px, env(safe-area-inset-right)); --tB: max(26px, env(safe-area-inset-bottom)); }
+body.vb { --tB: max(100px, calc(env(safe-area-inset-bottom) + 84px)); }
+@media (min-height: 521px) {
+  #touch #tb-fire { right:var(--tR); bottom:var(--tB); width:calc(var(--tu) * 1.2) !important; height:calc(var(--tu) * 1.2) !important; }
+  #touch #tb-up { right:calc(var(--tR) + var(--tu) * .1); bottom:calc(var(--tB) + var(--tu) * 1.2 + 12px); width:var(--tu) !important; height:var(--tu) !important; }
+  #touch #tb-scan { right:calc(var(--tR) + var(--tu) * 1.2 + 14px); bottom:var(--tB); width:var(--tu) !important; height:var(--tu) !important; }
+  #touch #tb-down { right:calc(var(--tR) + var(--tu) * 1.2 + 14px); bottom:calc(var(--tB) + var(--tu) + 12px); width:var(--tu) !important; height:var(--tu) !important; }
+  /* 操作の説明は、左の「速く」と右のボタンのあいだに収める */
+  body.tch #hint { left:calc(max(14px, env(safe-area-inset-left)) + 4.4em); right:calc(var(--tR) + var(--tu) * 2.2 + 30px); transform:none; width:auto; }
+}
+/* 上のボタン（図鑑・一時停止・全画面）：指で押せる高さ 44px 以上に。タッチのときは右上の患者の窓のすぐ下へ（中央だと左上の進み具合の文字に重なる） */
+#topbtns button { min-height:44px; }
+body.tch #topbtns { left:auto; right:max(18px, env(safe-area-inset-right)); transform:none; top:calc(max(14px, env(safe-area-inset-top)) + min(30vw, 300px) * .5625 + 8px); }
+@media (max-height: 520px) {
+  body.tch #topbtns { top:calc(max(14px, env(safe-area-inset-top)) + min(22vw, 50vh) * .5625 + 6px); gap:.45em; }
+  body.tch #topbtns button { padding:.3em .8em; }
+}
+/* とても低い画面（Safari のバーを出したままの iPhone 横 など）：患者の窓の下に置くと右下のボタンに届くので、窓の左隣に並べ、字幕はその下へ */
+@media (max-height: 340px) {
+  body.tch #topbtns { top:max(6px, env(safe-area-inset-top)); right:calc(max(18px, env(safe-area-inset-right)) + min(22vw, 50vh) + 10px); }
+  body.tch #subs { top:max(58px, calc(env(safe-area-inset-top) + 52px)); }
+}

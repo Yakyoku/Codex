@@ -8,3 +8,4 @@ progress/
 *.frames/
 assets/models/*.blend
 tools/fonts/*.ttf
+out/
