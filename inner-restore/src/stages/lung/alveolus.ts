@@ -33,7 +33,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'B' 
   const room = variant === 'B', M = room ? ALV_META : WALL_META;
   const W = room ? 150 : 120, D = room ? 150 : 80, R = 100;
   const rich = tier === 'pc-high', vr = tier === 'vr';
-  const noiseTex = new THREE.TextureLoader().load('/static/img/noise.png');
+  const noiseTex = new THREE.TextureLoader().load('/static/img/noise.webp');
   noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping; noiseTex.colorSpace = THREE.NoColorSpace;
   const gltf = await loadGLB('/static/models/lung.glb');
   const geos: Record<string, THREE.BufferGeometry> = {};

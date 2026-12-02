@@ -23,7 +23,7 @@ export const OLF_META: ZoneMeta = {
 
 export async function buildOlfactory(renderer: THREE.WebGPURenderer, tier: string): Promise<ZoneStage> {
   const W = 110, D = 70, rich = tier === 'pc-high', vr = tier === 'vr';
-  const noiseTex = new THREE.TextureLoader().load('/static/img/noise.png');
+  const noiseTex = new THREE.TextureLoader().load('/static/img/noise.webp');
   noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping; noiseTex.colorSpace = THREE.NoColorSpace;
   const gltf = await loadGLB('/static/models/nose.glb');
   const geos: Record<string, THREE.BufferGeometry> = {};

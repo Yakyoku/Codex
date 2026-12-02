@@ -82,7 +82,7 @@ async function main() {
   const emitter = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.09, 10), new THREE.MeshBasicMaterial({ color: 0xc9a8ff })); emitter.rotation.x = Math.PI / 2; emitter.position.set(0, 0, -0.07);
   const wrist = new Panel(512, 384, 0.11); wrist.mesh.visible = true; wrist.mesh.rotation.x = -Math.PI / 2; wrist.mesh.position.set(0, 0.046, 0.09);
   // 浄化の光線は画面版と同じもの（VR では少し細く）
-  const noiseTex = new THREE.TextureLoader().load('/static/img/noise.png'); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
+  const noiseTex = new THREE.TextureLoader().load('/static/img/noise.webp'); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
   const purify = new PurifyBeam(noiseTex, 0.8); stage.scene.add(purify.group);
   const beamFrom = new THREE.Vector3(), beamTo = new THREE.Vector3();
 

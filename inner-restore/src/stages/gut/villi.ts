@@ -41,7 +41,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
   const M = variant === 'A' ? VILLI_META : variant === 'B' ? COLON_META : CRYPT_META;
   const W = 130, D = 100, VR_ = 60, VA = 78, VB = 52;   // 区域A：絨毛の先（実物の写真：葉や舌の形に平たい。長さの向き 約156µm・幅 約104µm、高さの丸み 60µm）
   const rich = tier === 'pc-high', vr = tier === 'vr';
-  const noiseTex = new THREE.TextureLoader().load('/static/img/noise.png'); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping; noiseTex.colorSpace = THREE.NoColorSpace;
+  const noiseTex = new THREE.TextureLoader().load('/static/img/noise.webp'); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping; noiseTex.colorSpace = THREE.NoColorSpace;
   const [gl, nl] = await Promise.all([loadGLB('/static/models/gut.glb'), loadGLB('/static/models/nose.glb')]);
   const geos: Record<string, THREE.BufferGeometry> = {};
   for (const g of [gl, nl]) g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.updateWorldMatrix(true, false); geos[m.name] = m.geometry.clone().applyMatrix4(m.matrixWorld); } });

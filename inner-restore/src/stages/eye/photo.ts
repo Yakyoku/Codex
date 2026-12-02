@@ -27,7 +27,7 @@ export const PHOTO_META: ZoneMeta = {
 export async function buildPhoto(renderer: THREE.WebGPURenderer, tier: string): Promise<ZoneStage> {
   const W = 150, D = 100;
   const rich = tier === 'pc-high', vr = tier === 'vr';
-  const noiseTex = new THREE.TextureLoader().load('/static/img/noise.png');
+  const noiseTex = new THREE.TextureLoader().load('/static/img/noise.webp');
   noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping; noiseTex.colorSpace = THREE.NoColorSpace;
   const gltf = await loadGLB('/static/models/photo.glb');
   const geos: Record<string, THREE.BufferGeometry> = {};

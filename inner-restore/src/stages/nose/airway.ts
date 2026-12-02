@@ -43,7 +43,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
   const BREATH = 8;
   const breath = (t: number) => (t % BREATH) / BREATH;
   const rich = tier === 'pc-high', vr = tier === 'vr';
-  const noiseTex = new THREE.TextureLoader().load('/static/img/noise.png');
+  const noiseTex = new THREE.TextureLoader().load('/static/img/noise.webp');
   noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping; noiseTex.colorSpace = THREE.NoColorSpace;
   const gltf = await loadGLB('/static/models/nose.glb');
   const geos: Record<string, THREE.BufferGeometry> = {};

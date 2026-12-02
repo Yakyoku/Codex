@@ -29,7 +29,7 @@ export interface RetinaStage extends ZoneStage {
 }
 
 export async function buildRetina(renderer: THREE.WebGPURenderer, tier: Tier, opts: { entrance?: boolean } = {}): Promise<RetinaStage> {
-  const noiseTex = new THREE.TextureLoader().load('/static/img/noise.png');
+  const noiseTex = new THREE.TextureLoader().load('/static/img/noise.webp');
   noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping; noiseTex.colorSpace = THREE.NoColorSpace; noiseTex.anisotropy = 4;
   const [gltf, rbcGltf, data] = await Promise.all([
     loadGLB('/static/models/retina.glb'), loadGLB('/static/models/rbc.glb'),

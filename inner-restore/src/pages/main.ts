@@ -143,7 +143,7 @@ async function main() {
   { const st = $('o-stog') as HTMLSelectElement; st.value = store.get('ir.stog') ?? '0'; input.scanToggle = st.value === '1'; st.onchange = () => { input.scanToggle = st.value === '1'; store.set('ir.stog', st.value); }; }
 
   // 浄化ビーム（治療の光）。原色を避け、淡い白にわずかな青緑
-  const noiseTex = new THREE.TextureLoader().load('/static/img/noise.png'); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
+  const noiseTex = new THREE.TextureLoader().load('/static/img/noise.webp'); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
   const purify = new PurifyBeam(noiseTex); stage.scene.add(purify.group);
   const beamFrom = new THREE.Vector3(), beamTo = new THREE.Vector3();
 

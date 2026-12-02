@@ -42,7 +42,7 @@ export const PLAQUE_B_META: ZoneMeta = { ...common, id: 'amyloid', hud: '脳・�
 async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' | 'B' | 'C', opts: { entrance?: boolean } = {}): Promise<ZoneStage> {
   const M = variant === 'A' ? BBB_META : variant === 'B' ? CORTEX_META : PLAQUE_B_META;
   const W = 140, D = 90, rich = tier === 'pc-high', vr = tier === 'vr';
-  const noiseTex = new THREE.TextureLoader().load('/static/img/noise.png'); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping; noiseTex.colorSpace = THREE.NoColorSpace;
+  const noiseTex = new THREE.TextureLoader().load('/static/img/noise.webp'); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping; noiseTex.colorSpace = THREE.NoColorSpace;
   const [bg, rg] = await Promise.all([loadGLB('/static/models/brain.glb'), loadGLB('/static/models/rbc.glb')]);
   const geos: Record<string, THREE.BufferGeometry> = {};
   for (const g of [bg, rg]) g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.updateWorldMatrix(true, false); geos[m.name] = m.geometry.clone().applyMatrix4(m.matrixWorld); } });
