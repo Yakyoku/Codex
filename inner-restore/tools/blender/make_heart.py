@@ -9,7 +9,7 @@
    chorda      … 腱索：先に向かって細くなるひもで、途中で3本に枝分かれ。表面に、長さの向きの細い筋（写真⑩）
    capillary   … 毛細血管のひと続き（直径 約6µm、線維のすき間を線維と同じ向きに走る）
    purkinje    … プルキンエ線維の細胞の列：心筋より太く（約30µm）、淡い、短い円柱が連なる
-   sa_cell     … 洞結節の細胞：細く、くねった紡錘形（長さ 約25µm・太さ 約8µm）
+   sa_cell     … 洞結節の細胞：細く、くねった紡錘形（長さ 約67µm・太さ 約8µm）
    出力: assets/models/heart.raw.glb"""
 import sys, os, math, json
 sys.path.insert(0, os.path.dirname(__file__))
@@ -100,7 +100,8 @@ for k in range(4):   # 短い太い円柱が、介在板でつながって列に
     parts.append(sweep(f"pk{k}", np.stack([xs, 0 * xs, 0 * xs], 1), lambda t, a: 15 * (1 + 0.05 * math.sin(t * 9)), flat=0.85))
 objs.append(join(parts, "purkinje"))
 zs = np.linspace(0, 1, 30)
-objs.append(sweep("sa_cell", np.stack([zs * 26 - 13, 2.2 * np.sin(zs * 6.3), 1.2 * np.sin(zs * 4)], 1), lambda t, a: 4 * math.sin(math.pi * (0.06 + 0.88 * t)) ** 0.8, flat=0.85))
+# 長さ 約67µm・太さ 約8µm（ヒトの洞結節から取り出した細胞の測定、Verkerk ほか 2007。以前は百科事典の 20〜30µm を使っていた）
+objs.append(sweep("sa_cell", np.stack([zs * 66 - 33, 3.2 * np.sin(zs * 6.3), 1.6 * np.sin(zs * 4)], 1), lambda t, a: 3.9 * math.sin(math.pi * (0.04 + 0.92 * t)) ** 0.6, flat=0.85))
 for o, nt in (("myofiber_y", 24000), ("cardiomyocyte", 30000), ("collagen", 14000), ("collagen_lo", 5200), ("chorda", 30000), ("fibroblast", 8000)):
     decimate(bpy.data.objects[o], nt)
 mat = bpy.data.materials.new("cell"); [o.data.materials.append(mat) for o in objs]

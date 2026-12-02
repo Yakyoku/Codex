@@ -402,9 +402,14 @@
  ],
  "sa_node_cell": [
   {
-   "url": "https://en.wikipedia.org/wiki/Sinoatrial_node",
-   "title": "Wikipedia: Sinoatrial node",
-   "supports": "cells ~8 µm diameter, 20–30 µm long, smaller/paler than atrial cells (last resort)"
+   "url": "https://pure.amsterdamumc.nl/ws/files/178267372/A-novel-computational-model-of-the-human-sinoatrial-action-potential.pdf",
+   "title": "Fabbri et al. 2017, human SAN cell model (cell length 67 µm, width 7.8 µm, from Verkerk et al.)",
+   "supports": "size"
+  },
+  {
+   "url": "https://www.ovid.com/journals/eurhrt/pdf/00003628-200728200-00014~pacemaker-current-if-in-the-human-sinoatrial-node",
+   "title": "Verkerk et al. 2007, Pacemaker current (If) in the human sinoatrial node",
+   "supports": "isolated human SAN cells"
   },
   {
    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4244803/",
