@@ -7,7 +7,7 @@ export type InputKind = 'kbm' | 'pad' | 'touch';
 export class Input {
   moveX = 0; moveY = 0; lookDX = 0; lookDY = 0; fire = false; scan = false; dash = false; swimUp = false; swimDown = false;
   kind: InputKind = 'kbm'; locked = false; blocked = false;   // blocked：図鑑の3Dビューアなどで、画面の操作をゲームに渡さない
-  onAction: (a: 'skip' | 'replay' | 'atlas' | 'pause' | 'view') => void = () => {};
+  onAction: (a: 'skip' | 'replay' | 'atlas' | 'pause' | 'view' | 'escape') => void = () => {};
   onKind: (k: InputKind) => void = () => {};
   private keys = new Set<string>(); private mouseFire = false; private mouseScan = false;
   private stick = { id: -1, ox: 0, oy: 0, x: 0, y: 0 }; private stickFull = false; private fullT = 0; private look = { id: -1, x: 0, y: 0 };
@@ -18,13 +18,16 @@ export class Input {
   lookMul = 1; invertY = false; fireToggle = false; private fireLatched = false; private firePrev = false;
   /** 直前の視点の操作からの時間（秒）。カメラを自動で後ろへ回すかどうかに使う */
   lookIdle = 0;
+  /** 遊んでいる最中か（タイトル・一時停止・図鑑などのメニューが開いていないか）。main.ts が決める */
+  gameActive: () => boolean = () => true;
   private drag = { on: false, x: 0, y: 0 };
   constructor(private el: HTMLElement) {
     addEventListener('keydown', (e) => {
       if (e.code === 'Space') e.preventDefault();
       if (e.repeat) return; this.setKind('kbm'); this.keys.add(e.code);
       if (e.code === 'KeyE') this.onAction('skip'); if (e.code === 'KeyR') this.onAction('replay');
-      if (e.code === 'Tab') { e.preventDefault(); this.onAction('atlas'); }
+      // Tab で図鑑を開くのは、遊んでいる最中（メニューもボタンも選んでいないとき）だけ。タイトルやメニューでは、Tab はボタンを順に選ぶキーとして使う
+      if (e.code === 'Tab' && this.gameActive() && (document.activeElement === document.body || document.activeElement === this.el)) { e.preventDefault(); this.onAction('atlas'); }
       if (e.code === 'KeyV') this.onAction('view'); if (e.code === 'KeyP') this.onAction('pause');
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -45,7 +48,7 @@ export class Input {
     });
     document.addEventListener('pointerlockchange', () => {
       const was = this.locked; this.locked = document.pointerLockElement === el;
-      if (was && !this.locked) { this.mouseFire = this.mouseScan = false; this.onAction('pause'); }   // Esc で解除されたら一時停止
+      if (was && !this.locked) { this.mouseFire = this.mouseScan = false; this.onAction('escape'); }   // 固定が外れたら一時停止を「開く」だけ（切り替えると、P キーで開いた直後に閉じてしまう）   // Esc で解除されたら一時停止
     });
     // タッチ：画面の左半分が移動スティック、右半分のドラッグが視点
     el.addEventListener('touchstart', (e) => {

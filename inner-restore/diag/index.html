@@ -28,7 +28,7 @@ td:last-child{font-variant-numeric:tabular-nums;word-break:break-all}
   <p class="lead">開くと自動で測定します（約20秒）。終わったら「結果をコピー」を押して、その文字列をそのまま貼り付けてください。測定中は画面を触らず、このタブを表に出したままにしてください。</p>
   <div id="status">準備中…</div><div id="bar"><i></i></div>
   <table id="tbl"></table>
-  <textarea id="out" readonly></textarea>
+  <textarea id="out" readonly aria-label="診断の結果（コピーして送ってください）"></textarea>
   <div class="row">
     <button class="btn" id="copy" disabled>結果をコピー</button>
     <button class="btn" id="again">もう一度測る</button>

@@ -28,5 +28,5 @@ export function bindSettings($: (id: string) => HTMLElement, onClose: () => void
   ($('o-test') as HTMLButtonElement).onclick = () => speak(LINES.test, true, true);
   document.body.classList.toggle('subs-off', !voiceSettings.subs);
   ($('s-close') as HTMLButtonElement).onclick = () => { $('settings').classList.add('hide'); onClose(); };
-  return { open: () => { show(); fill(); $('settings').classList.remove('hide'); } };
+  return { open: () => { show(); fill(); $('settings').classList.remove('hide'); setTimeout(() => ($('o-tts') as HTMLElement).focus({ preventScroll: true }), 0); } };   // 開いたら最初の項目を選んだ状態に（キーボードで続けて操作できる）
 }

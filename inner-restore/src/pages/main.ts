@@ -132,6 +132,7 @@ async function main() {
   // ボタンを押したときの小さな音（画面のボタンすべて）
   document.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest?.('button, .btn')) audio.click(); }, true);
   const input = new Input(canvas);
+  input.gameActive = () => { try { return started && !paused && !finished; } catch { return false; } };   // 読み込み中（まだ状態の変数ができる前）に押されても落ちないように
   input.sens = { mouse: tuning.camera.mouseSens, pad: tuning.camera.padSens, touch: tuning.camera.touchSens };
   input.lookMul = ctl.look; input.invertY = ctl.inv; input.fireToggle = ctl.tog;
   { const lk = $('o-look') as HTMLInputElement, iv = $('o-inv') as HTMLSelectElement, tg = $('o-tog') as HTMLSelectElement;
@@ -218,13 +219,13 @@ async function main() {
   hold('tb-fire', (v) => (input.touchFire = v)); { const b = $('tb-dash'); b.addEventListener('touchstart', (e) => { e.preventDefault(); input.touchDash = !input.touchDash; b.classList.toggle('on', input.touchDash); }, { passive: false }); } hold('tb-scan', (v) => (input.touchScan = v)); hold('tb-up', (v) => (input.touchUp = v)); hold('tb-down', (v) => (input.touchDown = v));
   // 一時停止の画面に「この区域の、本物との違い」（遊びやすさのために変えた所・作り事の所）を出す
   { const SM = simplify as unknown as Record<string, string[]> & { _speed: Record<string, string> }; const el = document.createElement('div'); el.className = 'simp'; el.innerHTML = `<b>この区域の、本物との違い</b>${[...(SM[ZONES[zi].id] ?? []), ...SM._all].map((x) => `<span>・${x}</span>`).join('')}${SM._speed[ZONES[zi].id] ? `<b style="margin-top:.5em">実際の速さ</b><span>・${SM._speed[ZONES[zi].id]}</span>` : ''}`; $('pause').insertBefore(el, $('p-hub')); }
-  const setPause = (p: boolean) => { if (!started || finished) return; paused = p; $('pause').classList.toggle('hide', !p); audio.suspend(p); if (p) document.exitPointerLock?.(); };
+  const setPause = (p: boolean) => { if (!started || finished) return; paused = p; $('pause').classList.toggle('hide', !p); audio.suspend(p); if (p) setTimeout(() => ($('p-resume') as HTMLButtonElement).focus({ preventScroll: true }), 0); else (document.activeElement as HTMLElement | null)?.blur?.(); if (p) document.exitPointerLock?.(); };
   const openAtlas = (o: boolean) => { if (o) renderAtlas($('atlas').querySelector('.grid') as HTMLElement, known, openViewer, hasModel); $('atlas').classList.toggle('hide', !o); if (o) { paused = true; document.exitPointerLock?.(); } else if ($('pause').classList.contains('hide')) paused = false; };
   const full = () => { const d = document as Document & { webkitFullscreenElement?: Element }; const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
     if (document.fullscreenElement || d.webkitFullscreenElement) void document.exitFullscreen?.(); else (el.requestFullscreen?.() ?? el.webkitRequestFullscreen?.()); };
   input.onAction = (a) => {
     if (a === 'skip') hideCard(); if (a === 'replay' && lastCard && !cardCur) showCard(lastCard, null, true);
-    if (a === 'atlas') openAtlas($('atlas').classList.contains('hide')); if (a === 'pause') setPause(!paused); if (a === 'view') firstPerson = !firstPerson;
+    if (a === 'atlas') openAtlas($('atlas').classList.contains('hide')); if (a === 'pause') setPause(!paused); if (a === 'escape' && !paused) setPause(true); if (a === 'view') firstPerson = !firstPerson;
   };
   $('p-settings').onclick = () => settingsUI.open();
   // 一時停止：操作の一覧・語りの履歴（聞き逃した案内を読み返せる）・写真
