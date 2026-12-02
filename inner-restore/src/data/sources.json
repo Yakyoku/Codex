@@ -150,8 +150,8 @@
  "neutrophil": {
   "kind": "entry",
   "urls": [
-   "https://en.wikipedia.org/wiki/Odorant-binding_protein",
-   "https://en.wikipedia.org/wiki/Neutrophil"
+   "https://pubmed.ncbi.nlm.nih.gov/8490184/",
+   "https://en.wikipedia.org/wiki/Odorant-binding_protein"
   ]
  },
  "odorant": {
@@ -438,21 +438,24 @@
   ]
  },
  "oligodendrocyte": {
-  "kind": "line",
+  "kind": "entry",
   "urls": [
-   "https://en.wikipedia.org/wiki/Oligodendrocyte"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC4556025/",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC8018611/"
   ]
  },
  "astrocyte": {
-  "kind": "line",
+  "kind": "entry",
   "urls": [
-   "https://en.wikipedia.org/wiki/Astrocyte"
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC2819812/"
   ]
  },
  "microglia": {
-  "kind": "line",
+  "kind": "entry",
   "urls": [
-   "https://en.wikipedia.org/wiki/Microglia"
+   "https://pubmed.ncbi.nlm.nih.gov/15831717/",
+   "https://pubmed.ncbi.nlm.nih.gov/2089275/",
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC3294422/"
   ]
  },
  "bbb": {

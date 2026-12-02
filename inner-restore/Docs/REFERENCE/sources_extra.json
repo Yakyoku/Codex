@@ -531,5 +531,53 @@
    "title": "Wikipedia: Neurofibrillary tangle",
    "supports": "intraneuronal hyperphosphorylated tau aggregates (last resort)"
   }
+ ],
+ "microglia": [
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/15831717/",
+   "title": "Nimmerjahn, Kirchhoff & Helmchen 2005 Science, resting microglia are highly dynamic in vivo",
+   "supports": "process extension/retraction 1.47±0.10 / 1.47±0.08 µm/min (range 0.4–3.8 µm/min), mouse neocortex"
+  },
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/2089275/",
+   "title": "Lawson et al. 1990 Neuroscience, microglia distribution in adult mouse brain",
+   "supports": "microglia 5% (cortex, corpus callosum) to 12% (substantia nigra) of cells"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3294422/",
+   "title": "Kozlowski & Weimer 2012 PLoS One, microglial morphology",
+   "supports": "soma approximately 10 µm in diameter; mean soma area 27.7±4.5 µm² (≈6 µm)"
+  }
+ ],
+ "astrocyte": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2819812/",
+   "title": "Oberheim et al. 2009 J Neurosci, uniquely hominid features of adult human astrocytes",
+   "supports": "human protoplasmic astrocyte diameter 142.6±5.8 µm vs rodent 56.0±2.0 µm (GFAP)"
+  }
+ ],
+ "oligodendrocyte": [
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4556025/",
+   "title": "Bradl & Lassmann / Oligodendrocytes in a nutshell (review)",
+   "supports": "upwards of 50 myelin sheaths in some CNS regions"
+  },
+  {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8018611/",
+   "title": "Myelin plasticity review",
+   "supports": "a single oligodendrocyte can make upwards of 100 myelin sheaths"
+  }
+ ],
+ "neutrophil": [
+  {
+   "url": "https://pubmed.ncbi.nlm.nih.gov/8490184/",
+   "title": "Ting-Beall, Needham & Hochmuth 1993 Blood, volume of human neutrophils",
+   "supports": "spherical cell volume 299±32 µm³ (≈8.3 µm diameter)"
+  },
+  {
+   "url": "https://en.wikipedia.org/wiki/Odorant-binding_protein",
+   "title": "Wikipedia",
+   "supports": "spread neutrophil 12–15 µm (smear/histology convention)"
+  }
  ]
 }

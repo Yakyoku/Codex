@@ -2,7 +2,7 @@
 // 事実（Docs/REFERENCE/brain.md、実物の写真 img/brain/）：大脳皮質の錐体細胞は涙形の細胞体（約20µm）から、上へ太い尖端樹状突起を伸ばし、
 //   となりの細胞の幹と同じ向きにそろって林立する（写真⑪）。樹状突起の表面には、首の細いきのこ形のとげ（頭 約0.3〜1.2µm）が並ぶ（写真⑮）。
 //   脳の毛細血管は太さ 約6µm で赤血球より細く、外側をアストロサイトの終足と周皮細胞が覆う（写真⑱⑳㉑）。髄鞘のある軸索では、
-//   信号が絞輪から絞輪へ跳ぶように伝わる。ふだんのミクログリアは細い枝を伸ばしてまわりを見張り（マウスで 約0.36µm/分。×100 で見える速さ）、
+//   信号が絞輪から絞輪へ跳ぶように伝わる。ふだんのミクログリアは細い枝を伸ばしてまわりを見張り（マウスの生きた脳で平均 約1.5µm/分、Nimmerjahn 2005。×100 で見える速さ）、
 //   沈着物のそばでは枝を引っこめて丸くなり、群がる（写真㉒〜㉔）。アミロイドβのかたまりは、細い線維の粒がぼやけた輪のように集まり、
 //   中にふくれた神経突起を含む（写真①）。アミロイドβが病気の原因かどうかは、まだ議論が続いている（断定しない）。
 // 作り事：本物の脳の中は、細胞の突起がすき間なく詰まり、潜行士が歩ける空間はない。潜行士は、組織の表面に作った通り道を進む。
@@ -290,8 +290,8 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
         if (haloM) { plugs.forEach((pl, i) => haloM!.setMatrixAt(i, m4.compose(v.set(pl.p.x, 6, pl.p.z), q, sv.set(26, 15, 26).multiplyScalar(1 - pl.gone + 0.001)))); haloM.instanceMatrix.needsUpdate = true; }
         plM.instanceMatrix.needsUpdate = dyM.instanceMatrix.needsUpdate = true; }
       if (maM) { amoeba.forEach((a, i) => { const k = 1 - plugs[a.plug].gone; maM!.setMatrixAt(i, m4.compose(v.set(a.p.x + Math.sin(t * 0.3 + i) * 0.6, a.p.y, a.p.z), q.setFromEuler(eu.set(i, t * 0.05, 0)), sv.setScalar(0.6 * k + 0.001))); }); maM.instanceMatrix.needsUpdate = true; }
-      // ふだんのミクログリア：枝をゆっくり伸び縮みさせて見張る（×100 で、実物の 約0.36µm/分 が見える速さになる）
-      if (raM) { ramis.forEach((r, i) => { const k = r.plug >= 0 ? plugs[r.plug].gone : 1; const br = 0.85 + 0.12 * Math.sin(t * 0.25 + i * 1.7);
+      // ふだんのミクログリア：枝を伸び縮みさせて見張る。枝の長さ 約20µm × 幅 ±14% × 1.35/秒 → 枝の先の平均の速さ 約2.4µm/秒 ＝ 実物の 約1.45µm/分 の ×100（Nimmerjahn 2005 の平均 1.47µm/分。定期実行㉘で 0.36 → 1.47 に直した）
+      if (raM) { ramis.forEach((r, i) => { const k = r.plug >= 0 ? plugs[r.plug].gone : 1; const br = 0.86 + 0.14 * Math.sin(t * 1.35 + i * 1.7);
         raM!.setMatrixAt(i, m4.compose(v.set(r.x, 3 + floorAt(r.x, r.z), r.z), q.setFromEuler(eu.set(0, r.rot + 0.08 * Math.sin(t * 0.18 + i), 0)), sv.set(br * k + 0.001, k + 0.001, br * k + 0.001))); }); raM.instanceMatrix.needsUpdate = true; }
       sun.intensity = 0.9 + 1.1 * u.lightIn.value;
       (scene.fog as THREE.FogExp2).color.copy(fogC).multiplyScalar(0.85 + 0.25 * prog);
