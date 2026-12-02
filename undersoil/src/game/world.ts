@@ -45,6 +45,8 @@ export async function buildWorld(base: string, opts: { grainLod: 0 | 1; density:
   const segD = (p: THREE.Vector3) => { const ab = rootB.clone().sub(rootA), t = Math.max(0, Math.min(1, p.clone().sub(rootA).dot(ab) / ab.lengthSq())); return p.distanceTo(rootA.clone().addScaledVector(ab, t)); };
   const inSeed = (p: THREE.Vector3, pad: number) => { if (inCaps(p, pad)) return true; if (segD(p) < rootR + 6 + pad) return true; const dx = (p.x - seedC.x) / (seedR.x + pad), dy = (p.y - seedC.y) / (seedR.y + pad), dz = (p.z - seedC.z) / (seedR.z + pad); return dx * dx + dy * dy + dz * dz < 1; };
 
+  // 軽さ（2026-12-03、自己評価）：モバイル高画質は、中くらいの細かさ（LOD1）にする範囲を道から 9 → 8 に。三角形の予算 180 万に収める
+  const FAR3_NEAR = typeof location !== 'undefined' && /[?&]near9/.test(location.search) ? 9 : 8;
   const placements: Placement[] = []; const colliders: Collider[] = [];
   const euler = new THREE.Euler();
   const rq = () => new THREE.Quaternion().setFromEuler(euler.set(rng.range(0, 6.28), rng.range(0, 6.28), rng.range(0, 6.28)));
@@ -96,7 +98,7 @@ export async function buildWorld(base: string, opts: { grainLod: 0 | 1; density:
       let x = rng.next(), kind: GrainKind = kinds[0][0]; for (const [kd, w] of kinds) { if (x < w) { kind = kd; break; } x -= w; }
       const nrm = new THREE.Vector3(pos.x - hit.o.x, pos.y - hit.o.y, pos.z - hit.o.z).normalize();
       const quat = flat ? new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), nrm).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), rng.range(0, 6.28))) : rq();
-      placements.push({ variant: rng.pick(VARIANTS[kind]), lod: (() => { const dp = nearest(pos).d; return r > 2.6 ? (dp < 12 ? opts.grainLod : opts.lite ? 2 : 1) : dp < (opts.lite ? 5 : 9) ? (r > 0.9 && opts.grainLod === 0 ? 0 : 1) : 2; })(), pos, quat, scale: new THREE.Vector3(r * rng.range(0.85, 1.15), r * rng.range(0.8, 1.1), r * rng.range(0.85, 1.15)), cell: cellOfSample(si), seed: rng.next() });
+      placements.push({ variant: rng.pick(VARIANTS[kind]), lod: (() => { const dp = nearest(pos).d; return r > 2.6 ? (dp < 12 ? opts.grainLod : opts.lite ? 2 : 1) : dp < (opts.lite ? 5 : opts.far3 ? FAR3_NEAR : 9) ? (r > 0.9 && opts.grainLod === 0 ? 0 : 1) : 2; })(), pos, quat, scale: new THREE.Vector3(r * rng.range(0.85, 1.15), r * rng.range(0.8, 1.1), r * rng.range(0.85, 1.15)), cell: cellOfSample(si), seed: rng.next() });
       if (collide && r > 1.6) colliders.push({ x: pos.x, y: pos.y, z: pos.z, r: r * 0.85 });
     }
   };
