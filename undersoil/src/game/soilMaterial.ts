@@ -112,6 +112,12 @@ export function makeSoilMaterial(kind: GrainKind, na: THREE.Texture, detail: THR
   { const patch = smoothstep(float(-0.35), float(0.55), mx_noise_float(positionWorld.mul(0.045)));
     const lift = saturate(normalWorld.y.mul(0.5).add(0.5)).mul(0.15).add(0.92);
     m.colorNode = (m.colorNode as ReturnType<typeof vec3>).mul(mix(float(0.7), float(1.25), patch)).mul(lift); }
+  // けば立ち（2026-12-02、自己評価「見た目」）：乾いた団粒と腐植は、表面から細い粘土の薄片や菌糸のけばが立ち、
+  // 顕微鏡写真では輪郭がふわっと明るく縁どられる。布の光沢（シーン）で近似する。濡れると、けばは水に寝てつやに変わるので消す
+  if (kind === 'aggregate' || kind === 'humus') {
+    m.sheenNode = vec3(0.55, 0.48, 0.40).mul(oneMinus(wet).mul(kind === 'aggregate' ? 0.55 : 0.4));
+    m.sheenRoughnessNode = float(0.75);
+  }
   m.envMapIntensity = 1;
   return m;
 }
