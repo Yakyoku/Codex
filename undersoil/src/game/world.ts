@@ -117,6 +117,10 @@ export async function buildWorld(base: string, opts: { grainLod: 0 | 1; density:
   scatter(Math.round(layout.clayCount * opts.density), [['clay', 1]], layout.clayRadius as [number, number], -0.05, false, true);
 
   // 互換・VR：いちばん遠い形（LOD2）の粒は、すべて 80 面の形（LOD3）にする（三角形の予算）
+  // 見た目（2026-12-02、自己評価）：小さな粒・遠くの粒は形のくり返しが目立つので、置き場所はそのままに、縦横の比をばらつかせる（細長い粒、平たい粒）。
+  // 当たり判定を持たない小さな粒（半径 1.6 未満）だけ。乱数の並びを変えないよう、それぞれの粒がもう持っている seed から決める
+  for (const p of placements) { if (Math.max(p.scale.x, p.scale.y, p.scale.z) >= 1.6) continue; const h1 = (p.seed * 9301 + 0.137) % 1, h2 = (p.seed * 49297 + 0.71) % 1;
+    p.scale.x *= 0.8 + h1 * 0.4; p.scale.z *= 1.2 - h1 * 0.4; p.scale.y *= 0.72 + h2 * 0.36; }
   if ((opts.lite || opts.far3) && !(typeof location !== 'undefined' && location.search.includes('nolod3'))) for (const p of placements) if (p.lod === 2) p.lod = 3;   // 確認用：?nolod3 で前の形
   // 3) 素材を読み、種類×LOD ごとにインスタンス描画にまとめる
   const names = [...new Set(placements.map((p) => p.variant))];
