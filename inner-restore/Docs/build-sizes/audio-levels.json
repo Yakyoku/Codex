@@ -1,34 +1,48 @@
 {
- "at": "2026-12-01T16:48:58.773Z",
+ "at": "2026-12-02T02:01:35.617Z",
  "zones": {
   "myo": {
    "all": {
-    "LUFS": -23.6,
-    "peak_dBTP": -10.2
+    "LUFS": -22.4,
+    "peak_dBTP": -11.3
    },
    "music": {
-    "LUFS": -24.6,
-    "peak_dBTP": -13.1
+    "LUFS": -22.7,
+    "peak_dBTP": -11.3
    },
    "sfx": {
-    "LUFS": -30.7,
-    "peak_dBTP": -14
+    "LUFS": -34.5,
+    "peak_dBTP": -17.7
    }
   },
   "valve": {
    "all": {
-    "LUFS": -23.4,
-    "peak_dBTP": -11.2
+    "LUFS": -22.2,
+    "peak_dBTP": -10.7
    },
    "music": {
-    "LUFS": -24.3,
-    "peak_dBTP": -12.3
+    "LUFS": -22.6,
+    "peak_dBTP": -11.2
    },
    "sfx": {
-    "LUFS": -31,
-    "peak_dBTP": -13.6
+    "LUFS": -35,
+    "peak_dBTP": -17.8
+   }
+  },
+  "cortex": {
+   "all": {
+    "LUFS": -23.6,
+    "peak_dBTP": -3
+   },
+   "music": {
+    "LUFS": -24.5,
+    "peak_dBTP": -12.7
+   },
+   "sfx": {
+    "LUFS": -25,
+    "peak_dBTP": -3.2
    }
   }
  },
- "voiceLUFS": -22.2
+ "voiceLUFS": -20
 }
