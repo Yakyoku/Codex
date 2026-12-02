@@ -68,7 +68,7 @@ export const hasModel = (id: string) => id in MODELS;
 export class AtlasViewer {
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(35, 1, 0.05, 2000);
   note = ''; active = false; private obj: THREE.Object3D | null = null; private yaw = 0.6; private pitch = 0.35; private dist = 20; private auto = true;
-  private bar: THREE.Group;
+  private bar: THREE.Group; private bar2 = new THREE.Group(); private bar2Label: THREE.Sprite | null = null; private bar2Mat = new THREE.MeshBasicMaterial({ color: 0xf2b36b });
   constructor(renderer: THREE.WebGPURenderer, el: HTMLElement) {
     this.scene.background = new THREE.Color(0x0b0f12);
     this.scene.environment = makeEnvironment(renderer, new THREE.Color(0.9, 0.85, 0.9)); this.scene.environmentIntensity = 0.6;
@@ -78,7 +78,7 @@ export class AtlasViewer {
     const m = new THREE.MeshBasicMaterial({ color: 0x7fe0d2 });
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2, 8), m); pole.position.y = 1; this.bar.add(pole);
     for (const y of [0, 2]) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.06), m); t.position.y = y; this.bar.add(t); }
-    this.scene.add(this.bar);
+    this.scene.add(this.bar, this.bar2);
     let drag = false, lx = 0, ly = 0;
     el.addEventListener('pointerdown', (e) => { drag = true; lx = e.clientX; ly = e.clientY; this.auto = false; });
     addEventListener('pointerup', () => (drag = false));
@@ -108,8 +108,19 @@ export class AtlasViewer {
     grp.position.sub(c); grp.position.y += sz.y / 2; this.obj = grp; this.scene.add(grp);
     // 物差しは実寸（2µm）のまま。大きな模型の横でも見えるよう、太さだけ見やすくする
     const th = Math.max(1, Math.max(sz.x, sz.y, sz.z) / 12); this.bar.children.forEach((c, i) => c.scale.set(th, i === 0 ? 1 : 1, th));
-    this.bar.visible = !src.noBar; this.note = src.noBar ?? '';
+    // 物差しを出さないのは、模型を拡大・縮小して見せている項目だけ（説明文が付いていても、実寸の模型なら出す）
+    const realSize = !src.scale && !/拡大|縮小/.test(src.noBar ?? ''); this.bar.visible = !src.noBar || realSize; this.note = src.noBar ?? '';
     this.bar.position.set(-Math.max(sz.x, sz.z) * 0.5 - 1.2 - th * 0.3, 0, 0);
+    // 模型が潜行士（2µm）よりずっと大きいと、2µm の物差しは小さすぎて見えない。模型の 約3分の1 の、切りのよい長さの物差し（橙・数字つき）を並べる
+    this.bar2.clear(); const big = Math.max(sz.x, sz.y, sz.z);
+    if (this.bar.visible && big > 12) {
+      const L = [5, 10, 20, 50, 100, 200, 500].find((v) => v >= big / 3.5) ?? 500, w = Math.max(0.15, big / 120);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(w, w, L, 8), this.bar2Mat); pole.position.y = L / 2; this.bar2.add(pole);
+      for (const y of [0, L]) { const t = new THREE.Mesh(new THREE.BoxGeometry(w * 8, w, w), this.bar2Mat); t.position.y = y; this.bar2.add(t); }
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96; const x = cv.getContext('2d')!; x.fillStyle = '#f2b36b'; x.font = '600 64px IRJP, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(`${L}µm`, 128, 50);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true })); sp.scale.set(big / 7, big / 7 * 0.375, 1); sp.position.set(0, L + big / 22, 0); this.bar2.add(sp); this.bar2Label = sp;
+      this.bar2.position.set(Math.max(sz.x, sz.z) * 0.5 + 1.2 + w * 4, 0, 0);
+    }
     this.dist = Math.max(sz.x, sz.y, sz.z) * (document.body.classList.contains("shot") ? 1.5 : 2.4) + (document.body.classList.contains("shot") ? 1 : 4); this.auto = true; this.active = true;
   }
   hide() { this.active = false; }
