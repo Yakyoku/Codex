@@ -8,7 +8,7 @@
     "test": "vitest run",
     "shots": "node scripts/shots.mjs",
     "check": "vitest run && node scripts/check-sizes.mjs && node scripts/check-compare.mjs",
-    "check:full": "npm run build && npm run check && node scripts/check-voices.mjs && node scripts/check-errors.mjs"
+    "check:full": "npm run build && npm run check && node scripts/check-voices.mjs && node scripts/check-errors.mjs && node scripts/check-pad.mjs && node scripts/check-touch.mjs"
   },
   "dependencies": {
     "three": "0.187.0"
