@@ -1,46 +1,22 @@
 {
- "at": "2026-12-02T02:01:35.617Z",
+ "at": "2026-12-02T06:52:31.353Z",
  "zones": {
-  "myo": {
-   "all": {
-    "LUFS": -22.4,
-    "peak_dBTP": -11.3
-   },
+  "retina": {
    "music": {
-    "LUFS": -22.7,
-    "peak_dBTP": -11.3
-   },
-   "sfx": {
-    "LUFS": -34.5,
-    "peak_dBTP": -17.7
+    "LUFS": -24.8,
+    "peak_dBTP": -10.3
    }
   },
-  "valve": {
-   "all": {
-    "LUFS": -22.2,
-    "peak_dBTP": -10.7
-   },
+  "lens": {
    "music": {
-    "LUFS": -22.6,
-    "peak_dBTP": -11.2
-   },
-   "sfx": {
-    "LUFS": -35,
-    "peak_dBTP": -17.8
+    "LUFS": -26.5,
+    "peak_dBTP": -16.1
    }
   },
-  "cortex": {
-   "all": {
-    "LUFS": -23.6,
-    "peak_dBTP": -3
-   },
+  "photo": {
    "music": {
-    "LUFS": -24.5,
-    "peak_dBTP": -12.7
-   },
-   "sfx": {
-    "LUFS": -25,
-    "peak_dBTP": -3.2
+    "LUFS": -27.1,
+    "peak_dBTP": -17.2
    }
   }
  },

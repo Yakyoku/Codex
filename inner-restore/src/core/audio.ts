@@ -115,7 +115,7 @@ export class GameAudio {
     const c = this.ctx; if (!c) return; const t = c.currentTime;
     this.master.gain.setTargetAtTime(this.volume, t, 0.1);
     // 器官ごとの音楽の大きさをそろえる係数（録音して測った値から、どの器官も 約 -26 LUFS に。scripts/audio-check.mjs）
-    const trim = ({ eye: 0.78, nose: 0.88, lung: 1.05, gut: 1, vessel: 2.7, heart: 3.2, brain: 1.38 } as Record<string, number>)[this.theme] ?? 1;
+    const trim = ({ eye: 0.8, nose: 0.96, lung: 1.14, gut: 1.11, vessel: 2.44, heart: 2.79, brain: 1.72 } as Record<string, number>)[this.theme] ?? 1;
     const sp = this.speaking(); const comp = 1 - (({ heart: 0.45, vessel: 0.4, brain: 0.3 } as Record<string, number>)[this.theme] ?? 0) * mean * mean;   // 倍音の多い音色（のこぎり波）は、治ってこもりが取れると大きく聞こえる（心筋で +5.5 LU）。治るほど少し下げて打ち消す
     if (!this.paused) this.music.gain.setTargetAtTime(this.musicVol * trim * 0.85 * comp * (sp ? 0.4 : 1), t, sp ? 0.15 : 0.6);   // 声（約 -22 LUFS）と音楽がほぼ同じ大きさだったため、音楽を少し下げ、声の間は -8dB
     // 効果音は、録音して測ると音楽より 約11 LU 小さく、手応えが埋もれていた（scripts/audio-check.mjs）。基準を上げる

@@ -13,7 +13,7 @@ const parse = (f) => { let out = ''; try { execFileSync('ffmpeg', ['-hide_banner
 const res = {};
 for (const z of zones) {
   res[z] = {};
-  for (const mode of ['all', 'music', 'sfx']) {
+  for (const mode of (process.env.MODES ?? 'all,music,sfx').split(',')) {
     const { browser, page } = await launch({ width: 480, height: 270 });
     await page.goto(ORIGIN + `/?zone=${z}&noentry&post=off&audiotap${process.env.HEAL ? '&h=' + process.env.HEAL : ''}`); await waitReady(page);
     const b64 = await page.evaluate(async (mode) => {
