@@ -6,6 +6,9 @@ fs.writeFileSync(path.join(dist, '_headers'), `/assets/*
   Cache-Control: public, max-age=31536000, immutable
 /static/*
   Cache-Control: public, max-age=0, must-revalidate
+/static/models/*
+  Content-Encoding: br
+  Content-Type: model/gltf-binary
 /*.html
   Cache-Control: no-cache
 /
@@ -24,6 +27,12 @@ fs.writeFileSync(path.join(dist, '_headers'), `/assets/*
   X-Content-Type-Options: nosniff
   Cross-Origin-Opener-Policy: same-origin
 `);
+// 模型（.glb）を、前もって brotli で圧縮して置く（配信のときに圧縮されない種類のため。meshopt の模型は、さらに 30〜60% 小さくなる）。
+//   _headers で Content-Encoding: br を付け、ブラウザが自動で戻す。確認用の自動操作（lib-browser.mjs）は戻してから渡す
+{ const md = path.join(dist, 'static', 'models'); let a = 0, b = 0;
+  for (const f of fs.readdirSync(md).filter((x) => x.endsWith('.glb'))) { const p = path.join(md, f), raw = fs.readFileSync(p); if (raw.subarray(0, 4).toString() !== 'glTF') continue;
+    const br = zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } }); fs.writeFileSync(p, br); a += raw.length; b += br.length; }
+  console.log(`模型を前もって圧縮：${(a / 1e6).toFixed(2)}MB → ${(b / 1e6).toFixed(2)}MB`); }
 // 使われなくなった声の素材（語りの文を直す前の古い録音）は、公開物に入れない
 { const vd = path.join(dist, 'static', 'voice'); const mf = path.join(vd, 'manifest.json');
   if (fs.existsSync(mf)) { const keep = new Set(JSON.parse(fs.readFileSync(mf, 'utf8')).keys); let n = 0;

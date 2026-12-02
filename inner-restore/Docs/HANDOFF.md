@@ -245,3 +245,4 @@
 - 図鑑の出典：`Docs/REFERENCE/sources_extra.json`（項目ごとに確かめた資料）を `scripts/build-sources.mjs` が優先して使う。
 - 図鑑の本物の写真：目の2枚を追加（`Docs/REFERENCE/eye_real_photos.json` に出どころ）。
 - 2026-12-01：主人公の模型は量子化版（`node tools/pack-diver-q.mjs public/static/models/diver.glb`）。make_anims.py で作り直したら、pack-glb ではなくこちらで書き出す。
+- 2026-12-02：公開物の模型（dist/static/models/*.glb）は postbuild で brotli 圧縮済み（_headers で Content-Encoding: br）。dist の .glb を直接読む道具は、先頭が glTF でなければ brotli を戻すこと（lib-browser.mjs が例）。

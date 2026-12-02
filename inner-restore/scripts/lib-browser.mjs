@@ -1,6 +1,6 @@
 // Playwright でビルド結果（dist）を仮の https の住所から読み込ませる。ローカルの Web サーバーは立てない。
 import { createRequire } from 'node:module';
-import fs from 'node:fs'; import path from 'node:path';
+import fs from 'node:fs'; import zlib from 'node:zlib'; import path from 'node:path';
 const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node-tools/node_modules/playwright'); }
 export const ORIGIN = 'https://ir.test';
@@ -19,7 +19,10 @@ export async function launch({ webgpu = false, width = 1280, height = 720, dsf =
     let p = path.join(DIST, decodeURIComponent(u.pathname));
     if (p.endsWith(path.sep) || (fs.existsSync(p) && fs.statSync(p).isDirectory())) p = path.join(p, 'index.html');
     if (!p.startsWith(DIST) || !fs.existsSync(p)) return route.fulfill({ status: 404, body: 'not found' });
-    route.fulfill({ status: 200, contentType: MIME[path.extname(p)] ?? 'application/octet-stream', body: fs.readFileSync(p) });
+    let body = fs.readFileSync(p);
+    // 模型は公開物の中で brotli 圧縮してある（本番は Content-Encoding: br でブラウザが戻す）。ここでは戻してから渡す
+    if (p.endsWith('.glb') && body.subarray(0, 4).toString() !== 'glTF') body = zlib.brotliDecompressSync(body);
+    route.fulfill({ status: 200, contentType: MIME[path.extname(p)] ?? 'application/octet-stream', body });
   });
   const page = await ctx.newPage();
   const logs = { errors: [], warnings: [] };
