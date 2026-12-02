@@ -275,17 +275,20 @@ async function main() {
   // ---- 進み具合の書き出し・読み込み（短い文字列）----
   const codeEl = $('o-code') as HTMLTextAreaElement, msgEl = $('o-msg');
   $('o-export').onclick = () => {
-    const data = { s: loadSave(), k: [...known], i: store.get('ir.intro') ?? 'all' };
+    // 設定（声・速さ・視点の感度・字幕の大きさ・動きを控えめに など）も一緒に書き出す。別の端末で設定をやり直さなくてよい
+    const PREF = ['ir.voice', 'ir.tts', 'ir.look', 'ir.inv', 'ir.tog', 'ir.stog', 'ir.ts', 'ir.hc', 'ir.calm', 'ir.saver', 'ir.mvol', 'ir.svol', 'ir.mono', 'ir.haptic', 'ir.tut', 'ir.post'];
+    const p: Record<string, string> = {}; for (const k of PREF) { const v = store.get(k); if (v !== null) p[k] = v; }
+    const data = { s: loadSave(), k: [...known], i: store.get('ir.intro') ?? 'all', p };
     const code = 'IR1.' + btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/=+$/, '');
     codeEl.value = code; codeEl.select(); void navigator.clipboard?.writeText(code).then(() => (msgEl.textContent = 'コピーしました。別の端末の「読み込む」に貼り付けてください。'), () => (msgEl.textContent = '文字列を選んでコピーしてください。'));
   };
   $('o-import').onclick = () => {
     try {
       const c = codeEl.value.trim(); if (!c.startsWith('IR1.')) throw new Error('形式');
-      const data = JSON.parse(decodeURIComponent(escape(atob(c.slice(4))))) as { s: object; k: string[]; i?: string };
+      const data = JSON.parse(decodeURIComponent(escape(atob(c.slice(4))))) as { s: object; k: string[]; i?: string; p?: Record<string, string> };
       if (typeof data !== 'object' || !data.s || !Array.isArray(data.k)) throw new Error('中身');
       if (!confirm('いまの進み具合を、読み込んだ内容で置き換えますか？')) return;
-      localStorage.setItem('ir.save', JSON.stringify(data.s)); store.set('ir.known', data.k.filter((x) => typeof x === 'string').join(',')); if (data.i) store.set('ir.intro', data.i);
+      localStorage.setItem('ir.save', JSON.stringify(data.s)); store.set('ir.known', data.k.filter((x) => typeof x === 'string').join(',')); if (data.i) store.set('ir.intro', data.i); if (data.p && typeof data.p === 'object') for (const [k, v] of Object.entries(data.p)) if (/^ir\.[a-z]+$/.test(k) && typeof v === 'string' && v.length < 400) store.set(k, v);
       location.href = location.pathname;
     } catch { msgEl.textContent = '読み込めませんでした。書き出した文字列を、そのまま貼り付けてください。'; }
   };
