@@ -1,6 +1,8 @@
 :root {
   --bg: #0b0907; --ink: #efe6d8; --dim: #a39683; --line: rgba(239, 230, 216, .16);
-  --accent: #d9a45b; --leaf: #9ccf7a; --panel: rgba(18, 14, 10, .72);
+  --accent: #d9a45b; --leaf: #9ccf7a; --panel: rgba(18, 14, 10, .72); --panel-strong: rgba(16, 13, 10, .9);
+  /* 角の丸さは 3 段だけ（2026-12-03、自己評価「色とデザイン」）：小＝札・目盛り、中＝ボタン・枠、大＝板 */
+  --r-s: 6px; --r-m: 12px; --r-l: 14px;
   --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", "Meiryo", system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -8,7 +10,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); 
 body.stage { overflow: hidden; overscroll-behavior: none; touch-action: none; }
 canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 .hud { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace;
-  color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; pointer-events: none; white-space: pre; backdrop-filter: blur(6px); }
+  color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-s); padding: 6px 10px; pointer-events: none; white-space: pre; backdrop-filter: blur(6px); }
 .nav { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .btn { appearance: none; font: 600 15px/1 var(--font); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
   padding: 12px 18px; text-decoration: none; cursor: pointer; backdrop-filter: blur(6px); min-height: 44px; display: inline-flex; align-items: center; }
