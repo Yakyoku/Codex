@@ -85,6 +85,7 @@ export function buildUI() {
         <label>視点の感度 <input type="range" id="o-look" min="0.4" max="2" step="0.05"><output id="o-look-v"></output></label>
         <label>視点の上下 <select id="o-inv"><option value="0">ふつう</option><option value="1">反転</option></select></label>
         <label>スキャン <select id="o-stog"><option value="0">押している間だけ</option><option value="1">1回押すと続く／もう1回で止まる</option></select></label>
+        <label title="光の当たる点を、近くの病んだ所へ寄せます。ふつう＝コントローラーとタッチだけ。強い＝マウスでも大きく寄せます">狙いの補助 <select id="o-aim"><option value="0">なし（自分で狙う）</option><option value="1">弱い</option><option value="2">ふつう</option><option value="3">強い（マウスでも）</option></select></label>
         <label>浄化の光 <select id="o-tog"><option value="0">押している間だけ</option><option value="1">1回押すと出る／もう1回で止まる</option></select></label></section>
       <section><h3>進み具合（セーブ）</h3>
         <div class="snote">進み具合と図鑑は、このブラウザの中だけに保存されます。別のブラウザや端末には引き継がれません。続きを別の端末で遊ぶときは、下の「書き出す」で出た文字列を、その端末の「読み込む」に貼り付けてください。</div>

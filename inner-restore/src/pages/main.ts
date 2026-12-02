@@ -18,6 +18,7 @@ import { loadSave, writeSave , setValidZones } from '../core/save';
 import { Diver } from '../game/diver';
 import { PurifyBeam } from '../game/beam';
 import { HealFX } from '../game/healfx';
+import { assistAim, aimLevel } from '../game/aimassist';
 import { Diagnosis } from '../game/diagnosis';
 import { tunePanel } from '../game/tune';
 import { bindSettings } from '../game/settings';
@@ -83,7 +84,7 @@ async function main() {
   $('o-diag').onclick = () => { const info = { ua: navigator.userAgent, screen: `${innerWidth}×${innerHeight}@${devicePixelRatio}`, irReady: W.__irReady, res: dyn?.scale, errors: errors.slice(-10), zone: ZONES[zi].id };
     void navigator.clipboard?.writeText(JSON.stringify(info, null, 1)).then(() => toast('端末の情報をコピーしました。報告に貼り付けてください'), () => toast('コピーできませんでした')); };
   // 操作の設定（視点の感度・上下の反転・浄化の押し方）。この端末に保存する
-  const ctl = { look: Number(store.get('ir.look') ?? 1), inv: store.get('ir.inv') === '1', tog: store.get('ir.tog') === '1' };
+  const ctl = { look: Number(store.get('ir.look') ?? 1), inv: store.get('ir.inv') === '1', tog: store.get('ir.tog') === '1', aim: aimLevel(store.get('ir.aim')) };
   $('b-settings').onclick = (e) => { e.stopPropagation(); settingsUI.open(); };
 
   progress(0.1); stat('描画の準備をしています');
@@ -144,6 +145,7 @@ async function main() {
     lk.oninput = () => { input.lookMul = Number(lk.value); $('o-look-v').textContent = `×${input.lookMul.toFixed(2)}`; store.set('ir.look', lk.value); };
     iv.onchange = () => { input.invertY = iv.value === '1'; store.set('ir.inv', iv.value); };
     tg.onchange = () => { input.fireToggle = tg.value === '1'; store.set('ir.tog', tg.value); }; }
+  { const am = $('o-aim') as HTMLSelectElement; am.value = String(ctl.aim); am.onchange = () => { ctl.aim = aimLevel(am.value); store.set('ir.aim', am.value); }; }
   { const st = $('o-stog') as HTMLSelectElement; st.value = store.get('ir.stog') ?? '0'; input.scanToggle = st.value === '1'; st.onchange = () => { input.scanToggle = st.value === '1'; store.set('ir.stog', st.value); }; }
 
   // 浄化ビーム（治療の光）。原色を避け、淡い白にわずかな青緑
@@ -285,7 +287,7 @@ async function main() {
   const codeEl = $('o-code') as HTMLTextAreaElement, msgEl = $('o-msg');
   $('o-export').onclick = () => {
     // 設定（声・速さ・視点の感度・字幕の大きさ・動きを控えめに など）も一緒に書き出す。別の端末で設定をやり直さなくてよい
-    const PREF = ['ir.voice', 'ir.tts', 'ir.look', 'ir.inv', 'ir.tog', 'ir.stog', 'ir.ts', 'ir.hc', 'ir.calm', 'ir.saver', 'ir.mvol', 'ir.svol', 'ir.mono', 'ir.haptic', 'ir.tut', 'ir.post'];
+    const PREF = ['ir.voice', 'ir.tts', 'ir.look', 'ir.inv', 'ir.tog', 'ir.stog', 'ir.aim', 'ir.ts', 'ir.hc', 'ir.calm', 'ir.saver', 'ir.mvol', 'ir.svol', 'ir.mono', 'ir.haptic', 'ir.tut', 'ir.post'];
     const p: Record<string, string> = {}; for (const k of PREF) { const v = store.get(k); if (v !== null) p[k] = v; }
     const data = { s: loadSave(), k: [...known], i: store.get('ir.intro') ?? 'all', p };
     const code = 'IR1.' + btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/=+$/, '');
@@ -541,10 +543,8 @@ async function main() {
       camera.getWorldDirection(dir); let found = false;
       for (let s = 2; s < tuning.beam.range + tuning.camera.distance; s += 0.4) { hit.copy(camera.position).addScaledVector(dir, s); if (hit.y <= stage.floorHeight(hit.x, hit.z)) { found = true; break; } }
       if (!found) { hit.set(pos.x + fx * 9, 0, pos.z + fz * 9); hit.y = stage.floorHeight(hit.x, hit.z); }
-      // 照準の補助（コントローラー・タッチ）：照準の近く（半径 3µm）でいちばん病んでいる所へ、光の当たる点を半分寄せる
-      if (input.kind !== 'kbm' && !force) { let bh = stage.health.sample(hit.x, hit.z), bx = hit.x, bz = hit.z;
-        for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, x = hit.x + Math.cos(a) * 3, z = hit.z + Math.sin(a) * 3, h = stage.health.sample(x, z); if (h < bh - 0.08) { bh = h; bx = x; bz = z; } }
-        hit.x += (bx - hit.x) * 0.5; hit.z += (bz - hit.z) * 0.5; hit.y = stage.floorHeight(hit.x, hit.z); }
+      // 照準の補助：設定の強さで、照準の近くのいちばん病んでいる所へ光の当たる点を寄せる（src/game/aimassist.ts）
+      if (!force) assistAim(hit, ctl.aim, input.kind === 'kbm', (x, z) => stage.health.sample(x, z), (x, z) => stage.floorHeight(x, z));
       const hBefore = stage.health.sample(hit.x, hit.z);
       stage.heal(hit.x, hit.z, dt); firing = true;
       // 手応え：病んだ組織に光が触れた瞬間に一瞬の間・小さな揺れ・振動・音。照射中は弱い振動を続ける

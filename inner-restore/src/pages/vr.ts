@@ -14,6 +14,8 @@ import { loadSave, writeSave , setValidZones } from '../core/save';
 import { ATLAS } from '../game/ui';
 import { PurifyBeam } from '../game/beam';
 import { HealFX } from '../game/healfx';
+import { assistAim, aimLevel } from '../game/aimassist';
+const vrAim = aimLevel((() => { try { return localStorage.getItem('ir.aim'); } catch { return null; } })());   // 画面版の設定「狙いの補助」と同じ強さ
 import tuning from '../data/tuning.json';
 import { haptic } from '../core/feel';
 import { speak, voiceSettings, isSpeaking } from '../core/voice';
@@ -253,7 +255,7 @@ async function main() {
     if (fire && !finished) {
       const src = session ? right.ray : camera; src.getWorldPosition(v); src.getWorldQuaternion(q); d.set(0, 0, -1).applyQuaternion(q);
       let found = false; for (let s = 0.5; s < tuning.beam.range; s += 0.4) { hit.copy(v).addScaledVector(d, s); if (hit.y <= stage.floorHeight(hit.x, hit.z)) { found = true; break; } }
-      if (found) { const hb = stage.health.sample(hit.x, hit.z); if (!wasHit && hb < 0.6) haptic(srcOf(right), 0.6, 90); else if (hb < 0.8 && Math.random() < dt * 4) haptic(srcOf(right), 0.12, 60); stage.heal(hit.x, hit.z, dt); firing = true; if (!session) v.y -= 0.5; beamFrom.copy(v); beamTo.copy(hit); stage.u.beamPos.value.copy(hit); }
+      if (found) { assistAim(hit, vrAim, !session, (x, z) => stage.health.sample(x, z), (x, z) => stage.floorHeight(x, z)); const hb = stage.health.sample(hit.x, hit.z); if (!wasHit && hb < 0.6) haptic(srcOf(right), 0.6, 90); else if (hb < 0.8 && Math.random() < dt * 4) haptic(srcOf(right), 0.12, 60); stage.heal(hit.x, hit.z, dt); firing = true; if (!session) v.y -= 0.5; beamFrom.copy(v); beamTo.copy(hit); stage.u.beamPos.value.copy(hit); }
     }
     wasHit = firing;
     // 区域B（水晶体）だけ：左手のトリガーで「導きの光」。手のひらから瞳の光を導き、当てた所の濁りを少しずつ晴らす（光を導く遊びを、手で）
