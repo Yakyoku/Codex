@@ -265,3 +265,6 @@ body.tch #topbtns { left:auto; right:max(18px, env(safe-area-inset-right)); tran
   /* タッチ（タブレット）：左の「速く」と右のボタンのあいだに収める */
   body.tch #subs { left:calc(max(14px, env(safe-area-inset-left)) + 4.4em); right:calc(var(--tR) + var(--tu) * 2.2 + 30px); transform:none; width:auto; max-width:none; }
 }
+/* 動きを控えめに（設定の「おだやか表示」。端末で「動きを減らす」を選んでいる人は最初からこれ）：画面の飾りのアニメーションを止める（定期実行㉖） */
+body.calm *, body.calm *::before, body.calm *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; }
+body.calm #patient { transition-duration:.25s; }

@@ -66,8 +66,11 @@ async function main() {
   // 設定画面（タイトルと一時停止から）
   const settingsUI = bindSettings($, () => {});
   // 見やすさ・酔いにくさ・電池の設定（字幕の大きさ・文字のくっきり・動きを控えめに・省電力）。この端末に保存する
-  const view = { ts: store.get('ir.ts') ?? 'm', hc: store.get('ir.hc') === '1', calm: store.get('ir.calm') === '1', saver: store.get('ir.saver') === '1' };
-  const applyView = () => { document.body.classList.remove('ts-s', 'ts-m', 'ts-l'); document.body.classList.add('ts-' + view.ts); document.body.classList.toggle('hc', view.hc); };
+  //   まだ自分で選んでいなければ、端末（OS）の「視差効果を減らす／動きを減らす」「コントラストを上げる」に合わせて始める（定期実行㉖）
+  const osPref = (q: string) => { try { return matchMedia(q).matches; } catch { return false; } };
+  const pick = (key: string, os: boolean) => { const v = store.get(key); return v === null || v === undefined ? os : v === '1'; };
+  const view = { ts: store.get('ir.ts') ?? 'm', hc: pick('ir.hc', osPref('(prefers-contrast: more)')), calm: pick('ir.calm', osPref('(prefers-reduced-motion: reduce)')), saver: store.get('ir.saver') === '1' };
+  const applyView = () => { document.body.classList.remove('ts-s', 'ts-m', 'ts-l'); document.body.classList.add('ts-' + view.ts); document.body.classList.toggle('hc', view.hc); document.body.classList.toggle('calm', view.calm); };
   applyView();
   for (const [id, k, key] of [['o-tsize', 'ts', 'ir.ts'], ['o-hc', 'hc', 'ir.hc'], ['o-calm', 'calm', 'ir.calm'], ['o-saver', 'saver', 'ir.saver']] as const) {
     const el = $(id) as HTMLSelectElement; el.value = typeof view[k] === 'boolean' ? (view[k] ? '1' : '0') : String(view[k]);
