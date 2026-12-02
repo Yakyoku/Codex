@@ -94,10 +94,11 @@ async function main() {
   // 世界に置くパネル：紹介カード（対象の横）、字幕（視線の少し下に、ゆるやかについてくる）、患者の視界の窓
   const cardP = new Panel(1024, 560, 1.5 * K), subP = new Panel(1024, 200, 1.5 * K), patP = new Panel(640, 360, 1.0 * K);
   stage.scene.add(cardP.mesh, subP.mesh, patP.mesh);
-  const pImg = new Image(); pImg.src = M.patient && !['sight', 'conscious'].includes(M.patient) ? `/static/img/patient_${M.patient}.webp` : '/static/img/patient_view.webp';
+  const pImg = new Image(); pImg.onerror = () => { if (pImg.src.endsWith('.webp')) pImg.src = pImg.src.replace(/\.webp$/, '.jpg'); };   // WebP が読めなければ JPEG に
+  pImg.src = M.patient && !['sight', 'conscious'].includes(M.patient) ? `/static/img/patient_${M.patient}.webp` : '/static/img/patient_view.webp';
   let patDrawn = -1;
   function drawPatient(m: number) {
-    if (!pImg.complete || Math.abs(m - patDrawn) < 0.02) return; patDrawn = m;
+    if (!pImg.complete || !pImg.naturalWidth || Math.abs(m - patDrawn) < 0.02) return; patDrawn = m;
     const c = patP.ctx, k = 1 - m; c.filter = `blur(${(k * 26).toFixed(1)}px) brightness(${0.4 + 0.6 * m}) saturate(${0.35 + 0.65 * m})`; c.drawImage(pImg, 0, 0, patP.w, patP.h); c.filter = 'none';
     const g = c.createRadialGradient(patP.w * 0.46, patP.h * 0.52, 0, patP.w * 0.46, patP.h * 0.52, patP.w * 0.3); g.addColorStop(0, `rgba(20,16,14,${0.85 * k})`); g.addColorStop(1, 'rgba(20,16,14,0)'); c.fillStyle = g; c.fillRect(0, 0, patP.w, patP.h);
     c.fillStyle = '#fff'; c.font = `26px ${FONT}`; c.fillText('患者の視界', 18, patP.h - 18); patP.tex.needsUpdate = true;
@@ -112,7 +113,7 @@ async function main() {
     conscious: { cap: '患者の脳波と、呼びかけへの反応', bar: '反応', col: '#aabeff', words: ['ない', 'かすかに', 'はっきり'] },
   };
   function drawGauge(m: number) {
-    const P = PAT[M.patient ?? '']; if (!P || !pImg.complete || Math.abs(m - patDrawn) < 0.02) return; patDrawn = m;
+    const P = PAT[M.patient ?? '']; if (!P || !pImg.complete || !pImg.naturalWidth || Math.abs(m - patDrawn) < 0.02) return; patDrawn = m;
     const c = patP.ctx, w = patP.w, h = patP.h; c.filter = `brightness(${0.3 + 0.35 * m}) saturate(${0.4 + 0.6 * m})`; c.drawImage(pImg, 0, 0, w, h); c.filter = 'none';
     c.fillStyle = 'rgba(8,12,14,.55)'; c.fillRect(0, 0, w, h);
     c.fillStyle = '#fff'; c.font = `30px ${FONT}`; c.fillText(P.cap, 24, 52);

@@ -290,6 +290,7 @@ async function main() {
   };
   // ---- 患者の視界 ----
   const pImg0 = $('patient').querySelector('img') as HTMLImageElement;
+  pImg0.onerror = () => { if (pImg0.src.endsWith('.webp')) pImg0.src = pImg0.src.replace(/\.webp$/, '.jpg'); };   // WebP が読めなければ JPEG に
   // 器官ごとに、患者の目に映るものを変える（同じ病室の、花・カーテン・食事の盆・足もとの布団・点滴）。脳は、目覚めて最初に見る窓
   { const pv = ({ smell: 'smell', breath: 'breath', comfort: 'comfort', circulation: 'circulation', rhythm: 'rhythm' } as Record<string, string>)[M.patient ?? '']; if (pv) pImg0.src = `/static/img/patient_${pv}.webp`; }
   const pImg = pImg0, pSpot = $('patient').querySelector('.spot') as HTMLElement;
