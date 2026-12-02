@@ -64,7 +64,7 @@ async function main() {
   const underFocus = uniform(12);
   // ピントの深さとぼけの強さ：生き物を紹介している間は、ピントを浅く、まわりを強くぼかして、その生き物に目が行くようにする
   const underRange = uniform(8), underBokeh = uniform(2.2);
-  const post = Q.has('nopost') || !game.q.post.length ? null : makePost(renderer, scene, camera, game.q.post, { distance: underFocus as never, range: underRange as never, bokeh: underBokeh as never });
+  const post = Q.has('nopost') || !game.q.post.length ? null : makePost(renderer, scene, camera, game.q.post, { distance: underFocus as never, range: underRange as never, bokeh: underBokeh as never }, Q.has('nohaze') ? 0 : 0.012);
   const resize = () => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, game.q.maxDpr)); renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();

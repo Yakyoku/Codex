@@ -6,7 +6,7 @@
 //     （AgX も試したが、地上の場面が白くかすんで、コントラストが落ちたのでやめた）
 //   ・レンズの癖：周辺のわずかな色ずれ（色収差）、周辺減光、にじみ（ブルーム）、粒状感
 import * as THREE from 'three/webgpu';
-import { sample, pass, mrt, output, normalView, directionToColor, colorToDirection, screenUV, smoothstep, mix, float, vec3, vec4, time, fract, sin, dot, vec2, renderOutput } from 'three/tsl';
+import { sample, pass, mrt, output, normalView, directionToColor, colorToDirection, screenUV, smoothstep, mix, float, vec3, vec4, time, fract, sin, dot, vec2, renderOutput, oneMinus, exp } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
@@ -14,7 +14,7 @@ import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { chromaticAberration } from 'three/addons/tsl/display/ChromaticAberrationNode.js';
 
 type N = ReturnType<typeof float>;
-export function makePost(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera, effects: string[], focus?: { distance: N; range: number | N; bokeh: number | N }) {
+export function makePost(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera, effects: string[], focus?: { distance: N; range: number | N; bokeh: number | N }, haze = 0) {
   const pipe = new THREE.RenderPipeline(renderer);
   const scenePass = pass(scene, camera);
   const useAO = effects.includes('ao') || effects.includes('ao-half');
@@ -41,6 +41,16 @@ export function makePost(renderer: THREE.WebGPURenderer, scene: THREE.Scene, cam
     base = dof(base, scenePass.getViewZNode(), focus.distance, num(focus.range), effects.includes('dof-lite') ? bk.mul(0.6) : bk) as unknown as typeof color;
   }
   let out = base.rgb;
+  // 奥のにごり（2026-12-03、自己評価「見た目」）：水でみたされた土のすき間では、水に浮かぶ細かい粘土やコロイドが光を散らし、
+  // 奥の粒ほどコントラストと色が抜けて、にごった薄茶に沈む（水中写真の「にごり」と同じしくみ）。
+  // 霧（暗い土の色に溶ける）だけでは、奥が黒くつぶれて CG らしく見えるので、距離に応じて色をうすめ、うすい茶のベールをかける
+  if (haze > 0) {
+    const dist = scenePass.getViewZNode().negate();
+    const f = oneMinus(exp(dist.mul(-haze))).mul(0.55);
+    const lum = dot(out, vec3(0.2126, 0.7152, 0.0722));
+    const flat = mix(out, vec3(lum), 0.55).mul(0.85).add(vec3(0.022, 0.017, 0.012));
+    out = mix(out, flat, f);
+  }
   if (effects.some((e) => e.startsWith('bloom'))) {
     const lite = effects.includes('bloom-lite');
     out = out.add(bloom(vec4(base.rgb.min(vec3(1.5)), float(1)) as unknown as typeof base, lite ? 0.18 : 0.24, lite ? 0.3 : 0.45, 1.15).rgb);
