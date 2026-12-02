@@ -283,7 +283,7 @@ async function main() {
     if (subT > 0) { subT -= dt; hit.copy(v).addScaledVector(d, 1.7 * K); hit.y -= 0.55 * K; subP.mesh.position.lerp(hit, Math.min(1, dt * 2)); subP.mesh.lookAt(v); if (subT <= 0) subP.mesh.visible = false; }
     { const SZ2 = stageZones(ZONES[zi].stage), si2 = SZ2.indexOf(ZONES[zi]), m = (si2 + prog) / SZ2.length; if (!M.patient || M.patient === 'sight') drawPatient(m); else drawGauge(m); }
     if (!finished && prog >= 1) {
-      finished = true; stage.health.setAll(1); audio.resolve();
+      finished = true; stage.health.setAll(1); audio.resolve(); audio.finale();
       const SZS = stageZones(ZONES[zi].stage), next = SZS[SZS.indexOf(ZONES[zi]) + 1]; writeSave({ done: [...new Set([...(loadSave().done ?? []), M.id])], zone: next ? next.id : M.id });
       const st = STAGES.find((x) => x.id === ZONES[zi].stage), finale = !next && st === STAGES[STAGES.length - 1];
       // 最後の器官（脳）を治しきったら、灯先生の言葉（画面版の締めくくりの、最初と最後）

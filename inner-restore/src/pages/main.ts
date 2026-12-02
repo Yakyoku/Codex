@@ -626,7 +626,7 @@ async function main() {
   }
   // ---- 区域の回復 → 患者の変化 ----
   function finish() {
-    finished = true; glow = 1.5; audio.resolve(); stage.health.setAll(1); hideCard(); queue.length = 0;
+    finished = true; glow = 1.5; audio.resolve(); audio.finale(); stage.health.setAll(1); hideCard(); queue.length = 0;
     say(M.done, 5);
     const done = [...new Set([...(loadSave().done ?? []), M.id])]; const next = SZS[si + 1];
     writeSave({ done, zone: next ? next.id : M.id });
