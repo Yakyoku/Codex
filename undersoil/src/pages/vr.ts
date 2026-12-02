@@ -70,7 +70,7 @@ async function main() {
   const hands: { left: THREE.Object3D | null; right: THREE.Object3D | null } = { left: null, right: null };
   for (const i of [0, 1]) { const c = renderer.xr.getController(i); rig.add(c);
     c.addEventListener('connected', (e) => { const src = (e as unknown as { data: XRInputSource }).data; addVRPad(() => src.gamepad); const h = src.handedness; if (h === 'left') { hands.left = c; c.add(wrist); } else if (h === 'right') hands.right = c; });
-    c.addEventListener('selectstart', () => { if (c === hands.right && where === 'soil') tools.sugar(c.getWorldPosition(new THREE.Vector3())); else if (c === hands.left && where === 'soil') toggleRide(); });
+    c.addEventListener('selectstart', () => { if (c === hands.right && pointPanel()) return; if (c === hands.right && where === 'soil') tools.sugar(c.getWorldPosition(new THREE.Vector3())); else if (c === hands.left && where === 'soil') toggleRide(); });
     c.addEventListener('squeezestart', () => { if (c === hands.right) { if (where === 'soil') tools.water(c.getWorldPosition(new THREE.Vector3())); } else goTo(where === 'soil' ? 'surface' : 'soil'); }); }
   // 手首の画面（スキャン）：左手の甲の上の小さな板。顔のほうへ向けると見える
   const wc = document.createElement('canvas'); wc.width = 512; wc.height = 384; const wctx = wc.getContext('2d')!; const wtex = new THREE.CanvasTexture(wc); wtex.colorSpace = THREE.SRGBColorSpace;
@@ -133,6 +133,15 @@ async function main() {
   const touchStep = (id: string | null, dt: number) => { if (!id) { awayT += dt; return; } const fresh = id !== lastTouched || awayT > 3; awayT = 0; if (fresh && !panel.open && touchT <= 0) { lastTouched = id; showTouched(id); } };
   const showTouched = (id: string) => { const s = SPECIES[id]; if (!s) return; meet(id); touchT = 6; feel('grab'); const ask = askOf(id)?.q;
     panel.show({ tag: 'さわって調べる', title: s.title ?? s.nameJa, sub: s.sci, size: `${s.size}　${s.sizeCompare}`, body: s.look ?? s.intro, ask, ...((p) => ({ img: p.img, credit: p.credit }))(photoOf(id)), foot: '右手の B ボタンで閉じる', accent: 'rgba(143,208,255,.7)' }, 10); };
+  // 自己評価「VR 版」（2026-12-02）：目の前の板を、右手で指さして選ぶ。板が出ている間は右手から細い光の線が出る。
+  // 引き金で：図鑑なら板の左 3 分の 1＝前へ、右 3 分の 1＝次へ、まん中＝閉じる。ほかの板は閉じる
+  const ray = new THREE.Raycaster(); const rayLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1)]), new THREE.LineBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.6, depthTest: false }));
+  rayLine.renderOrder = 999; rayLine.visible = false; rayLine.scale.z = 1.2;
+  const pointHit = () => { const h = hands.right; if (!h || !panel.open || !panel.mesh.visible) return null; const o = h.getWorldPosition(new THREE.Vector3()), d = new THREE.Vector3(0, 0, -1).transformDirection(h.matrixWorld); ray.set(o, d); return ray.intersectObject(panel.mesh, false)[0] ?? null; };
+  const pointPanel = () => { const hit = pointHit(); if (!hit || !hit.uv) return false; feel('grab');
+    if (zkOpen) { if (hit.uv.x < 0.33) { zkI--; showZukan(); } else if (hit.uv.x > 0.67) { zkI++; showZukan(); } else { zkOpen = false; panel.hide(); } }
+    else { panel.hide(); try { speechSynthesis.cancel(); } catch { /* noop */ } }
+    return true; };
   let surfSounds = false, wristSeen = 0, questShown = -1, resultShown = false, zkOpen = false, zkI = 0, zkFlip = true; const padPrev: Record<string, boolean> = {};
   const quest = makeQuest(world, { stats: tools.stats, wind: () => tools.wind, windOk: () => tools.stats.windSurvived, startWind: () => tools.startWind(), retryWind: () => tools.retryWind(), wake: () => game.wake, scanned: () => tools.scans + wristSeen });
   const showZukan = () => { const ids = Object.keys(SPECIES).filter((id) => met.has(id) && SPECIES[id].stage === 1); if (!ids.length) { panel.show({ tag: '図鑑', title: 'まだ誰にも会っていません', body: '土の中を進むと、生き物や土のしくみに出会い、図鑑に登録されます。', foot: '左手の X ボタンで閉じる' }); return; }
@@ -241,13 +250,14 @@ async function main() {
     touchT = Math.max(0, touchT - dt);
     if (renderer.xr.isPresenting && where === 'soil') { let id: string | null = null; for (const h of [hands.left, hands.right]) { if (!h) continue; id = touchCheck(h.getWorldPosition(new THREE.Vector3())); if (id) break; } touchStep(id, dt); }
     panel.update(dt, camera);
+    if (hands.right) { if (rayLine.parent !== hands.right) hands.right.add(rayLine); rayLine.visible = panel.open && renderer.xr.isPresenting; }
     if (where === 'surface' && !surfSounds) { surfSounds = true; audio.setSurfaceSamples(SOUNDS.play.map((x) => ({ ...x, url: '../' + x.url, kind: x.kind as 'bird' | 'insect' }))); }
     audio.setMode(where); audio.setVitality(world.grid.mean()); bsong.update(camera.getWorldPosition(new THREE.Vector3()), camera, tools.wind === 'on' ? 1 : 0); audio.setGrowth(surface.growth); audio.update(dt);
     demo.update(dt); game.update(dt, now / 1000);
     if (fadeT > 0) { renderer.setClearColor(0x000000, 1); renderer.clear(); }   // 切り替えの暗転
     else renderer.render(where === 'soil' ? scene : surface.scene, camera);
     hud.tick(now); frames++;
-    W.__vr = { tools, game, rig, goTo, toggleRide, panel, touchCheck, showTouched, recenter, get voice() { return voice; }, quest, met, showZukan, get zkOpen() { return zkOpen; }, set zkOpen(v: boolean) { zkOpen = v; }, get riding() { return riding; }, get rideU() { return rideU; }, frame, vig, get where() { return where; }, cam: () => camera.getWorldPosition(new THREE.Vector3()) };   // 確認用
+    W.__vr = { tools, game, rig, goTo, toggleRide, panel, pointPanel, get zkI() { return zkI; }, touchCheck, showTouched, recenter, get voice() { return voice; }, quest, met, showZukan, get zkOpen() { return zkOpen; }, set zkOpen(v: boolean) { zkOpen = v; }, get riding() { return riding; }, get rideU() { return rideU; }, frame, vig, get where() { return where; }, cam: () => camera.getWorldPosition(new THREE.Vector3()) };   // 確認用
     W.__state = { ready: frames > 3, frames, isWebGPU, supported, presenting: renderer.xr.isPresenting, errors, stats: world.stats };
   });
 }
