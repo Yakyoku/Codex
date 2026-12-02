@@ -18,7 +18,9 @@ export function pushOut(p: THREE.Vector3, colliders: Collider[], radius: number)
 export function makeFreeControls(camera: THREE.Camera, dom: HTMLElement, colliders: Collider[], stick: HTMLElement | null): FreeControls {
   const keys = new Set<string>(); const vel = new THREE.Vector3(); const move = new THREE.Vector2();
   const c: FreeControls = { enabled: true, yaw: 0, pitch: 0, moving: false, water: 0, swimming: false, bob: true, speedK: 1, lookK: 1, swimStyle: 'glide', update, riding: false, rideSpeed: 0, canRide, toggleRide };
-  let bobPh = 0, bobPrev = 0, bumpT = 0;
+  // 手触り（2026-12-02、自己評価「操作」）：タッチの仮想スティックは、小さな動きを無視する遊び（12%）と、ゆるい曲線（1.6 乗）で、少しだけ押すとゆっくり歩ける。
+  // 見回しのドラッグは、動いた分を 1/18 秒ほどでなめらかに追いかける（指のぶれでガタつかない）
+  let bobPh = 0, bobPrev = 0, bumpT = 0, pendYaw = 0, pendPitch = 0; const raw = new THREE.Vector2();
   let swimK = 0; const padPrev = [false, false, false, false];
   const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); c.yaw = e.y; c.pitch = e.x;
   addEventListener('keydown', (ev) => { keys.add(ev.code); if (c.enabled && !ev.repeat) { if (ev.code === 'KeyE') c.onAction?.('scan'); if (ev.code === 'KeyQ') c.onAction?.('sugar'); if (ev.code === 'KeyF') c.onAction?.('water'); if (ev.code === 'KeyG') c.onAction?.('ride'); } }); addEventListener('keyup', (ev) => keys.delete(ev.code)); addEventListener('blur', () => keys.clear());
@@ -29,8 +31,8 @@ export function makeFreeControls(camera: THREE.Camera, dom: HTMLElement, collide
     dom.setPointerCapture(ev.pointerId);
   });
   dom.addEventListener('pointermove', (ev) => {
-    if (ev.pointerId === lookId) { const k = (ev.pointerType === 'touch' ? 0.0045 : 0.003) * c.lookK; c.yaw -= (ev.clientX - lx) * k; c.pitch = Math.max(-1.45, Math.min(1.45, c.pitch - (ev.clientY - ly) * k)); lx = ev.clientX; ly = ev.clientY; }
-    if (ev.pointerId === stickId) { move.set((ev.clientX - sx) / 60, (ev.clientY - sy) / 60); if (move.length() > 1) move.normalize(); const knob = stick!.firstElementChild as HTMLElement; knob.style.transform = `translate(${move.x * 40}px, ${move.y * 40}px)`; }
+    if (ev.pointerId === lookId) { const k = (ev.pointerType === 'touch' ? 0.0045 : 0.003) * c.lookK; pendYaw -= (ev.clientX - lx) * k; pendPitch -= (ev.clientY - ly) * k; lx = ev.clientX; ly = ev.clientY; }
+    if (ev.pointerId === stickId) { raw.set((ev.clientX - sx) / 60, (ev.clientY - sy) / 60); if (raw.length() > 1) raw.normalize(); { const m0 = raw.length(), m1 = m0 < 0.12 ? 0 : Math.pow((m0 - 0.12) / 0.88, 1.6); move.copy(raw).multiplyScalar(m0 > 0 ? m1 / m0 : 0); } const knob = stick!.firstElementChild as HTMLElement; knob.style.transform = `translate(${raw.x * 40}px, ${raw.y * 40}px)`; }
   });
   const end = (ev: PointerEvent) => { if (ev.pointerId === lookId) lookId = -1; if (ev.pointerId === stickId) { stickId = -1; move.set(0, 0); stick!.classList.remove('on'); (stick!.firstElementChild as HTMLElement).style.transform = ''; } };
   dom.addEventListener('pointerup', end); dom.addEventListener('pointercancel', end);
@@ -45,7 +47,8 @@ export function makeFreeControls(camera: THREE.Camera, dom: HTMLElement, collide
     c.riding = true; rideU = n.u; rideV = 0; c.onRide?.(true); return true;
   }
   function update(dt: number) {
-    if (!c.enabled) return;
+    if (!c.enabled) { pendYaw = 0; pendPitch = 0; return; }
+    { const k = 1 - Math.exp(-dt * 18), dy = pendYaw * k, dp = pendPitch * k; c.yaw += dy; c.pitch = Math.max(-1.45, Math.min(1.45, c.pitch + dp)); pendYaw -= dy; pendPitch -= dp; }
     let mx = move.x, mz = move.y, my = 0;
     if (keys.has('KeyW') || keys.has('ArrowUp')) mz -= 1; if (keys.has('KeyS') || keys.has('ArrowDown')) mz += 1;
     if (keys.has('KeyA') || keys.has('ArrowLeft')) mx -= 1; if (keys.has('KeyD') || keys.has('ArrowRight')) mx += 1;
