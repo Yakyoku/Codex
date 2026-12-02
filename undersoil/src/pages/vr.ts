@@ -119,6 +119,20 @@ async function main() {
   // 提案：VR で鳥が鳴いたら、その方を向くと名前が出る（声の左右の向きを、頭の向きに対する方角に直す。左右いっぱい＝約 70°）
   let voice: { id: string; dir: THREE.Vector3; until: number } | null = null;
   audio.onSample = (url, pan, sec) => { const id = voiceOf(url); if (!id) return; const q2 = camera.getWorldQuaternion(new THREE.Quaternion()); const d = new THREE.Vector3(0, 0, -1).applyQuaternion(q2); d.y = 0; d.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), -pan * 1.2); voice = { id, dir: d, until: performance.now() + Math.max(4000, sec * 1000 + 3000) }; };
+  // 自己評価「VR 版」を上げる（2026-12-02）：手で生き物にさわると、その生き物の板が出る（指で「これは何？」と調べる感覚）
+  const touchables = (): { id: string; p: THREE.Vector3; r: number }[] => { const out: { id: string; p: THREE.Vector3; r: number }[] = [];
+    const cp = game.creatures.anyActive() ? game.creatures.nearest(headPos()) : null; if (cp) out.push({ id: 'colpoda', p: cp, r: 4 });
+    const tg = game.tardigrade.target(); if (tg) out.push({ id: 'paramacrobiotus-metropolitanus', p: tg.p, r: 6 });
+    out.push({ id: 'clover-seed', p: game.seed.position, r: 62 });
+    return out; };
+  let touchT = 0, lastTouched = '', awayT = 0;
+  const touchCheck = (hp: THREE.Vector3) => {
+    const hy = game.hypha.near(hp); if (hy.d < 1.2) return 'rhizophagus-irregularis';
+    for (const t of touchables()) if (t.p.distanceTo(hp) < t.r) return t.id; return null; };
+  // 同じものは、手をいったん離して（3 秒）から、もう一度さわったときだけ出す
+  const touchStep = (id: string | null, dt: number) => { if (!id) { awayT += dt; return; } const fresh = id !== lastTouched || awayT > 3; awayT = 0; if (fresh && !panel.open && touchT <= 0) { lastTouched = id; showTouched(id); } };
+  const showTouched = (id: string) => { const s = SPECIES[id]; if (!s) return; meet(id); touchT = 6; feel('grab'); const ask = askOf(id)?.q;
+    panel.show({ tag: 'さわって調べる', title: s.title ?? s.nameJa, sub: s.sci, size: `${s.size}　${s.sizeCompare}`, body: s.look ?? s.intro, ask, ...((p) => ({ img: p.img, credit: p.credit }))(photoOf(id)), foot: '右手の B ボタンで閉じる', accent: 'rgba(143,208,255,.7)' }, 10); };
   let surfSounds = false, wristSeen = 0, questShown = -1, resultShown = false, zkOpen = false, zkI = 0, zkFlip = true; const padPrev: Record<string, boolean> = {};
   const quest = makeQuest(world, { stats: tools.stats, wind: () => tools.wind, windOk: () => tools.stats.windSurvived, startWind: () => tools.startWind(), retryWind: () => tools.retryWind(), wake: () => game.wake, scanned: () => tools.scans + wristSeen });
   const showZukan = () => { const ids = Object.keys(SPECIES).filter((id) => met.has(id) && SPECIES[id].stage === 1); if (!ids.length) { panel.show({ tag: '図鑑', title: 'まだ誰にも会っていません', body: '土の中を進むと、生き物や土のしくみに出会い、図鑑に登録されます。', foot: '左手の X ボタンで閉じる' }); return; }
@@ -159,6 +173,8 @@ async function main() {
   let riding = false, rideU = 0, rideV = 0; const rideP = new THREE.Vector3(), tanV = new THREE.Vector3(), upY = new THREE.Vector3(0, 1, 0);
   const frame = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.012, 8, 48, Math.PI * 1.2), new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.45, depthWrite: false, fog: false }));
   frame.rotation.set(Math.PI / 2, 0, Math.PI * -0.1 + Math.PI); frame.position.set(0, 0.95, -0.05); frame.visible = false; rig.add(frame);
+  /** 目の高さ：頭（カメラ）の高さを、いまいる道の高さ ＋ 1.0 単位（約 10 µm）にそろえる */
+  const recenter = () => { const hw = camera.getWorldPosition(new THREE.Vector3()); let best = 1e9, py = hw.y; for (let i = 0; i <= 80; i++) { const p = world.path.getPointAt(i / 80); const dd = (p.x - hw.x) ** 2 + (p.z - hw.z) ** 2; if (dd < best) { best = dd; py = p.y; } } rig.position.y += py + 1.0 - hw.y; };
   const toggleRide = () => {
     const hw = camera.getWorldPosition(new THREE.Vector3());
     if (riding) { riding = false; frame.visible = false; feel('grab'); tools.say('菌糸から降りました'); return; }
@@ -181,6 +197,9 @@ async function main() {
       for (const src of session.inputSources) { const b = src.gamepad?.buttons; if (!b) continue; const key = (n: number) => `${src.handedness}${n}`, down = (n: number) => { const p = !!b[n]?.pressed, was = !!padPrev[key(n)]; padPrev[key(n)] = p; return p && !was; };
         if (src.handedness === 'left' && down(4)) { zkOpen = !zkOpen; if (zkOpen) showZukan(); else panel.hide(); feel('grab'); }
         if (src.handedness === 'right' && down(5)) { if (zkOpen) zkOpen = false; panel.hide(); try { speechSynthesis.cancel(); } catch { /* noop */ } } }
+      // 右スティックを押しこむと、目の高さを合わせ直す（座っていても立っていても、粒のすき間で見やすい高さに）
+      for (const src of session.inputSources) { const b = src.gamepad?.buttons; if (src.handedness !== 'right' || !b) continue; const p = !!b[3]?.pressed, was = !!padPrev['right3']; padPrev['right3'] = p;
+        if (p && !was && where === 'soil') { recenter(); feel('grab'); tools.say('目の高さを合わせました'); } }
       if (zkOpen) { if (Math.abs(mx) > 0.7 && zkFlip) { zkI += Math.sign(mx); zkFlip = false; showZukan(); } else if (Math.abs(mx) < 0.3) zkFlip = true; mx = 0; mz = 0; }
       if (Math.abs(tx) > 0.6 && snapReady) { rig.rotation.y -= Math.sign(tx) * Number(optSnap.value) * Math.PI / 180; snapReady = false; } else if (Math.abs(tx) < 0.3) snapReady = true;
       // 頭の位置と向きは、体（リグ）に付いたカメラから取る。renderer.xr.getCamera() は体の移動と向き変えを含まないことがある（2026-11-28 に見つけた不具合）
@@ -219,6 +238,8 @@ async function main() {
       panel.show({ tag: '今回の記録', title: '種が目を覚まし、地上で芽が開きました', body: `水をまいた回数 ${st.pours}　つないだ水の橋 ${st.links}　目覚めた区画 ${st.awakened}（12 のうち）　置いた糖のしずく ${st.sugars}　出会った生き物と土のしくみ ${met.size}　乾きの風 ${tools.wind === 'done' ? (st.windSurvived ? '○' : '△') : '—'}`, foot: '右手の B ボタンで閉じる' }); }
     if (voice && where === 'surface') { if (performance.now() > voice.until) voice = null; else { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())); f.y = 0; f.normalize();
       if (f.dot(voice.dir) > Math.cos(0.45) && !panel.open) { const s = SPECIES[voice.id]; meet(voice.id); panel.show({ tag: '聞こえた声', title: s.title ?? s.nameJa, sub: s.sci, body: s.intro, foot: '右手の B ボタンで閉じる', accent: 'rgba(255,214,120,.7)' }, 7); feel('grab'); voice = null; } } }
+    touchT = Math.max(0, touchT - dt);
+    if (renderer.xr.isPresenting && where === 'soil') { let id: string | null = null; for (const h of [hands.left, hands.right]) { if (!h) continue; id = touchCheck(h.getWorldPosition(new THREE.Vector3())); if (id) break; } touchStep(id, dt); }
     panel.update(dt, camera);
     if (where === 'surface' && !surfSounds) { surfSounds = true; audio.setSurfaceSamples(SOUNDS.play.map((x) => ({ ...x, url: '../' + x.url, kind: x.kind as 'bird' | 'insect' }))); }
     audio.setMode(where); audio.setVitality(world.grid.mean()); bsong.update(camera.getWorldPosition(new THREE.Vector3()), camera, tools.wind === 'on' ? 1 : 0); audio.setGrowth(surface.growth); audio.update(dt);
@@ -226,7 +247,7 @@ async function main() {
     if (fadeT > 0) { renderer.setClearColor(0x000000, 1); renderer.clear(); }   // 切り替えの暗転
     else renderer.render(where === 'soil' ? scene : surface.scene, camera);
     hud.tick(now); frames++;
-    W.__vr = { tools, game, rig, goTo, toggleRide, panel, get voice() { return voice; }, quest, met, showZukan, get zkOpen() { return zkOpen; }, set zkOpen(v: boolean) { zkOpen = v; }, get riding() { return riding; }, get rideU() { return rideU; }, frame, vig, get where() { return where; }, cam: () => camera.getWorldPosition(new THREE.Vector3()) };   // 確認用
+    W.__vr = { tools, game, rig, goTo, toggleRide, panel, touchCheck, showTouched, recenter, get voice() { return voice; }, quest, met, showZukan, get zkOpen() { return zkOpen; }, set zkOpen(v: boolean) { zkOpen = v; }, get riding() { return riding; }, get rideU() { return rideU; }, frame, vig, get where() { return where; }, cam: () => camera.getWorldPosition(new THREE.Vector3()) };   // 確認用
     W.__state = { ready: frames > 3, frames, isWebGPU, supported, presenting: renderer.xr.isPresenting, errors, stats: world.stats };
   });
 }
