@@ -20,7 +20,7 @@ export function makeFreeControls(camera: THREE.Camera, dom: HTMLElement, collide
   const c: FreeControls = { enabled: true, yaw: 0, pitch: 0, moving: false, water: 0, swimming: false, bob: true, speedK: 1, lookK: 1, swimStyle: 'glide', update, riding: false, rideSpeed: 0, canRide, toggleRide };
   // 手触り（2026-12-02、自己評価「操作」）：タッチの仮想スティックは、小さな動きを無視する遊び（12%）と、ゆるい曲線（1.6 乗）で、少しだけ押すとゆっくり歩ける。
   // 見回しのドラッグは、動いた分を 1/18 秒ほどでなめらかに追いかける（指のぶれでガタつかない）
-  let bobPh = 0, bobPrev = 0, bumpT = 0, pendYaw = 0, pendPitch = 0; const raw = new THREE.Vector2();
+  let bobPh = 0, bobPrev = 0, bumpT = 0, pendYaw = 0, pendPitch = 0, shakeT = 0, shakeK = 0; const raw = new THREE.Vector2();
   let swimK = 0; const padPrev = [false, false, false, false];
   const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); c.yaw = e.y; c.pitch = e.x;
   addEventListener('keydown', (ev) => { keys.add(ev.code); if (c.enabled && !ev.repeat) { if (ev.code === 'KeyE') c.onAction?.('scan'); if (ev.code === 'KeyQ') c.onAction?.('sugar'); if (ev.code === 'KeyF') c.onAction?.('water'); if (ev.code === 'KeyG') c.onAction?.('ride'); } }); addEventListener('keyup', (ev) => keys.delete(ev.code)); addEventListener('blur', () => keys.clear());
@@ -88,12 +88,14 @@ export function makeFreeControls(camera: THREE.Camera, dom: HTMLElement, collide
     camera.position.y -= (1 - swimK) * 1.6 * dt * (my > 0 ? 0 : 1);     // 歩きのときは、足もとの粒へ引かれる（登っている間は効かせない）
     { const bx = camera.position.x, by = camera.position.y, bz = camera.position.z; pushOut(camera.position, colliders, 0.9);
       const hit = Math.hypot(camera.position.x - bx, camera.position.y - by, camera.position.z - bz) / Math.max(1e-3, dt);   // 押し戻された速さ
-      bumpT -= dt; if (hit > 2.2 && c.moving && bumpT <= 0) { bumpT = 0.35; c.onBump?.(Math.min(1, hit / 6)); }
+      bumpT -= dt; if (hit > 2.2 && c.moving && bumpT <= 0) { bumpT = 0.35; c.onBump?.(Math.min(1, hit / 6)); if (c.bob) { shakeT = 0.25; shakeK = Math.min(1, hit / 6); } }
       if (hit > 1.8 && c.moving && swimK < 0.5) camera.position.y += Math.min(hit, 5) * 0.6 * dt * (1 - swimK * 2); }   // 歩きで粒に当たったら、よじ登る（押し戻しが強いほど、上へ）
     // 歩行感：歩いて進んでいる間だけ、視点が上下に 0.6µm ほど動く（1 歩 約 0.45 秒）。泳ぎでは使わない。酔いやすいので小さく、設定で切れる
     const sp = Math.hypot(vel.x, vel.z); bobPh += dt * sp * 3.0;
     const bob = c.bob ? Math.sin(bobPh) * 0.06 * Math.min(1, sp / 3) * (1 - swimK) : 0;
     camera.position.y += bob - bobPrev; bobPrev = bob;
+    // ぶつかった手応え：0.25 秒だけ、視点がごく小さく揺れる（約 0.4°。視点のゆれの設定が「なし」なら出さない）
+    if (shakeT > 0) { shakeT -= dt; const a = Math.sin(shakeT * 60) * 0.007 * shakeK * Math.max(0, shakeT / 0.25); camera.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(a, 0, a * 0.6))); }
   }
   return c;
 }
