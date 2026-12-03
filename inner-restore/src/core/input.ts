@@ -27,23 +27,29 @@ export class Input {
   /** 遊んでいる最中か（タイトル・一時停止・図鑑などのメニューが開いていないか）。main.ts が決める */
   gameActive: () => boolean = () => true;
   private drag = { on: false, x: 0, y: 0 };
+  /** 入力の先行受付：押した瞬間から HOLD 秒は「押している」とみなす。
+   *  コマ数が少ない端末で、次のコマまでに離した短い押しが消えないように（スキャンの1回押し・浄化の短い1発・泳ぎ始め） */
+  static HOLD = 0.12;
+  private hold = { fire: 0, scan: 0, up: 0, down: 0, dash: 0 };
+  bump(a: 'fire' | 'scan' | 'up' | 'down' | 'dash') { if (!this.blocked) this.hold[a] = Input.HOLD; }
   constructor(private el: HTMLElement) {
     addEventListener('keydown', (e) => {
       if (e.code === 'Space' && !this.capturing) e.preventDefault();
       if (e.repeat || this.capturing) return; this.setKind('kbm'); this.keys.add(e.code); const B = this.binds;
+      for (const a of ['fire', 'scan', 'up', 'down', 'dash'] as const) if (e.code === B[a]) this.bump(a);
       if (e.code === B.skip) this.onAction('skip'); if (e.code === B.replay) this.onAction('replay');
       // Tab で図鑑を開くのは、遊んでいる最中（メニューもボタンも選んでいないとき）だけ。タイトルやメニューでは、Tab はボタンを順に選ぶキーとして使う
       if (e.code === 'Tab' && this.gameActive() && (document.activeElement === document.body || document.activeElement === this.el)) { e.preventDefault(); this.onAction('atlas'); }
       if (e.code === B.view) this.onAction('view'); if (e.code === B.pause) this.onAction('pause');
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
-    addEventListener('blur', () => { this.keys.clear(); this.mouseFire = this.mouseScan = false; });
+    addEventListener('blur', () => { this.keys.clear(); this.mouseFire = this.mouseScan = false; this.hold = { fire: 0, scan: 0, up: 0, down: 0, dash: 0 }; });
     el.addEventListener('mousedown', (e) => {
       if (this.blocked) return;
       this.setKind('kbm');
       // マウスを固定できない環境（固定を断られた・対応していない）では、押したままドラッグで視点を動かす
       if (!this.locked) { this.drag = { on: true, x: e.clientX, y: e.clientY }; try { const r = el.requestPointerLock?.() as unknown as Promise<void> | undefined; r?.catch?.(() => {}); } catch { /* 固定できない */ } if (e.button === 0 && this.lockFailed) this.mouseFire = true; return; }
-      if (e.button === 0) this.mouseFire = true; if (e.button === 2) this.mouseScan = true;
+      if (e.button === 0) { this.mouseFire = true; this.bump('fire'); } if (e.button === 2) { this.mouseScan = true; this.bump('scan'); }
     });
     addEventListener('mouseup', (e) => { this.drag.on = false; if (e.button === 0) this.mouseFire = false; if (e.button === 2) this.mouseScan = false; });
     document.addEventListener('pointerlockerror', () => { this.lockFailed = true; });
@@ -100,6 +106,9 @@ export class Input {
       this.fullT = this.stickFull ? this.fullT + dt : 0; if (this.fullT > 0.35) dash = true;
     }
     fire ||= this.touchFire; scan ||= this.touchScan; dash ||= this.touchDash;
+    // 先行受付：このコマまでに押されていれば、もう離していても「押した」に数える
+    const H = this.hold; fire ||= H.fire > 0; scan ||= H.scan > 0; up ||= H.up > 0; down ||= H.down > 0; dash ||= H.dash > 0;
+    for (const a of ['fire', 'scan', 'up', 'down', 'dash'] as const) H[a] = Math.max(0, H[a] - dt);
     const pad = Array.from(navigator.getGamepads?.() ?? []).find((p) => p && p.connected);
     if (pad) {
       const dz = (v: number) => (Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v) * 0.15) / 0.85);
