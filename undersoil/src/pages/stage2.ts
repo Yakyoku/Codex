@@ -11,6 +11,7 @@ import { makePost } from '../game/post';
 import { makeHud } from './hud';
 import { SPECIES } from '../game/species';
 import { showCard, hideCard } from '../ui/card';
+import { makeZukan } from '../ui/zukan';
 import { buildMicroscope } from '../game/microscope';
 
 const errors: string[] = []; addEventListener('error', (e) => errors.push(e.message)); addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
@@ -47,7 +48,9 @@ async function main() {
     if (id === 'streptomyces') return at(m[nC + 1] ?? m[nC], 9);
     return { ...st.root.viewFrom(id === 'root-hair' ? 0.55 : 0.92, id === 'root-hair' ? 70 : 55), fog: 0.008, clear: 16 };
   };
-  const meet = (id: string) => { const s = SPECIES[id]; if (!s) return; fixed = spotOf(id); setView(fixed); showCard(s, { narration: false, holdMs: 600000 }); scope.show(id, s.title ?? s.nameJa); };
+  // 図鑑：出会った 6 つは、ステージ1 と同じ図鑑の「ステージ2（準備中）」に登録される
+  const zukan = makeZukan('../', () => {}); $('zukan').addEventListener('click', () => zukan.open());
+  const meet = (id: string) => { const s = SPECIES[id]; if (!s) return; zukan.meet(id); fixed = spotOf(id); setView(fixed); showCard(s, { narration: false, holdMs: 600000 }); scope.show(id, s.title ?? s.nameJa); };
   const bar = document.createElement('div'); bar.className = 's2-meet';
   bar.innerHTML = '<b>出会う</b>' + IDS.map((id) => `<button class="btn" data-id="${id}">${(SPECIES[id]?.nameJa ?? id).replace(/（.*?）/g, '')}</button>`).join('') + '<button class="btn" data-id="">道にもどる</button>';
   bar.addEventListener('click', (e) => { const id = (e.target as HTMLElement).closest('button')?.dataset.id; if (id === undefined) return; if (id) meet(id); else { fixed = null; setView(null); hideCard(); scope.hide?.(); } });

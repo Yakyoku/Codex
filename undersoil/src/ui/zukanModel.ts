@@ -79,6 +79,44 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     g.add(buildSeed(new THREE.Vector3(), { segments: 96 }));
   } else if (id === 'trifolium-repens') {
     await glb('models/plants/clover_seedling.glb', (n) => (n === 'clover_seedling' ? physical(0x7fa24a, { roughness: 0.6, side: THREE.DoubleSide }) : n === 'clover_leaf1' ? physical(0x4f8a3e, { roughness: 0.7, side: THREE.DoubleSide }) : null));
+  } else if (id === 'acanthamoeba') {
+    // ステージ2：活動している姿（とげ状の突起つき）。体の流れ（シェイプキー flow）を動かす
+    const body = physical(0xa9a48e, { roughness: 0.4, transmission: 0.4, thickness: 1.2, transparent: true, opacity: 0.75 });
+    const inner = physical(0x7c7660, { roughness: 0.5 }), nuc = physical(0x9a957f, { roughness: 0.4 });
+    const ms = await glb('models/creatures/acanthamoeba.glb', (n) => (n === 'acanthamoeba_body_LOD0' || n === 'acanthamoeba_spines' ? body : n === 'acanthamoeba_vacuoles' || n === 'acanthamoeba_granules' ? inner : n === 'acanthamoeba_nucleus' || n === 'acanthamoeba_cv' ? nuc : null));
+    return { group: g, animate: (t) => { for (const m of ms) { const d = m.morphTargetDictionary, inf = m.morphTargetInfluences; if (d && inf && d.flow !== undefined) inf[d.flow] = 0.5 - 0.5 * Math.cos((t / 8) * Math.PI * 2); } } };
+  } else if (id === 'acrobeloides') {
+    const body = physical(0xb8b4a6, { roughness: 0.35, transmission: 0.4, thickness: 1, transparent: true, opacity: 0.8 });
+    const gut = physical(0x8a8068, { roughness: 0.6 }), ph = physical(0xa29d8c, { roughness: 0.4 });
+    await glb('models/creatures/acrobeloides.glb', (n) => (n === 'acrobeloides_body_LOD0' || n === 'acrobeloides_lips' ? body : n === 'acrobeloides_gut' || n === 'acrobeloides_intestine' ? gut : n === 'acrobeloides_pharynx' || n === 'acrobeloides_egg' ? ph : null));
+    // 体は GLB の奥行き（−Z）方向にのびている。ゆるく曲げた姿の代わりに、斜めに立てて全身が見えるようにする
+    g.rotation.set(Math.PI / 2, 0, 0.35);
+  } else if (id === 'nitrosospira') {
+    // ばね形の細胞（太さ 0.3µm の帯を 5 回巻いた長さ 約 1.3µm）が寄り集まったかたまり。ステージ2 の形と同じ値
+    const pts: THREE.Vector3[] = []; for (let i = 0; i <= 60; i++) { const a = (i / 60) * 5 * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * 0.25, Math.sin(a) * 0.25, (i / 60) * 1.25 - 0.625)); }
+    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.15, 8, false), m = physical(0xc9cbc4, { roughness: 0.4, transmission: 0.3, thickness: 0.3 }); const r = makeRngZ(11);
+    for (let i = 0; i < 14; i++) { const c = new THREE.Mesh(geo, m); c.position.set(r() * 1.6 - 0.8, r() * 1.4 - 0.7, r() * 1.6 - 0.8); c.rotation.set(r() * 6, r() * 6, r() * 6); g.add(c); }
+  } else if (id === 'streptomyces') {
+    // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
+    const hy = physical(0xd6d4cb, { roughness: 0.35, transmission: 0.3, thickness: 0.2 }), spM = physical(0xbdbbb2, { roughness: 0.5 }); const r = makeRngZ(23);
+    const branch = (o: THREE.Vector3, d: THREE.Vector3, len: number, depth: number) => {
+      const pts = [o.clone()], p = o.clone(), dd = d.clone();
+      for (let i = 0; i < 12; i++) { dd.applyAxisAngle(new THREE.Vector3(0, 1, 0), (r() - 0.5) * 0.3); p.addScaledVector(dd, len / 12); pts.push(p.clone()); if (depth < 2 && i > 2 && r() < 0.18) branch(p, dd.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (r() < 0.5 ? 1 : -1) * 1.2), len * 0.55, depth + 1); }
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.035, 6), hy));
+      if (depth >= 1) for (let k = 0; k < 18; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), spM); s.position.copy(p).add(new THREE.Vector3(0, 0.06 + k * 0.082, 0)); g.add(s); }
+    };
+    for (let a = 0; a < 5; a++) branch(new THREE.Vector3(), new THREE.Vector3(Math.cos(a * 1.26), 0, Math.sin(a * 1.26)), 2.2, 0);
+  } else if (id === 'root-hair' || id === 'root-mucilage') {
+    // 根の一部：根毛は表皮の細胞 1 個からのびた先の丸い管（太さ 13µm）。粘液は根の先（根冠）を包む、ほぼ透明な層
+    const R = 1, rootM = physical(0xc9c2a2, { roughness: 0.5 }), hairM = physical(0xd5d0bc, { roughness: 0.35, transmission: 0.4, thickness: 0.1, transparent: true, opacity: 0.8 });
+    const prof: THREE.Vector2[] = []; for (let i = 0; i <= 20; i++) prof.push(new THREE.Vector2(R, -6 + i * 0.3)); for (let i = 1; i <= 12; i++) { const a = (i / 12) * Math.PI / 2; prof.push(new THREE.Vector2(Math.max(0.001, R * Math.cos(a)), 1.6 * Math.sin(a))); }
+    const root = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), rootM); g.add(root);
+    if (id === 'root-hair') { const r = makeRngZ(3); for (let i = 0; i < 70; i++) { const y = -5.6 + r() * 4.8, a = r() * Math.PI * 2, L = (0.8 + r() * 1.6) * (y < -2 ? 1 : 0.5);
+      const h = new THREE.Mesh(new THREE.CapsuleGeometry(0.037, L, 4, 8), hairM); const n = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)); h.position.set(0, y, 0).addScaledVector(n, R + L / 2); h.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n); g.add(h); } }
+    else { const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), physical(0xd8dcd4, { roughness: 0.1, transparent: true, opacity: 0.22, depthWrite: false })); shell.scale.set(1.25, 1.6, 1.25); shell.position.y = 0.3; g.add(shell);
+      const r = makeRngZ(7), cellM = physical(0xbab49a, { roughness: 0.45, transparent: true, opacity: 0.85 }); for (let i = 0; i < 16; i++) { const c = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), cellM); const a = r() * Math.PI * 2, y = -1.5 + r() * 2.8; const el = y < -0.3; c.scale.set(0.08, el ? 0.3 : 0.08, 0.08); c.position.set(Math.cos(a) * 1.12, y, Math.sin(a) * 1.12); g.add(c); } }
+    // 根の先を下に向けて立てる（根は下へ伸びる）
+    g.rotation.z = Math.PI;
   }
   return { group: g };
 }

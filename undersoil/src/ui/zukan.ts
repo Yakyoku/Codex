@@ -14,7 +14,10 @@ import SOUNDS from '../data/sounds.json';
 const KEY = 'undersoil.zukan';
 const ORDER = ['water-film', 'aggregate', 'sand', 'humus', 'clay', 'bacillus-subtilis', 'pseudomonas-fluorescens', 'colpoda', 'paramacrobiotus-metropolitanus', 'rhizophagus-irregularis', 'clover-seed', 'trifolium-repens', 'horornis-diphone', 'alauda-arvensis', 'apis-mellifera'];
 /** 大きさくらべ用のおおよその大きさ（µm）。カードの「実際の大きさ」と同じ値 */
-const UM: Record<string, number> = { 'water-film': 0.015, aggregate: 250, sand: 200, humus: 50, clay: 1, 'bacillus-subtilis': 3, 'pseudomonas-fluorescens': 2.5, colpoda: 60, 'rhizophagus-irregularis': 90, 'horornis-diphone': 150000, 'alauda-arvensis': 170000, 'apis-mellifera': 13000, 'paramacrobiotus-metropolitanus': 500, 'clover-seed': 1200, 'trifolium-repens': 4000 };
+// ステージ2（準備中）の 6 つ。ステージ1 の図鑑の数（完成のごほうび）には入れない
+const ORDER2 = ['acanthamoeba', 'acrobeloides', 'nitrosospira', 'streptomyces', 'root-hair', 'root-mucilage'];
+const ALL = [...ORDER, ...ORDER2];
+const UM: Record<string, number> = { acanthamoeba: 30, acrobeloides: 400, nitrosospira: 2, streptomyces: 1, 'root-hair': 10, 'water-film': 0.015, aggregate: 250, sand: 200, humus: 50, clay: 1, 'bacillus-subtilis': 3, 'pseudomonas-fluorescens': 2.5, colpoda: 60, 'rhizophagus-irregularis': 90, 'horornis-diphone': 150000, 'alauda-arvensis': 170000, 'apis-mellifera': 13000, 'paramacrobiotus-metropolitanus': 500, 'clover-seed': 1200, 'trifolium-repens': 4000 };
 const fmt = (x: number) => (x >= 10 ? Math.round(x).toLocaleString() : x >= 1 ? x.toFixed(1).replace(/\.0$/, '') : x >= 0.01 ? x.toFixed(2) : x.toFixed(3));
 
 // 声の録音の出どころ（2026-12-03）：録った人・場所・日付・ライセンスを、声の絵の下にそのまま書く。
@@ -27,14 +30,16 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
   let met = new Set<string>(); try { met = new Set(JSON.parse(localStorage.getItem(KEY) ?? '[]')); } catch { /* その場かぎり */ }
   const dlg = document.createElement('dialog'); dlg.className = 'zukan'; document.body.append(dlg);
   let r3: { renderer: THREE.WebGPURenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; controls: OrbitControls; model: THREE.Object3D | null; anim?: (t: number) => void; shadow: boolean } | null = null;
-  let cur = ORDER.find((id) => met.has(id)) ?? ORDER[0], loadSeq = 0;
+  let cur = ALL.find((id) => met.has(id)) ?? ORDER[0], loadSeq = 0;
 
-  const list = () => ORDER.filter((id) => SPECIES[id]).map((id) => {
+  const item = (id: string) => {
     const s = SPECIES[id], on = met.has(id);
     return `<button type="button" class="zk-item ${on ? '' : 'off'} ${id === cur ? 'cur' : ''}" data-id="${id}">${on ? (s.title ?? s.nameJa) : '？？？'}<small>${s.habitat === 'surface' ? '地上の生き物（声）' : s.kind === 'organism' ? '生き物' : '土のしくみ'}</small></button>`;
-  }).join('');
+  };
+  const list = () => ORDER.filter((id) => SPECIES[id]).map(item).join('') + (ORDER2.some((id) => met.has(id)) ? `<p class="zk-sec">ステージ2（準備中）　${ORDER2.filter((id) => met.has(id)).length} / ${ORDER2.length}</p>` + ORDER2.filter((id) => SPECIES[id]).map(item).join('') : '');
   const sizeRow = (id: string) => {
-    const um = UM[id] ?? 1, me = 20, hair = 80;
+    if (UM[id] === undefined) return '';
+    const um = UM[id], me = 20, hair = 80;
     const rel = (x: number, name: string) => x / um >= 1.05 ? `${name}の ${fmt(x / um)} 分の 1` : um / x >= 1.05 ? `${name}の ${fmt(um / x)} 倍` : `${name}と同じくらい`;
     const lo = -2, hi = um > 9000 ? 6 : 4, X = (v: number) => ((Math.log10(Math.max(v, 0.01)) - lo) / (hi - lo)) * 100;
     return `<div class="zk-size"><div class="zk-bar"><i style="left:${X(um)}%" class="me-this"></i><i style="left:${X(me)}%" class="me-hero"></i><i style="left:${X(hair)}%" class="me-hair"></i></div>
@@ -47,7 +52,7 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
     const row = (k: string, v?: string) => (v ? `<dt>${k}</dt><dd>${v}</dd>` : '');
     return `<h3>${s.title ?? s.nameJa}</h3>${s.sci ? `<p class="zk-sci"><i>${s.sci}</i>　${s.taxon ?? ''}</p>` : ''}
       <p class="zk-size-t"><b>${s.size}</b>　${s.sizeCompare}</p>${sizeRow(s.id)}
-      <dl>${row('姿（すがた）', s.look)}${row('動き方', s.motion)}${row('土の中での働き', s.role)}${row('関係', s.relations)}</dl>${(() => { const k = askOf(s.id); return k ? [k, ...(k.more ?? []).filter((x) => !x.key || foundSet().has(x.key))].map((x) => `<details class="zk-ask"><summary><b>考えてみよう</b>${x.q}<span>答えを見る</span></summary><p>${x.a}</p></details>`).join('') : ''; })()}`;
+      ${!s.look && s.intro ? `<p class="zk-intro">${s.intro}</p>` : ''}<dl>${row('姿（すがた）', s.look)}${row('動き方', s.motion)}${row('土の中での働き', s.role)}${row('関係', s.relations)}</dl>${(() => { const k = askOf(s.id); return k ? [k, ...(k.more ?? []).filter((x) => !x.key || foundSet().has(x.key))].map((x) => `<details class="zk-ask"><summary><b>考えてみよう</b>${x.q}<span>答えを見る</span></summary><p>${x.a}</p></details>`).join('') : ''; })()}`;
   };
   let cutFn: ((on: boolean) => void) | undefined;
   const extras = (id: string) => id !== 'rhizophagus-irregularis' || !met.has(id) ? '' : `<div class="zk-extra">
@@ -89,7 +94,9 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
     const seq = ++loadSeq, id = cur, on = met.has(id);
     const m = await makeModel(base, id); if (seq !== loadSeq || !r3) return;
     // 大きさをそろえて、真ん中に置く
-    const box = new THREE.Box3().setFromObject(m.group), c = box.getCenter(new THREE.Vector3()), s = 2.1 / Math.max(...box.getSize(new THREE.Vector3()).toArray());
+    // 2026-12-03：表示されている物だけで大きさを測り、縦長の枠（スマホ・狭い画面）では横に長い物を小さめにして、はみ出さないようにする
+    const box = new THREE.Box3(); m.group.updateMatrixWorld(true); m.group.traverseVisible((o) => { const me = o as THREE.Mesh; if (me.isMesh) box.expandByObject(me); });
+    const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3()), s = 2.1 / Math.max(sz.y, Math.max(sz.x, sz.z) / Math.min(1, r3.camera.aspect));
     const holder = new THREE.Group(); m.group.position.sub(c); holder.add(m.group); holder.scale.setScalar(s);
     if (!on) holder.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh) me.material = new THREE.MeshBasicMaterial({ color: 0x0b0907 }); });   // 出会う前は、黒い影だけ
     r3.scene.add(holder); r3.model = holder; r3.anim = on ? m.animate : undefined; r3.controls.autoRotate = true; cutFn = on ? m.cut : undefined;
@@ -97,10 +104,10 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
   dlg.addEventListener('close', () => { if (r3) { r3.renderer.setAnimationLoop(null); r3.renderer.dispose(); r3 = null; } onOpenChange(false); });
   return {
     /** 紹介カードが出たときに呼ぶ */
-    meet(id: string) { if (ORDER.includes(id) && !met.has(id)) { met.add(id); try { localStorage.setItem(KEY, JSON.stringify([...met])); } catch { /* noop */ } } },
+    meet(id: string) { if (ALL.includes(id) && !met.has(id)) { met.add(id); try { localStorage.setItem(KEY, JSON.stringify([...met])); } catch { /* noop */ } } },
     has(id: string) { return met.has(id); },
     // 開いたとき、出会ったものから見せる
-    open(id?: string) { if (id && ORDER.includes(id)) cur = id; else if (!met.has(cur)) cur = ORDER.find((x) => met.has(x)) ?? cur; onOpenChange(true); render(); dlg.showModal(); void show3d(); },
+    open(id?: string) { if (id && ALL.includes(id)) cur = id; else if (!met.has(cur)) cur = ALL.find((x) => met.has(x)) ?? cur; onOpenChange(true); render(); dlg.showModal(); void show3d(); },
     get isOpen() { return dlg.open; },
   };
 }

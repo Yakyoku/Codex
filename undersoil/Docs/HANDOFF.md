@@ -51,6 +51,7 @@
   - 決定 3 の進み：2026-12-03 `src/stage2/dwellers.ts`（アメーバはう・乾くとシスト、線虫くねって通り道を往復）を `/stage2/` に出した。確認は `shots/s2_amoeba.png`・`s2_worm.png`
   - 決定 3 の進み：2026-12-03 `src/stage2/microbes2.ts`（ニトロソスピラのかたまり・ストレプトマイセスの糸の網と胞子の数珠。式で作る）。確認 `shots/s2_nitro.png`・`s2_strep.png`
   - 決定 3 の進み：2026-12-03 `src/stage2/root.ts` に根の先（根冠・粘液・ボーダー細胞）。根毛は u 0〜0.62 だけ、粒の見た目に刺さらない長さ（当たり判定×1.15 で調べる）。紹介カードの根のカメラは `viewFrom()`、あいだの粒は `world.hideAlong()` で一時的に隠す。確認 `shots/s2_roothair.png`・`s2_roottip.png`。次はステージ2 を図鑑・スキャンにつなぐ
+  - 決定 3 の進み：2026-12-03 図鑑 `src/ui/zukan.ts` に ORDER2（ステージ2 の 6 つ。数・完成のごほうびはステージ1 の 15 のまま）、3D は `src/ui/zukanModel.ts`。`/stage2/` に「図鑑」ボタン、出会うと登録。確認 `shots/s2_zukan.png`、`scripts/check-ask.mjs` エラー 0。VR の図鑑とスキャンへのつなぎはまだ
 - **持ち主の指示が依頼書（GAME_BRIEF.md）と食い違うときは、作業を始める前に「依頼書ではこうなっていますが、どうしますか」と伝える**（持ち主の希望 2026-11-28。持ち主も勘違いすることがあるので、指摘してほしいとのこと）。
 - **順番は依頼書どおり：ステージ1を最終品質まで仕上げてから次へ**。ステージ2（調査・事実確認・設計・台帳・区域 1 の試作まで済み）は**保留**。再開はステージ1（M3・M4）の完成後。
 - **実機診断の結果は、診断ページの「結果を送る」で Netlify のフォーム（名前 diag、formId 6b0829f66228584cbe74807c）に届く**。Netlify 連携の manage-form-submissions（get-submissions）で読み、`public/roadmap/data.json` の diag に足す。
