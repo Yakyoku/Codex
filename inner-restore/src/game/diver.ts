@@ -130,11 +130,13 @@ export class Diver {
   }
   // 安静の姿勢（MakeHuman の標準の姿勢）は腕を斜め下に開いている。構えの補正に使う
   static ARM_DOWN = 0.62;
+  /** 頭・胸を『体の向きが増える側』へ回すときの、骨の y 軸の回転の符号（確かめて決める） */
+  static YAW = 1;
   // ---- Blender で作ったアニメーション（idle・walk・run・squat・crouch）を、重みで滑らかに混ぜる ----
   mixer?: THREE.AnimationMixer; private act: Record<string, THREE.AnimationAction> = {};
   private w: Record<string, number> = { idle: 1, walk: 0, run: 0, squat: 0, crouch: 0, swim: 0, float: 0 };
   static WALK_SPEED = 0.82; static RUN_SPEED = 3.17;   // それぞれの動きが、足が滑らずに見える速さ（µm/s）
-  private still = 0; gait = 0; private twistS = 0;
+  private still = 0; gait = 0; private twistS = 0; private turnStepS = 0; private settle = true; private headLeadS = 0;
   initAnimations(clips: THREE.AnimationClip[], model: THREE.Object3D) {
     this.mixer = new THREE.AnimationMixer(model);
     for (const c of clips) { const a = this.mixer.clipAction(c); a.play(); a.setEffectiveWeight(c.name === 'idle' ? 1 : 0); this.act[c.name] = a; }
@@ -153,7 +155,10 @@ export class Diver {
     const k = (x: number, a: number, b: number) => Math.min(1, Math.max(0, (x - a) / (b - a)));
     const crouch = scanning && sp < 0.6 ? 1 : 0;
     const squat = !crouch && this.still > 9 && (this.still % 14) < 4 ? 1 : 0;   // 長く立ち止まると、ときどきしゃがむ
-    const move = k(sp, 0.08, 0.5), run = k(sp, Diver.WALK_SPEED * 1.15, Diver.RUN_SPEED * 0.8);
+    // その場で向きを変えるとき：足を小さく踏みかえる（体だけが回って、足が床の上を滑って見えるのを防ぐ。操作の第2ラウンド⑪）
+    const turnStep = sp < 0.4 && !this.swimming ? k(Math.abs(turn), 1.2, 4.5) : 0;
+    this.turnStepS += (turnStep - this.turnStepS) * Math.min(1, dt * 8);
+    const move = Math.max(k(sp, 0.08, 0.5), this.turnStepS * 0.45), run = k(sp, Diver.WALK_SPEED * 1.15, Diver.RUN_SPEED * 0.8);
     // 泳ぎ：地上の動きから、体液の中の動き（かき進む／ただよう）へ移る
     this.swimOn += (this.swimWant - this.swimOn) * Math.min(1, dt * 4);
     const sw = this.swimOn, land = 1 - sw, stroke = k(sp, 0.25, 1.3);
@@ -174,7 +179,13 @@ export class Diver {
     const wd = this.act.walk?.getClip().duration ?? 1.1, rd = this.act.run?.getClip().duration ?? 0.7;
     const stride = (1 - run) * Diver.WALK_SPEED * wd + run * Diver.RUN_SPEED * rd;      // 1周期（2歩）で進む距離
     const cadence = Math.max(0.55 / wd * 0.0 + 0.4, sp / stride);                       // 1秒あたりの周期
-    if (move > 0.001) this.gait = (this.gait + dt * cadence) % 1;
+    // 止まるとき：足が宙に浮いたまま止まらないよう、次に足が床に着く所（周期の 0 か 0.5）まで歩を進めてから止める
+    const moving = k(sp, 0.08, 0.5) > 0.05 || this.turnStepS > 0.05;
+    if (moving) { this.settle = false; this.gait = (this.gait + dt * (this.turnStepS > 0.05 && sp < 0.4 ? Math.max(cadence, 0.9 + Math.abs(turn) * 0.15) : cadence)) % 1; }
+    else if (move > 0.001 || this.w.walk + this.w.run > 0.02) {
+      const next = this.gait < 0.5 ? 0.5 : 1, step = dt * Math.max(0.9, cadence);
+      if (!this.settle) { if (next - this.gait <= step) { this.gait = next % 1; this.settle = true; } else this.gait += step; }
+    }
     if (this.act.walk) { this.act.walk.timeScale = 0; this.act.walk.time = this.gait * wd; }
     if (this.act.run) { this.act.run.timeScale = 0; this.act.run.time = this.gait * rd; }
     this.mixer.update(dt);
@@ -183,7 +194,9 @@ export class Diver {
     const lean = this.leanS.step(Math.max(-0.1, Math.min(0.14, accel * 0.02)), dt);
     const bank = this.bankS.step(Math.max(-0.22, Math.min(0.22, -turn * 0.07 * Math.min(1, sp / 2))), dt);
     // 傾きは胸から上だけに掛ける（骨盤に掛けると脚ごと傾き、足が地面から浮く・横へずれる）
-    this.addRot('chest', lean * 0.6, 0, bank * 0.8); this.addRot('head', -lean * 0.3, 0, -bank * 0.3);
+    // 振り向き：曲がる方へ、頭が先に向き、胸が少し遅れてついていく（人は目で先を見てから体を回す）
+    this.headLeadS += (Math.max(-0.35, Math.min(0.35, turn * 0.09)) - this.headLeadS) * Math.min(1, dt * 10);
+    this.addRot('chest', lean * 0.6, this.headLeadS * 0.35 * Diver.YAW, bank * 0.8); this.addRot('head', -lean * 0.3, this.headLeadS * Diver.YAW, -bank * 0.3);
     // 上乗せ：構えると右腕を前へ伸ばし、胴と頭を道具の方へ向ける（アニメーションの上に重ねる）
     const A = this.aimS.step(aiming ? 1 : 0, dt);
     if (A > 0.001) {
