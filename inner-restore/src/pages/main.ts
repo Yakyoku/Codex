@@ -337,7 +337,7 @@ async function main() {
       const c = codeEl.value.trim(); if (!c.startsWith('IR1.')) throw new Error('形式');
       const data = JSON.parse(decodeURIComponent(escape(atob(c.slice(4))))) as { s: object; k: string[]; i?: string; p?: Record<string, string> };
       if (typeof data !== 'object' || !data.s || !Array.isArray(data.k)) throw new Error('中身');
-      if (!confirm('いまの進み具合を、読み込んだ内容で置き換えますか？')) return;
+      if (!confirm(tr('いまの進み具合を、読み込んだ内容で置き換えますか？'))) return;
       localStorage.setItem('ir.save', JSON.stringify(data.s)); store.set('ir.known', data.k.filter((x) => typeof x === 'string').join(',')); if (data.i) store.set('ir.intro', data.i); if (data.p && typeof data.p === 'object') for (const [k, v] of Object.entries(data.p)) if (/^ir\.[a-z]+$/.test(k) && typeof v === 'string' && v.length < 400) store.set(k, v);
       location.href = location.pathname;
     } catch { msgEl.textContent = '読み込めませんでした。書き出した文字列を、そのまま貼り付けてください。'; }
@@ -351,6 +351,7 @@ async function main() {
   // におい（鼻のステージ）：部屋の景色の色と、ただよう香りの帯で見せる。病のあいだは灰色で、香りの帯がない
   const breathP = M.patient === 'breath', comfortP = M.patient === 'comfort', circP = M.patient === 'circulation', rhyP = M.patient === 'rhythm', conP = M.patient === 'conscious';
   const smell = M.patient === 'smell', wc = $('patient').querySelector('.wisps') as HTMLCanvasElement, wx = wc.getContext('2d')!;
+  { const ft = wx.fillText.bind(wx); wx.fillText = (t: string, x: number, y: number, mw?: number) => (mw === undefined ? ft(tr(t), x, y) : ft(tr(t), x, y, mw)); }   // 患者の様子は絵として描くので、英語のときはここで訳す
   if (smell) $('patient').querySelector('.cap')!.textContent = '患者の感じる におい';
   if (breathP) $('patient').querySelector('.cap')!.textContent = '患者の呼吸';
   if (comfortP) $('patient').querySelector('.cap')!.textContent = '患者のおなかの調子';
@@ -758,7 +759,7 @@ async function main() {
   if (hasSave) { const dn = (save.done ?? []).length; const sm = document.createElement('div'); sm.className = 'tsum'; sm.textContent = `治した区域 ${dn} / ${ZONES.length}　・　図鑑 ${known.size} / ${ATLAS.length}`; $('tmenu').prepend(sm); }
   $('b-new').classList.toggle('hide', !hasSave);
   $('tmenu').classList.remove('hide'); $('load').classList.add('hide'); $('start').addEventListener('click', begin);
-  $('b-new').onclick = () => { if (!confirm('進み具合と図鑑を消して、はじめから遊びますか？（元に戻せません）')) return; resetSave(); store.set('ir.known', ''); location.href = location.pathname; };
+  $('b-new').onclick = () => { if (!confirm(tr('進み具合と図鑑を消して、はじめから遊びますか？（元に戻せません）'))) return; resetSave(); store.set('ir.known', ''); location.href = location.pathname; };
   // ゲームパッド：認識したら知らせる（Safari は、ボタンを1回押すまで認識しない）。タイトルでは A／× ボタンでも開始できる
   const toast = (m: string) => { const t = $('toast'); t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2600); };
   addEventListener('offline', () => toast('ネットにつながっていません。読み込み済みの区域は、そのまま遊べます')); addEventListener('online', () => toast('ネットにつながりました'));
