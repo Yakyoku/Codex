@@ -147,9 +147,10 @@ async function main() {
     return true; };
   let surfSounds = false, wristSeen = 0, questShown = -1, resultShown = false, zkOpen = false, zkI = 0, zkFlip = true; const padPrev: Record<string, boolean> = {};
   const quest = makeQuest(world, { stats: tools.stats, wind: () => tools.wind, windOk: () => tools.stats.windSurvived, startWind: () => tools.startWind(), retryWind: () => tools.retryWind(), wake: () => game.wake, scanned: () => tools.scans + wristSeen });
-  const showZukan = () => { const ids = Object.keys(SPECIES).filter((id) => met.has(id) && SPECIES[id].stage === 1); if (!ids.length) { panel.show({ tag: '図鑑', title: 'まだ誰にも会っていません', body: '土の中を進むと、生き物や土のしくみに出会い、図鑑に登録されます。', foot: '左手の X ボタンで閉じる' }); return; }
+  // 2026-12-03：画面版の /stage2/ で出会ったステージ2 の 6 つも、ステージ1 のあとに並べる（登録は画面版と同じ保存場所）
+  const showZukan = () => { const ids = [1, 2].flatMap((st) => Object.keys(SPECIES).filter((id) => met.has(id) && SPECIES[id].stage === st)); if (!ids.length) { panel.show({ tag: '図鑑', title: 'まだ誰にも会っていません', body: '土の中を進むと、生き物や土のしくみに出会い、図鑑に登録されます。', foot: '左手の X ボタンで閉じる' }); return; }
     zkI = (zkI + ids.length) % ids.length; const s = SPECIES[ids[zkI]]; const ask = askOf(s.id);
-    panel.show({ tag: `図鑑　${zkI + 1} / ${ids.length}`, title: s.title ?? s.nameJa, sub: s.sci, size: `${s.size}　${s.sizeCompare}`, body: `${s.look ?? s.intro}`, ask: ask?.q, ...((p) => ({ img: p.img, credit: p.credit }))(photoOf(s.id)), foot: '左スティック：ページ　右スティック・右グリップ：模型を回す　X：閉じる', accent: 'rgba(143,208,255,.7)' }); void zkShowModel(ids[zkI]); };
+    panel.show({ tag: `図鑑　${zkI + 1} / ${ids.length}${s.stage === 2 ? '　ステージ2（準備中）' : ''}`, title: s.title ?? s.nameJa, sub: s.sci, size: `${s.size}　${s.sizeCompare}`, body: `${s.look ?? s.intro}`, ask: ask?.q, ...((p) => ({ img: p.img, credit: p.credit }))(photoOf(s.id)), foot: '左スティック：ページ　右スティック・右グリップ：模型を回す　X：閉じる', accent: 'rgba(143,208,255,.7)' }); void zkShowModel(ids[zkI]); };
   // VR の図鑑の 3D（2026-12-03、自己評価「VR 版」）：板の右に、その生き物の模型を浮かべる。右スティックの左右で回り、
   // 右手のグリップをにぎったまま手首をひねると、模型が手と同じだけ回る（手に取って裏側まで見る）。地上の生き物（声の絵）は模型なし
   const zkShowModel = async (id: string) => {
@@ -277,7 +278,7 @@ async function main() {
     if (fadeT > 0) { renderer.setClearColor(0x000000, 1); renderer.clear(); }   // 切り替えの暗転
     else renderer.render(where === 'soil' ? scene : surface.scene, camera);
     hud.tick(now); frames++;
-    W.__vr = { tools, game, rig, goTo, toggleRide, panel, pointPanel, get zkI() { return zkI; }, touchCheck, showTouched, recenter, get voice() { return voice; }, quest, met, showZukan, get zkOpen() { return zkOpen; }, get zkModel() { return zkModel; }, set zkOpen(v: boolean) { zkOpen = v; }, get riding() { return riding; }, get rideU() { return rideU; }, frame, vig, get where() { return where; }, cam: () => camera.getWorldPosition(new THREE.Vector3()) };   // 確認用
+    W.__vr = { tools, game, rig, goTo, toggleRide, panel, pointPanel, get zkI() { return zkI; }, set zkI(v: number) { zkI = v; }, touchCheck, showTouched, recenter, get voice() { return voice; }, quest, met, showZukan, get zkOpen() { return zkOpen; }, get zkModel() { return zkModel; }, set zkOpen(v: boolean) { zkOpen = v; }, get riding() { return riding; }, get rideU() { return rideU; }, frame, vig, get where() { return where; }, cam: () => camera.getWorldPosition(new THREE.Vector3()) };   // 確認用
     W.__state = { ready: frames > 3, frames, isWebGPU, supported, presenting: renderer.xr.isPresenting, errors, stats: world.stats };
   });
 }

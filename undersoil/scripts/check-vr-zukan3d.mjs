@@ -16,6 +16,10 @@ ok('模型がゆっくり回る', Math.abs(y1 - y0) > 0.05);
 await page.screenshot({ path: new URL('../shots/vr_zukan3d.png', import.meta.url).pathname });
 await ev(() => { window.__vr.zkI++; window.__vr.showZukan(); });
 ok('ページをめくると、模型が入れかわる', await until(() => !!window.__vr.zkModel, 60000));
+// 2026-12-03：画面版の /stage2/ で出会ったステージ2 の生き物も、ステージ1 のあとに並び、模型が出る
+await ev(() => { const v = window.__vr; v.met.add('acanthamoeba'); v.zkI = 2; v.showZukan(); });
+ok('ステージ2 のアカントアメーバも、図鑑に模型つきで出る', await until(() => !!window.__vr.zkModel, 60000));
+await page.waitForTimeout(2000); await page.screenshot({ path: new URL('../shots/vr_zukan_s2.png', import.meta.url).pathname });
 await ev(() => { window.__vr.zkOpen = false; window.__vr.panel.hide(); }); await page.waitForTimeout(2500);
 ok('閉じると、模型も消える', await ev(() => !window.__vr.zkModel));
 console.log(steps.join('\n')); console.log('errors=', JSON.stringify(logs.errors.slice(0, 3)));
