@@ -287,13 +287,13 @@
   {
    "src": "photos/acanthamoeba-1.webp",
    "method": "透過（とうか）電子顕微鏡",
-   "caption": "アカントアメーバの体の断面。まん中の丸が核（かく）、黒い点は核小体（かくしょうたい）",
+   "caption": "アカントアメーバの体の断面。まん中の丸が核（かく）",
    "credit": "Siddiqui R & Khan NA (2012) Parasites & Vectors / CC BY 2.0"
   },
   {
    "src": "photos/acanthamoeba-2.webp",
    "method": "光学（こうがく）顕微鏡",
-   "caption": "土から見つかったアカントアメーバのシスト（乾くと閉じこもる、休眠（きゅうみん）の殻（から））。4つの株（かぶ）",
+   "caption": "中国の土や水道水から見つかった、アカントアメーバのなかまのシスト（乾くと閉じこもる、休眠（きゅうみん）の殻（から））。4つの株（かぶ）",
    "credit": "Xuan Y ほか (2017) Environ. Health Prev. Med. / CC BY 4.0"
   }
  ],
@@ -301,14 +301,14 @@
   {
    "src": "photos/acrobeloides-1.webp",
    "method": "光学（こうがく）顕微鏡",
-   "caption": "育てられたアクロベロイデス・ナヌス（Acrobeloides nanus）。韓国の土から",
+   "caption": "育てられたアクロベロイデス・ナヌス（Acrobeloides nanus）。韓国の畑の土から（元の図の文字と線を消して切り出し）",
    "credit": "Song T, Khan F, Kim Y (2025) Biology / CC BY 4.0"
   },
   {
    "src": "photos/acrobeloides-2.webp",
    "method": "光学（こうがく）顕微鏡",
    "caption": "同じ科（か）（ケファロブス科）の線虫（せんちゅう）。種は不明",
-   "credit": "iNaturalist / CC0"
+   "credit": "iNaturalist 観察 240242318 / CC0"
   }
  ],
  "nitrosospira": [
@@ -321,7 +321,7 @@
   {
    "src": "photos/nitrosospira-2.webp",
    "method": "透過（とうか）電子顕微鏡",
-   "caption": "同じ属（ぞく）の Nitrosospira briensis。細い線は泳ぐための毛（べん毛）",
+   "caption": "同じ属（ぞく）の Nitrosospira briensis。細い線は、泳ぐための毛（べん毛）と思われる",
    "credit": "Rice MC ほか (2016) Stand. Genomic Sci. / CC BY 4.0"
   }
  ],
@@ -329,13 +329,13 @@
   {
    "src": "photos/streptomyces-1.webp",
    "method": "走査（そうさ）電子顕微鏡",
-   "caption": "ストレプトマイセスの一種（S. antimicrobicus）の、からみ合う糸（菌糸（きんし））",
+   "caption": "ストレプトマイセスの一種（S. antimicrobicus）の、数珠（じゅず）のようにつながった胞子（ほうし）",
    "credit": "Chanama M ほか (2023) PLoS ONE / CC BY 4.0"
   },
   {
    "src": "photos/streptomyces-2.webp",
    "method": "走査（そうさ）電子顕微鏡",
-   "caption": "ストレプトマイセスの一種（S. sporangiiformans）の、胞子（ほうし）の集まり",
+   "caption": "ストレプトマイセスの一種（S. sporangiiformans）の、胞子（ほうし）の入った袋（胞子のう）。この属（ぞく）ではめずらしい形",
    "credit": "Zhao J ほか (2019) Microorganisms / CC BY 4.0"
   }
  ],
@@ -349,7 +349,7 @@
   {
    "src": "photos/roothair-2.webp",
    "method": "走査（そうさ）電子顕微鏡",
-   "caption": "シロツメクサの根の表面にくっついた細菌（さいきん）と、細い糸のようなねばり",
+   "caption": "シロツメクサの根の表面にくっついた根粒菌（こんりゅうきん）と、それが作る細い糸（セルロース）",
    "credit": "Robledo M ほか (2012) Microb. Cell Fact. / CC BY 2.0"
   }
  ],
