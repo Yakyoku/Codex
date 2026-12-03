@@ -294,3 +294,13 @@ body.calm #patient { transition-duration:.25s; }
 #atlas .ach .badges li.got { opacity:1; border-color:var(--acc); background:#7fe8d014; }
 #atlas .ach .badges .ic { grid-row:1 / 3; font-size:1.5em; text-align:center; }
 #atlas .ach .badges b { font-weight:500; font-size:.92em; } #atlas .ach .badges small { font-size:.75em; color:var(--dim, #9ab); line-height:1.4; }
+
+/* 読み込みの待ち時間の「大きいのはどっち？」 */
+#lq { margin-top:.7em; text-align:center; } #lq .q { color:#cfe3e6; font-size:.9em; } #lq .q b { color:#fff; font-weight:500; }
+#lq .ch { display:flex; gap:.8em; justify-content:center; margin-top:.6em; }
+#lq .c { flex:1 1 0; max-width:10em; background:#0d1416cc; border:1px solid #ffffff22; border-radius:10px; padding:.5em; color:#e8f2f2; font:inherit; font-size:.82em; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:.35em; transition:border-color .2s, transform .2s; }
+#lq .c:hover { border-color:var(--acc); transform:translateY(-2px); }
+#lq .c img { width:100%; aspect-ratio:2/1; object-fit:cover; border-radius:6px; }
+#lq .c.big { border-color:#7fe0d2; box-shadow:0 0 0 1px #7fe0d2 inset; } #lq .c.small { opacity:.6; }
+#lq .r { min-height:1.5em; margin-top:.5em; font-size:.85em; color:#7fe0d2; }
+@media (max-height:520px) { #lq .c img { display:none; } #lq .c { font-size:.72em; padding:.45em; } #lq { margin-top:.4em; } }

@@ -35,6 +35,7 @@ import { buildUI, renderAtlas, ATLAS, TIPS_BY } from '../game/ui';
 import tuning from '../data/tuning.json';
 import simplify from '../data/simplify.json';
 import { startI18n, getLang, untranslated, tr } from '../core/i18n';
+import { startLoadQuiz } from '../game/loadquiz';
 
 const W = window as unknown as Record<string, unknown>;
 const errors: string[] = (W.__irErrors = []) as string[];
@@ -58,6 +59,9 @@ async function main() {
   const tipEl = $('load').querySelector('.tip') as HTMLElement, barEl = $('load').querySelector('i') as HTMLElement;
   // 読み込む区域の器官に合った豆知識を出す
   const TIPS = TIPS_BY[ZONES.find((z) => z.id === (Q.get('zone') ?? loadSave().zone ?? 'retina'))?.stage ?? 'eye'] ?? TIPS_BY.eye;
+  // 待ち時間の小さな遊び「大きいのはどっち？」（日本語のときだけ。図鑑の大きさの文がまだ日本語のため）
+  const lqBox = document.createElement('div'); lqBox.id = 'lq'; lqBox.className = 'hide'; $('load').appendChild(lqBox);
+  const stopQuiz = getLang() === 'ja' && !Q.has('noquiz') ? startLoadQuiz(lqBox, ZONES.find((z) => z.id === (Q.get('zone') ?? loadSave().zone ?? 'retina'))?.stage ?? 'eye') : () => {};
   // タイトルと読み込みの背景に、これから入る区域の主な住人の写真（図鑑の絵）を、暗くぼかして敷く
   { const ZB: Record<string, string> = { retina: 'rbc', lens: 'lens_fiber', photo: 'rod', cilia: 'cilium', mucus: 'goblet_cell', olfactory: 'olfactory_neuron', bronchiole: 'club_cell', alveolus: 'alveolus', alvwall: 'alveolus', villi: 'villus', colon: 'bacteroides', crypt: 'paneth_cell', valve: 'vein_valve', plaque: 'plaque', clot: 'fibrin', endo: 'purkinje_fiber', myo: 'cardiomyocyte', scar: 'collagen_scar', bbb: 'bbb', cortex: 'neuron', amyloid: 'amyloid_plaque' };
     const zid = Q.get('zone') ?? loadSave().zone ?? 'retina'; if (ZB[zid]) $('title').style.setProperty('--zbg', `url(/static/img/atlas/${ZB[zid]}.webp)`); }
@@ -758,7 +762,7 @@ async function main() {
   $('start').textContent = hasSave ? `つづきから（${ZONES[zi].name}）` : 'はじめる';
   if (hasSave) { const dn = (save.done ?? []).length; const sm = document.createElement('div'); sm.className = 'tsum'; sm.textContent = `治した区域 ${dn} / ${ZONES.length}　・　図鑑 ${known.size} / ${ATLAS.length}`; $('tmenu').prepend(sm); }
   $('b-new').classList.toggle('hide', !hasSave);
-  $('tmenu').classList.remove('hide'); $('load').classList.add('hide'); $('start').addEventListener('click', begin);
+  stopQuiz(); $('tmenu').classList.remove('hide'); $('load').classList.add('hide'); $('start').addEventListener('click', begin);
   $('b-new').onclick = () => { if (!confirm(tr('進み具合と図鑑を消して、はじめから遊びますか？（元に戻せません）'))) return; resetSave(); store.set('ir.known', ''); location.href = location.pathname; };
   // ゲームパッド：認識したら知らせる（Safari は、ボタンを1回押すまで認識しない）。タイトルでは A／× ボタンでも開始できる
   const toast = (m: string) => { const t = $('toast'); t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2600); };
