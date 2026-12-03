@@ -96,7 +96,7 @@ export function createAudio(): AudioEngine {
   let ctx: AudioContext | null = null;
   let master: GainNode, music: GainNode, sfx: GainNode, verb: ConvolverNode, verbIn: GainNode;
   let dryBed: GainNode, wetBed: GainNode, surfBed: GainNode, under: BiquadFilterNode, rainLp: BiquadFilterNode, windBp: BiquadFilterNode, leafBp: BiquadFilterNode;
-  let vit = 0, mode: Mode = 'soil', growth = 0, chordDone = false, noteT = 1.5, bridges = 0, zones: number[] = [], motifT = 2, awoken = false, nb = 0, nc = 0, nt = 0, fizzT = 0, stepT = 0, stepL = false, cilia: GainNode | null = null, rideG: GainNode | null = null, rideBp: BiquadFilterNode | null = null, rideK = 0, creakN = 0, surfSamples: { buf: AudioBuffer | null; kind: 'bird' | 'insect'; gain: number; url: string }[] = [], birdT = 4, bugT = 9, panC = 0, panT = 0, width = 1, tension = 0, tenseG: GainNode | null = null, ciliaPan: StereoPannerNode | null = null, comp: DynamicsCompressorNode | null = null, bedBus: GainNode | null = null, dripT = 0.8, grainT = 0.2, gust = 0;
+  let vit = 0, mode: Mode = 'soil', growth = 0, chordDone = false, noteT = 1.5, bridges = 0, zones: number[] = [], motifT = 2, awoken = false, nb = 0, nc = 0, nt = 0, fizzT = 0, stepT = 0, stepL = false, cilia: GainNode | null = null, rideG: GainNode | null = null, rideBp: BiquadFilterNode | null = null, rideK = 0, creakN = 0, surfSamples: { buf: AudioBuffer | null; kind: 'bird' | 'insect'; gain: number; url: string }[] = [], birdT = 4, bugT = 9, panC = 0, panT = 0, width = 1, tension = 0, tenseG: GainNode | null = null, strG: GainNode | null = null, ciliaPan: StereoPannerNode | null = null, comp: DynamicsCompressorNode | null = null, bedBus: GainNode | null = null, dripT = 0.8, grainT = 0.2, gust = 0;
   const api: AudioEngine = {
     muted: false,
     state: () => ({ bridges, awoken, running: !!ctx && ctx.state === 'running', samples: surfSamples.filter((x) => x.buf).length }),
@@ -138,6 +138,11 @@ export function createAudio(): AudioEngine {
       { tenseG = ctx.createGain(); tenseG.gain.value = 0; tenseG.connect(music); const beatG = ctx.createGain(); beatG.gain.value = 0.6; beatG.connect(tenseG); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 400; lp.connect(beatG);
         for (const f of [73.42, 73.9, 110]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const og = ctx.createGain(); og.gain.value = 0.12; o.connect(og).connect(lp); o.start(); }
         const beat = ctx.createOscillator(); beat.frequency.value = 1.1; const bg = ctx.createGain(); bg.gain.value = 0.4; beat.connect(bg).connect(beatG.gain); beat.start(); }
+      // 山場の弦の層（2026-12-03、自己評価「音」）：低い脈の上に、弦のような持続音（D・A・D）を、緊張に合わせてゆっくり重ねる。
+      // のこぎり波を 2 本ずつわずかにずらして重ね（合奏の厚み）、高い倍音を削って、ゆるいビブラートをかける
+      { strG = ctx.createGain(); strG.gain.value = 0; strG.connect(music); const lp2 = ctx.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 900; lp2.Q.value = 0.4; lp2.connect(strG);
+        const vib = ctx.createOscillator(); vib.frequency.value = 4.8; const vibG = ctx.createGain(); vibG.gain.value = 3; vib.connect(vibG); vib.start();
+        for (const f of [146.83, 220, 293.66]) for (const dc of [-5, 5]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = dc; vibG.connect(o.detune); const og = ctx.createGain(); og.gain.value = 0.05; o.connect(og).connect(lp2); o.start(); } }
       // 菌糸の滑走：帯域をしぼった雑音。速いほど高く、大きく
       { rideBp = ctx.createBiquadFilter(); rideBp.type = 'bandpass'; rideBp.frequency.value = 400; rideBp.Q.value = 1.2; rideG = ctx.createGain(); rideG.gain.value = 0; loop(pink, 1.0, rideBp); rideBp.connect(rideG).connect(sfx); }
       loadSamples();
@@ -182,6 +187,9 @@ export function createAudio(): AudioEngine {
       MOTIF.slice(0, Math.max(3, bridges)).forEach((f, i) => piano(f, t + i * 0.07, 0.12, 6));
       CHORD.forEach((f, i) => piano(f, t + 0.7 + i * 0.05, 0.2, 8));
       bell(1174.66, t + 0.9, 0.05, 4, sfx);
+      // 目覚めの弦：和音にあわせて、弦の層が 1 オクターブ上まで広がって満ち、8 秒かけて静まる
+      { const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t + 0.6); g.gain.exponentialRampToValueAtTime(0.11, t + 2.6); g.gain.exponentialRampToValueAtTime(0.0001, t + 10.5); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1600; lp.connect(g).connect(music);
+        for (const f of [293.66, 369.99, 440, 587.33]) for (const dc of [-6, 6]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = dc; const og = ctx.createGain(); og.gain.value = 0.06; o.connect(og).connect(lp); o.start(t + 0.6); o.stop(t + 11); } }
     },
     setMuted(m) { api.muted = m; if (ctx) master.gain.setTargetAtTime(m ? 0 : 1.0, ctx.currentTime, 0.1); },
     chime() {
@@ -220,7 +228,7 @@ export function createAudio(): AudioEngine {
         // 近くの生き物の音
         fizzT -= dt; if (nb > 0.05 && fizzT <= 0) { fizzT = 0.03 + Math.random() * 0.25 / nb; fizz(t, nb); }   // 細菌：細かいさざめき（数が多いほど密に）
         rideG?.gain.setTargetAtTime(rideK * 0.22 + 0.0001, t, 0.15); rideBp?.frequency.setTargetAtTime(300 + rideK * 1400, t, 0.2);
-        tenseG?.gain.setTargetAtTime(tension * 0.5 + 0.0001, t, 0.8); ciliaPan?.pan.setTargetAtTime(panC * width, t, 0.2);
+        tenseG?.gain.setTargetAtTime(tension * 0.5 + 0.0001, t, 0.8); strG?.gain.setTargetAtTime(Math.max(0, tension - 0.15) * 0.45 + 0.0001, t, 2.5); ciliaPan?.pan.setTargetAtTime(panC * width, t, 0.2);
         cilia?.gain.setTargetAtTime(nc * 0.16 + 0.0001, t, 0.3);                                                // コルポダ：体じゅうの繊毛が水をかく、やわらかい音
         stepT -= dt; if (nt > 0.05 && stepT <= 0) { stepT = 0.55 + Math.random() * 0.25; stepL = !stepL; footstep(t, nt, stepL); }   // クマムシ：ゆっくりした足音
         // ピアノの単音：活力が上がるほど、音の数と高さが増える（旋律が鳴っている間は控えめに）
