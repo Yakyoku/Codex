@@ -3,6 +3,7 @@
 export const lookCurve = (v: number) => Math.sign(v) * (0.35 * Math.abs(v) + 0.65 * v * v);
 /** 移動のスティック（タッチ）：中心の近くは細かく、端へ倒すほど大きく */
 export const stickCurve = (x: number, y: number): [number, number] => { const l = Math.hypot(x, y); if (l <= 0) return [0, 0]; const c = Math.pow(Math.min(1, l), 1.5) / l; return [x * c, y * c]; };
+import { DEFAULT_KEYS, type Act } from './keymap';
 export type InputKind = 'kbm' | 'pad' | 'touch';
 export class Input {
   moveX = 0; moveY = 0; lookDX = 0; lookDY = 0; fire = false; scan = false; dash = false; swimUp = false; swimDown = false;
@@ -15,6 +16,11 @@ export class Input {
   touchFire = false; touchDash = false; scanToggle = false; private scanLatched = false; private scanPrev = false; touchScan = false; touchUp = false; touchDown = false; private padPrev: boolean[] = [];
   sens = { mouse: 0.0022, pad: 2.2, touch: 0.005 };
   /** 設定：視点の感度の倍率・上下の反転・浄化の押し方（長押し／1回押すと切り替え） */
+  /** キーの割り当て（設定で変えられる） */
+  binds: Record<Act, string> = { ...DEFAULT_KEYS };
+  private on(a: Act) { return this.keys.has(this.binds[a]); }
+  /** キーの割り当てを選んでいる間は、押したキーをゲームの操作に使わない */
+  capturing = false;
   lookMul = 1; invertY = false; fireToggle = false; private fireLatched = false; private firePrev = false;
   /** 直前の視点の操作からの時間（秒）。カメラを自動で後ろへ回すかどうかに使う */
   lookIdle = 0;
@@ -23,12 +29,12 @@ export class Input {
   private drag = { on: false, x: 0, y: 0 };
   constructor(private el: HTMLElement) {
     addEventListener('keydown', (e) => {
-      if (e.code === 'Space') e.preventDefault();
-      if (e.repeat) return; this.setKind('kbm'); this.keys.add(e.code);
-      if (e.code === 'KeyE') this.onAction('skip'); if (e.code === 'KeyR') this.onAction('replay');
+      if (e.code === 'Space' && !this.capturing) e.preventDefault();
+      if (e.repeat || this.capturing) return; this.setKind('kbm'); this.keys.add(e.code); const B = this.binds;
+      if (e.code === B.skip) this.onAction('skip'); if (e.code === B.replay) this.onAction('replay');
       // Tab で図鑑を開くのは、遊んでいる最中（メニューもボタンも選んでいないとき）だけ。タイトルやメニューでは、Tab はボタンを順に選ぶキーとして使う
       if (e.code === 'Tab' && this.gameActive() && (document.activeElement === document.body || document.activeElement === this.el)) { e.preventDefault(); this.onAction('atlas'); }
-      if (e.code === 'KeyV') this.onAction('view'); if (e.code === 'KeyP') this.onAction('pause');
+      if (e.code === B.view) this.onAction('view'); if (e.code === B.pause) this.onAction('pause');
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => { this.keys.clear(); this.mouseFire = this.mouseScan = false; });
@@ -84,10 +90,10 @@ export class Input {
   /** 毎フレーム呼ぶ。move/look/fire/scan をまとめる。look は読んだら消える */
   poll(dt: number) {
     const k = this.keys; let mx = 0, my = 0;
-    if (k.has('KeyW') || k.has('ArrowUp')) my += 1; if (k.has('KeyS') || k.has('ArrowDown')) my -= 1;
-    if (k.has('KeyD') || k.has('ArrowRight')) mx += 1; if (k.has('KeyA') || k.has('ArrowLeft')) mx -= 1;
-    let fire = this.mouseFire || k.has('KeyF'), scan = this.mouseScan || k.has('KeyQ'), dash = k.has('ShiftLeft');
-    let up = k.has('Space') || this.touchUp, down = k.has('KeyC') || k.has('ControlLeft') || this.touchDown;
+    if (this.on('fwd') || k.has('ArrowUp')) my += 1; if (this.on('back') || k.has('ArrowDown')) my -= 1;
+    if (this.on('right') || k.has('ArrowRight')) mx += 1; if (this.on('left') || k.has('ArrowLeft')) mx -= 1;
+    let fire = this.mouseFire || this.on('fire'), scan = this.mouseScan || this.on('scan'), dash = this.on('dash');
+    let up = this.on('up') || this.touchUp, down = this.on('down') || (this.binds.down === DEFAULT_KEYS.down && k.has('ControlLeft')) || this.touchDown;
     if (this.stick.id >= 0) {
       // 中心の近くは細かく、端へ倒すほど大きく（狙いを付けながら少しずつ歩ける）。端まで倒し続けると走る
       const [sx, sy] = stickCurve(this.stick.x, this.stick.y); mx += sx; my -= sy;

@@ -19,6 +19,7 @@ import { Diver } from '../game/diver';
 import { PurifyBeam } from '../game/beam';
 import { HealFX } from '../game/healfx';
 import { creditsHTML } from '../game/credits';
+import { ACTS, ACT_JA, DEFAULT_KEYS, RESERVED, loadKeys, assign, keyLabel, type Act } from '../core/keymap';
 import { BackLight } from '../game/backlight';
 import { assistAim, aimLevel } from '../game/aimassist';
 import { Diagnosis } from '../game/diagnosis';
@@ -150,6 +151,19 @@ async function main() {
     lk.oninput = () => { input.lookMul = Number(lk.value); $('o-look-v').textContent = `×${input.lookMul.toFixed(2)}`; store.set('ir.look', lk.value); };
     iv.onchange = () => { input.invertY = iv.value === '1'; store.set('ir.inv', iv.value); };
     tg.onchange = () => { input.fireToggle = tg.value === '1'; store.set('ir.tog', tg.value); }; }
+  { // キーの割り当て
+    input.binds = loadKeys(store.get('ir.keys')); const box = $('o-keys');
+    let wait: Act | null = null;
+    const draw = (note?: string) => { box.innerHTML = ACTS.map((a) => `<label>${ACT_JA[a]} <button type="button" class="kb${wait === a ? ' wait' : ''}" data-act="${a}" aria-label="${ACT_JA[a]}：いまは ${keyLabel(input.binds[a])}。押して変える">${wait === a ? 'キーを押してください…' : keyLabel(input.binds[a])}</button></label>`).join('') + `<div class="snote" aria-live="polite">${note ?? ''}</div>`; };
+    const save = () => { store.set('ir.keys', JSON.stringify(input.binds)); refreshHints(); };
+    const stop = () => { wait = null; input.capturing = false; removeEventListener('keydown', grab, true); };
+    const grab = (e: KeyboardEvent) => { if (!wait) return; e.preventDefault(); e.stopPropagation(); const a = wait;
+      if (e.code === 'Escape') { stop(); draw('変えずに戻しました'); } else if (RESERVED.has(e.code)) { draw(`${keyLabel(e.code)} は使えません（メニューの操作・移動に使うキーです）。ほかのキーを押してください`); return; }
+      else { const sw = assign(input.binds, a, e.code); stop(); save(); draw(sw ? `${ACT_JA[a]} を ${keyLabel(e.code)} に。${ACT_JA[sw]} は ${keyLabel(input.binds[sw])} に入れ替えました` : `${ACT_JA[a]} を ${keyLabel(e.code)} にしました`); }
+      (box.querySelector(`[data-act="${a}"]`) as HTMLElement | null)?.focus({ preventScroll: true }); };
+    box.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button[data-act]') as HTMLElement | null; if (!b) return; if (wait) stop(); wait = b.dataset.act as Act; input.capturing = true; addEventListener('keydown', grab, true); draw(); (box.querySelector(`[data-act="${wait}"]`) as HTMLElement).focus({ preventScroll: true }); });
+    $('o-keys-reset').onclick = () => { stop(); input.binds = { ...DEFAULT_KEYS }; save(); draw('元に戻しました'); };
+    draw(); }
   { const am = $('o-aim') as HTMLSelectElement; am.value = String(ctl.aim); am.onchange = () => { ctl.aim = aimLevel(am.value); store.set('ir.aim', am.value); }; }
   { const st = $('o-stog') as HTMLSelectElement; st.value = store.get('ir.stog') ?? '0'; input.scanToggle = st.value === '1'; st.onchange = () => { input.scanToggle = st.value === '1'; store.set('ir.stog', st.value); }; }
 
@@ -224,10 +238,13 @@ async function main() {
 
   // ---- UI の操作 ----
   const hints: Record<string, string> = {
-    kbm: 'WASD：移動　Space／C：上へ／下へ泳ぐ　マウス：視点　左クリック長押し：浄化　右クリック／Q：スキャン　Tab：図鑑　V：視点　Esc：一時停止',
+    kbm: '',   // キーの割り当てから作る（kbmHint）
     pad: '左スティック：移動　A／B：上へ／下へ泳ぐ　右スティック：視点　RT：浄化　LT：スキャン　L3：速く　Select：図鑑　Start：一時停止',
     touch: '左側：移動　右側をドラッグ：視点　上へ／下へ：泳ぐ　浄化ボタンを長押し（コントローラーはボタンを1回押すと使えます）',
   };
+  const K = (a: Act) => keyLabel(input.binds[a]);
+  const kbmHint = () => `${K('fwd')}${K('left')}${K('back')}${K('right')}：移動　${K('dash')}：走る　${K('up')}／${K('down')}：上へ／下へ泳ぐ　マウス：視点　左クリック長押し（${K('fire')}）：浄化　右クリック／${K('scan')}：スキャン　Tab：図鑑　${K('view')}：視点　Esc／${K('pause')}：一時停止`;
+  const refreshHints = () => { hints.kbm = kbmHint(); TUT[0].kbm = `${K('fwd')} ${K('left')} ${K('back')} ${K('right')} で歩いてみましょう`; TUT[2].kbm = `右クリック（または ${K('scan')}）でスキャン。病んでいる所がわかります`; if (input.kind === 'kbm') $('hint').textContent = hints.kbm; };
   const setKind = (k: string) => { $('hint').textContent = hints[k]; document.body.classList.toggle('tch', k === 'touch'); $('touch').classList.toggle('hide', k !== 'touch' || !started); $('reticle').classList.toggle('hide', !started); };
   input.onKind = setKind;
   input.onStick = (on, ox, oy, dx, dy) => { const s = $('stick'); s.classList.toggle('hide', !on); if (on) { s.style.left = ox + 'px'; s.style.top = oy + 'px'; (s.firstElementChild as HTMLElement).style.transform = `translate(${dx}px,${dy}px)`; } };
@@ -293,7 +310,7 @@ async function main() {
   const codeEl = $('o-code') as HTMLTextAreaElement, msgEl = $('o-msg');
   $('o-export').onclick = () => {
     // 設定（声・速さ・視点の感度・字幕の大きさ・動きを控えめに など）も一緒に書き出す。別の端末で設定をやり直さなくてよい
-    const PREF = ['ir.voice', 'ir.tts', 'ir.look', 'ir.inv', 'ir.tog', 'ir.stog', 'ir.aim', 'ir.ts', 'ir.hc', 'ir.calm', 'ir.saver', 'ir.mvol', 'ir.svol', 'ir.mono', 'ir.haptic', 'ir.tut', 'ir.post'];
+    const PREF = ['ir.voice', 'ir.tts', 'ir.look', 'ir.inv', 'ir.tog', 'ir.stog', 'ir.aim', 'ir.keys', 'ir.ts', 'ir.hc', 'ir.calm', 'ir.saver', 'ir.mvol', 'ir.svol', 'ir.mono', 'ir.haptic', 'ir.tut', 'ir.post'];
     const p: Record<string, string> = {}; for (const k of PREF) { const v = store.get(k); if (v !== null) p[k] = v; }
     const data = { s: loadSave(), k: [...known], i: store.get('ir.intro') ?? 'all', p };
     const code = 'IR1.' + btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/=+$/, '');
@@ -437,6 +454,7 @@ async function main() {
     { kbm: '右クリック（または Q）でスキャン。病んでいる所がわかります', pad: 'LT でスキャン。病んでいる所がわかります', touch: '「スキャン」を押すと、病んでいる所がわかります' },
     { kbm: '左クリックを押し続けると、浄化の光で治せます', pad: 'RT を押し続けると、浄化の光で治せます', touch: '「浄化」を押し続けると、光で治せます' },
   ];
+  refreshHints();   // 案内の文をキーの割り当てに合わせる
   // 画面の安全な範囲（iPhone の切り欠き・角の丸み）の幅を、CSS の env() から読む。向きが変わったら読み直す
   const safe = { l: 0, r: 0, t: 0, b: 0 }; { const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(pr);
     const rd = () => { const cs = getComputedStyle(pr); safe.t = parseFloat(cs.paddingTop) || 0; safe.r = parseFloat(cs.paddingRight) || 0; safe.b = parseFloat(cs.paddingBottom) || 0; safe.l = parseFloat(cs.paddingLeft) || 0; }; rd(); addEventListener('resize', rd); }

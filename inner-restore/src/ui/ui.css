@@ -274,3 +274,9 @@ body.calm #patient { transition-duration:.25s; }
 #credits .cred section { margin:0 0 1.4em; } #credits h3 { color:var(--acc); font-weight:400; letter-spacing:.12em; margin:0 0 .5em; font-size:1.05em; }
 #credits p, #credits li { line-height:1.75; font-size:.92em; } #credits ul { margin:0; padding-left:1.2em; } #credits a { color:var(--acc); }
 #credits .refs li { font-size:.85em; } #credits summary { cursor:pointer; color:var(--acc); min-height:24px; }
+/* キーの割り当て（第2ラウンド⑦） */
+#settings .keys { display:grid; grid-template-columns:repeat(auto-fill, minmax(13em, 1fr)); gap:.4em 1.2em; margin:.6em 0; }
+#settings .keys label { display:flex; align-items:center; justify-content:space-between; gap:.6em; }
+#settings .keys .kb { min-width:6.5em; min-height:32px; padding:.2em .7em; background:#0d1418; color:var(--fg, #e8f0f0); border:1px solid #2c4a50; border-radius:6px; font:inherit; cursor:pointer; }
+#settings .keys .kb.wait { border-color:var(--acc); color:var(--acc); }
+#settings .keys .snote { grid-column:1 / -1; min-height:1.4em; }
