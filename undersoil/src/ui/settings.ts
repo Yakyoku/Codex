@@ -2,11 +2,13 @@
 import './settings.css';
 import { jaVoices, narrate, pickVoice } from './card';
 import { feel, setRumble } from '../core/haptics';
-const KEYS = { renderer: 'undersoil.renderer', tier: 'undersoil.tier', intro: 'undersoil.intro', bob: 'undersoil.bob', speed: 'undersoil.speed', look: 'undersoil.look', swim: 'undersoil.swim', rate: 'undersoil.rate', voice: 'undersoil.voice', say: 'undersoil.say', rumble: 'undersoil.rumble', out: 'undersoil.out' } as const;
+const KEYS = { renderer: 'undersoil.renderer', tier: 'undersoil.tier', intro: 'undersoil.intro', bob: 'undersoil.bob', speed: 'undersoil.speed', look: 'undersoil.look', invert: 'undersoil.invert', swim: 'undersoil.swim', rate: 'undersoil.rate', voice: 'undersoil.voice', say: 'undersoil.say', rumble: 'undersoil.rumble', out: 'undersoil.out' } as const;
 export const savedSwim = () => (get(KEYS.swim, 'glide') === 'dart' ? 'dart' : 'glide') as 'glide' | 'dart';
 const K: Record<string, number> = { slow: 0.7, normal: 1, fast: 1.4 };
 export const savedSpeed = () => K[get(KEYS.speed, 'normal')] ?? 1;
 export const savedLook = () => K[get(KEYS.look, 'normal')] ?? 1;
+/** 見回しの上下を反転する（飛行機の操縦のように、下へ動かすと上を向く） */
+export const savedInvert = () => get(KEYS.invert, 'off') === 'on';
 export const savedBob = () => get(KEYS.bob, 'on') === 'on';
 const get = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const set = (k: string, v: string, d: string) => { try { if (v === d) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* noop */ } };
@@ -30,6 +32,7 @@ export function mountSettings(openBtn: HTMLElement, info: { renderer: string; ti
     ${group('読み上げの速さ', 'rate', 'normal', [['slow', 'ゆっくり'], ['normal', 'ふつう'], ['fast', 'はやい']], false)}
     ${group('動く速さ', 'speed', 'normal', [['slow', 'ゆっくり'], ['normal', 'ふつう'], ['fast', 'はやい']], false)}
     ${group('見回す速さ', 'look', 'normal', [['slow', 'ゆっくり'], ['normal', 'ふつう'], ['fast', 'はやい']], false)}
+    ${group('見回すときの上下', 'invert', 'off', [['off', 'ふつう'], ['on', '反転（下へ動かすと上を向く）']], false)}
     ${group('泳ぎ方', 'swim', 'glide', [['glide', 'コルポダのように（なめらかに滑る）'], ['dart', '細菌のように（すぐ進み、すぐ止まる）']], false)}
     ${group('振動（ゲームパッド・VR・一部のスマホ）', 'rumble', 'on', [['on', 'あり'], ['off', 'なし']], false)}
     ${group('歩くときの視点のゆれ', 'bob', 'on', [['on', 'あり'], ['off', 'なし（酔いやすい方に）']], false)}

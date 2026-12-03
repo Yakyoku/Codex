@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import type { Collider } from './world';
 import type { Hypha } from './hypha';
 
-export interface FreeControls { update(dt: number): void; enabled: boolean; yaw: number; pitch: number; moving: boolean; /** その場所の水の量（0〜1）。0.45 以上で泳ぐ */ water: number; swimming: boolean; /** 歩くときの、視点のわずかな上下（設定で切れる） */ bob: boolean; /** 設定：動く速さ・見回す速さの倍率 */ speedK: number; lookK: number; /** 泳ぎ方：glide＝コルポダのようになめらかに滑る、dart＝細菌のようにすぐ進みすぐ止まる */ swimStyle: 'glide' | 'dart'; onAction?: (a: 'scan' | 'sugar' | 'water' | 'ride') => void; /** 菌糸：近くで乗り、表面に沿って滑る */ hypha?: Hypha; riding: boolean; rideSpeed: number; canRide(): boolean; toggleRide(): boolean; onRide?: (on: boolean) => void; /** 粒にぶつかったとき（強さ 0〜1）。振動に使う */ onBump?: (k: number) => void; }
+export interface FreeControls { update(dt: number): void; enabled: boolean; yaw: number; pitch: number; moving: boolean; /** その場所の水の量（0〜1）。0.45 以上で泳ぐ */ water: number; swimming: boolean; /** 歩くときの、視点のわずかな上下（設定で切れる） */ bob: boolean; /** 設定：動く速さ・見回す速さの倍率 */ speedK: number; lookK: number; /** 設定：見回しの上下を反転する */ invertY: boolean; /** 泳ぎ方：glide＝コルポダのようになめらかに滑る、dart＝細菌のようにすぐ進みすぐ止まる */ swimStyle: 'glide' | 'dart'; onAction?: (a: 'scan' | 'sugar' | 'water' | 'ride') => void; /** 菌糸：近くで乗り、表面に沿って滑る */ hypha?: Hypha; riding: boolean; rideSpeed: number; canRide(): boolean; toggleRide(): boolean; onRide?: (on: boolean) => void; /** 粒にぶつかったとき（強さ 0〜1）。振動に使う */ onBump?: (k: number) => void; }
 
 export function pushOut(p: THREE.Vector3, colliders: Collider[], radius: number) {
   for (let it = 0; it < 2; it++) for (const c of colliders) {
@@ -17,7 +17,7 @@ export function pushOut(p: THREE.Vector3, colliders: Collider[], radius: number)
 
 export function makeFreeControls(camera: THREE.Camera, dom: HTMLElement, colliders: Collider[], stick: HTMLElement | null): FreeControls {
   const keys = new Set<string>(); const vel = new THREE.Vector3(); const move = new THREE.Vector2();
-  const c: FreeControls = { enabled: true, yaw: 0, pitch: 0, moving: false, water: 0, swimming: false, bob: true, speedK: 1, lookK: 1, swimStyle: 'glide', update, riding: false, rideSpeed: 0, canRide, toggleRide };
+  const c: FreeControls = { enabled: true, yaw: 0, pitch: 0, moving: false, water: 0, swimming: false, bob: true, speedK: 1, lookK: 1, invertY: false, swimStyle: 'glide', update, riding: false, rideSpeed: 0, canRide, toggleRide };
   // 手触り（2026-12-02、自己評価「操作」）：タッチの仮想スティックは、小さな動きを無視する遊び（12%）と、ゆるい曲線（1.6 乗）で、少しだけ押すとゆっくり歩ける。
   // 見回しのドラッグは、動いた分を 1/18 秒ほどでなめらかに追いかける（指のぶれでガタつかない）
   let bobPh = 0, bobPrev = 0, bumpT = 0, pendYaw = 0, pendPitch = 0, shakeT = 0, shakeK = 0; const raw = new THREE.Vector2();
@@ -31,7 +31,7 @@ export function makeFreeControls(camera: THREE.Camera, dom: HTMLElement, collide
     dom.setPointerCapture(ev.pointerId);
   });
   dom.addEventListener('pointermove', (ev) => {
-    if (ev.pointerId === lookId) { const k = (ev.pointerType === 'touch' ? 0.0045 : 0.003) * c.lookK; pendYaw -= (ev.clientX - lx) * k; pendPitch -= (ev.clientY - ly) * k; lx = ev.clientX; ly = ev.clientY; }
+    if (ev.pointerId === lookId) { const k = (ev.pointerType === 'touch' ? 0.0045 : 0.003) * c.lookK; pendYaw -= (ev.clientX - lx) * k; pendPitch -= (ev.clientY - ly) * k * (c.invertY ? -1 : 1); lx = ev.clientX; ly = ev.clientY; }
     if (ev.pointerId === stickId) { raw.set((ev.clientX - sx) / 60, (ev.clientY - sy) / 60); if (raw.length() > 1) raw.normalize(); { const m0 = raw.length(), m1 = m0 < 0.12 ? 0 : Math.pow((m0 - 0.12) / 0.88, 1.6); move.copy(raw).multiplyScalar(m0 > 0 ? m1 / m0 : 0); } const knob = stick!.firstElementChild as HTMLElement; knob.style.transform = `translate(${raw.x * 40}px, ${raw.y * 40}px)`; }
   });
   const end = (ev: PointerEvent) => { if (ev.pointerId === lookId) lookId = -1; if (ev.pointerId === stickId) { stickId = -1; move.set(0, 0); stick!.classList.remove('on'); (stick!.firstElementChild as HTMLElement).style.transform = ''; } };
@@ -54,7 +54,7 @@ export function makeFreeControls(camera: THREE.Camera, dom: HTMLElement, collide
     if (keys.has('KeyA') || keys.has('ArrowLeft')) mx -= 1; if (keys.has('KeyD') || keys.has('ArrowRight')) mx += 1;
     if (keys.has('Space')) my += 1; if (keys.has('KeyC') || keys.has('ShiftLeft')) my -= 1;
     const gp = navigator.getGamepads?.()[0];
-    if (gp) { const dz = (v: number) => (Math.abs(v) < 0.15 ? 0 : v); mx += dz(gp.axes[0] ?? 0); mz += dz(gp.axes[1] ?? 0); c.yaw -= dz(gp.axes[2] ?? 0) * 2.2 * c.lookK * dt; c.pitch = Math.max(-1.45, Math.min(1.45, c.pitch - dz(gp.axes[3] ?? 0) * 1.6 * dt)); if (gp.buttons[0]?.pressed) my += 1; if (gp.buttons[1]?.pressed) my -= 1; }
+    if (gp) { const dz = (v: number) => (Math.abs(v) < 0.15 ? 0 : v); mx += dz(gp.axes[0] ?? 0); mz += dz(gp.axes[1] ?? 0); c.yaw -= dz(gp.axes[2] ?? 0) * 2.2 * c.lookK * dt; c.pitch = Math.max(-1.45, Math.min(1.45, c.pitch - dz(gp.axes[3] ?? 0) * 1.6 * c.lookK * (c.invertY ? -1 : 1) * dt)); if (gp.buttons[0]?.pressed) my += 1; if (gp.buttons[1]?.pressed) my -= 1; }
     camera.quaternion.setFromEuler(e.set(c.pitch, c.yaw, 0, 'YXZ'));
     fwd.set(0, 0, -1).applyQuaternion(camera.quaternion); right.set(1, 0, 0).applyQuaternion(camera.quaternion);
     want.set(0, 0, 0).addScaledVector(fwd, -mz).addScaledVector(right, mx); want.y += my; if (want.lengthSq() > 1) want.normalize();

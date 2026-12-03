@@ -25,7 +25,7 @@ import { SPECIES } from '../game/species';
 import { showCard } from '../ui/card';
 import { makePointer } from '../ui/pointer';
 import type { Target } from '../game/encounters';
-import { mountSettings, savedOut, savedTier, savedBob, savedSpeed, savedLook, savedSwim } from '../ui/settings';
+import { mountSettings, savedOut, savedTier, savedBob, savedSpeed, savedLook, savedSwim, savedInvert } from '../ui/settings';
 import { makeBridgeSong, voiceOf } from '../game/bridgeSong';
 import { feel } from '../core/haptics';
 import SOUNDS from '../data/sounds.json';
@@ -433,7 +433,7 @@ async function main() {
       const dir = Math.sign(gotoU - curU), stepU = dt * 0.035; curU = Math.abs(gotoU - curU) <= stepU ? gotoU : curU + dir * stepU; placeOnPath(curU);
       if (curU === gotoU) { gotoU = null; if (touring) $('tour').click(); } }
     else if (touring) { tourU = (tourU + dt * 0.012) % 1; curU = 0.02 + 0.84 * (0.5 - 0.5 * Math.cos(tourU * Math.PI * 2)); placeOnPath(curU); /* 道の終わりで、吸水した種（seed.ts）に近づく */ }
-    else { controls.swimStyle = savedSwim(); controls.speedK = savedSpeed(); controls.lookK = savedLook(); controls.bob = savedBob() && !reduceMotion; controls.water = world.grid.cells[world.cellAt(camera.position)]?.water ?? 0; controls.update(dtv); }
+    else { controls.swimStyle = savedSwim(); controls.speedK = savedSpeed(); controls.lookK = savedLook(); controls.invertY = savedInvert(); controls.bob = savedBob() && !reduceMotion; controls.water = world.grid.cells[world.cellAt(camera.position)]?.water ?? 0; controls.update(dtv); }
     tools.update(dt); if (quest.update(dt, !touring && mode === 'soil')) audio.fx('link'); { const mm = $('moveMode'); const txt = touring || mode !== 'soil' ? '' : controls.swimming ? '泳（およ）ぐ' : '歩（ある）く'; if (mm.textContent !== txt) mm.textContent = txt; $('sugarBtn').textContent = `糖のしずく ${tools.stock}`; { const can = controls.canRide(); $('rideBtn').classList.toggle('near', can || controls.riding); $('rideBtn').textContent = controls.riding ? '菌糸から降りる' : '菌糸に乗る'; if (!controls.riding) game.hypha.highlight(can); if (controls.riding && controls.rideSpeed > 8 && Math.random() < dt * 6) feel('slide'); document.body.classList.toggle('riding', controls.riding);
       if (!controls.riding && peekOn) peek(false);
       game.hypha.peek += ((peekOn ? 1 : 0) - game.hypha.peek) * (1 - Math.exp(-dt * 3));
