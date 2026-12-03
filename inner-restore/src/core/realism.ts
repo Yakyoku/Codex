@@ -54,9 +54,11 @@ export function addRealism(stage: ZoneStage, renderer: THREE.WebGPURenderer, tie
     const sc = sun.shadow.camera as THREE.OrthographicCamera; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = 400; sc.updateProjectionMatrix();
     // 影の範囲は潜行士のまわりだけ（区域全体だと 1 画素が大きく、影がにじんだ四角い段になる）。
     // 光の向きは区域が決める（sun.position を方向として使う区域があるので、光は動かさない）。光から見た面の上で、範囲の中心だけを潜行士へずらす。
-    // 1 画素ずつにそろえてずらし、歩いても影の縁がちらつかないようにする。遠くの影の切れ目は霧に隠れる距離にとる
-    const RS = Math.min(R, 30), texel = (2 * RS) / ms, lv = new THREE.Matrix4(), lp = new THREE.Vector3();
+    // 1 画素ずつにそろえてずらし、歩いても影の縁がちらつかないようにする。範囲の端は、下で距離に応じて影を薄くして目立たせない
+    const RS = Math.min(R, 34), texel = (2 * RS) / ms, lv = new THREE.Matrix4(), lp = new THREE.Vector3();
+    const shadowC = uniform(new THREE.Vector3());
     followShadow = (d) => {
+      shadowC.value.copy(d);
       lv.lookAt(sun.position, sun.target.position, sc.up).setPosition(sun.position).invert();
       lp.copy(d).applyMatrix4(lv); const cx = Math.round(lp.x / texel) * texel, cy = Math.round(lp.y / texel) * texel;
       if (sc.left === cx - RS && sc.top === cy + RS) return;
@@ -68,6 +70,8 @@ export function addRealism(stage: ZoneStage, renderer: THREE.WebGPURenderer, tie
       // 大きな面（床・壁）は影を受けるだけ。細胞・線維・潜行士は影を落とす
       const big = m.geometry.boundingSphere ? m.geometry.boundingSphere.radius * Math.max(m.scale.x, m.scale.y, m.scale.z) > R : false;
       m.receiveShadow = solid; m.castShadow = solid && !big;
+      // 影の範囲の端で影がぷつりと切れないよう、潜行士からの距離で、端の手前からなめらかに薄くする（範囲の内側の円の半径の 0.65〜0.98。この円の中は、光の向きによらず必ず影の範囲の中）
+      const nm = mat as unknown as { isNodeMaterial?: boolean; receivedShadowNode: ((s: N) => N) | null }; if (solid && nm.isNodeMaterial && !nm.receivedShadowNode) nm.receivedShadowNode = (s: N) => { const k = smoothstep(RS * 0.98, RS * 0.65, positionWorld.sub(shadowC).length()); return float(1).sub(k).add(s.mul(k)); };
     });
   }
   // VR 版は後処理がないので、回復の度合いの色調（病＝冷たく色が抜ける／健康＝暖かい）を、主光源と空の光の色で付ける
