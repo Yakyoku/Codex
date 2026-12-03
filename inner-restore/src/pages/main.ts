@@ -18,6 +18,7 @@ import { loadSave, writeSave , setValidZones } from '../core/save';
 import { Diver } from '../game/diver';
 import { PurifyBeam } from '../game/beam';
 import { HealFX } from '../game/healfx';
+import { BackLight } from '../game/backlight';
 import { assistAim, aimLevel } from '../game/aimassist';
 import { Diagnosis } from '../game/diagnosis';
 import { tunePanel } from '../game/tune';
@@ -151,6 +152,7 @@ async function main() {
   // 浄化ビーム（治療の光）。原色を避け、淡い白にわずかな青緑
   const noiseTex = new THREE.TextureLoader().load('/static/img/noise.webp'); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
   const purify = new PurifyBeam(noiseTex); stage.scene.add(purify.group); const healfx = new HealFX(1); stage.scene.add(healfx.group);   // 治った瞬間の光の帯と粒
+  const backlight = new BackLight(stage.scene);   // 輪郭を浮かせる逆光（カメラの向こう側から）
   const beamFrom = new THREE.Vector3(), beamTo = new THREE.Vector3();
 
 
@@ -563,7 +565,7 @@ async function main() {
       const ret = $('reticle'); ret.classList.toggle('far', hh < 0); ret.classList.toggle('sick', hh >= 0 && hh < 0.55); ret.classList.toggle('well', hh >= 0.85); audio.aimSick(hh < 0 ? 0 : Math.max(0, (0.6 - hh) / 0.6)); }
     const bo = stage.u.beamOn.value as number; stage.u.beamOn.value = bo + ((firing ? 1 : 0) - bo) * Math.min(1, dt * 10);
     if (!firing) diver.hand.getWorldPosition(beamFrom);
-    purify.update(dt, beamFrom, beamTo, firing, camera); healfx.update(dt);
+    purify.update(dt, beamFrom, beamTo, firing, camera); healfx.update(dt); backlight.update(camera, pos);
     const sc = stage.u.scan.value as number; stage.u.scan.value = sc + ((input.scan ? 1 : 0) - sc) * Math.min(1, dt * (input.scan ? tuning.scan.fadeIn : tuning.scan.fadeOut));
     // スキャンの波紋：押している間、主人公から 1.4 秒ごとに輪が広がる
     if (input.scan) { scanT += dt; if (scanT > 1.4) { scanT = 0; rumble(0.05 * F.rumble, 0.25 * F.rumble, 90); audio.ping(); } if (!scanWas) { rumble(0.05 * F.rumble, 0.25 * F.rumble, 90); audio.ping(); } } else if (scanT > 0) scanT = Math.min(1.4, scanT + dt);
