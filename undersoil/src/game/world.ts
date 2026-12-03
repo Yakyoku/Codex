@@ -21,6 +21,8 @@ export interface World {
   stats: { instances: number; triangles: number; drawCalls: number; by?: Record<string, number> };
   cavern: { center: THREE.Vector3; radius: number };
   /** カメラの前にある、その種類の粒（紹介カードで指し示すため） */
+  /** 線分 a→b から r 以内の粒を一時的に隠す（紹介カードで、カメラと見せたい物のあいだをあける）。null で元にもどす */
+  hideAlong(a: THREE.Vector3 | null, b?: THREE.Vector3, r?: number): number;
   find(kind: GrainKind, from: THREE.Vector3, fwd: THREE.Vector3): { p: THREE.Vector3; r: number; geo?: THREE.BufferGeometry; matrix?: THREE.Matrix4 } | null;
 }
 
@@ -143,6 +145,7 @@ export async function buildWorld(base: string, opts: { grainLod: 0 | 1; density:
   const batches: { wet: THREE.InstancedBufferAttribute; vit: THREE.InstancedBufferAttribute; cells: Uint16Array }[] = [];
   const stats = { instances: placements.length, triangles: 0, drawCalls: 0, by: {} as Record<string, number> };
   const m4 = new THREE.Matrix4();
+  const parts: { mesh: THREE.InstancedMesh; list: Placement[] }[] = [];
   for (const nm of names) for (const lod of [0, 1, 2, 3] as const) {
     const list = placements.filter((p) => p.variant === nm && p.lod === lod); if (!list.length) continue;
     const L = loaded.get(nm)!;
@@ -153,7 +156,7 @@ export async function buildWorld(base: string, opts: { grainLod: 0 | 1; density:
     list.forEach((p, i) => mesh.setMatrixAt(i, m4.compose(p.pos, p.quat, p.scale)));
     mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); mesh.name = `${nm}_L${lod}`;
     mesh.castShadow = lod === 0; mesh.receiveShadow = true;
-    group.add(mesh); batches.push({ wet, vit, cells: Uint16Array.from(list.map((p) => p.cell)) });
+    group.add(mesh); parts.push({ mesh, list }); batches.push({ wet, vit, cells: Uint16Array.from(list.map((p) => p.cell)) });
     const tr = (L.geo[lod].index!.count / 3) * list.length; stats.triangles += tr; stats.drawCalls++; stats.by[`${nm}_L${lod}`] = Math.round(tr / 1000) * 1000 + list.length / 1e6;   // 千三角形単位＋個数（小数部）
   }
   // 4) 区画（セル）：道に沿って並べ、隣どうしは「水の橋」がかかるまでつながらない
@@ -162,6 +165,19 @@ export async function buildWorld(base: string, opts: { grainLod: 0 | 1; density:
   const world: World = {
     cavern: { center: cavC, radius: cav.radius }, group, samples, distToPath: (p) => nearest(p).d, path, colliders, grid, cellCount: N, stats,
     cellAt: (p) => cellOfSample(nearest(p).i), cellCenter: (i) => centers[i],
+    hideAlong(a, b, r = 0) {
+      const ab = a && b ? b.clone().sub(a) : null, q = new THREE.Vector3(), zero = new THREE.Matrix4().makeScale(0, 0, 0); let hidden = 0;
+      for (const { mesh, list } of parts) {
+        list.forEach((p, i) => {
+          let hide = false;
+          if (a && ab) { const t = THREE.MathUtils.clamp(q.subVectors(p.pos, a).dot(ab) / ab.lengthSq(), 0, 1); hide = p.pos.distanceTo(q.copy(a).addScaledVector(ab, t)) < r + Math.max(p.scale.x, p.scale.y, p.scale.z); }
+          if (hide) hidden++;
+          mesh.setMatrixAt(i, hide ? zero : m4.compose(p.pos, p.quat, p.scale));
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+      return hidden;
+    },
     find(kind, from, fwd) {
       let best: Placement | null = null, bs = -1; const d = new THREE.Vector3();
       for (const pl of placements) {

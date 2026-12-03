@@ -3,8 +3,11 @@
 //   ・根の太さ 約 0.35 mm（半径 17.5 単位）。白〜ごく淡い黄。表皮の細胞は縦に長い長方形（幅 約 15〜20 µm、長さ 約 100〜150 µm）が、れんがのように並ぶ
 //   ・根毛：表皮の細胞 1 個から 1 本。太さ 約 13 µm（半径 0.65）、長さ 0.2〜0.45 mm、30〜40 µm おきに、根の表面から直角に出る。透明に近く、先は丸い
 //   ・痩せた状態（固い土）では根毛が短い。豊かな状態で長く伸びる → uGrow（0〜1）で長さを変える
+//   ・根の先（B の端）：根冠（丸い帽子）→ 根毛のない部分（分裂・伸びる部分）→ 根毛の部分。根毛は根元側ほど長い。
+//     本物は根冠 約 0.5mm、根毛のない部分 2mm 以上（ダイズ・コムギ）だが、画面に入る長さに縮めている（根毛のない部分 約 0.8mm）
+//   ・根の先は粘液（厚さ 2〜30µm、土の中のコムギ。ここでは 30µm）に包まれ、はがれたボーダー細胞（丸い型 25〜30µm・中間の型 60〜100µm・細長い型 150µm 以上、ダイズ）が散る
 import * as THREE from 'three/webgpu';
-import { attribute, dot, float, fract, instancedBufferAttribute, mix, mx_noise_float, normalView, oneMinus, positionLocal, positionViewDirection, pow, saturate, smoothstep, uniform, uv, vec3 } from 'three/tsl';
+import { attribute, dot, normalLocal, float, fract, instancedBufferAttribute, mix, mx_noise_float, normalView, oneMinus, positionLocal, positionViewDirection, pow, saturate, smoothstep, uniform, uv, vec3 } from 'three/tsl';
 import { makeRng } from '../game/rng';
 import type { Collider } from '../game/world';
 
@@ -20,15 +23,27 @@ export function buildRoot(spec: { a: number[]; b: number[]; radius: number }, co
 
   // 根の本体
   const geo = new THREE.TubeGeometry(curve, 160, R, 40, false);
+  // 根冠：先の 1.6R（約 0.28mm）を、先の丸い弾丸の形に細める
+  const uTip = 1 - (1.6 * R) / L;
+  const taper = (u: number) => (u <= uTip ? 1 : Math.sqrt(Math.max(0, 1 - ((u - uTip) / (1 - uTip)) ** 2)));
+  const shapeTube = (g: THREE.BufferGeometry, rad: (u: number) => number) => {
+    const P = g.attributes.position, U = g.attributes.uv, c = new THREE.Vector3(), v = new THREE.Vector3();
+    for (let i = 0; i < P.count; i++) { const u = U.getX(i); curve.getPointAt(u, c); v.fromBufferAttribute(P, i).sub(c); const len = v.length() || 1; v.multiplyScalar(rad(u) / len).add(c); P.setXYZ(i, v.x, v.y, v.z); }
+    P.needsUpdate = true; g.computeVertexNormals();
+  };
+  shapeTube(geo, (u) => Math.max(0.05, R * taper(u)));
   const m = new THREE.MeshPhysicalNodeMaterial();
   { const u = uv();   // u.x：長さ方向（0〜1）、u.y：まわり
     // 表皮の細胞：長さ方向 約 12 単位 × まわり 約 1.8 単位のれんが積み。境目がわずかに暗くくぼむ
-    const cl = u.x.mul(L / 12.0), row = u.y.mul((2 * Math.PI * R) / 1.8), off = row.floor().mul(0.37);
-    const cx = fract(cl.add(off)), cy = fract(row);
-    const wall = smoothstep(0.06, 0.0, cx.min(oneMinus(cx))).max(smoothstep(0.12, 0.0, cy.min(oneMinus(cy))));
+    // 2026-12-03：タイルのように見えないよう、列ごとに細胞の長さ（10〜15 単位）とずれを変え、境目を細く・浅くした
+    const row = u.y.mul((2 * Math.PI * R) / 1.8), rid = row.floor();
+    const rlen = fract(rid.mul(0.618).add(0.13)).mul(5.0).add(10.0);
+    const cl = u.x.mul(L).div(rlen).add(fract(rid.mul(0.37)).add(mx_noise_float(vec3(u.x.mul(6.0), rid, 0)).mul(0.25)));
+    const cx = fract(cl), cy = fract(row.add(mx_noise_float(vec3(u.x.mul(18.0), u.y.mul(4.0), 1)).mul(0.12)));
+    const wall = smoothstep(0.035, 0.0, cx.min(oneMinus(cx))).max(smoothstep(0.08, 0.0, cy.min(oneMinus(cy))));
     const tone = mx_noise_float(vec3(u.x.mul(40.0), u.y.mul(9.0), 0)).mul(0.5).add(0.5);
     const base = mix(vec3(0.62, 0.59, 0.47), vec3(0.72, 0.70, 0.60), tone);      // 白〜ごく淡い黄（土の中の若い根）
-    m.colorNode = base.mul(mix(float(1.0), float(0.72), wall));
+    m.colorNode = base.mul(mix(float(1.0), float(0.84), wall));
     m.roughnessNode = mix(float(0.55), float(0.4), uGrow); m.metalnessNode = float(0);
     const rim = pow(oneMinus(saturate(dot(normalView, positionViewDirection))), 2.0);
     m.emissiveNode = vec3(0.30, 0.28, 0.20).mul(rim).mul(0.25);                   // 若い根は少し透ける：縁がほんのり明るい
@@ -43,15 +58,26 @@ export function buildRoot(spec: { a: number[]; b: number[]; radius: number }, co
   const n = opts.hairs, rng = makeRng(2828);
   const pos = new Float32Array(n * 3), dir = new Float32Array(n * 3), len = new Float32Array(n), ph = new Float32Array(n);
   let k = 0;
+  // 根毛は粒のすき間へ伸びる。伸びる先がすぐ粒でふさがる向きは選び直し（最大 8 回）、それでも短い所には生やさない（短く切れた棒が「破片」に見えないように）
+  const reach = (p: THREE.Vector3, nrm: THREE.Vector3, want: number, k = 1.15) => {
+    // 当たり判定の球は見た目の粒の 9 割（world.ts）。見た目の粒（ゆがみ込み）に刺さらないよう k 倍で調べる
+    let maxLen = want;
+    for (const o of colliders) { const v = new THREE.Vector3(o.x, o.y, o.z).sub(p), tt = v.dot(nrm); if (tt < 0 || tt > maxLen + o.r) continue; const off2 = v.lengthSq() - tt * tt; const rr = o.r * k; if (off2 < rr * rr) maxLen = Math.min(maxLen, Math.max(0, tt - Math.sqrt(rr * rr - off2))); }
+    return maxLen;
+  };
   for (let t = 0; t < n * 6 && k < n; t++) {
-    const u = rng.next(), ang = rng.range(0, Math.PI * 2);
+    // 根毛は根元側（u 0〜0.62）だけ。先に近いほど若くて短い
+    const u = rng.next() * 0.62, want = (20 + 25 * rng.next() ** 1.5) * THREE.MathUtils.lerp(1, 0.3, THREE.MathUtils.smoothstep(u, 0.42, 0.62));
     const c = curve.getPointAt(u), tan = curve.getTangentAt(u), s1 = new THREE.Vector3().crossVectors(tan, up).normalize(), s2 = new THREE.Vector3().crossVectors(s1, tan);
-    const nrm = s1.multiplyScalar(Math.cos(ang)).addScaledVector(s2, Math.sin(ang)).normalize();
-    const p = c.addScaledVector(nrm, R * 0.98);
-    // 伸びる先に、すぐ大きな粒がある所は短くなる（根毛は粒のすき間へ伸びる）
-    let maxLen = 20 + 25 * rng.next() ** 1.5;
-    for (const o of colliders) { const v = new THREE.Vector3(o.x, o.y, o.z).sub(p), tt = v.dot(nrm); if (tt < 0 || tt > maxLen + o.r) continue; const off2 = v.lengthSq() - tt * tt; if (off2 < (o.r * 0.9) ** 2) maxLen = Math.min(maxLen, Math.max(4, tt - Math.sqrt((o.r * 0.9) ** 2 - off2))); }
-    pos.set([p.x, p.y, p.z], k * 3); dir.set([nrm.x, nrm.y, nrm.z], k * 3); len[k] = maxLen; ph[k] = rng.next(); k++;
+    let best = 0, bp: THREE.Vector3 | null = null, bn: THREE.Vector3 | null = null;
+    for (let tr = 0; tr < 8 && best < want * 0.7; tr++) {
+      const ang = rng.range(0, Math.PI * 2);
+      const nrm = s1.clone().multiplyScalar(Math.cos(ang)).addScaledVector(s2, Math.sin(ang)).normalize();
+      const p = c.clone().addScaledVector(nrm, R * 0.98), l = reach(p, nrm, want);
+      if (l > best) { best = l; bp = p; bn = nrm; }
+    }
+    if (!bp || !bn || best < Math.min(9, want * 0.6)) continue;
+    pos.set([bp.x, bp.y, bp.z], k * 3); dir.set([bn.x, bn.y, bn.z], k * 3); len[k] = best; ph[k] = rng.next(); k++;
   }
   type F = ReturnType<typeof float>; type V = ReturnType<typeof vec3>;
   const aP = instancedBufferAttribute(new THREE.InstancedBufferAttribute(pos, 3)) as unknown as V, aD = instancedBufferAttribute(new THREE.InstancedBufferAttribute(dir, 3)) as unknown as V;
@@ -73,5 +99,62 @@ export function buildRoot(spec: { a: number[]; b: number[]; radius: number }, co
     void attribute;
   }
   const hairs = new THREE.InstancedMesh(hg, hm, k); hairs.name = 'root_hairs'; hairs.frustumCulled = false; hairs.renderOrder = 4; group.add(hairs);
-  return { group, curve, radius: R, hairCount: k, /** 0＝痩せた状態（根毛が短い）〜 1＝豊かな状態 */ setGrow(v: number) { uGrow.value = v; } };
+  // 粘液：根の先を包む、ほぼ透明なゼリーの層（厚さ 3 単位＝30µm）。豊かな状態でふくらみ、痩せた状態ではちぢんで光らない
+  const MU = 3.0, uMu = uTip - 0.12;
+  const mg = new THREE.TubeGeometry(curve, 160, R, 32, false);
+  shapeTube(mg, (u) => (u < uMu ? R * 0.9 : R * taper(u) + MU * THREE.MathUtils.smoothstep(u, uMu, uMu + 0.06)));
+  const mm = new THREE.MeshPhysicalNodeMaterial({ transparent: true, depthWrite: false });
+  {
+    mm.positionNode = positionLocal.add(normalLocal.mul(mix(float(-1.6), float(0.6), uGrow)));
+    const rim = pow(oneMinus(saturate(dot(normalView, positionViewDirection))), 1.5);
+    mm.colorNode = vec3(0.82, 0.84, 0.80); mm.roughnessNode = mix(float(0.7), float(0.15), uGrow);
+    mm.opacityNode = rim.mul(mix(float(0.12), float(0.38), uGrow)).add(mix(float(0.02), float(0.05), uGrow)).mul(smoothstep(uMu, uMu + 0.05, uv().x));
+  }
+  const muc = new THREE.Mesh(mg, mm); muc.name = 'root_mucilage'; muc.renderOrder = 6; group.add(muc);
+  const tipP = curve.getPointAt(1), tipT = curve.getTangentAt(1);
+  const capS = new THREE.Mesh(new THREE.SphereGeometry(MU + 0.6, 16, 12), mm); capS.position.copy(tipP); capS.renderOrder = 6; group.add(capS);
+  // ボーダー細胞：根冠の先に丸い型、その後ろに中間の型、根毛のない部分のわきに細長い型（ダイズの割合 18%・49%・33%）
+  const bc: THREE.Matrix4[] = []; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), brng = makeRng(919);
+  for (let i = 0; i < 46; i++) {
+    const kind = brng.next(); const round = kind < 0.18, mid = kind < 0.67;
+    const u = round ? 1 - brng.next() * (1 - uTip) * 0.8 : mid ? uTip - brng.next() * 0.05 + 0.03 : uMu + brng.next() * (uTip - uMu);
+    const c = curve.getPointAt(Math.min(1, u)), tan = curve.getTangentAt(Math.min(1, u));
+    const s1 = new THREE.Vector3().crossVectors(tan, up).normalize(), s2 = new THREE.Vector3().crossVectors(s1, tan);
+    const a = brng.range(0, Math.PI * 2), nrm = s1.clone().multiplyScalar(Math.cos(a)).addScaledVector(s2, Math.sin(a));
+    const out = round && u > 0.995 ? tipT.clone().multiplyScalar(R * 0.1) : nrm.clone().multiplyScalar(R * taper(u));
+    const pos = c.clone().add(out).addScaledVector(nrm, brng.range(0.6, 2.4)).addScaledVector(tan, round ? brng.range(0, 3) : 0);
+    const len = round ? brng.range(2.5, 3) : mid ? brng.range(6, 10) : brng.range(15, 18), wid = round ? len * 0.92 : mid ? brng.range(2.6, 3.2) : brng.range(2.2, 2.8);
+    // 細長いものは根の向きにほぼ沿って寝る
+    const ax = tan.clone().applyAxisAngle(nrm, brng.range(-0.6, 0.6)).normalize();
+    q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax);
+    bc.push(m4.compose(pos, q, new THREE.Vector3(wid / 2, len / 2, wid / 2)).clone());
+  }
+  const bm = new THREE.MeshPhysicalNodeMaterial({ transparent: true });
+  {
+    const rim = pow(oneMinus(saturate(dot(normalView, positionViewDirection))), 1.4);
+    const gran = smoothstep(0.5, 0.8, mx_noise_float(positionLocal.mul(5.0)).add(0.5));
+    bm.colorNode = mix(vec3(0.70, 0.69, 0.60), vec3(0.50, 0.48, 0.40), gran.mul(0.6)); bm.roughnessNode = float(0.4);
+    bm.opacityNode = mix(float(0.35), float(0.9), smoothstep(0.2, 0.8, rim)).max(gran.mul(0.4));
+  }
+  const border = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), bm, bc.length); bc.forEach((mx, i) => border.setMatrixAt(i, mx)); border.name = 'root_border_cells'; border.renderOrder = 5; border.frustumCulled = false; group.add(border);
+  /** 根を横から見られる、すき間の多い向き（紹介カードのカメラ用） */
+  // 2026-12-03：光線の先が空いているだけでなく、カメラのまわり（視野の横）も粒から離れている所を選ぶ。目標の位置の前後も探す
+  const clearance = (p: THREE.Vector3) => { let m = Infinity; for (const o of colliders) m = Math.min(m, p.distanceTo(new THREE.Vector3(o.x, o.y, o.z)) - o.r * 1.2); return m; };
+  const viewFrom = (u0: number, dist: number) => {
+    let best = -Infinity, out = curve.getPointAt(u0), look = out.clone();
+    for (let du = -3; du <= 3; du++) {
+      const u = THREE.MathUtils.clamp(u0 + du * 0.04, 0.05, 0.97);
+      const c = curve.getPointAt(u), tan = curve.getTangentAt(u), s1 = new THREE.Vector3().crossVectors(tan, up).normalize(), s2 = new THREE.Vector3().crossVectors(s1, tan);
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2, nrm = s1.clone().multiplyScalar(Math.cos(a)).addScaledVector(s2, Math.sin(a));
+        const l = Math.min(reach(c.clone().addScaledVector(nrm, R), nrm, dist, 1.35), dist);
+        // カメラは常に dist だけ離す。あいだの粒は、紹介カードを開いている間だけ隠す（world.hideAlong）。すき間の多い向きを選ぶのは、隠す粒を少なくするため
+        const p = c.clone().addScaledVector(nrm, R + dist).addScaledVector(tan, dist * 0.25);
+        const sc = l * 2 + Math.min(clearance(c.clone().addScaledVector(nrm, R + l * 0.6)), 10) - Math.abs(du) * 2;
+        if (sc > best) { best = sc; out = p; look = c.clone().addScaledVector(nrm, R * 0.6); }
+      }
+    }
+    return { pos: out, look };
+  };
+  return { group, curve, radius: R, hairCount: k, viewFrom, /** 0＝痩せた状態（根毛が短い）〜 1＝豊かな状態 */ setGrow(v: number) { uGrow.value = v; } };
 }

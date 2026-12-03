@@ -34,7 +34,10 @@ async function main() {
   // 出会う：ステージ2 の 6 つの紹介カードと、本物の顕微鏡写真。カメラはその生き物のそばへ寄る
   const scope = await buildMicroscope('../');
   const IDS = ['acanthamoeba', 'acrobeloides', 'nitrosospira', 'streptomyces', 'root-hair', 'root-mucilage'];
-  let fixed: { pos: THREE.Vector3; look: THREE.Vector3 } | null = null;
+  let fixed: { pos: THREE.Vector3; look: THREE.Vector3; clear?: number; fog?: number } | null = null;
+  const fog = scene.fog as THREE.FogExp2, fog0 = fog.density;
+  // 根の紹介では、少し離れて根の全体と根毛を見せる：カメラと根のあいだの粒を隠し、もやを薄くする
+  const setView = (f: typeof fixed) => { fog.density = f?.fog ?? fog0; if (f?.clear) world.hideAlong(f.pos, f.look, f.clear); else world.hideAlong(null); };
   const spotOf = (id: string) => {
     const d = st.dwellers.spots(), m = st.microbes2.spots(), nA = st.dwellers.counts.amoeba, nC = m.length - st.microbes2.counts.streptomyces;
     const at = (v: number[] | undefined, dist: number) => { if (!v) return null; const p = new THREE.Vector3(v[0], v[1], v[2]), n = new THREE.Vector3(v[3], v[4], v[5]); const side = new THREE.Vector3(1, 0, 0).cross(n).normalize(); return { pos: p.clone().addScaledVector(n, dist).addScaledVector(side, dist * 0.5), look: p }; };
@@ -42,12 +45,12 @@ async function main() {
     if (id === 'acrobeloides') { const v = d[nA]; if (!v) return null; const p = new THREE.Vector3(v[0], v[1], v[2]), h = new THREE.Vector3(v[3], v[4], v[5]); return { pos: p.clone().addScaledVector(h, -16).add(new THREE.Vector3(0, 4, 0)), look: p }; }
     if (id === 'nitrosospira') return at(m[0], 1.4);
     if (id === 'streptomyces') return at(m[nC + 1] ?? m[nC], 9);
-    const c = st.root.curve, u = id === 'root-hair' ? 0.55 : 0.97, p = c.getPointAt(u); return { pos: p.clone().add(new THREE.Vector3(0, 9, 12)), look: p };
+    return { ...st.root.viewFrom(id === 'root-hair' ? 0.55 : 0.92, id === 'root-hair' ? 70 : 55), fog: 0.008, clear: 16 };
   };
-  const meet = (id: string) => { const s = SPECIES[id]; if (!s) return; fixed = spotOf(id); showCard(s, { narration: false, holdMs: 600000 }); scope.show(id, s.title ?? s.nameJa); };
+  const meet = (id: string) => { const s = SPECIES[id]; if (!s) return; fixed = spotOf(id); setView(fixed); showCard(s, { narration: false, holdMs: 600000 }); scope.show(id, s.title ?? s.nameJa); };
   const bar = document.createElement('div'); bar.className = 's2-meet';
   bar.innerHTML = '<b>出会う</b>' + IDS.map((id) => `<button class="btn" data-id="${id}">${(SPECIES[id]?.nameJa ?? id).replace(/（.*?）/g, '')}</button>`).join('') + '<button class="btn" data-id="">道にもどる</button>';
-  bar.addEventListener('click', (e) => { const id = (e.target as HTMLElement).closest('button')?.dataset.id; if (id === undefined) return; if (id) meet(id); else { fixed = null; hideCard(); scope.hide?.(); } });
+  bar.addEventListener('click', (e) => { const id = (e.target as HTMLElement).closest('button')?.dataset.id; if (id === undefined) return; if (id) meet(id); else { fixed = null; setView(null); hideCard(); scope.hide?.(); } });
   document.body.appendChild(bar);
   const cardQ = Q.get('card'); if (cardQ) setTimeout(() => meet(cardQ), 600);
   await renderer.compileAsync(scene, camera);
@@ -62,7 +65,7 @@ async function main() {
     if (post) post.render(); else renderer.render(scene, camera);
     hud.tick(now); frames++;
     const frozen = freeze > 0 && frames >= freeze; if (frozen) renderer.setAnimationLoop(null);
-    W.__state = { ready: frames > 3, frozen, frames, isWebGPU, tier, device, errors, stats: world.stats, hairs: st.root.hairCount, dwellers: st.dwellers.counts, spots: st.dwellers.spots(), microbes2: st.microbes2.counts, spots2: st.microbes2.spots() };
+    W.__state = { ready: frames > 3, frozen, frames, isWebGPU, tier, device, errors, stats: world.stats, hairs: st.root.hairCount, dwellers: st.dwellers.counts, spots: st.dwellers.spots(), microbes2: st.microbes2.counts, spots2: st.microbes2.spots(), views: [0.55, 0.92].map((u) => { const v = st.root.viewFrom(u, u < 0.9 ? 70 : 55); return [...v.pos.toArray(), ...v.look.toArray()].map((x) => +x.toFixed(1)); }), rootA: st.root.curve.getPointAt(0).toArray(), rootB: st.root.curve.getPointAt(1).toArray(), rootR: st.root.radius };
   };
   renderer.setAnimationLoop(frame);
 }
