@@ -1,5 +1,7 @@
 # 英語版の辞書：一時停止の「この区域の、本物との違い」（src/data/simplify.json。画面では先頭に「・」が付く）
 _S = {
+"患者の心臓の拍動（画面の明るさの脈）は、知覚加速 ×200 では3分に1回になってしまうので、×2.2 だけゆっくりにしています。":"At a ×200 perception boost, the patient's heartbeat (the pulse in screen brightness) would come once every 3 minutes, so it is slowed only ×2.2.",
+"肺胞マクロファージが這う速さ（実物 約0.5µm/分）は、見えるよう、知覚加速の ×2 よりずっと速く描いています。":"Alveolar macrophages really crawl about 0.5µm per minute; they are drawn much faster than the ×2 perception boost so you can see them move.",
 "毛細血管の網目の間隔は、実物（約100µm）よりせまく描いています（歩いて回れる広さにするため）。":"The capillary mesh is drawn tighter than in real life (about 100µm apart) so you can walk around it.",
 "本物の水晶体線維細胞はすき間なく重なっています。スーツの力で層の間を押し広げて進む、という作り事です。":"Real lens fiber cells are packed with no gaps. Pushing the layers apart with the suit is made up.",
 "視細胞の間隔は実物（2.7〜3.4µm）より広い 4.6µm、中心窩も小さく縮めています（歩いて通れるように）。":"Photoreceptors are spaced 4.6µm apart, wider than real (2.7–3.4µm), and the fovea is made smaller, so you can walk through.",
