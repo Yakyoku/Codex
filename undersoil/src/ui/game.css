@@ -294,3 +294,12 @@ body:has(.scope.on) .scan.on { opacity: 0 !important; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .btn.tool.teach { animation: none; box-shadow: 0 0 0 3px rgba(217,164,91,.55); } }
 /* 教えている間は、さわらずにいても操作のボタンを消さない（はじめての人が、光るボタンを見失わないように） */
 body.idle .actions:has(.teach) { opacity: 1; pointer-events: auto; }
+
+/* 結果の 3 つの目標（2026-12-03） */
+.res-goals { margin: 12px 0 4px; padding: 10px 12px; border-radius: var(--r-m); background: rgba(255,255,255,.04); border: 1px solid rgba(255,210,122,.25); }
+.res-goals > b { display: block; color: #ffd27a; margin-bottom: 6px; letter-spacing: .06em; }
+.res-goals div { display: flex; gap: 10px; align-items: baseline; margin: 5px 0; color: #bfb3a0; }
+.res-goals div.ok { color: #efe6d8; }
+.res-goals i { font-style: normal; font-size: 1.3em; color: #6f6352; } .res-goals div.ok i { color: #ffd27a; }
+.res-goals em { margin-left: 8px; font-style: normal; font-size: .78em; color: #1c1206; background: #ffd27a; border-radius: var(--r-s); padding: 1px 6px; }
+.res-goals small { display: block; color: #9d9282; font-size: .82em; }

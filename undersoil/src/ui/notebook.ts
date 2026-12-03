@@ -23,11 +23,11 @@ export const TASKS: { key: string; text: string }[] = [
   { key: 'voices', text: '地上で、ウグイス・ヒバリ・ミツバチの声を、ぜんぶ聞く' },
 ];
 /** これまでの記録（結果の画面に来るたびに 1 件。最大 10 件） */
-export type Rec = { d: string; min: number; links: number; awakened: number; carried: number; met: number; tasks: number; found: number; cond?: string };
+export type Rec = { d: string; min: number; links: number; awakened: number; carried: number; met: number; tasks: number; found: number; cond?: string; stars?: number };
 export const loadRecs = (): Rec[] => { try { const a = JSON.parse(localStorage.getItem('undersoil.records') ?? '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
 export const saveRec = (r: Rec) => { const a = loadRecs(); a.unshift(r); try { localStorage.setItem('undersoil.records', JSON.stringify(a.slice(0, 10))); } catch { /* noop */ } };
 const recTable = () => { const a = loadRecs(); if (!a.length) return '';
-  const cols: [keyof Rec, string][] = [['min', '遊んだ時間（分）'], ['links', '水の橋'], ['awakened', '目覚めた区画'], ['carried', '運ばれた細菌'], ['met', '出会った数'], ['tasks', '課題'], ['found', 'ふしぎ']];
+  const cols: [keyof Rec, string][] = [['min', '遊んだ時間（分）'], ['links', '水の橋'], ['awakened', '目覚めた区画'], ['carried', '運ばれた細菌'], ['met', '出会った数'], ['tasks', '課題'], ['found', 'ふしぎ'], ['stars', '目標の★']];
   const diff = (k: keyof Rec, i: number) => { const p = a[i + 1]; if (!p) return ''; const v = Math.round((Number(a[i][k]) - Number(p[k])) * 10) / 10; return v > 0 ? `<em class="up">▲${v}</em>` : v < 0 ? `<em class="dn">▼${-v}</em>` : ''; };
   return `<div class="nb-recs"><h3>これまでの記録 <small>新しい順。▲▼は前の回とのちがい</small></h3><table><tr><th>日付</th>${cols.map(([, n]) => `<th>${n}</th>`).join('')}</tr>${a.slice(0, 5).map((r, i) => `<tr><td>${new Date(r.d).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}${r.cond === 'summer' ? '（夏）' : r.cond === 'rain' ? '（雨）' : ''}</td>${cols.map(([k]) => `<td>${r[k]}${diff(k, i)}</td>`).join('')}</tr>`).join('')}</table></div>`; };
 export const tasksDone = () => { try { return new Set<string>(JSON.parse(localStorage.getItem('undersoil.tasks') ?? '[]')); } catch { return new Set<string>(); } };

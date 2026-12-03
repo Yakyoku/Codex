@@ -265,9 +265,21 @@ async function main() {
   // 結果の画面：地上で芽が開ききったら、今回の記録を出す（1 回だけ）
   const result = document.createElement('dialog'); result.className = 'notebook result'; document.body.append(result); let resultShown = false;
   const showResult = () => { resultShown = true; try { localStorage.setItem('undersoil.cleared', '1'); } catch { /* noop */ } const st = tools.stats, n = notebook.count();
-    saveRec({ d: new Date().toISOString(), min: Math.round(gameT / 6) / 10, links: st.links, awakened: st.awakened, carried, met: Object.keys(SPECIES).filter((id) => zukan.has(id)).length, tasks: tasksDone().size, found: [...foundSet()].filter((k) => k !== 'divcyst').length, cond: COND ?? undefined });
+    // 3 つの目標（2026-12-03、自己評価「遊びごたえ」）：ねらいを持ってもう一度遊べるように。取れなかった目標には、次にどうすればよいかを一言そえる。
+    // 一度取った目標は、条件（ふつうの春・夏の乾き・雨のあと）ごとに覚えておく
+    const GOALS: [string, string, boolean, string][] = [
+      ['half', '土の半分（6 区画）を目覚めさせる', st.awakened >= 6, '水の届いた区画に糖のしずくを置いて、微生物をふやす（糖は種のそばで補給できる。スキャンで活力が見える）'],
+      ['meet', '7 つの生き物すべてに出会う', n >= 7, '寄り道の謎と、菌糸の道のまわりを見てまわる'],
+      ['tasks', '観察の課題をすべて終える', tasksDone().size >= TASKS.length, '観察ノートの「課題」を見て、足りないものをさがす'],
+    ];
+    const gKey = 'undersoil.goals.' + (COND ?? 'spring'); let gHad: string[] = []; try { gHad = JSON.parse(localStorage.getItem(gKey) ?? '[]'); } catch { /* noop */ }
+    const gNew = GOALS.filter((x) => x[2] && !gHad.includes(x[0])).map((x) => x[0]); try { localStorage.setItem(gKey, JSON.stringify([...new Set([...gHad, ...gNew])])); } catch { /* noop */ }
+    const goalsHtml = `<div class="res-goals"><b>3 つの目標</b>${GOALS.map(([k, t, ok, hint]) => `<div class="${ok ? 'ok' : ''}"><i>${ok ? '★' : '☆'}</i><span>${t}${gNew.includes(k) ? '<em>はじめて達成</em>' : ''}${ok ? '' : `<small>つぎは：${hint}</small>`}</span></div>`).join('')}</div>`;
+    W.__goals = GOALS.map((x) => [x[0], x[2]]);
+    saveRec({ d: new Date().toISOString(), min: Math.round(gameT / 6) / 10, links: st.links, awakened: st.awakened, carried, met: Object.keys(SPECIES).filter((id) => zukan.has(id)).length, tasks: tasksDone().size, found: [...foundSet()].filter((k) => k !== 'divcyst').length, cond: COND ?? undefined, stars: GOALS.filter((x) => x[2]).length });
     result.innerHTML = `<h2>今回（こんかい）の記録（きろく）</h2><p class="nb-lead">種が目を覚まし、地上で芽が開きました。</p>
       <div class="res-grid"><div><b>${st.pours}</b><span>水をまいた回数</span></div><div><b>${st.links}</b><span>つないだ水の橋</span></div><div><b>${st.awakened}</b><span>目覚めた区画（12 のうち）</span></div><div><b>${st.sugars}</b><span>置いた糖のしずく</span></div><div><b>${carried}</b><span>菌糸で運ばれた細菌</span></div><div><b>${n}</b><span>出会った生き物（7 のうち）</span></div><div><b>${tools.wind === 'done' ? (st.windSurvived ? '○' : '△') : '—'}</b><span>乾きの風</span></div></div>
+      ${goalsHtml}
       ${bsong.song.length ? `<div class="res-song"><b>自分の土の歌</b><span>つないだ水の橋の順に、音が並んでいます ${songDots(bsong.song)}</span><div><button type="button" class="btn primary" data-play>▶ 聞く</button><button type="button" class="btn" data-keep>観察ノートに残す</button></div></div>` : ''}
       <div class="res-card"><button type="button" class="btn" data-card>記録カードを画像で保存</button></div>
       <div class="res-again"><b>ちがう条件で、もう一度</b><div><button type="button" class="btn" data-cond="summer">夏の乾き（むずかしい）</button><button type="button" class="btn" data-cond="rain">雨のあと（じっくり観察）</button>${COND ? '<button type="button" class="btn" data-cond="">ふつうの春</button>' : ''}</div></div>
