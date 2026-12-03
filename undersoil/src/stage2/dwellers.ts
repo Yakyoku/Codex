@@ -11,7 +11,7 @@ export interface Dwellers { group: THREE.Group; update(dt: number, t: number): v
 const rimOf = () => pow(oneMinus(saturate(dot(normalView, positionViewDirection).abs())), 1.6);
 
 /** 無色で半透明。輪郭だけがはっきり暗い（明視野の顕微鏡の見え方） */
-function clearMat(col: [number, number, number], face: number, edge: number, opts: { hyaline?: boolean; speck?: number; bend?: ReturnType<typeof makeBend>; pump?: boolean } = {}) {
+export function clearMat(col: [number, number, number], face: number, edge: number, opts: { hyaline?: boolean; speck?: number; bend?: ReturnType<typeof makeBend>; pump?: boolean } = {}) {
   const m = new THREE.MeshPhysicalNodeMaterial({ transparent: true, depthWrite: false, side: THREE.FrontSide });
   const rim = rimOf();
   // ライトに強く照らされるので、色は暗めに置く（無色で、背景がすけて見える）

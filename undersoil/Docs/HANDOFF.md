@@ -49,6 +49,7 @@
   - 決定 3 の進み：2026-12-03 アカントアメーバのモデル `assets/blender/creatures/acanthamoeba.py` → `public/models/creatures/acanthamoeba.glb`（シェイプキー flow。まだ場面に出していない。次は線虫のモデル）
   - 決定 3 の進み：2026-12-03 アクロベロイデスのモデル `assets/blender/creatures/acrobeloides.py` → `public/models/creatures/acrobeloides.glb`（まっすぐの姿。くねりは頂点色 G＝頭からの位置でゲーム側が曲げる）
   - 決定 3 の進み：2026-12-03 `src/stage2/dwellers.ts`（アメーバはう・乾くとシスト、線虫くねって通り道を往復）を `/stage2/` に出した。確認は `shots/s2_amoeba.png`・`s2_worm.png`
+  - 決定 3 の進み：2026-12-03 `src/stage2/microbes2.ts`（ニトロソスピラのかたまり・ストレプトマイセスの糸の網と胞子の数珠。式で作る）。確認 `shots/s2_nitro.png`・`s2_strep.png`
 - **持ち主の指示が依頼書（GAME_BRIEF.md）と食い違うときは、作業を始める前に「依頼書ではこうなっていますが、どうしますか」と伝える**（持ち主の希望 2026-11-28。持ち主も勘違いすることがあるので、指摘してほしいとのこと）。
 - **順番は依頼書どおり：ステージ1を最終品質まで仕上げてから次へ**。ステージ2（調査・事実確認・設計・台帳・区域 1 の試作まで済み）は**保留**。再開はステージ1（M3・M4）の完成後。
 - **実機診断の結果は、診断ページの「結果を送る」で Netlify のフォーム（名前 diag、formId 6b0829f66228584cbe74807c）に届く**。Netlify 連携の manage-form-submissions（get-submissions）で読み、`public/roadmap/data.json` の diag に足す。

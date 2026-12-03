@@ -1,0 +1,96 @@
+// ステージ2 の細菌 2 つ：ニトロソスピラ（ばね形の小さな細胞の集まり。動かない）と、ストレプトマイセス（粒の表面をはう、枝分かれした糸の網と胞子の数珠）。
+// 形は Docs/REFERENCE/species/nitrosospira.md・streptomyces.md の「モデルの推奨値」（△ は仮の値）。1 単位 = 10 µm。
+// どちらも無色・半透明（色素はつけない。仕様書）。形はここで式から作る（Blender は使わない）。
+import * as THREE from 'three/webgpu';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { World } from '../game/world';
+import { clearMat } from './dwellers';
+
+export interface Microbes2 { group: THREE.Group; counts: { nitrosospira: number; streptomyces: number; spores: number }; spots(): number[][] }
+
+/** ばね形：太さ 0.3µm の帯を、外径 0.8µm・ピッチ 0.25µm で 5 回巻いた長さ約 1.3µm（仕様書の推奨値 △） */
+function springGeo() {
+  const turns = 5, R = 0.025, pitch = 0.025, n = 60;
+  const pts: THREE.Vector3[] = [];
+  for (let i = 0; i <= n; i++) { const a = (i / n) * turns * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * R, Math.sin(a) * R, (i / n) * turns * pitch - (turns * pitch) / 2)); }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, 0.015, 4, false);
+}
+
+export function buildMicrobes2(world: World, opts: { colonies: number; nets: number }): Microbes2 {
+  const group = new THREE.Group(); group.name = 'microbes2';
+  let seed = 31; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const near = world.colliders.filter((c) => c.r > 2.5 && world.distToPath(new THREE.Vector3(c.x, c.y, c.z)) < 16);
+  // 当たり判定の球は、見た目の粒の 9 割の大きさ（world.ts）。粒の見た目の表面（形のゆがみ ±12% の上側）に置く
+  const SURF = 1.08 / 0.9;
+  const onSurface = (c: { x: number; y: number; z: number; r: number }, n: THREE.Vector3, lift: number) => new THREE.Vector3(c.x, c.y, c.z).addScaledVector(n, c.r * SURF + lift);
+  const spots: number[][] = [];
+  // ---- ニトロソスピラ：10〜30 個がぎっしり寄り集まったかたまり（さしわたし 3〜5µm）を、粒の表面に置く ----
+  const spring = springGeo();
+  const cells: THREE.Matrix4[] = []; const films: THREE.Matrix4[] = [];
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(1, 1, 1);
+  for (let k = 0; k < opts.colonies && near.length; k++) {
+    const c = near[Math.floor(rnd() * near.length)];
+    const n = new THREE.Vector3(rnd() - 0.5, rnd() * 0.8 + 0.2, rnd() - 0.5).normalize();
+    const center = onSurface(c, n, 0.12); spots.push([...center.toArray(), ...n.toArray()]);
+    const count = 10 + Math.floor(rnd() * 21), rad = 0.15 + rnd() * 0.08;
+    for (let i = 0; i < count; i++) {
+      const p = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize().multiplyScalar(rad * Math.cbrt(rnd()));
+      p.addScaledVector(n, -p.dot(n) * 0.5);
+      e.set(rnd() * 6.28, rnd() * 6.28, rnd() * 6.28); q.setFromEuler(e);
+      cells.push(m4.compose(center.clone().add(p), q, sc).clone());
+    }
+    // 集まりを包む薄い膜（粘り気のある物質。不透明度 10%）
+    q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+    films.push(m4.compose(center, q, new THREE.Vector3(rad * 1.35, rad * 0.9, rad * 1.35)).clone());
+  }
+  const nMat = clearMat([0.84, 0.86, 0.83], 0.45, 0.85);
+  const nMesh = new THREE.InstancedMesh(spring, nMat, Math.max(1, cells.length)); cells.forEach((m, i) => nMesh.setMatrixAt(i, m)); nMesh.count = cells.length; nMesh.renderOrder = 7; nMesh.frustumCulled = false;
+  const fMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 10), clearMat([0.8, 0.8, 0.78], 0.06, 0.18), Math.max(1, films.length)); films.forEach((m, i) => fMesh.setMatrixAt(i, m)); fMesh.count = films.length; fMesh.renderOrder = 8; fMesh.frustumCulled = false;
+  group.add(nMesh, fMesh);
+  // ---- ストレプトマイセス：1 個の胞子から放射状にのびる、枝分かれした糸（太さ 0.7µm）。粒の表面に沿ってはう ----
+  const hyphae: THREE.BufferGeometry[] = []; const spores: THREE.Matrix4[] = []; let nets = 0;
+  const HR = 0.035;
+  for (let k = 0; k < opts.nets && near.length; k++) {
+    const c = near.filter((g) => g.r > 4)[Math.floor(rnd() * near.filter((g) => g.r > 4).length)] ?? near[0];
+    const C = new THREE.Vector3(c.x, c.y, c.z);
+    const n0 = new THREE.Vector3(rnd() - 0.5, rnd() * 0.6 + 0.4, rnd() - 0.5).normalize(); nets++;
+    spots.push([...onSurface(c, n0, 0.05).toArray(), ...n0.toArray()]);
+    const proj = (p: THREE.Vector3) => p.sub(C).normalize().multiplyScalar(c.r * SURF + HR * 1.2).add(C);
+    // 枝：[出発点, 向き, 残りの長さ, 深さ]。枝の間隔は平均 1 単位（10µm △）、角度 60〜90 度
+    const stack: [THREE.Vector3, THREE.Vector3, number, number][] = [];
+    const t0 = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).cross(n0).normalize();
+    for (let a = 0; a < 5; a++) stack.push([proj(onSurface(c, n0, 0)), t0.clone().applyAxisAngle(n0, (a / 5) * Math.PI * 2 + rnd() * 0.5), 3 + rnd() * 3, 0]);
+    let segs = 0;
+    while (stack.length && segs < 90) {
+      const [start, dir, len, depth] = stack.pop()!; segs++;
+      const pts = [start.clone()]; const p = start.clone(); const d = dir.clone();
+      const steps = Math.max(2, Math.round(len / 0.25));
+      for (let s = 0; s < steps; s++) {
+        const nrm = p.clone().sub(C).normalize();
+        d.addScaledVector(nrm, -d.dot(nrm)).applyAxisAngle(nrm, (rnd() - 0.5) * 0.25).normalize();
+        p.addScaledVector(d, len / steps); proj(p); pts.push(p.clone());
+        if (depth < 3 && rnd() < (0.25 * len) / steps && s > 1) {
+          const side = rnd() < 0.5 ? 1 : -1; const ang = (Math.PI / 180) * (60 + rnd() * 30) * side;
+          stack.push([p.clone(), d.clone().applyAxisAngle(nrm, ang), len * (0.45 + rnd() * 0.35), depth + 1]);
+        }
+      }
+      hyphae.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, HR, 4, false));
+      // 糸の先のいくつかは、すき間へ立ち上がって胞子の数珠になる（直径 0.8µm の粒を 20〜40 個、まっすぐ〜ゆるいらせん）
+      if (depth >= 1 && rnd() < 0.35) {
+        const nrm = p.clone().sub(C).normalize(); const up = nrm.clone().addScaledVector(d, 0.6).normalize();
+        const cnt = 20 + Math.floor(rnd() * 21), tw = rnd() < 0.5 ? 0 : 0.35;
+        const side = new THREE.Vector3().crossVectors(up, nrm).normalize();
+        for (let i = 0; i < cnt; i++) {
+          const sp = p.clone().addScaledVector(up, 0.06 + i * 0.082).addScaledVector(side, Math.sin(i * tw) * 0.06).addScaledVector(nrm.clone().cross(side), (Math.cos(i * tw) - 1) * 0.06 * Math.sign(tw));
+          spores.push(m4.compose(sp, q.identity(), new THREE.Vector3(0.04, 0.04, 0.04)).clone());
+        }
+      }
+    }
+  }
+  if (hyphae.length) {
+    const hMesh = new THREE.Mesh(mergeGeometries(hyphae), clearMat([0.88, 0.88, 0.84], 0.35, 0.8)); hMesh.renderOrder = 7; hMesh.frustumCulled = false; group.add(hMesh);
+    hyphae.forEach((g) => g.dispose());
+  }
+  const sMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), clearMat([0.78, 0.78, 0.75], 0.65, 0.9), Math.max(1, spores.length)); spores.forEach((m, i) => sMesh.setMatrixAt(i, m)); sMesh.count = spores.length; sMesh.renderOrder = 7; sMesh.frustumCulled = false; group.add(sMesh);
+  return { group, counts: { nitrosospira: cells.length, streptomyces: nets, spores: spores.length }, spots: () => spots };
+}

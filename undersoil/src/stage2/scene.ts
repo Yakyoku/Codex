@@ -9,6 +9,7 @@ import { addLights, makeEnvironment } from '../game/env';
 import { buildFibres } from '../game/fibres';
 import { buildRoot } from './root';
 import { buildDwellers } from './dwellers';
+import { buildMicrobes2 } from './microbes2';
 import zone1 from '../data/stage2.zone1.layout.json';
 
 export async function createStage2(renderer: THREE.WebGPURenderer, base: string, tier: QualityTier) {
@@ -26,12 +27,13 @@ export async function createStage2(renderer: THREE.WebGPURenderer, base: string,
   scene.add(buildFibres(world.colliders, world.distToPath, lite ? 40 : 90));
   const root = buildRoot((zone1 as unknown as { root: { a: number[]; b: number[]; radius: number } }).root, world.colliders, { hairs: lite ? 500 : 1500 }); scene.add(root.group);
   const dwellers = await buildDwellers(base, world, { lod: q.grainLod === 0 && !lite ? 0 : 1, amoebae: lite ? 4 : 8, nematodes: lite ? 1 : 2 }); scene.add(dwellers.group);
+  const microbes2 = buildMicrobes2(world, { colonies: lite ? 6 : 12, nets: lite ? 2 : 4 }); scene.add(microbes2.group);
   scene.environment = makeEnvironment(renderer); scene.environmentIntensity = 0.55;
   const lights = addLights(scene, camera, { shadows: q.shadows });
   const syncAll = () => { world.syncWetness(); bridges.sync((c) => world.grid.cells[c].water); swarm.sync((c) => world.grid.cells[c].microbes); swarm2.sync((c) => world.grid.cells[c].microbes); };
   let acc = 0, syncT = 0, grow = 0, clock = 0;
   return {
-    scene, camera, world, root, dwellers, lights, q, tier,
+    scene, camera, world, root, dwellers, microbes2, lights, q, tier,
     update(dt: number) {
       acc += Math.min(dt, 0.1); while (acc >= 0.1) { world.grid.step(0.1); acc -= 0.1; }
       syncT += dt; if (syncT > 0.1) { syncT = 0; syncAll(); }
