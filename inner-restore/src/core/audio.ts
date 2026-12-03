@@ -162,10 +162,10 @@ export class GameAudio {
   private deg(d: number, oct: number) { const P = [0, 2, 4, 7, 9]; const o = Math.floor(d / 5), i = ((d % 5) + 5) % 5; return 110 * this.root * 2 ** (oct + o + P[i] / 12); }
   // 立ち上がりは 10ms 以上（それより速いと、高い倍音で「プツッ」と聞こえる。scripts/check-clicks.mjs）
   private note(t: number, f: number, dur: number, g: number, inst: string, bright: number) {
-    const c = this.ctx!; const out = c.createGain(); out.gain.value = 1; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900 + 5200 * bright; lp.Q.value = 0.4;
+    const c = this.ctx!; t = Math.max(t, c.currentTime + 0.02);   // コマが遅れて、始まる時刻がもう過ぎていると、立ち上がりを飛ばしていきなり鳴る（プツッ）。少し先から始める const out = c.createGain(); out.gain.value = 1; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900 + 5200 * bright; lp.Q.value = 0.4;
     out.connect(lp); lp.connect(this.music); lp.connect(this.verb);
     const env = (node: GainNode, a: number, peak: number, rel: number) => { node.gain.setValueAtTime(0, t); node.gain.linearRampToValueAtTime(peak, t + a); node.gain.setTargetAtTime(0, t + a, rel); };
-    const osc = (type: OscillatorType, fr: number, gain: number, a: number, rel: number, detune = 0) => { const o = c.createOscillator(); o.type = type; o.frequency.value = fr; o.detune.value = detune; const e = c.createGain(); env(e, a, gain, rel); o.connect(e); e.connect(out); o.start(t); o.stop(t + a + rel * 6 + 0.05); return o; };
+    const osc = (type: OscillatorType, fr: number, gain: number, a: number, rel: number, detune = 0) => { const o = c.createOscillator(); o.type = type; o.frequency.value = fr; o.detune.value = detune; const e = c.createGain(); env(e, a, gain, rel); o.connect(e); e.connect(out); o.start(t); o.stop(t + a + rel * 9 + 0.05); return o; };   // 止めるのは -78dB まで下がってから（-52dB で止めると、のこぎり波の途中で切れて「プツッ」。心臓の区域で見つかった）
     if (inst === 'bell') { osc('sine', f, g, 0.012, dur * 0.9); osc('sine', f * 2.76, g * 0.25, 0.012, dur * 0.25); osc('sine', f * 5.4, g * 0.08, 0.012, dur * 0.12); }
     else if (inst === 'mallet') { osc('sine', f, g, 0.01, dur * 0.35); osc('sine', f * 4, g * 0.2, 0.012, dur * 0.08); }
     else if (inst === 'flute') { osc('triangle', f, g * 0.9, 0.06, dur * 0.5); osc('sine', f * 2, g * 0.15, 0.08, dur * 0.4, 4);
