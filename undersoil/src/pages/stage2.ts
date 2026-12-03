@@ -9,6 +9,9 @@ import { savedTier } from '../ui/settings';
 import { createStage2 } from '../stage2/scene';
 import { makePost } from '../game/post';
 import { makeHud } from './hud';
+import { SPECIES } from '../game/species';
+import { showCard, hideCard } from '../ui/card';
+import { buildMicroscope } from '../game/microscope';
 
 const errors: string[] = []; addEventListener('error', (e) => errors.push(e.message)); addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
 const W = window as unknown as Record<string, unknown>; const $ = (id: string) => document.getElementById(id)!;
@@ -28,12 +31,32 @@ async function main() {
   const look = new THREE.Vector3(); const camT = Q.get('cam'), dbg = Q.get('pos'), freeze = Number(Q.get('freeze') ?? 0);
   // カメラ：道に沿ってゆっくり往復し、根のほうを少し向く
   const place = (u: number) => { world.path.getPointAt(Math.min(0.985, u), camera.position); world.path.getPointAt(Math.min(1, u + 0.06), look); camera.position.y += 1.0; const rc = st.root.curve.getPointAt(Math.min(1, 0.27 + u * 0.44)); look.lerp(rc, 0.35); camera.lookAt(look); };
+  // 出会う：ステージ2 の 6 つの紹介カードと、本物の顕微鏡写真。カメラはその生き物のそばへ寄る
+  const scope = await buildMicroscope('../');
+  const IDS = ['acanthamoeba', 'acrobeloides', 'nitrosospira', 'streptomyces', 'root-hair', 'root-mucilage'];
+  let fixed: { pos: THREE.Vector3; look: THREE.Vector3 } | null = null;
+  const spotOf = (id: string) => {
+    const d = st.dwellers.spots(), m = st.microbes2.spots(), nA = st.dwellers.counts.amoeba, nC = m.length - st.microbes2.counts.streptomyces;
+    const at = (v: number[] | undefined, dist: number) => { if (!v) return null; const p = new THREE.Vector3(v[0], v[1], v[2]), n = new THREE.Vector3(v[3], v[4], v[5]); const side = new THREE.Vector3(1, 0, 0).cross(n).normalize(); return { pos: p.clone().addScaledVector(n, dist).addScaledVector(side, dist * 0.5), look: p }; };
+    if (id === 'acanthamoeba') return at(d[1] ?? d[0], 5);
+    if (id === 'acrobeloides') { const v = d[nA]; if (!v) return null; const p = new THREE.Vector3(v[0], v[1], v[2]), h = new THREE.Vector3(v[3], v[4], v[5]); return { pos: p.clone().addScaledVector(h, -16).add(new THREE.Vector3(0, 4, 0)), look: p }; }
+    if (id === 'nitrosospira') return at(m[0], 1.4);
+    if (id === 'streptomyces') return at(m[nC + 1] ?? m[nC], 9);
+    const c = st.root.curve, u = id === 'root-hair' ? 0.55 : 0.97, p = c.getPointAt(u); return { pos: p.clone().add(new THREE.Vector3(0, 9, 12)), look: p };
+  };
+  const meet = (id: string) => { const s = SPECIES[id]; if (!s) return; fixed = spotOf(id); showCard(s, { narration: false, holdMs: 600000 }); scope.show(id, s.title ?? s.nameJa); };
+  const bar = document.createElement('div'); bar.className = 's2-meet';
+  bar.innerHTML = '<b>出会う</b>' + IDS.map((id) => `<button class="btn" data-id="${id}">${(SPECIES[id]?.nameJa ?? id).replace(/（.*?）/g, '')}</button>`).join('') + '<button class="btn" data-id="">道にもどる</button>';
+  bar.addEventListener('click', (e) => { const id = (e.target as HTMLElement).closest('button')?.dataset.id; if (id === undefined) return; if (id) meet(id); else { fixed = null; hideCard(); scope.hide?.(); } });
+  document.body.appendChild(bar);
+  const cardQ = Q.get('card'); if (cardQ) setTimeout(() => meet(cardQ), 600);
   await renderer.compileAsync(scene, camera);
   let last = 0, frames = 0, tu = 0.02;
   const frame = (now: number) => {
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
     if (Math.abs(target - cur) > 0.002) { cur += Math.sign(target - cur) * Math.min(Math.abs(target - cur), dt * 0.12); st.setWetAll(cur); }
-    if (dbg) { const v = dbg.split(',').map(Number); camera.position.set(v[0], v[1], v[2]); camera.lookAt(v[3], v[4], v[5]); }
+    if (fixed && !dbg) { camera.position.lerp(fixed.pos, Math.min(1, dt * 2.5 + (frames < 4 ? 1 : 0))); camera.lookAt(fixed.look); }
+    else if (dbg) { const v = dbg.split(',').map(Number); camera.position.set(v[0], v[1], v[2]); camera.lookAt(v[3], v[4], v[5]); }
     else if (camT !== null) place(Number(camT)); else { tu = (tu + dt * 0.012) % 1; place(0.02 + 0.9 * (0.5 - 0.5 * Math.cos(tu * Math.PI * 2))); }
     st.update(dt);
     if (post) post.render(); else renderer.render(scene, camera);
