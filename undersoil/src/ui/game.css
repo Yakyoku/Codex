@@ -74,14 +74,14 @@ dialog.settings ol.steps { margin: .6em 0; padding-left: 1.3em; line-height: 1.9
 @media (max-width: 720px), (max-height: 500px) { .scope { width: min(52vw, 420px); top: 52px; } .scope.cg-on { width: 92vw; } .scope-bar { font-size: 11px; gap: 6px; padding: 5px 8px; } }
 body.surface .scope:not(.no-cg) { display: none; }
 /* 小さな地図（左上） */
-.minimap { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(44px, calc(env(safe-area-inset-top) + 36px)); background: rgba(16, 13, 10, .62); border: 1px solid rgba(239, 230, 216, .22);
+.minimap { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(44px, calc(env(safe-area-inset-top) + 36px)); background: rgba(16, 13, 10, .82); border: 1px solid rgba(239, 230, 216, .22);
   border-radius: var(--r-m); padding: 2px; opacity: 0; pointer-events: none; transition: opacity .6s ease; z-index: 5; }
 .minimap.on { opacity: .92; }
 body.idle .minimap.on { opacity: .55; }
 body.clean .minimap, body.surface .minimap { display: none; }
 .minimap svg { display: block; }
-.mm-t { fill: #b9ad98; font-size: 8.5px; letter-spacing: .08em; }
-.mm-l { fill: #efe6d8; font-size: 7.5px; }
+.mm-t { fill: #b9ad98; font-size: 9.5px; letter-spacing: .04em; }
+.mm-l { fill: #efe6d8; font-size: 9.5px; font-weight: 600; paint-order: stroke; stroke: rgba(16,13,10,.85); stroke-width: 2.5px; }
 .mm-goal { fill: #ffd27a; font-weight: 700; }
 .mm-path { fill: none; stroke: rgba(239, 230, 216, .55); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 4; }
 .mm-seed { fill: rgba(217, 164, 65, .35); stroke: #d9a441; stroke-width: 1.2; }
