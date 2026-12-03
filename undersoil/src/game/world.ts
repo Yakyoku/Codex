@@ -10,7 +10,7 @@ export type Layout = typeof stage1Layout & { capsules?: number[][] };
 
 export interface Collider { x: number; y: number; z: number; r: number; }
 interface Placement { variant: string; lod: 0 | 1 | 2 | 3; pos: THREE.Vector3; quat: THREE.Quaternion; scale: THREE.Vector3; cell: number; seed: number; }
-const VARIANTS: Record<GrainKind, string[]> = { quartz: ['quartz_a', 'quartz_b', 'quartz_c'], aggregate: ['aggregate_a', 'aggregate_b', 'aggregate_c'], humus: ['humus_a', 'humus_b', 'humus_c'], clay: ['clay_a'] };
+const VARIANTS: Record<GrainKind, string[]> = { quartz: ['quartz_a', 'quartz_b', 'quartz_c', 'quartz_d', 'quartz_e'], aggregate: ['aggregate_a', 'aggregate_b', 'aggregate_c', 'aggregate_d'], humus: ['humus_a', 'humus_b', 'humus_c'], clay: ['clay_a', 'clay_b', 'clay_c'] };
 const kindOf = (v: string) => v.split('_')[0] as GrainKind;
 
 export interface World {

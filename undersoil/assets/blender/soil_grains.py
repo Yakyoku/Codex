@@ -123,11 +123,63 @@ def make_clay(seed):
     displace_noise(o, [(3.0, 0.012, 'n'), (16.0, 0.004, 'n')], seed)
     return o
 
+def make_quartz_angular(seed, elong=1.0):
+    """角ばった石英：割れたばかりの面が平らに残り、縁がとがる（川砂より、崩れた岩に近い粒）。elong>1 で細長いかけら"""
+    rng = random.Random(seed)
+    o = ico(5); o.scale = (elong, rng.uniform(0.6, 0.8), rng.uniform(0.45, 0.7)); bpy.ops.object.transform_apply(scale=True)
+    plane_cuts(o, 22, rng, depth=(0.45, 0.8))
+    remesh(o, 0.011)
+    displace_noise(o, [(2.0, 0.015, 'n'), (30.0, 0.004, 'ridge'), (100.0, 0.0015, 'n')], seed)
+    return o
+
+def make_quartz_shard(seed):
+    return make_quartz_angular(seed, 1.7)
+
+def make_aggregate_porous(seed):
+    """穴だらけの団粒：ミミズのふんや根のまわりにできる、すき間の多い塊（孔を深く大きく）"""
+    rng = random.Random(seed); parts = []
+    core = ico(3, 0.5); core.scale = (1.0, 0.9, 0.8); parts.append(core)
+    for i in range(rng.randint(90, 120)):
+        d = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 0.9))).normalized() * (0.35 + 0.4 * rng.random() ** 0.6)
+        r = 0.05 + 0.18 * rng.random() ** 2
+        p = ico(2, r); p.location = d; parts.append(p)
+    o = join(parts); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    remesh(o, 0.016); smooth(o, 1, 0.25)
+    # 孔：表面の点を 20〜30 か所、丸くえぐる → 作り直して滑らかにし、最後に細かい凹凸
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    for _ in range(rng.randint(20, 30)):
+        c = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 0.9))).normalized()
+        rad, dep = rng.uniform(0.12, 0.26), rng.uniform(0.12, 0.22)
+        for v in bm.verts:
+            d = (v.co.normalized() - c).length
+            if d < rad: v.co -= v.co.normalized() * dep * (1 - (d / rad) ** 2) ** 2
+    bm.to_mesh(o.data); bm.free()
+    remesh(o, 0.016); smooth(o, 2, 0.4)
+    displace_noise(o, [(1.6, 0.04, 'n'), (14.0, 0.02, 'ridge'), (40.0, 0.01, 'n'), (95.0, 0.004, 'n')], seed)
+    return o
+
+def make_clay_flat(seed):
+    """平たい粘土の板：薄い板が少しずつずれて重なる、ほぼ平らな束（make_clay より板が広く、束は低い）"""
+    rng = random.Random(seed); parts = []
+    for i in range(rng.randint(3, 5)):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=rng.uniform(0.8, 1.1), depth=rng.uniform(0.03, 0.05))
+        p = bpy.context.object
+        p.location = (rng.uniform(-0.35, 0.35), rng.uniform(-0.3, 0.3), i * 0.05 - 0.1)
+        p.rotation_euler = (rng.uniform(-0.06, 0.06), rng.uniform(-0.06, 0.06), rng.uniform(0, 3.14))
+        p.scale = (1, rng.uniform(0.55, 0.9), 1); parts.append(p)
+    o = join(parts); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    remesh(o, 0.014)
+    displace_noise(o, [(2.5, 0.01, 'n'), (18.0, 0.004, 'n')], seed)
+    return o
+
 SPECS = [  # 名前, 作る関数, 種, LOD0 の面数, LOD1 の面数
     ('quartz_a', make_quartz, 1, 2200, 420, 110), ('quartz_b', make_quartz, 2, 2200, 420, 110), ('quartz_c', make_quartz, 5, 2200, 420, 110),
     ('aggregate_a', make_aggregate, 3, 3000, 600, 150), ('aggregate_b', make_aggregate, 8, 3000, 600, 150), ('aggregate_c', make_aggregate, 11, 3000, 600, 150),
     ('humus_a', make_humus, 4, 2400, 480, 130), ('humus_b', make_humus_tissue, 9, 2400, 480, 130), ('humus_c', make_humus_pellet, 12, 2000, 420, 120),
     ('clay_a', make_clay, 6, 900, 220, 48),
+    ('quartz_d', make_quartz_angular, 21, 2200, 420, 110), ('quartz_e', make_quartz_shard, 22, 2200, 420, 110),
+    ('aggregate_d', make_aggregate_porous, 23, 3000, 600, 150),
+    ('clay_b', make_clay_flat, 24, 900, 220, 48), ('clay_c', make_clay_flat, 25, 900, 220, 48),
 ]
 
 def lowpoly(high, name, tris):

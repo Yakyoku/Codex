@@ -7,7 +7,7 @@ const dir = new URL('../src/data/species/', import.meta.url);
 const all = readdirSync(dir).map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8')));
 
 describe('生き物のデータと台帳', () => {
-  it('17 件ある（ステージ1 が 11、ステージ2 が 6）', () => expect(all.length).toBe(17));
+  it('21 件ある（ステージ1 が 15〔地上の声 3 と白詰草を含む〕、ステージ2 が 6）', () => expect(all.length).toBe(21));
   for (const s of all) {
     it(`${s.nameJa}：台帳に載っている`, () => {
       expect(ledger).toContain(s.nameJa.replace(/（.*）/, ''));
