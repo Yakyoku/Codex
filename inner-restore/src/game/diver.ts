@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { loadGLB } from '../core/assets';
 import { tsl } from '../core/tsl';
-const { vertexColor, color, float, pow, saturate, dot, normalView, positionViewDirection, mix, vec3, positionView, viewZToPerspectiveDepth, cameraNear, cameraFar } = tsl;
+const { positionLocal, vertexColor, color, float, pow, saturate, dot, normalView, positionViewDirection, mix, vec3, positionView, viewZToPerspectiveDepth, cameraNear, cameraFar, uv, sin, abs, fract, smoothstep, bumpMap, time, min } = tsl;
 
 /** 主人公（ナノスーツの潜行士）。継ぎ目のない体を、ボーン（骨）で曲げて動かす。
  *  ボーンの向き（ねじれ）に左右されないよう、「体の向きを基準にした軸」で回す：
@@ -43,7 +43,7 @@ export class Diver {
       const m = o as THREE.Mesh; m.frustumCulled = false;
       if (!m.isMesh) return;
       const mats = (Array.isArray(m.material) ? m.material : [m.material]) as THREE.MeshPhysicalMaterial[];
-      const out = mats.map((mt) => Diver.restyle(mt, rich));
+      const out = mats.map((mt) => Diver.restyle(mt, rich, m.name));
       m.material = Array.isArray(m.material) ? out : out[0];
     });
     const q = new THREE.Quaternion();
@@ -74,7 +74,7 @@ export class Diver {
     return d;
   }
   /** 透明感のある色合い：真珠のような光の干渉、つやの層、縁がほんのり光る（内側から光が透けて見える） */
-  private static restyle(src: THREE.MeshPhysicalMaterial, rich: boolean): THREE.Material {
+  private static restyle(src: THREE.MeshPhysicalMaterial, rich: boolean, mesh = ''): THREE.Material {
     const name = src.name;
     if (name === 'glow') { src.emissiveIntensity = 1.8; return src; }
     const m = new THREE.MeshPhysicalNodeMaterial(); m.name = name;
@@ -99,6 +99,29 @@ export class Diver {
     } else {
       m.colorNode = vc.mul(color(0xd0c0ff)).mul(1.2); m.roughness = 0.25; m.clearcoat = 0.6;
       m.emissiveNode = color(0x7b4dff).mul(rim.mul(0.45));
+    }
+    // 細部（映像の第2ラウンド⑬）：近くで見たときの作り込み。形は変えず、表面の起伏と光だけで足す
+    //   スーツ：細かな斜めのキルティング（布の縫い目）で、つるつるのゴムのように見えないように
+    //   装甲：板の継ぎ目の細い溝と、継ぎ目の一部がゆっくり明滅する青白い光（道具の動いている感じ）
+    //   遠くでは画素より細かくなってちらつくので、近いときだけ（カメラから 7µm 以内）効かせる
+    const near = smoothstep(7, 2.5, positionView.z.negate());
+    if (name === 'suit') {
+      const u = uv().mul(150); const q = abs(sin(u.x.add(u.y))).mul(abs(sin(u.x.sub(u.y)))).pow(0.5);
+      m.normalNode = bumpMap(q.mul(near), float(0.9));
+    } else if (name === 'armor' && mesh.startsWith('helmet')) {
+      // ヘルメット（固い1つの部品）：後頭部をめぐる細い溝と、その中をゆっくり流れる青白い光の帯
+      const y = positionLocal.y, ring = float(1).sub(smoothstep(0.0, 0.012, abs(y.sub(0.852))));
+      m.normalNode = bumpMap(float(1).sub(ring.mul(near)), float(0.8));
+      const flow = sin(time.mul(1.2).add(positionLocal.x.mul(30))).mul(0.5).add(0.5).pow(2);
+      m.emissiveNode = (m.emissiveNode as never as ReturnType<typeof color>).add(color(0xb8f4ff).mul(ring.mul(flow).mul(0.8)));
+    } else if (name === 'armor') {
+      const u = uv().mul(18), gx = fract(u.x), gy = fract(u.y);
+      const seam = float(1).sub(smoothstep(0.0, 0.035, min(min(gx, float(1).sub(gx)), min(gy, float(1).sub(gy)))));   // 継ぎ目ほど 1
+      m.normalNode = bumpMap(float(1).sub(seam.mul(near)), float(0.6));
+      const pulse = sin(time.mul(1.6).add(uv().y.mul(40))).mul(0.5).add(0.5).pow(3);
+      const accent = seam.mul(smoothstep(0.55, 0.9, fract(uv().x.mul(5.0)))).mul(pulse).mul(near);   // 継ぎ目のうち、とびとびの所だけ光る
+      m.emissiveNode = (m.emissiveNode as never as ReturnType<typeof color>).add(color(0xb8f4ff).mul(accent.mul(0.9)));
+      m.colorNode = (m.colorNode as never as ReturnType<typeof color>).mul(float(1).sub(seam.mul(near).mul(0.35)));
     }
     m.envMapIntensity = 2.0;
     // 見た目の案の見比べ用（?suit=grey／?suit=matte）。指定がなければ、これまでどおりの紫
