@@ -118,6 +118,14 @@ export function makeSoilMaterial(kind: GrainKind, na: THREE.Texture, detail: THR
     m.sheenNode = vec3(0.55, 0.48, 0.40).mul(oneMinus(wet).mul(kind === 'aggregate' ? 0.55 : 0.4));
     m.sheenRoughnessNode = float(0.75);
   }
+  // 粒の形のくり返しを消す（2026-12-03、自己評価「見た目」）：同じ形の模型を何千回も使っているので、粒ごとの乱数で、
+  // 中心からの距離を低い周波数のノイズで ±12% ゆがめる（へこみ・ふくらみ・平たい面）。中心からの向きで決めるので、粒の大きさに関係なく同じ効き方。
+  // 模型を増やさずに（容量 0）、ほぼ 1 粒ごとにちがう形になる。当たり判定は元の形のまま（ずれは 1 割ほどで、歩くのに影響しない）
+  if (!(typeof location !== 'undefined' && location.search.includes('noshape'))) {
+    const dir = positionLocal.normalize();
+    const warp = mx_noise_float(dir.mul(1.6).add(seed.mul(17.0))).mul(0.12).add(mx_noise_float(dir.mul(3.1).add(seed.mul(5.0))).mul(0.04));
+    m.positionNode = positionLocal.mul(warp.add(1.0));
+  }
   m.envMapIntensity = 1;
   return m;
 }
