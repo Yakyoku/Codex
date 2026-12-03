@@ -137,6 +137,34 @@ export function buildRoot(spec: { a: number[]; b: number[]; radius: number }, co
     bm.opacityNode = mix(float(0.35), float(0.9), smoothstep(0.2, 0.8, rim)).max(gran.mul(0.4));
   }
   const border = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), bm, bc.length); bc.forEach((mx, i) => border.setMatrixAt(i, mx)); border.name = 'root_border_cells'; border.renderOrder = 5; border.frustumCulled = false; group.add(border);
+  // 墨汁：粘液はそのままでは見えない。墨汁を入れると、墨の粒が粘液の中に入れず、透明な層として浮かび上がる（ダイズ、Ropitaux 2020 図4）。
+  // ボーダー細胞のまわりにも、細胞の 2〜7 倍の面積の透明な粘液がつく（同）。墨の粒は本物では 1µm より小さいが、見えるように大きくしている
+  const uInk = uniform(0);
+  // 顕微鏡で見るのは、ピントの合った薄い面だけ。墨の粒は、見る向きに垂直で根の中心を通る、厚さ 6 単位（60µm）の層にだけ置く（初めて入れるときに作る）
+  let ink: THREE.InstancedMesh | null = null, inkN = 0;
+  const buildInk = (viewDir: THREE.Vector3) => {
+  const inkPts: THREE.Matrix4[] = []; const irng = makeRng(4242);
+  const cells = bc.map((mx) => { const p = new THREE.Vector3(), qq = new THREE.Quaternion(), sc = new THREE.Vector3(); mx.decompose(p, qq, sc); return { p, r: Math.max(sc.x, sc.y) * 1.9 + 0.5 }; });
+  const nearCols = colliders.filter((o) => new THREE.Vector3(o.x, o.y, o.z).distanceTo(tipP) < L * 0.4 + o.r);
+  const wantInk = Math.min(6000, opts.hairs * 6);
+  for (let t = 0; t < wantInk * 60 && inkPts.length < wantInk; t++) {
+    const u = (uMu - 0.1) + irng.next() * (1.12 - (uMu - 0.1));
+    const c = u <= 1 ? curve.getPointAt(u) : tipP.clone().addScaledVector(tipT, (u - 1) * L), tan = u <= 1 ? curve.getTangentAt(u) : tipT;
+    const s1 = new THREE.Vector3().crossVectors(tan, up).normalize(), s2 = new THREE.Vector3().crossVectors(s1, tan);
+    const a = irng.range(0, Math.PI * 2), rr = Math.sqrt(irng.next()) * (R + 24);
+    const p = c.clone().addScaledVector(s1, Math.cos(a) * rr).addScaledVector(s2, Math.sin(a) * rr);
+    if (Math.abs(p.clone().sub(c).dot(viewDir)) > 3) continue;
+    const lim = u > 1 ? -1 : u >= uMu ? R * taper(u) + MU + 0.9 : R + 0.4;
+    if (u <= 1 && rr < lim) continue;
+    if (p.distanceTo(tipP) < MU + 1.5) continue;
+    if (cells.some((cc) => cc.p.distanceTo(p) < cc.r)) continue;
+    if (nearCols.some((o) => p.distanceTo(new THREE.Vector3(o.x, o.y, o.z)) < o.r * 1.12)) continue;
+    inkPts.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z));
+  }
+  const im = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+  im.colorNode = vec3(0.10, 0.095, 0.09); im.opacityNode = uInk.mul(0.9);
+  const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.6, 0), im, Math.max(1, inkPts.length)); inkPts.forEach((mx, i) => mesh.setMatrixAt(i, mx)); mesh.count = inkPts.length; mesh.name = 'india_ink'; mesh.frustumCulled = false; mesh.renderOrder = 3; group.add(mesh); ink = mesh; inkN = inkPts.length;
+  };
   /** 根を横から見られる、すき間の多い向き（紹介カードのカメラ用） */
   // 2026-12-03：光線の先が空いているだけでなく、カメラのまわり（視野の横）も粒から離れている所を選ぶ。目標の位置の前後も探す
   const clearance = (p: THREE.Vector3) => { let m = Infinity; for (const o of colliders) m = Math.min(m, p.distanceTo(new THREE.Vector3(o.x, o.y, o.z)) - o.r * 1.2); return m; };
@@ -156,5 +184,5 @@ export function buildRoot(spec: { a: number[]; b: number[]; radius: number }, co
     }
     return { pos: out, look };
   };
-  return { group, curve, radius: R, hairCount: k, viewFrom, /** 0＝痩せた状態（根毛が短い）〜 1＝豊かな状態 */ setGrow(v: number) { uGrow.value = v; } };
+  return { group, curve, radius: R, hairCount: k, viewFrom, get inkCount() { return inkN; }, /** 墨汁（0〜1）。view はカメラの位置と見る点（ピントの面の向きを決める） */ setInk(v: number, view?: { pos: THREE.Vector3; look: THREE.Vector3 }) { if (v > 0 && !ink && view) buildInk(view.pos.clone().sub(view.look).normalize()); uInk.value = v; if (ink) ink.visible = v > 0.001; }, /** 0＝痩せた状態（根毛が短い）〜 1＝豊かな状態 */ setGrow(v: number) { uGrow.value = v; } };
 }

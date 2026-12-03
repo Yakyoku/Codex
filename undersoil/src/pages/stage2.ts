@@ -55,11 +55,17 @@ async function main() {
   bar.innerHTML = '<b>出会う</b>' + IDS.map((id) => `<button class="btn" data-id="${id}">${(SPECIES[id]?.nameJa ?? id).replace(/（.*?）/g, '')}</button>`).join('') + '<button class="btn" data-id="">道にもどる</button>';
   bar.addEventListener('click', (e) => { const id = (e.target as HTMLElement).closest('button')?.dataset.id; if (id === undefined) return; if (id) meet(id); else { fixed = null; setView(null); hideCard(); scope.hide?.(); } });
   document.body.appendChild(bar);
+  // 墨汁の実験（2026-12-03）：根の先が見える所へ寄って、墨の粒を 2 秒かけて広げる。粘液が、粒のない透明な層として浮かび上がる
+  let inkT = Q.get('ink') !== null ? 1 : 0, inkV = 0, inkView: { pos: THREE.Vector3; look: THREE.Vector3 } | null = null; const inkBtn = $('ink'), inkNote = $('inkNote');
+  const setInk = (on: boolean) => { inkT = on ? 1 : 0; inkBtn.textContent = on ? '墨汁をぬく' : '墨汁（ぼくじゅう）を入れる'; inkBtn.setAttribute('aria-pressed', String(on)); inkNote.hidden = !on; if (on) { hideCard(); scope.hide?.(); fixed = spotOf('root-mucilage'); inkView = fixed; setView(fixed); } };
+  inkBtn.addEventListener('click', () => setInk(inkT === 0));
+  if (inkT) setTimeout(() => setInk(true), 600);
   const cardQ = Q.get('card'); if (cardQ) setTimeout(() => meet(cardQ), 600);
   await renderer.compileAsync(scene, camera);
   let last = 0, frames = 0, tu = 0.02;
   const frame = (now: number) => {
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
+    if (Math.abs(inkT - inkV) > 0.001) { inkV += Math.sign(inkT - inkV) * Math.min(Math.abs(inkT - inkV), dt * 0.5); st.root.setInk(inkV, inkView ?? undefined); }
     if (Math.abs(target - cur) > 0.002) { cur += Math.sign(target - cur) * Math.min(Math.abs(target - cur), dt * 0.12); st.setWetAll(cur); }
     if (fixed && !dbg) { camera.position.lerp(fixed.pos, Math.min(1, dt * 2.5 + (frames < 4 ? 1 : 0))); camera.lookAt(fixed.look); }
     else if (dbg) { const v = dbg.split(',').map(Number); camera.position.set(v[0], v[1], v[2]); camera.lookAt(v[3], v[4], v[5]); }
@@ -68,7 +74,7 @@ async function main() {
     if (post) post.render(); else renderer.render(scene, camera);
     hud.tick(now); frames++;
     const frozen = freeze > 0 && frames >= freeze; if (frozen) renderer.setAnimationLoop(null);
-    W.__state = { ready: frames > 3, frozen, frames, isWebGPU, tier, device, errors, stats: world.stats, hairs: st.root.hairCount, dwellers: st.dwellers.counts, spots: st.dwellers.spots(), microbes2: st.microbes2.counts, spots2: st.microbes2.spots(), views: [0.55, 0.92].map((u) => { const v = st.root.viewFrom(u, u < 0.9 ? 70 : 55); return [...v.pos.toArray(), ...v.look.toArray()].map((x) => +x.toFixed(1)); }), rootA: st.root.curve.getPointAt(0).toArray(), rootB: st.root.curve.getPointAt(1).toArray(), rootR: st.root.radius };
+    W.__state = { ready: frames > 3, frozen, frames, isWebGPU, tier, device, errors, stats: world.stats, hairs: st.root.hairCount, ink: st.root.inkCount, dwellers: st.dwellers.counts, spots: st.dwellers.spots(), microbes2: st.microbes2.counts, spots2: st.microbes2.spots(), views: [0.55, 0.92].map((u) => { const v = st.root.viewFrom(u, u < 0.9 ? 70 : 55); return [...v.pos.toArray(), ...v.look.toArray()].map((x) => +x.toFixed(1)); }), rootA: st.root.curve.getPointAt(0).toArray(), rootB: st.root.curve.getPointAt(1).toArray(), rootR: st.root.radius };
   };
   renderer.setAnimationLoop(frame);
 }
