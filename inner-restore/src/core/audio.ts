@@ -1,5 +1,6 @@
 // 音：Web Audio API。持続音・心拍・効果音はその場で合成し、区域の環境音は素材ファイル（tools/make_audio.py で作る）を重ねる。
 // ユーザーの操作のあとで start() を呼ぶこと。
+import { verbOf, makeImpulse } from './verb';
 export class GameAudio {
   ctx: AudioContext | null = null;
   private master!: GainNode; private muffle!: BiquadFilterNode;
@@ -37,9 +38,9 @@ export class GameAudio {
     // 確認用：最終の出力を録音できる口（scripts/audio-check.mjs が使う）
     if (new URLSearchParams(location.search).has('audiotap')) { const d = c.createMediaStreamDestination(); lim.connect(d); (window as unknown as { __audioTap?: MediaStream }).__audioTap = d.stream; }
     if (this.mono) { c.destination.channelCount = 1; c.destination.channelCountMode = 'explicit'; c.destination.channelInterpretation = 'speakers'; }
-    // 残響：体の中の、濡れた小さな部屋の響き（器官ごとに長さを変える。心臓・肺は長め、目・脳は短め）。雑音から合成した応答を畳み込む
-    const rt = ({ eye: 0.9, nose: 1.1, lung: 1.8, gut: 1.4, vessel: 1.3, heart: 2.0, brain: 1.0 } as Record<string, number>)[this.theme] ?? 1.2;
-    this.verb = c.createConvolver(); this.verb.buffer = this.impulse(rt); this.verbG = c.createGain(); this.verbG.gain.value = 0.22;
+    // 残響：器官ごとに、長さだけでなく響きの性格（間・こもり・明るさ・壁のはね返り・管の反射・脈打ち・広がり）を作り分ける（src/core/verb.ts）
+    const vp = verbOf(this.theme), ir = makeImpulse(vp, c.sampleRate), vb = c.createBuffer(2, ir[0].length, c.sampleRate); vb.copyToChannel(ir[0] as Float32Array<ArrayBuffer>, 0); vb.copyToChannel(ir[1] as Float32Array<ArrayBuffer>, 1);
+    this.verb = c.createConvolver(); this.verb.buffer = vb; this.verbG = c.createGain(); this.verbG.gain.value = vp.wet;
     this.verb.connect(this.verbG); this.verbG.connect(this.master); this.sfx.connect(this.verb); comp.connect(this.verb);
     // iPhone などで、画面に触れるたびに音の再生を確実に再開する（自動で止められたとき）
     const wake = () => { if (c.state !== 'running') void c.resume(); }; addEventListener('touchend', wake); addEventListener('pointerdown', wake); addEventListener('keydown', wake);
@@ -230,11 +231,6 @@ export class GameAudio {
     if (L.positionX) { L.positionX.setTargetAtTime(pos.x, t, 0.05); L.positionY.setTargetAtTime(pos.y, t, 0.05); L.positionZ.setTargetAtTime(pos.z, t, 0.05);
       L.forwardX.setTargetAtTime(fwd.x, t, 0.05); L.forwardY.setTargetAtTime(fwd.y, t, 0.05); L.forwardZ.setTargetAtTime(fwd.z, t, 0.05); L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; }
     else (L as unknown as { setPosition(x: number, y: number, z: number): void }).setPosition(pos.x, pos.y, pos.z);
-  }
-  private impulse(sec: number) {
-    const c = this.ctx!, n = Math.floor(c.sampleRate * sec), b = c.createBuffer(2, n, c.sampleRate);
-    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) { const u = i / n; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - u, 3.2) * (u < 0.01 ? u / 0.01 : 1); } }
-    return b;
   }
   /** 足音：濡れた膜を踏む、やわらかく短い音。床の柔らかさ（音の高さ）は器官ごと */
   step(strength: number) {

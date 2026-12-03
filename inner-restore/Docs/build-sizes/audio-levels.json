@@ -1,16 +1,60 @@
 {
- "at": "2026-12-02T21:51:36.396Z",
+ "at": "2026-12-03T00:48:28.223Z",
  "zones": {
   "retina": {
    "all": {
-    "LUFS": -19.4,
+    "LUFS": -19.8,
     "peak_dBTP": -3
+   },
+   "music": {
+    "LUFS": -24.8,
+    "peak_dBTP": -14.1
+   },
+   "sfx": {
+    "LUFS": -22.4,
+    "peak_dBTP": -3
+   }
+  },
+  "villi": {
+   "all": {
+    "LUFS": -22.4,
+    "peak_dBTP": -3
+   },
+   "music": {
+    "LUFS": -23.4,
+    "peak_dBTP": -11.8
+   },
+   "sfx": {
+    "LUFS": -24.6,
+    "peak_dBTP": -3.2
+   }
+  },
+  "myo": {
+   "all": {
+    "LUFS": -22.3,
+    "peak_dBTP": -3
+   },
+   "music": {
+    "LUFS": -24.3,
+    "peak_dBTP": -12.2
+   },
+   "sfx": {
+    "LUFS": -26.8,
+    "peak_dBTP": -3.2
    }
   },
   "cortex": {
    "all": {
-    "LUFS": -19.1,
-    "peak_dBTP": -2.8
+    "LUFS": -19.3,
+    "peak_dBTP": -2.6
+   },
+   "music": {
+    "LUFS": -23.7,
+    "peak_dBTP": -12.4
+   },
+   "sfx": {
+    "LUFS": -17.4,
+    "peak_dBTP": -2.9
    }
   }
  },
