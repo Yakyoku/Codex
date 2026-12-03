@@ -287,3 +287,10 @@ body:has(.scope.on) .scan.on { opacity: 0 !important; pointer-events: none; }
 .nb-recs:focus, .nb-recs:focus-visible { outline: none; }
 .story { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); width: min(640px, 90vw); text-align: center; color: #efe6d8; font-size: clamp(15px, 1.6vw, 22px); line-height: 2; letter-spacing: .08em; text-shadow: 0 2px 8px rgba(0,0,0,.8); opacity: 0; transition: opacity 1.6s ease; pointer-events: none; z-index: 34; } .story.on { opacity: 1; } .story span { display: block; }
 .nazo.prep { width: min(560px, calc(100vw - 32px)); } .prep-opts { display: grid !important; gap: 8px; } .prep-opts .btn { display: grid; text-align: left; gap: 2px; padding: 10px 14px; border-radius: var(--r-m); } .prep-opts .btn b { display: block; color: #ffd678; letter-spacing: .04em; } .prep-opts .btn small { color: var(--dim); font-size: .82em; line-height: 1.6; }
+
+/* 道しるべの手順で使うボタンを、ゆっくり光らせて教える（2026-12-03）。動きを減らす設定では、光の輪だけ */
+.btn.tool.teach { border-color: var(--accent); box-shadow: 0 0 0 0 rgba(217,164,91,.6); animation: teachGlow 1.8s ease-in-out infinite; }
+@keyframes teachGlow { 50% { box-shadow: 0 0 0 7px rgba(217,164,91,0); } }
+@media (prefers-reduced-motion: reduce) { .btn.tool.teach { animation: none; box-shadow: 0 0 0 3px rgba(217,164,91,.55); } }
+/* 教えている間は、さわらずにいても操作のボタンを消さない（はじめての人が、光るボタンを見失わないように） */
+body.idle .actions:has(.teach) { opacity: 1; pointer-events: auto; }
