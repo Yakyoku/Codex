@@ -34,7 +34,7 @@ import { resetSave } from '../core/save';
 import { buildUI, renderAtlas, ATLAS, TIPS_BY } from '../game/ui';
 import tuning from '../data/tuning.json';
 import simplify from '../data/simplify.json';
-import { startI18n, getLang, untranslated } from '../core/i18n';
+import { startI18n, getLang, untranslated, tr } from '../core/i18n';
 
 const W = window as unknown as Record<string, unknown>;
 const errors: string[] = (W.__irErrors = []) as string[];
@@ -207,7 +207,7 @@ async function main() {
   const subs = $('subs'); let subT = 0;
   // 字幕：背の低い画面（横向きのスマホ）では2行ぶんしか出せないので、文の切れ目で区切り、順に切り替えて全文を見せる
   let subPages: string[] = [], subPageT = 0;
-  const pageTime = (p: string) => Math.max(2.4, p.length * 0.17);   // 読み上げの速さ（1秒に 約6文字）に合わせる
+  const pageTime = (p: string) => Math.max(2.4, p.length * (/[\u3040-\u9fff]/u.test(p) ? 0.17 : 0.075));   // 英語は1文字が短い（1秒に 約13文字）   // 読み上げの速さ（1秒に 約6文字）に合わせる
   const paginate = (text: string): string[] => {
     const cs = getComputedStyle(subs), fs = parseFloat(cs.fontSize); let cap: number;
     if (matchMedia('(max-height: 520px)').matches) cap = Math.max(16, Math.floor(innerWidth * 0.5 / fs - 2) * 2);
@@ -216,19 +216,23 @@ async function main() {
       const w = document.body.classList.contains('tch') ? innerWidth - 14 - 4.4 * fs - (20 + tu * 2.2 + 30) : Math.min(innerWidth * 0.92, 62 * fs);
       cap = Math.max(24, Math.floor(w / fs - 1) * 3);
     }
+    // 英語：1文字の幅がおよそ半分なので、入る文字数は約2倍。文は「. 」、長い文は「, 」で分ける（単語の途中では切らない）
+    const en = getLang() === 'en'; if (en) cap = Math.floor(cap * 1.9);
     if (text.length <= cap) return [text];
+    const SEN = en ? /(?<=[.!?])\s+/ : /(?<=。)/, CL = en ? /(?<=,)\s+/ : /(?<=、)/, J = en ? ' ' : '';
     // 「。」で文に分け、長い文は「、」でも分ける。入るだけ詰めて1枚にする
-    const parts: string[] = []; for (const sen of text.split(/(?<=。)/)) { if (sen.length <= cap) parts.push(sen); else for (const c of sen.split(/(?<=、)/)) { if (c.length <= cap) parts.push(c); else for (let i = 0; i < c.length; i += cap) parts.push(c.slice(i, i + cap)); } }
-    const pages: string[] = []; let cur = ''; for (const q of parts) { if (cur && (cur + q).length > cap) { pages.push(cur); cur = q; } else cur += q; } if (cur) pages.push(cur);
+    const parts: string[] = []; for (const sen of text.split(SEN)) { if (sen.length <= cap) parts.push(sen); else for (const c of sen.split(CL)) { if (c.length <= cap) parts.push(c); else for (let i = 0; i < c.length; i += cap) parts.push(c.slice(i, i + cap)); } }
+    const pages: string[] = []; let cur = ''; for (const q of parts) { if (cur && (cur + J + q).length > cap) { pages.push(cur); cur = q; } else cur += (cur ? J : '') + q; } if (cur) pages.push(cur);
     return pages;
   };
   const sayLog: string[] = [];
-  const say = (text: string, dur = 6, voice = true) => {
+  const say = (ja: string, dur = 6, voice = true) => {
+    const text = tr(ja);   // 英語のときは字幕だけ訳す（声は日本語のまま＝持ち主の決定 2026-12-03）
     sayLog.push(text); if (sayLog.length > 30) sayLog.shift();
     subs.classList.add('on'); subPages = paginate(text);
     if (subPages.length > 1) { subs.textContent = subPages[0]; subPageT = pageTime(subPages[0]); subT = Math.max(dur, subPages.reduce((a, p) => a + pageTime(p), 0) + 0.5); subPages.shift(); }
     else { subs.textContent = text; subT = dur; subPages = []; }
-    if (voice) speak(text, ttsSel.value === 'on' && sim === null);
+    if (voice) speak(ja, ttsSel.value === 'on' && sim === null);   // 声は日本語の台本で（録音した声と合う）
   };
   function showCard(id: string, at: THREE.Vector3 | null, replay = false) {
     const e = ATLAS.find((x) => x.id === id); const mode = introSel.value;
