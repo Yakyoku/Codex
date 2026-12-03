@@ -48,7 +48,7 @@ class Panel {
 const FONT = '"IRJP","Hiragino Sans","Yu Gothic UI","Noto Sans JP","Noto Sans CJK JP",sans-serif';
 
 async function main() {
-  startI18n();
+  await startI18n();
   setValidZones(ZONES.map((z) => z.id));
   try { await document.fonts?.load('40px IRJP'); } catch { /* 端末のフォントで描く */ }
   const canvas = $('view') as unknown as HTMLCanvasElement, btn = $('entervr') as HTMLButtonElement, msg = $('vrmsg');

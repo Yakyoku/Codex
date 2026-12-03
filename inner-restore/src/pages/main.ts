@@ -51,7 +51,7 @@ async function main() {
   const debugCam = Q.get('cam');
   const sim = Q.has('sim') ? Number(Q.get('sim')) : null;
   const { $ } = buildUI();
-  startI18n();
+  await startI18n();
   ($('o-lang') as HTMLSelectElement).value = getLang();
   $('o-lang').addEventListener('change', (e) => { store.set('ir.lang', (e.target as HTMLSelectElement).value); location.reload(); });
   // 描画が止まったとき（端末のメモリ不足やタブの切り替えで、画面の描画の権利を失ったとき）：案内と、読み込み直すボタンを出す。進み具合は保存済み

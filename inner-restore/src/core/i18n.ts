@@ -2,11 +2,13 @@
 // 画面の文字はコードの中に日本語で書いてあるので、英語のときは「表示された文字」を辞書で置きかえる。
 // 辞書（src/data/en.json）は日本語の文をそのまま鍵にする。辞書にない文は日本語のまま残す（少しずつ訳を足せる）。
 // 文の中に数字などが入るものは PATTERNS（正規表現）で訳す。
-import EN from '../data/en.json';
-
+// 辞書（約240KB）は英語を選んだときだけ読みこむ（日本語で遊ぶときは読まない。startI18n の中で読む）
 export type Lang = 'ja' | 'en';
-const DICT = EN as unknown as { text: Record<string, string>; patterns: [string, string][] };
-const PATTERNS = DICT.patterns.map(([re, to]) => [new RegExp(`^${re}$`, 'u'), to] as const);
+type Dict = { text: Record<string, string>; patterns: [string, string][] };
+let DICT: Dict = { text: {}, patterns: [] };
+let PATTERNS: (readonly [RegExp, string])[] = [];
+/** 辞書を入れる（テスト用にも使う） */
+export function setDict(d: Dict) { DICT = d; PATTERNS = d.patterns.map(([re, to]) => [new RegExp(`^${re}$`, 'u'), to] as const); }
 const JP = /[぀-ヿ一-鿿]/u;
 
 export function detectLang(saved: string | null, nav: string | undefined): Lang {
@@ -55,9 +57,10 @@ export function translateTree(root: Node) {
 }
 
 /** 英語のとき：ページ全体を訳し、あとから出る文字（字幕・知らせ・図鑑など）も見張って訳す */
-export function startI18n() {
+export async function startI18n() {
   document.documentElement.lang = lang;
   if (lang !== 'en') return;
+  try { setDict((await import('../data/en.json')).default as unknown as Dict); } catch { /* 読めなければ日本語のまま */ }
   document.title = 'INNER RESTORE';
   translateTree(document.body);
   new MutationObserver((ms) => {

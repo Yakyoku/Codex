@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { detectLang, translate } from '../src/core/i18n';
+import { detectLang, translate, setDict } from '../src/core/i18n';
+import EN from '../src/data/en.json';
+setDict(EN as never);
 describe('i18n', () => {
   it('detects language', () => {
     expect(detectLang(null, 'ja-JP')).toBe('ja');
