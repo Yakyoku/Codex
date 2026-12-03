@@ -280,3 +280,17 @@ body.calm #patient { transition-duration:.25s; }
 #settings .keys .kb { min-width:6.5em; min-height:32px; padding:.2em .7em; background:#0d1418; color:var(--fg, #e8f0f0); border:1px solid #2c4a50; border-radius:6px; font:inherit; cursor:pointer; }
 #settings .keys .kb.wait { border-color:var(--acc); color:var(--acc); }
 #settings .keys .snote { grid-column:1 / -1; min-height:1.4em; }
+/* 図鑑の達成度と実績（第2ラウンド⑩） */
+#atlas .ach { grid-column:1 / -1; width:100%; display:flex; flex-direction:column; gap:.6em; margin-bottom:.4em; }
+#atlas .ach .sum { display:flex; flex-wrap:wrap; align-items:center; gap:.8em 1.6em; }
+#atlas .ach .big { font-size:1.25em; letter-spacing:.08em; } #atlas .ach .big small { font-size:.7em; color:var(--dim, #9ab); margin-left:.3em; }
+#atlas .ach .stages { display:flex; flex-wrap:wrap; gap:.4em 1em; }
+#atlas .ach .st { display:flex; align-items:center; gap:.35em; font-size:.85em; }
+#atlas .ach .st i { display:block; width:4.2em; height:6px; border-radius:3px; background:linear-gradient(90deg, var(--acc) var(--p), #ffffff1f var(--p)); }
+#atlas .ach .st b { font-weight:400; color:var(--dim, #9ab); min-width:2.6em; }
+#atlas .ach h4 { margin:.3em 0 0; font-weight:400; letter-spacing:.12em; color:var(--acc); }
+#atlas .ach .badges { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(12.5em, 1fr)); gap:.5em; }
+#atlas .ach .badges li { display:grid; grid-template-columns:2.2em 1fr; grid-template-rows:auto auto; column-gap:.5em; align-items:center; padding:.45em .6em; border:1px solid #ffffff1a; border-radius:8px; background:#ffffff08; opacity:.6; }
+#atlas .ach .badges li.got { opacity:1; border-color:var(--acc); background:#7fe8d014; }
+#atlas .ach .badges .ic { grid-row:1 / 3; font-size:1.5em; text-align:center; }
+#atlas .ach .badges b { font-weight:500; font-size:.92em; } #atlas .ach .badges small { font-size:.75em; color:var(--dim, #9ab); line-height:1.4; }

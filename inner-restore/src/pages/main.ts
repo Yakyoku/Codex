@@ -19,6 +19,7 @@ import { Diver } from '../game/diver';
 import { PurifyBeam } from '../game/beam';
 import { HealFX } from '../game/healfx';
 import { creditsHTML } from '../game/credits';
+import { makeBadges, newBadges, achieveHTML } from '../game/achieve';
 import { ACTS, ACT_JA, DEFAULT_KEYS, RESERVED, loadKeys, assign, keyLabel, type Act } from '../core/keymap';
 import { BackLight } from '../game/backlight';
 import { assistAim, aimLevel } from '../game/aimassist';
@@ -182,6 +183,13 @@ async function main() {
   const pos = stage.start.pos.clone(), vel = new THREE.Vector3();
   let yaw = stage.start.yaw, pitch = 0.22, facing = yaw, firstPerson = false, paused = false, started = false, finished = false, t = 0, walked = 0;
   const known = new Set<string>((store.get('ir.known') ?? '').split(',').filter(Boolean));
+  // 実績：治した区域と出会った住人から計算。新しく手に入れたら知らせる（ir.badges は知らせ済みの控え）
+  const BADGES = makeBadges(ZONES.map((z) => ({ id: z.id, stage: z.stage })));
+  const achState = () => ({ done: new Set(loadSave().done ?? []), known });
+  const badgeHad = new Set((store.get('ir.badges') ?? '').split(',').filter(Boolean));
+  if (store.get('ir.badges') === null) for (const b of BADGES) if (b.test(achState())) badgeHad.add(b.id);   // 実績の仕組みより前の保存：すでに満たしている分は知らせずに控えへ
+  store.set('ir.badges', [...badgeHad].join(','));
+  const checkBadges = () => { const nb = newBadges(BADGES, achState(), badgeHad); nb.forEach((b, i) => { badgeHad.add(b.id); setTimeout(() => { toast(`実績「${b.name}」を手に入れました（${b.desc}）`); audio.chime(); }, 900 + i * 2800); }); if (nb.length) store.set('ir.badges', [...badgeHad].join(',')); };
   const camCol = new THREE.Vector3(), camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), tmp = new THREE.Vector3(), dir = new THREE.Vector3(), hit = new THREE.Vector3(), focus = new THREE.Vector3();
   let patientDone = false; let edgeT = 0; let swimming = stage.start.swimming, arrived = !stage.start.swimming; const swimVel = new THREE.Vector3(); let scanWas = false, diagT = 0;
   const F = tuning.feel; let hitStop = 0, shake = 0, rumbleT = 0, wasHitting = false, lastStep = -1;
@@ -221,7 +229,7 @@ async function main() {
   function showCard(id: string, at: THREE.Vector3 | null, replay = false) {
     const e = ATLAS.find((x) => x.id === id); const mode = introSel.value;
     if (!e) { known.add(id); return; }   // 台帳にまだない項目は出さない
-    if (!replay) { known.add(id); store.set('ir.known', [...known].join(',')); audio.chime(); }
+    if (!replay) { known.add(id); store.set('ir.known', [...known].join(',')); audio.chime(); checkBadges(); }
     if (mode === 'off') return;
     card.querySelector('.n')!.textContent = e.ja; card.querySelector('.e')!.textContent = e.en;
     card.querySelector('.s')!.innerHTML = mode === 'name' ? '' : `${e.kind}　<b>${e.size}</b><span>　— ${e.compare}</span>`;
@@ -254,7 +262,7 @@ async function main() {
   // 一時停止の画面に「この区域の、本物との違い」（遊びやすさのために変えた所・作り事の所）を出す
   { const SM = simplify as unknown as Record<string, string[]> & { _speed: Record<string, string> }; const el = document.createElement('div'); el.className = 'simp'; el.innerHTML = `<b>この区域の、本物との違い</b>${[...(SM[ZONES[zi].id] ?? []), ...SM._all].map((x) => `<span>・${x}</span>`).join('')}${SM._speed[ZONES[zi].id] ? `<b style="margin-top:.5em">実際の速さ</b><span>・${SM._speed[ZONES[zi].id]}</span>` : ''}`; $('pause').insertBefore(el, $('p-hub')); }
   const setPause = (p: boolean) => { if (!started || finished) return; paused = p; $('pause').classList.toggle('hide', !p); audio.suspend(p); if (p) setTimeout(() => ($('p-resume') as HTMLButtonElement).focus({ preventScroll: true }), 0); else (document.activeElement as HTMLElement | null)?.blur?.(); if (p) document.exitPointerLock?.(); };
-  const openAtlas = (o: boolean) => { if (o) renderAtlas($('atlas').querySelector('.grid') as HTMLElement, known, openViewer, hasModel); $('atlas').classList.toggle('hide', !o); if (o) { paused = true; document.exitPointerLock?.(); } else if ($('pause').classList.contains('hide')) paused = false; };
+  const openAtlas = (o: boolean) => { if (o) { const g = $('atlas').querySelector('.grid') as HTMLElement; renderAtlas(g, known, openViewer, hasModel); g.insertAdjacentHTML('afterbegin', achieveHTML(BADGES, achState())); } $('atlas').classList.toggle('hide', !o); if (o) { paused = true; document.exitPointerLock?.(); } else if ($('pause').classList.contains('hide')) paused = false; };
   const full = () => { const d = document as Document & { webkitFullscreenElement?: Element }; const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
     if (document.fullscreenElement || d.webkitFullscreenElement) void document.exitFullscreen?.(); else (el.requestFullscreen?.() ?? el.webkitRequestFullscreen?.()); };
   input.onAction = (a) => {
@@ -654,7 +662,7 @@ async function main() {
     finished = true; glow = 1.5; audio.resolve(); audio.finale(); stage.health.setAll(1); hideCard(); queue.length = 0;
     say(M.done, 5);
     const done = [...new Set([...(loadSave().done ?? []), M.id])]; const next = SZS[si + 1];
-    writeSave({ done, zone: next ? next.id : M.id });
+    writeSave({ done, zone: next ? next.id : M.id }); checkBadges();
     if (sim !== null) return;
     const last = !next;
     setTimeout(() => {
@@ -805,7 +813,7 @@ async function main() {
   // 読み上げの台本（AI の声を前もって録る道具が使う）
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }
   if (Q.has('tune')) tunePanel(tuning as unknown as Record<string, unknown>);
-  W.__healfx = healfx; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
+  W.__healfx = healfx; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
   // WebGPU で不具合が出て WebGL 2 に切り替えたときは、一度だけ知らせる（設定の「描画方式」で戻せる）
   try { if (sessionStorage.getItem('ir.fellback') === '1' && !sessionStorage.getItem('ir.fellbackShown')) { sessionStorage.setItem('ir.fellbackShown', '1'); setTimeout(() => toast('表示の不具合を避けるため、描画方式を WebGL 2 に切り替えました（設定で戻せます）'), 1500); } } catch { /* 保存領域が使えない */ }
   // WebGPU の見張り：WebGPU 関係のエラー（Instance dropped など）が続く、または画面が真っ黒のままでエラーも出ている → 確かめ済みの WebGL 2 に切り替えて読み込み直す（1回だけ）
