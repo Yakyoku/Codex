@@ -1,0 +1,139 @@
+// ステージ2 の生き物：アカントアメーバ（粒の表面をはう）と、アクロベロイデス（細菌を食べる線虫。くねって進む）。
+// モデルは assets/blender/creatures/acanthamoeba.py・acrobeloides.py。GLB は +Y が上、−Z が前、1 単位 = 10 µm（世界と同じ）。
+// 形・色・動きの根拠は Docs/REFERENCE/species/acanthamoeba.md・acrobeloides.md（△ は仮の値）。
+import * as THREE from 'three/webgpu';
+import { vec3, float, mix, pow, oneMinus, saturate, dot, normalView, positionViewDirection, smoothstep, positionLocal, sin, uniform, vertexColor, mx_noise_float } from 'three/tsl';
+import { loadGLB } from '../core/assets';
+import type { World } from '../game/world';
+
+export interface Dwellers { group: THREE.Group; update(dt: number, t: number): void; spots(): number[][]; counts: { amoeba: number; nematode: number; cysts: number } }
+
+const rimOf = () => pow(oneMinus(saturate(dot(normalView, positionViewDirection).abs())), 1.6);
+
+/** 無色で半透明。輪郭だけがはっきり暗い（明視野の顕微鏡の見え方） */
+function clearMat(col: [number, number, number], face: number, edge: number, opts: { hyaline?: boolean; speck?: number; bend?: ReturnType<typeof makeBend> } = {}) {
+  const m = new THREE.MeshPhysicalNodeMaterial({ transparent: true, depthWrite: false, side: THREE.FrontSide });
+  const rim = rimOf();
+  // ライトに強く照らされるので、色は暗めに置く（無色で、背景がすけて見える）
+  const k0 = 0.42; let c = mix(vec3(col[0] * k0, col[1] * k0, col[2] * k0), vec3(col[0] * 0.14, col[1] * 0.14, col[2] * 0.13), smoothstep(0.45, 0.95, rim));
+  let op = mix(float(face), float(edge), smoothstep(0.35, 0.95, rim));
+  if (opts.speck) { const s = smoothstep(0.55, 0.9, mx_noise_float(positionLocal.mul(22.0)).add(0.5)); c = c.mul(oneMinus(s.mul(0.25))); op = op.add(s.mul(opts.speck)); }
+  // 進む側の透明な仮足（頂点色 G）は、さらに薄い
+  if (opts.hyaline) op = op.mul(oneMinus(vertexColor().g.mul(0.55)));
+  m.colorNode = c; m.opacityNode = op; m.roughnessNode = float(0.5); m.metalnessNode = float(0); m.emissiveNode = vec3(...col).mul(0.02); m.specularIntensityNode = float(0.4);
+  if (opts.bend) m.positionNode = opts.bend.node;
+  return m;
+}
+
+/** 線虫のくねり：頭（−Z）から尾（+Z）へ送る波。体の長さは変えない（仕様書）。
+ *  波の長さは体長の 0.65 倍、振れ幅は体長の 12%（全体で ±2.4 単位）、1 秒に 0.4 回（いずれも仮の値 △。C. elegans の値を体長で縮めた） */
+function makeBend() {
+  const t = uniform(0), amp = uniform(1);
+  const k = (2 * Math.PI) / (0.65 * 40);
+  const z = positionLocal.z;
+  const head = smoothstep(-20.0, -14.0, z).mul(0.6).add(0.4);
+  const x = sin(z.mul(k).sub(t.mul(2 * Math.PI * 0.4))).mul(2.4).mul(amp).mul(head);
+  return { t, amp, node: positionLocal.add(vec3(x, 0, 0)) };
+}
+
+export async function buildDwellers(base: string, world: World, opts: { lod: 0 | 1; amoebae: number; nematodes: number }): Promise<Dwellers> {
+  const group = new THREE.Group(); group.name = 'dwellers';
+  const [ga, gn] = await Promise.all([loadGLB(base, 'models/creatures/acanthamoeba.glb'), loadGLB(base, 'models/creatures/acrobeloides.glb')]);
+  const other = `_LOD${1 - opts.lod}`;
+  // ---- アカントアメーバ ----
+  const aBody = clearMat([0.80, 0.80, 0.78], 0.1, 0.75, { hyaline: true, speck: 0.12 });
+  const aSpine = clearMat([0.62, 0.62, 0.6], 0.3, 0.6);
+  const aVac = clearMat([0.67, 0.66, 0.61], 0.3, 0.75);
+  const aGran = clearMat([0.5, 0.5, 0.47], 0.55, 0.85);
+  const aCv = clearMat([0.95, 0.95, 0.95], 0.05, 0.55);
+  const aNuc = clearMat([0.84, 0.84, 0.82], 0.08, 0.35);
+  const cWall = clearMat([0.85, 0.85, 0.82], 0.04, 0.7);
+  const cInner = clearMat([0.37, 0.37, 0.35], 0.12, 0.95);
+  const cCell = clearMat([0.72, 0.72, 0.69], 0.45, 0.85, { speck: 0.2 });
+  const near = world.colliders.filter((c) => c.r > 3 && world.distToPath(new THREE.Vector3(c.x, c.y, c.z)) < 14);
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  type Amoeba = { root: THREE.Object3D; active: THREE.Mesh[]; cyst: THREE.Object3D[]; morph: THREE.Mesh[]; cv: THREE.Object3D | null; c: { x: number; y: number; z: number; r: number }; n: THREE.Vector3; head: THREE.Vector3; ph: number; enc: number; cell: number };
+  const amoebae: Amoeba[] = [];
+  for (let k = 0; k < opts.amoebae && near.length; k++) {
+    const c = near[Math.floor(rnd() * near.length)];
+    const n = new THREE.Vector3(rnd() - 0.5, 0.6 + rnd() * 0.6, rnd() - 0.5).normalize();
+    const head = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).cross(n).normalize();
+    const root = ga.scene.clone(true); const active: THREE.Mesh[] = [], cyst: THREE.Object3D[] = [], morph: THREE.Mesh[] = []; let cv: THREE.Object3D | null = null;
+    root.traverse((o) => {
+      const me = o as THREE.Mesh; if (!me.isMesh) return; const nm = me.name; me.frustumCulled = false; me.renderOrder = 7;
+      if (nm.endsWith(other)) { me.visible = false; return; }
+      if (nm.startsWith('acanthamoeba_body')) { me.material = aBody; me.renderOrder = 9; active.push(me); morph.push(me); }
+      else if (nm === 'acanthamoeba_spines') { me.material = aSpine; active.push(me); morph.push(me); }
+      else if (nm === 'acanthamoeba_vacuoles') { me.material = aVac; active.push(me); }
+      else if (nm === 'acanthamoeba_granules') { me.material = aGran; active.push(me); }
+      else if (nm === 'acanthamoeba_cv') { me.material = aCv; active.push(me); cv = me; }
+      else if (nm === 'acanthamoeba_nucleus') { me.material = aNuc; active.push(me); }
+      else if (nm === 'acanthamoeba_cyst_outer') { me.material = cWall; me.renderOrder = 9; cyst.push(me); }
+      else if (nm === 'acanthamoeba_cyst_inner') { me.material = cInner; cyst.push(me); }
+      else { me.material = cCell; cyst.push(me); }
+    });
+    group.add(root);
+    amoebae.push({ root, active, cyst, morph, cv, c, n, head, ph: rnd() * 10, enc: 0, cell: world.cellAt(new THREE.Vector3(c.x, c.y, c.z).addScaledVector(n, c.r)) });
+  }
+  // ---- アクロベロイデス ----
+  type Worm = { root: THREE.Object3D; bend: ReturnType<typeof makeBend>; u0: number; span: number; s: number; dir: number; ph: number; off: THREE.Vector3 };
+  const worms: Worm[] = [];
+  for (let k = 0; k < opts.nematodes; k++) {
+    const bend = makeBend();
+    const body = clearMat([0.86, 0.86, 0.84], 0.08, 0.8, { bend });
+    const ph = clearMat([0.76, 0.76, 0.73], 0.25, 0.75, { bend });
+    const gut = clearMat([0.62, 0.58, 0.50], 0.45, 0.85, { bend, speck: 0.15 });
+    const gr = clearMat([0.52, 0.48, 0.40], 0.7, 0.9, { bend });
+    const egg = clearMat([0.80, 0.79, 0.74], 0.25, 0.8, { bend });
+    const root = gn.scene.clone(true);
+    root.traverse((o) => {
+      const me = o as THREE.Mesh; if (!me.isMesh) return; const nm = me.name; me.frustumCulled = false; me.renderOrder = 7;
+      if (nm.endsWith(other)) { me.visible = false; return; }
+      if (nm.startsWith('acrobeloides_body') || nm === 'acrobeloides_lips') { me.material = body; me.renderOrder = 9; }
+      else if (nm === 'acrobeloides_pharynx') me.material = ph;
+      else if (nm === 'acrobeloides_intestine') me.material = gut;
+      else if (nm === 'acrobeloides_gut') me.material = gr;
+      else me.material = egg;
+    });
+    const u0 = 0.2 + 0.55 * (k + 0.5) / Math.max(1, opts.nematodes);
+    group.add(root); worms.push({ root, bend, u0, span: 0.12, s: rnd(), dir: 1, ph: rnd() * 5, off: new THREE.Vector3(rnd() - 0.5, -1.2, rnd() - 0.5).multiplyScalar(1.5) });
+  }
+  const counts = { amoeba: amoebae.length, nematode: worms.length, cysts: 0 };
+  const fwd = new THREE.Vector3(0, 0, -1), xA = new THREE.Vector3(), zA = new THREE.Vector3(), basis = new THREE.Matrix4();
+  return {
+    group, counts,
+    spots: () => [...amoebae.map((a) => [...a.root.position.toArray(), ...a.n.toArray()]), ...worms.map((w) => [...w.root.position.toArray(), ...new THREE.Vector3(0, 0, -1).applyQuaternion(w.root.quaternion).toArray()])],
+    update(dt, t) {
+      let cysts = 0;
+      for (const a of amoebae) {
+        // 区画が乾くと、はうのをやめて丸くなり、殻（シスト）にこもる。水が戻ると殻を出る（かかる時間は未確認。ゲームでは数秒）
+        const wet = world.grid.cells[a.cell]?.water ?? 1;
+        a.enc += ((wet < 0.3 ? 1 : 0) - a.enc) * (1 - Math.exp(-dt * 0.8));
+        const isCyst = a.enc > 0.5; if (isCyst) cysts++;
+        for (const m of a.active) m.visible = !isCyst; for (const m of a.cyst) m.visible = isCyst;
+        // はう：毎秒約 0.8µm（0.08 単位。実際の速さの上のほう）で、粒の表面に沿って進む。仮足を流し出しては体が追いつく（周期 8 秒。△）
+        if (!isCyst) {
+          a.n.addScaledVector(a.head, (0.08 * dt) / a.c.r).normalize(); a.head.addScaledVector(a.n, -a.head.dot(a.n)).normalize();
+          a.head.applyAxisAngle(a.n, Math.sin(t * 0.13 + a.ph) * 0.02 * dt * 10);
+          const f = 0.5 - 0.5 * Math.cos(t * ((2 * Math.PI) / 8) + a.ph);
+          for (const m of a.morph) if (m.morphTargetInfluences) m.morphTargetInfluences[0] = f;
+          if (a.cv) a.cv.scale.setScalar(0.5 + 0.5 * Math.abs(Math.sin(t * 0.12 + a.ph)));
+        }
+        a.root.position.set(a.c.x, a.c.y, a.c.z).addScaledVector(a.n, a.c.r + (isCyst ? 0.8 : 0.1));
+        // 体の上（+Y）を粒の外向き、前（−Z）を進む向きに
+        zA.copy(a.head).negate(); xA.crossVectors(a.n, zA); basis.makeBasis(xA, a.n, zA); a.root.quaternion.setFromRotationMatrix(basis);
+      }
+      counts.cysts = cysts;
+      for (const w of worms) {
+        // 進む：毎秒約 5 単位（50µm。仮の値 △）で、ひらけた通り道（水の膜のつながる所）に沿って進み、端で向きを変える
+        w.bend.t.value = t + w.ph;
+        const len = world.path.getLength() * w.span; w.s += (dt * 5 * w.dir) / len;
+        if (w.s > 1) { w.s = 1; w.dir = -1; } else if (w.s < 0) { w.s = 0; w.dir = 1; }
+        const u = Math.min(0.99, Math.max(0.01, w.u0 + w.span * (w.s - 0.5)));
+        world.path.getPointAt(u, w.root.position).add(w.off);
+        const hd = world.path.getTangentAt(u).multiplyScalar(w.dir);
+        w.root.quaternion.setFromUnitVectors(fwd, hd);
+      }
+    },
+  };
+}

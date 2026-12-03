@@ -8,6 +8,7 @@ import { buildSwarm } from '../game/swarm';
 import { addLights, makeEnvironment } from '../game/env';
 import { buildFibres } from '../game/fibres';
 import { buildRoot } from './root';
+import { buildDwellers } from './dwellers';
 import zone1 from '../data/stage2.zone1.layout.json';
 
 export async function createStage2(renderer: THREE.WebGPURenderer, base: string, tier: QualityTier) {
@@ -24,15 +25,17 @@ export async function createStage2(renderer: THREE.WebGPURenderer, base: string,
   scene.add(swarm.mesh, swarm2.mesh);
   scene.add(buildFibres(world.colliders, world.distToPath, lite ? 40 : 90));
   const root = buildRoot((zone1 as unknown as { root: { a: number[]; b: number[]; radius: number } }).root, world.colliders, { hairs: lite ? 500 : 1500 }); scene.add(root.group);
+  const dwellers = await buildDwellers(base, world, { lod: q.grainLod === 0 && !lite ? 0 : 1, amoebae: lite ? 4 : 8, nematodes: lite ? 1 : 2 }); scene.add(dwellers.group);
   scene.environment = makeEnvironment(renderer); scene.environmentIntensity = 0.55;
   const lights = addLights(scene, camera, { shadows: q.shadows });
   const syncAll = () => { world.syncWetness(); bridges.sync((c) => world.grid.cells[c].water); swarm.sync((c) => world.grid.cells[c].microbes); swarm2.sync((c) => world.grid.cells[c].microbes); };
-  let acc = 0, syncT = 0, grow = 0;
+  let acc = 0, syncT = 0, grow = 0, clock = 0;
   return {
-    scene, camera, world, root, lights, q, tier,
+    scene, camera, world, root, dwellers, lights, q, tier,
     update(dt: number) {
       acc += Math.min(dt, 0.1); while (acc >= 0.1) { world.grid.step(0.1); acc -= 0.1; }
       syncT += dt; if (syncT > 0.1) { syncT = 0; syncAll(); }
+      clock += dt; dwellers.update(dt, clock);
       grow += (world.grid.mean() - grow) * (1 - Math.exp(-dt * 0.4)); root.setGrow(grow);   // 土の活力が上がると、根毛が伸び、根がしっとりする
     },
     setWetAll(v: number) { for (const c of world.grid.cells) { c.water = v; c.structure = 0.15 + 0.85 * v; c.microbes = v; c.carbon = v; } for (let i = 0; i < 6; i++) syncAll(); grow = v; root.setGrow(v); },

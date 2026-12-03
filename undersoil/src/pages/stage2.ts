@@ -39,7 +39,7 @@ async function main() {
     if (post) post.render(); else renderer.render(scene, camera);
     hud.tick(now); frames++;
     const frozen = freeze > 0 && frames >= freeze; if (frozen) renderer.setAnimationLoop(null);
-    W.__state = { ready: frames > 3, frozen, frames, isWebGPU, tier, device, errors, stats: world.stats, hairs: st.root.hairCount };
+    W.__state = { ready: frames > 3, frozen, frames, isWebGPU, tier, device, errors, stats: world.stats, hairs: st.root.hairCount, dwellers: st.dwellers.counts, spots: st.dwellers.spots() };
   };
   renderer.setAnimationLoop(frame);
 }
