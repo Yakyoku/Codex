@@ -94,6 +94,7 @@ export function buildUI() {
         <button class="btn" id="o-export">書き出す（文字列をコピー）</button>
         <textarea id="o-code" rows="3" placeholder="ここに書き出した文字列が出ます／貼り付けて読み込みます" style="width:100%;font:inherit;font-size:.85em"></textarea>
         <button class="btn" id="o-import">読み込む</button><div class="snote" id="o-msg"></div><button class="btn" id="o-tutreset">操作の案内をもう一度出す</button><button class="btn" id="o-diag">不具合の報告用に、端末の情報をコピー</button></section>
+      <section><h3>コントローラーのボタン</h3><div class="snote">変えたい行動のボタンを押してから、コントローラーの使いたいボタンを押します（Esc でやめる）。ほかの行動と同じボタンを選ぶと、2つを入れ替えます。スティックでの移動と視点はいつでも使えます。</div><div id="o-pad" class="keys"></div><button class="btn ghost" id="o-pad-reset">ボタンの割り当てを元に戻す</button></section>
       <section><h3>描画</h3>
         <label>映像の仕上げ <select id="o-post"><option value="on">入れる（ぼけ・光のにじみ・色調）</option><option value="off">切る（軽い・不具合のとき）</option></select></label>
         <label>描画方式 <select id="o-backend"><option value="auto">自動</option><option value="webgpu">WebGPU</option><option value="webgl">WebGL 2</option></select></label>

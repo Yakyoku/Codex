@@ -2,6 +2,12 @@
 # 図鑑の名前は atlas.json の en から自動で足す。区域ごとの語り・図鑑の説明文は tools/en_*.py に分けて足していく。
 import json, glob, os, importlib.util
 T = {
+"コントローラーのボタン":"Controller buttons",
+"変えたい行動のボタンを押してから、コントローラーの使いたいボタンを押します（Esc でやめる）。ほかの行動と同じボタンを選ぶと、2つを入れ替えます。スティックでの移動と視点はいつでも使えます。":"Press the button of the action to change, then press the controller button you want (Esc cancels). Choosing a button used by another action swaps the two. Sticks always move and look.",
+"ボタンの割り当てを元に戻す":"Reset controller buttons","ボタンを押してください…":"Press a button…","キーを押してください…":"Press a key…",
+"速く":"Fast","変えずに戻しました":"Left unchanged","元に戻しました":"Reset to default","時間切れです（10秒）。もう一度選んでください":"Timed out (10 s). Please choose again.",
+"コントローラーが見つかりません。つないで、どれかのボタンを1回押してから、もう一度選んでください":"No controller found. Connect it, press any button once, then choose again.",
+"十字↑":"D-pad up","十字↓":"D-pad down","十字←":"D-pad left","十字→":"D-pad right","ホーム":"Home",
 "網膜・内側の面　血流の回復":"Retina, inner surface — restore blood flow",
 "知覚加速 ×":"Perception boost ×",
 "（体内の時間をゆっくり見ています）":" (you see body time in slow motion)",
@@ -133,6 +139,10 @@ T = {
 "細胞":"Cell","組織":"Tissue","器官":"Organ","微生物":"Microbe","物質":"Substance","細菌":"Bacterium",
 }
 P = [
+ [r"左スティック：移動　(.+?)／(.+?)：上へ／下へ泳ぐ　右スティック：視点　(.+?)：浄化　(.+?)：スキャン　(.+?)：速く　(.+?)：図鑑　(.+?)：一時停止", "Left stick: move   {1} / {2}: swim up / down   Right stick: look   {3}: cleanse   {4}: scan   {5}: fast   {6}: atlas   {7}: pause"],
+ [r"(.+)を (.+) に。(.+) は (.+) に入れ替えました", "{1} is now {2}. {3} swapped to {4}"],
+ [r"(.+) を (.+) にしました", "{1} is now {2}"],
+ [r"ボタン(\d+)", "Button $1"],
  [r"実際の体では (\S+)秒", "$1 s in the real body"],
  [r"(.+)：いまは (.+)。押して変える", "{1}: now {2}. Press to change"],
  [r"図鑑 (\d+) / (\d+)", "Atlas $1 / $2"], [r"実績 (\d+) / (\d+)", "Achievements $1 / $2"],

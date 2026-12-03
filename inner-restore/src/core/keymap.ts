@@ -18,3 +18,24 @@ export function assign(keys: Record<Act, string>, a: Act, code: string): Act | n
 }
 const NAMED: Record<string, string> = { Space: 'スペース', ShiftLeft: '左Shift', ShiftRight: '右Shift', ControlLeft: '左Ctrl', ControlRight: '右Ctrl', AltLeft: '左Alt', AltRight: '右Alt', Backspace: 'BackSpace', CapsLock: 'CapsLock', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', IntlRo: 'ろ', IntlYen: '¥' };
 export const keyLabel = (code: string) => NAMED[code] ?? (code.startsWith('Key') ? code.slice(3) : code.startsWith('Digit') ? code.slice(5) : code.startsWith('Numpad') ? 'テンキー' + code.slice(6) : code);
+
+// ---- コントローラーのボタンの割り当て（操作の第2ラウンド㉒）。標準の並び（Standard Gamepad）のボタン番号。保存は ir.pad ----
+export const PAD_ACTS = ['fire', 'scan', 'dash', 'up', 'down', 'skip', 'atlas', 'pause', 'view'] as const;
+export type PadAct = (typeof PAD_ACTS)[number];
+export const PAD_ACT_JA: Record<PadAct, string> = { fire: '浄化の光', scan: 'スキャン', dash: '速く', up: '上へ泳ぐ', down: '下へ泳ぐ', skip: '声を飛ばす', atlas: '図鑑', pause: '一時停止', view: '視点の切り替え' };
+/** 初期値。浄化とスキャンは、もとから2つのボタンで使える（RT と RB、LT と X） */
+export const DEFAULT_PAD: Record<PadAct, number[]> = { fire: [7, 5], scan: [6, 2], dash: [10], up: [0], down: [1], skip: [3], atlas: [8], pause: [9], view: [11] };
+const PAD_NAME = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Select', 'Start', 'L3', 'R3', '十字↑', '十字↓', '十字←', '十字→', 'ホーム'];
+export const padLabel = (b: number) => PAD_NAME[b] ?? `ボタン${b}`;
+export const padLabels = (bs: number[]) => bs.map(padLabel).join('／');
+export function loadPad(raw: string | null): Record<PadAct, number[]> {
+  const k: Record<PadAct, number[]> = Object.fromEntries(PAD_ACTS.map((a) => [a, [...DEFAULT_PAD[a]]])) as Record<PadAct, number[]>;
+  try { const o = raw ? JSON.parse(raw) : null; if (o && typeof o === 'object') for (const a of PAD_ACTS) if (Array.isArray(o[a]) && o[a].length && o[a].every((n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < 32)) k[a] = o[a]; } catch { /* 壊れていたら初期値 */ }
+  return k;
+}
+/** a をボタン b だけにする。ほかの行動が b を使っていたら、その行動に a の元のボタンを渡す（入れ替え）。入れ替えた行動を返す */
+export function assignPad(pad: Record<PadAct, number[]>, a: PadAct, b: number): PadAct | null {
+  const other = PAD_ACTS.find((x) => x !== a && pad[x].includes(b)) ?? null;
+  if (other) { const rest = pad[other].filter((n) => n !== b); pad[other] = rest.length ? rest : pad[a].filter((n) => n !== b); if (!pad[other].length) pad[other] = [...DEFAULT_PAD[other]].filter((n) => n !== b); }
+  pad[a] = [b]; return other;
+}

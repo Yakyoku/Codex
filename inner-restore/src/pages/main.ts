@@ -20,7 +20,7 @@ import { PurifyBeam } from '../game/beam';
 import { HealFX } from '../game/healfx';
 import { creditsHTML } from '../game/credits';
 import { makeBadges, newBadges, achieveHTML } from '../game/achieve';
-import { ACTS, ACT_JA, DEFAULT_KEYS, RESERVED, loadKeys, assign, keyLabel, type Act } from '../core/keymap';
+import { ACTS, ACT_JA, DEFAULT_KEYS, RESERVED, loadKeys, assign, keyLabel, type Act, PAD_ACTS, PAD_ACT_JA, DEFAULT_PAD, loadPad, assignPad, padLabels, padLabel, type PadAct } from '../core/keymap';
 import { BackLight } from '../game/backlight';
 import { assistAim, aimLevel } from '../game/aimassist';
 import { Diagnosis } from '../game/diagnosis';
@@ -173,6 +173,26 @@ async function main() {
     box.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button[data-act]') as HTMLElement | null; if (!b) return; if (wait) stop(); wait = b.dataset.act as Act; input.capturing = true; addEventListener('keydown', grab, true); draw(); (box.querySelector(`[data-act="${wait}"]`) as HTMLElement).focus({ preventScroll: true }); });
     $('o-keys-reset').onclick = () => { stop(); input.binds = { ...DEFAULT_KEYS }; save(); draw('元に戻しました'); };
     draw(); }
+  { // コントローラーのボタンの割り当て（キーと同じく、選んでからボタンを押す。入れ替えあり）
+    input.padBinds = loadPad(store.get('ir.pad')); const box = $('o-pad');
+    let wait: PadAct | null = null, raf = 0, base: boolean[] = [], until = 0;
+    const pressed = () => { const g = Array.from(navigator.getGamepads?.() ?? []).find((p) => p && p.connected); return g ? g.buttons.map((x) => x.pressed || x.value > 0.5) : null; };
+    const draw = (note?: string) => { box.innerHTML = PAD_ACTS.map((a) => `<label>${PAD_ACT_JA[a]} <button type="button" class="kb${wait === a ? ' wait' : ''}" data-pact="${a}" aria-label="${PAD_ACT_JA[a]}：いまは ${padLabels(input.padBinds[a])}。押して変える">${wait === a ? 'ボタンを押してください…' : padLabels(input.padBinds[a])}</button></label>`).join('') + `<div class="snote" aria-live="polite">${note ?? ''}</div>`; };
+    const save = () => { store.set('ir.pad', JSON.stringify(input.padBinds)); refreshHints(); };
+    const stop = () => { wait = null; cancelAnimationFrame(raf); removeEventListener('keydown', esc, true); setTimeout(() => (input.padCapturing = false), 300); };
+    const esc = (e: KeyboardEvent) => { if (e.code === 'Escape' && wait) { e.preventDefault(); e.stopPropagation(); stop(); draw('変えずに戻しました'); } };
+    const watch = () => {
+      if (!wait) return; const now = pressed();
+      if (!now) { draw('コントローラーが見つかりません。つないで、どれかのボタンを1回押してから、もう一度選んでください'); stop(); return; }
+      const b = now.findIndex((v, i) => v && !base[i]); base = base.map((v, i) => v && !!now[i]);
+      if (b >= 0) { const a = wait; const sw = assignPad(input.padBinds, a, b); stop(); save(); draw(sw ? `${PAD_ACT_JA[a]} を ${padLabel(b)} に。${PAD_ACT_JA[sw]} は ${padLabels(input.padBinds[sw])} に入れ替えました` : `${PAD_ACT_JA[a]} を ${padLabel(b)} にしました`); (box.querySelector(`[data-pact="${a}"]`) as HTMLElement | null)?.focus({ preventScroll: true }); return; }
+      if (performance.now() > until) { stop(); draw('時間切れです（10秒）。もう一度選んでください'); return; }
+      raf = requestAnimationFrame(watch);
+    };
+    box.addEventListener('click', (e) => { const t = (e.target as HTMLElement).closest('button[data-pact]') as HTMLElement | null; if (!t) return; if (wait) stop();
+      wait = t.dataset.pact as PadAct; input.padCapturing = true; base = pressed() ?? []; until = performance.now() + 10000; addEventListener('keydown', esc, true); draw(); (box.querySelector(`[data-pact="${wait}"]`) as HTMLElement).focus({ preventScroll: true }); raf = requestAnimationFrame(watch); });
+    $('o-pad-reset').onclick = () => { stop(); input.padBinds = loadPad(null); save(); draw('元に戻しました'); };
+    void DEFAULT_PAD; draw(); }
   { const am = $('o-aim') as HTMLSelectElement; am.value = String(ctl.aim); am.onchange = () => { ctl.aim = aimLevel(am.value); store.set('ir.aim', am.value); }; }
   { const st = $('o-stog') as HTMLSelectElement; st.value = store.get('ir.stog') ?? '0'; input.scanToggle = st.value === '1'; st.onchange = () => { input.scanToggle = st.value === '1'; store.set('ir.stog', st.value); }; }
 
@@ -259,12 +279,14 @@ async function main() {
   // ---- UI の操作 ----
   const hints: Record<string, string> = {
     kbm: '',   // キーの割り当てから作る（kbmHint）
-    pad: '左スティック：移動　A／B：上へ／下へ泳ぐ　右スティック：視点　RT：浄化　LT：スキャン　L3：速く　Select：図鑑　Start：一時停止',
+    pad: '',   // ボタンの割り当てから作る（padHint）
     touch: '左側：移動　右側をドラッグ：視点　上へ／下へ：泳ぐ　浄化ボタンを長押し（コントローラーはボタンを1回押すと使えます）',
   };
   const K = (a: Act) => keyLabel(input.binds[a]);
   const kbmHint = () => `${K('fwd')}${K('left')}${K('back')}${K('right')}：移動　${K('dash')}：走る　${K('up')}／${K('down')}：上へ／下へ泳ぐ　マウス：視点　左クリック長押し（${K('fire')}）：浄化　右クリック／${K('scan')}：スキャン　Tab：図鑑　${K('view')}：視点　Esc／${K('pause')}：一時停止`;
-  const refreshHints = () => { hints.kbm = kbmHint(); TUT[0].kbm = `${K('fwd')} ${K('left')} ${K('back')} ${K('right')} で歩いてみましょう`; TUT[2].kbm = `右クリック（または ${K('scan')}）でスキャン。病んでいる所がわかります`; if (input.kind === 'kbm') $('hint').textContent = hints.kbm; };
+  const PB = (a: PadAct) => padLabels(input.padBinds[a]);
+  const padHint = () => `左スティック：移動　${PB('up')}／${PB('down')}：上へ／下へ泳ぐ　右スティック：視点　${PB('fire')}：浄化　${PB('scan')}：スキャン　${PB('dash')}：速く　${PB('atlas')}：図鑑　${PB('pause')}：一時停止`;
+  const refreshHints = () => { hints.pad = padHint(); hints.kbm = kbmHint(); TUT[0].kbm = `${K('fwd')} ${K('left')} ${K('back')} ${K('right')} で歩いてみましょう`; TUT[2].kbm = `右クリック（または ${K('scan')}）でスキャン。病んでいる所がわかります`; if (input.kind === 'kbm') $('hint').textContent = hints.kbm; };
   const setKind = (k: string) => { $('hint').textContent = hints[k]; document.body.classList.toggle('tch', k === 'touch'); $('touch').classList.toggle('hide', k !== 'touch' || !started); $('reticle').classList.toggle('hide', !started); };
   input.onKind = setKind;
   input.onStick = (on, ox, oy, dx, dy) => { const s = $('stick'); s.classList.toggle('hide', !on); if (on) { s.style.left = ox + 'px'; s.style.top = oy + 'px'; (s.firstElementChild as HTMLElement).style.transform = `translate(${dx}px,${dy}px)`; } };
@@ -330,7 +352,7 @@ async function main() {
   const codeEl = $('o-code') as HTMLTextAreaElement, msgEl = $('o-msg');
   $('o-export').onclick = () => {
     // 設定（声・速さ・視点の感度・字幕の大きさ・動きを控えめに など）も一緒に書き出す。別の端末で設定をやり直さなくてよい
-    const PREF = ['ir.lang', 'ir.voice', 'ir.tts', 'ir.look', 'ir.inv', 'ir.tog', 'ir.stog', 'ir.aim', 'ir.keys', 'ir.ts', 'ir.hc', 'ir.calm', 'ir.saver', 'ir.mvol', 'ir.svol', 'ir.mono', 'ir.haptic', 'ir.tut', 'ir.post'];
+    const PREF = ['ir.lang', 'ir.pad', 'ir.voice', 'ir.tts', 'ir.look', 'ir.inv', 'ir.tog', 'ir.stog', 'ir.aim', 'ir.keys', 'ir.ts', 'ir.hc', 'ir.calm', 'ir.saver', 'ir.mvol', 'ir.svol', 'ir.mono', 'ir.haptic', 'ir.tut', 'ir.post'];
     const p: Record<string, string> = {}; for (const k of PREF) { const v = store.get(k); if (v !== null) p[k] = v; }
     const data = { s: loadSave(), k: [...known], i: store.get('ir.intro') ?? 'all', p };
     const code = 'IR1.' + btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/=+$/, '');

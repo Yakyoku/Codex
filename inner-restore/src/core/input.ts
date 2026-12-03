@@ -3,7 +3,8 @@
 export const lookCurve = (v: number) => Math.sign(v) * (0.35 * Math.abs(v) + 0.65 * v * v);
 /** 移動のスティック（タッチ）：中心の近くは細かく、端へ倒すほど大きく */
 export const stickCurve = (x: number, y: number): [number, number] => { const l = Math.hypot(x, y); if (l <= 0) return [0, 0]; const c = Math.pow(Math.min(1, l), 1.5) / l; return [x * c, y * c]; };
-import { DEFAULT_KEYS, type Act } from './keymap';
+import { DEFAULT_KEYS, DEFAULT_PAD, type Act, type PadAct } from './keymap';
+const PAD_EDGE = { skip: 0, atlas: 1, pause: 2, view: 3 } as const;   // 押した瞬間を見分けるための、前のコマの状態の置き場所
 export type InputKind = 'kbm' | 'pad' | 'touch';
 export class Input {
   moveX = 0; moveY = 0; lookDX = 0; lookDY = 0; fire = false; scan = false; dash = false; swimUp = false; swimDown = false;
@@ -18,6 +19,10 @@ export class Input {
   /** 設定：視点の感度の倍率・上下の反転・浄化の押し方（長押し／1回押すと切り替え） */
   /** キーの割り当て（設定で変えられる） */
   binds: Record<Act, string> = { ...DEFAULT_KEYS };
+  /** コントローラーのボタンの割り当て（設定で変えられる） */
+  padBinds: Record<PadAct, number[]> = { ...DEFAULT_PAD };
+  /** ボタンの割り当てを選んでいる間は、押したボタンをゲームに使わない */
+  padCapturing = false;
   private on(a: Act) { return this.keys.has(this.binds[a]); }
   /** キーの割り当てを選んでいる間は、押したキーをゲームの操作に使わない */
   capturing = false;
@@ -117,9 +122,11 @@ export class Input {
       if (ax || ay || rx || ry || pad.buttons.some((x) => x.pressed)) this.setKind('pad');
       // 視点のスティックは、少し倒すとゆっくり（細かく狙える）、大きく倒すと速く回る
       mx += ax; my -= ay; this.lookDX += lookCurve(rx) * this.sens.pad * dt; this.lookDY += lookCurve(ry) * this.sens.pad * dt;
-      fire ||= b(7) || b(5); scan ||= b(6) || b(2); dash ||= b(10); up ||= b(0); down ||= b(1);
-      const edge = (i: number, a: Parameters<Input['onAction']>[0]) => { const p = b(i); if (p && !this.padPrev[i]) this.onAction(a); this.padPrev[i] = p; };
-      edge(3, 'skip'); edge(8, 'atlas'); edge(9, 'pause'); edge(11, 'view');
+      const P = this.padBinds, any = (a: PadAct) => !this.padCapturing && P[a].some(b);
+      fire ||= any('fire'); scan ||= any('scan'); dash ||= any('dash'); up ||= any('up'); down ||= any('down');
+      // 押した瞬間だけ働く行動。割り当てを選んでいる間は、押したボタンを行動に使わない
+      const edge = (a: 'skip' | 'atlas' | 'pause' | 'view') => { const p = P[a].some(b); const k = a; if (p && !this.padPrev[PAD_EDGE[k]] && !this.padCapturing) this.onAction(a); this.padPrev[PAD_EDGE[k]] = p; };
+      edge('skip'); edge('atlas'); edge('pause'); edge('view');
     }
     const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
     // 浄化を「1回押すと切り替え」にした場合（長く押し続けるのがつらい人向け）
