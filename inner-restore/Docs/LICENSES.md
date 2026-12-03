@@ -1,12 +1,12 @@
 # 素材とライブラリの出所・ライセンス
 
-## 素材（フォント以外は、すべてこのリポジトリの中で生成）
+## 素材（フォントと下の「外部の素材」以外は、すべてこのリポジトリの中で生成）
 | 素材 | 作り方 |
 |---|---|
 | 3D モデル（赤血球、網膜の区画） | `tools/blender/*.py`（bpy）で生成 |
 | 主人公 | 体の土台は MakeHuman（CC0、下記）。スーツ・装甲・ヘルメット・道具・骨は `tools/blender/make_hero.py` で生成 |
 | 患者の視界の絵 | `tools/blender/make_patient_view.py`（Cycles で描画。実在の場所・人物ではない） |
-| 音 | 実行時に Web Audio API で合成（`src/core/audio.ts`） |
+| 音 | 実行時に Web Audio API で合成（`src/core/audio.ts`）。浄化の光の泡の音の一部だけ、下の録音から切り出した粒（`public/static/audio/sfx/bubbles.m4a`） |
 | ナレーション（仮） | 端末の読み上げ機能（音声データは同梱していない） |
 | フォント | Noto Sans JP（Google Fonts、SIL Open Font License 1.1、`public/static/fonts/OFL.txt`）。ゲームで使う文字だけを切り出して同梱（`tools/make_font.py`） |
 
@@ -14,6 +14,8 @@
 | 素材 | 出所 | ライセンス | 使い方 |
 |---|---|---|---|
 | 人体のベース形状と体型の調整データ | MakeHuman（https://github.com/makehumancommunity/makehuman の makehuman/data/3dobjs/base.obj と targets の一部。版は assets/makehuman/SOURCE.txt） | CC0 1.0（assets/makehuman/LICENSE-CC0.md） | 主人公の体の土台。`tools/mh_body.py` で体型を調整し、`tools/blender/make_hero.py` でスーツ・装甲・骨を付ける |
+
+| 泡の音の粒（14個） | Albert Murillo「Burbujas En La Piscina」（https://archive.org/details/BurbujasEnLaPiscina、プールでバケツの水をあそばせた音） | CC0 1.0 | `tools/make_bubble_bank.py` で、はっきりした泡の粒を選び、前後をなめらかに切り、低いうなりと 4kHz より上を削って1つにまとめる。浄化の光を病んだ所に当てている間、合成の泡と半々で鳴る |
 
 ## ライブラリ
 | 名前 | 版 | ライセンス | 用途 |

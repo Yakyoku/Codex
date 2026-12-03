@@ -1,6 +1,7 @@
 // 音：Web Audio API。持続音・心拍・効果音はその場で合成し、区域の環境音は素材ファイル（tools/make_audio.py で作る）を重ねる。
 // ユーザーの操作のあとで start() を呼ぶこと。
 import { verbOf, makeImpulse } from './verb';
+import BUB from '../data/bubbles.json';
 export class GameAudio {
   ctx: AudioContext | null = null;
   private master!: GainNode; private muffle!: BiquadFilterNode;
@@ -26,6 +27,8 @@ export class GameAudio {
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
     this.muffle = c.createBiquadFilter(); this.muffle.type = 'lowpass'; this.muffle.frequency.value = 900; this.muffle.Q.value = 0.4;
     this.music = c.createGain(); this.sfx = c.createGain();
+    // 本物の水の泡の録音から切り出した粒（tools/make_bubble_bank.py、CC0）。読めなければ、合成した泡だけで鳴らす
+    void fetch('/static/audio/sfx/bubbles.m4a').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? c.decodeAudioData(b) : null)).then((buf) => { if (buf) this.bubBank = buf; }).catch(() => {});
     // 音楽の低音を少し抑え（150Hz 以下を -5dB）、スマホでも聞こえる 300〜600Hz をわずかに持ち上げる。大きなスピーカーでは重みが少し減るが、小さなスピーカーで消えにくくなる
     const ls = c.createBiquadFilter(); ls.type = 'lowshelf'; ls.frequency.value = 150; ls.gain.value = -5 + (({ heart: -4, vessel: -3, lung: -1 } as Record<string, number>)[this.theme] ?? 0);   // 低音の多い器官（心臓・血管）は、さらに抑える
     const pk = c.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 450; pk.Q.value = 0.8; pk.gain.value = 3;
@@ -268,9 +271,25 @@ export class GameAudio {
   beamHealth(h: number) { const c = this.ctx; if (!c || !this.beamTone) return; this.beamTone.frequency.setTargetAtTime(660 + 440 * Math.max(0, Math.min(1, h)), c.currentTime, 0.15);
     // 効果音の厚み（音の第2ラウンド⑫）：病んだ所に光を当てている間、液の中で小さな泡がはじけるような音がぷつぷつと続く。病んでいるほど多く、低い
     const t = c.currentTime; if (this.paused || h > 0.78 || t < this.bubT) return;
-    const sick = 1 - Math.max(0, h) / 0.78; this.bubble(t + 0.01, 520 + 900 * (1 - sick) + Math.random() * 500, 0.008 + 0.012 * sick);
+    const sick = 1 - Math.max(0, h) / 0.78;
+    // 録音の粒があれば、2回に1回ほどは本物の泡の音（病んでいるほど暗い粒を、低く・ゆっくり）。合成の泡と混ぜ、同じ音のくり返しに聞こえないように
+    if (this.bubBank && Math.random() < 0.55) this.realBubble(t + 0.01, sick);
+    else this.bubble(t + 0.01, 520 + 900 * (1 - sick) + Math.random() * 500, 0.008 + 0.012 * sick);
     this.bubT = t + 0.05 + Math.random() * (0.22 - 0.12 * sick); }
-  private bubT = 0;
+  private bubT = 0; private bubBank?: AudioBuffer; private bubLast = -1;
+  /** 録音した泡の粒を1つ鳴らす。粒は前後をなめらかに切ってあるので、そのまま鳴らしてもプツッとならない */
+  private realBubble(t: number, sick: number) {
+    const c = this.ctx!; const G = BUB.grains as [number, number, number][];
+    // 明るさの順に並んだ粒から、病の度合いで中心を決め、前後 4 つの中から（直前と同じ粒は避けて）選ぶ
+    const mid = Math.round((1 - sick) * (G.length - 1)); let i = mid;
+    for (let k = 0; k < 4 && (i === this.bubLast || k === 0); k++) i = Math.max(0, Math.min(G.length - 1, mid + Math.floor((Math.random() - 0.5) * 8)));
+    this.bubLast = i; const [at, len] = G[i];
+    const s = c.createBufferSource(); s.buffer = this.bubBank!; s.playbackRate.value = (0.7 + 0.25 * (1 - sick)) * (0.92 + Math.random() * 0.16);   // 元より速くはしない（高い成分が増えて、プツッと聞こえるため）
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800 + 1800 * (1 - sick); lp.Q.value = 0.5; const lp2 = c.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = lp.frequency.value * 1.4; lp2.Q.value = 0.5;   // 体の中の液は、外の水よりこもらせる（2段。録音の鋭い出だしの高い成分が、静かな区域で浮かないように）
+    const e = c.createGain(); e.gain.value = 0.035 + 0.04 * sick;
+    const pan = c.createStereoPanner(); pan.pan.value = this.mono ? 0 : (Math.random() - 0.5) * 0.6;
+    s.connect(lp); lp.connect(lp2); lp2.connect(e); e.connect(pan); pan.connect(this.sfx); pan.connect(this.verb); s.start(t, at, len);
+  }
   /** 泡のはじける音：音の高さが一瞬で上がる、ごく短い正弦波（立ち上がり 10ms 以上） */
   private bubble(t: number, f: number, g: number) {
     const c = this.ctx!; const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * (1.5 + Math.random() * 0.5), t + 0.05);
