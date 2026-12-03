@@ -99,11 +99,12 @@ export function buildUI() {
     </div>
     <button class="btn" id="s-close">閉じる</button></div>
   <div id="atlas" class="sheet hide" role="dialog" aria-modal="true" aria-label="体内図鑑"><h2 style="font-weight:300;letter-spacing:.3em">体内図鑑</h2><div class="grid"></div><button class="btn" id="a-close">閉じる</button></div>
+  <div id="credits" class="sheet hide" role="dialog" aria-modal="true" aria-label="クレジット・保護者の方へ"><div class="cbody"></div><button class="btn" id="c-close">閉じる</button></div>
   <div id="title"><div class="sub">体内紀行</div><h1>INNER RESTORE</h1>
     <div id="load"><div class="bar"><i></i></div><div class="st"></div><div class="tip"></div></div>
     <div id="tmenu" class="hide"><button class="btn" id="start">はじめる</button><button class="btn" id="b-hub">全身マップ</button><button class="btn ghost" id="b-new">はじめから</button></div>
     <button class="btn ghost" id="b-settings">設定（声・速さ・字幕など）</button>
-    <div class="links"><a href="/vr/" id="l-vr">VR で遊ぶ（Meta Quest 3）</a><a href="/diag/">実機診断</a><a href="/progress/">進捗</a></div>
+    <div class="links"><a href="/vr/" id="l-vr">VR で遊ぶ（Meta Quest 3）</a><a href="/diag/">実機診断</a><a href="/progress/">進捗</a><button class="lnk" id="l-credits">クレジット・保護者の方へ</button></div>
     <div class="note">本作は娯楽作品であり、医療上の助言ではありません。<br>登場する細胞や組織は実在のものに基づいていますが、主人公と道具、治し方は作り事です。</div></div>`;
   document.body.appendChild(ui);
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;

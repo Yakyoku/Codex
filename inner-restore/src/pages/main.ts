@@ -18,6 +18,7 @@ import { loadSave, writeSave , setValidZones } from '../core/save';
 import { Diver } from '../game/diver';
 import { PurifyBeam } from '../game/beam';
 import { HealFX } from '../game/healfx';
+import { creditsHTML } from '../game/credits';
 import { BackLight } from '../game/backlight';
 import { assistAim, aimLevel } from '../game/aimassist';
 import { Diagnosis } from '../game/diagnosis';
@@ -86,6 +87,9 @@ async function main() {
     void navigator.clipboard?.writeText(JSON.stringify(info, null, 1)).then(() => toast('端末の情報をコピーしました。報告に貼り付けてください'), () => toast('コピーできませんでした')); };
   // 操作の設定（視点の感度・上下の反転・浄化の押し方）。この端末に保存する
   const ctl = { look: Number(store.get('ir.look') ?? 1), inv: store.get('ir.inv') === '1', tog: store.get('ir.tog') === '1', aim: aimLevel(store.get('ir.aim')) };
+  { const cr = $('credits'), close = () => { cr.classList.add('hide'); ($('l-credits') as HTMLElement).focus({ preventScroll: true }); };
+    $('l-credits').onclick = (e) => { e.stopPropagation(); const b = cr.querySelector('.cbody') as HTMLElement; if (!b.childElementCount) b.innerHTML = creditsHTML(); cr.classList.remove('hide'); cr.scrollTop = 0; ($('c-close') as HTMLElement).focus({ preventScroll: true }); };
+    $('c-close').onclick = close; cr.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }); }
   $('b-settings').onclick = (e) => { e.stopPropagation(); settingsUI.open(); };
 
   progress(0.1); stat('描画の準備をしています');

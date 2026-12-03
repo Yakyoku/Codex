@@ -268,3 +268,9 @@ body.tch #topbtns { left:auto; right:max(18px, env(safe-area-inset-right)); tran
 /* 動きを控えめに（設定の「おだやか表示」。端末で「動きを減らす」を選んでいる人は最初からこれ）：画面の飾りのアニメーションを止める（定期実行㉖） */
 body.calm *, body.calm *::before, body.calm *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; }
 body.calm #patient { transition-duration:.25s; }
+/* クレジット・保護者の方へ（第2ラウンド⑥） */
+#title .links .lnk { background:none; border:0; padding:0; font:inherit; color:var(--acc); cursor:pointer; min-height:24px; }
+#credits { justify-content:flex-start; background:#040608; } #credits .cbody { max-width:min(46em, 100%); width:100%; }
+#credits .cred section { margin:0 0 1.4em; } #credits h3 { color:var(--acc); font-weight:400; letter-spacing:.12em; margin:0 0 .5em; font-size:1.05em; }
+#credits p, #credits li { line-height:1.75; font-size:.92em; } #credits ul { margin:0; padding-left:1.2em; } #credits a { color:var(--acc); }
+#credits .refs li { font-size:.85em; } #credits summary { cursor:pointer; color:var(--acc); min-height:24px; }
