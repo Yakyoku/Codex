@@ -162,7 +162,7 @@ export class GameAudio {
   private deg(d: number, oct: number) { const P = [0, 2, 4, 7, 9]; const o = Math.floor(d / 5), i = ((d % 5) + 5) % 5; return 110 * this.root * 2 ** (oct + o + P[i] / 12); }
   // 立ち上がりは 10ms 以上（それより速いと、高い倍音で「プツッ」と聞こえる。scripts/check-clicks.mjs）
   private note(t: number, f: number, dur: number, g: number, inst: string, bright: number) {
-    const c = this.ctx!; t = Math.max(t, c.currentTime + 0.02);   // コマが遅れて、始まる時刻がもう過ぎていると、立ち上がりを飛ばしていきなり鳴る（プツッ）。少し先から始める const out = c.createGain(); out.gain.value = 1; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900 + 5200 * bright; lp.Q.value = 0.4;
+    const c = this.ctx!; const out = c.createGain(); out.gain.value = 1; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900 + 5200 * bright; lp.Q.value = 0.4;
     out.connect(lp); lp.connect(this.music); lp.connect(this.verb);
     const env = (node: GainNode, a: number, peak: number, rel: number) => { node.gain.setValueAtTime(0, t); node.gain.linearRampToValueAtTime(peak, t + a); node.gain.setTargetAtTime(0, t + a, rel); };
     const osc = (type: OscillatorType, fr: number, gain: number, a: number, rel: number, detune = 0) => { const o = c.createOscillator(); o.type = type; o.frequency.value = fr; o.detune.value = detune; const e = c.createGain(); env(e, a, gain, rel); o.connect(e); e.connect(out); o.start(t); o.stop(t + a + rel * 9 + 0.05); return o; };   // 止めるのは -78dB まで下がってから（-52dB で止めると、のこぎり波の途中で切れて「プツッ」。心臓の区域で見つかった）
@@ -172,7 +172,11 @@ export class GameAudio {
       const s = c.createBufferSource(); s.buffer = this.noiseBuf ?? (this.noiseBuf = this.noise(1)); const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * 2; bp.Q.value = 6; const e = c.createGain(); env(e, 0.04, g * 0.25, dur * 0.3); s.connect(bp); bp.connect(e); e.connect(out); s.start(t, Math.random() * 0.5); s.stop(t + dur * 2 + 0.1); }
     else if (inst === 'horn') { osc('triangle', f, g, 0.12, dur * 0.6); osc('sawtooth', f, g * 0.12, 0.18, dur * 0.5, -5); }
     else if (inst === 'pluck') { lp.frequency.setValueAtTime(600 + 4800 * bright, t); lp.frequency.setTargetAtTime(400, t, dur * 0.25); osc('sawtooth', f, g * 0.7, 0.01, dur * 0.4); osc('triangle', f, g * 0.5, 0.01, dur * 0.6, 3); }   // はじいた弦：明るく始まり、すぐこもる
-    else if (inst === 'cello') { osc('sawtooth', f, g * 0.45, 0.1, dur * 0.7); osc('sawtooth', f, g * 0.35, 0.12, dur * 0.7, 7); osc('sine', f * 2, g * 0.3, 0.1, dur * 0.6); }
+    else if (inst === 'cello') {
+      // 低いのこぎり波は、1周に1回の段差に高い倍音が集まり、静かな心臓の区域では 5kHz 以上が 1 周ごとの「チッ」として浮く（scripts/check-clicks.mjs）。
+      // もう1段の低域通過で、弓の弦らしい太さは残して、いちばん上の倍音だけを丸める
+      const lp2 = c.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 700 + 2600 * bright; lp2.Q.value = 0.5; out.disconnect(); out.connect(lp2); lp2.connect(lp);
+      osc('sawtooth', f, g * 0.45, 0.1, dur * 0.7); osc('sawtooth', f, g * 0.35, 0.12, dur * 0.7, 7); osc('sine', f * 2, g * 0.3, 0.1, dur * 0.6); }
     else { const car = c.createOscillator(); car.frequency.value = f; const mod = c.createOscillator(); mod.frequency.value = f * 2; const mg = c.createGain(); mg.gain.setValueAtTime(f * 1.6, t); mg.gain.setTargetAtTime(f * 0.2, t, 0.15); mod.connect(mg); mg.connect(car.frequency);
       const e = c.createGain(); env(e, 0.012, g, dur * 0.45); car.connect(e); e.connect(out); car.start(t); mod.start(t); car.stop(t + dur * 3 + 0.1); mod.stop(t + dur * 3 + 0.1); }
   }

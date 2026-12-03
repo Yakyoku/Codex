@@ -1,17 +1,17 @@
 {
- "at": "2026-12-03T12:59:20.093Z",
+ "at": "2026-12-03T14:03:29.762Z",
  "zones": {
   "myo": {
    "all": {
     "LUFS": -22.1,
-    "peak_dBTP": -3.2
+    "peak_dBTP": -3
    },
    "music": {
-    "LUFS": -23.9,
-    "peak_dBTP": -12.7
+    "LUFS": -23.8,
+    "peak_dBTP": -11.3
    },
    "sfx": {
-    "LUFS": -27.3,
+    "LUFS": -27.1,
     "peak_dBTP": -3.2
    }
   }
