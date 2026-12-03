@@ -9,12 +9,19 @@ import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SPECIES, type Species } from '../game/species';
 import { makeModel } from './zukanModel';
+import SOUNDS from '../data/sounds.json';
 
 const KEY = 'undersoil.zukan';
 const ORDER = ['water-film', 'aggregate', 'sand', 'humus', 'clay', 'bacillus-subtilis', 'pseudomonas-fluorescens', 'colpoda', 'paramacrobiotus-metropolitanus', 'rhizophagus-irregularis', 'clover-seed', 'trifolium-repens', 'horornis-diphone', 'alauda-arvensis', 'apis-mellifera'];
 /** 大きさくらべ用のおおよその大きさ（µm）。カードの「実際の大きさ」と同じ値 */
 const UM: Record<string, number> = { 'water-film': 0.015, aggregate: 250, sand: 200, humus: 50, clay: 1, 'bacillus-subtilis': 3, 'pseudomonas-fluorescens': 2.5, colpoda: 60, 'rhizophagus-irregularis': 90, 'horornis-diphone': 150000, 'alauda-arvensis': 170000, 'apis-mellifera': 13000, 'paramacrobiotus-metropolitanus': 500, 'clover-seed': 1200, 'trifolium-repens': 4000 };
 const fmt = (x: number) => (x >= 10 ? Math.round(x).toLocaleString() : x >= 1 ? x.toFixed(1).replace(/\.0$/, '') : x >= 0.01 ? x.toFixed(2) : x.toFixed(3));
+
+// 声の録音の出どころ（2026-12-03）：録った人・場所・日付・ライセンスを、声の絵の下にそのまま書く。
+// とくにヒバリは日本ではなくフランスで録った同じ種の声なので、そのことが図鑑の上で分かるようにする
+const REC_KEY: Record<string, string> = { 'horornis-diphone': 'uguisu', 'alauda-arvensis': 'hibari', 'apis-mellifera': 'honeybee' };
+const recOf = (id: string) => { const k = REC_KEY[id]; const it = k ? (SOUNDS as { items: { file: string; by: string; where: string; license: string }[] }).items.find((x) => x.file.includes(k)) : null;
+  return it ? `<span class="zk-rec">録音：${it.by}（${it.where}）・${it.license.replace(/（.*$/, '')}${k === 'hibari' ? '<br>日本ではなく、フランスで録った同じ種（ヒバリ）の声です' : ''}</span>` : ''; };
 
 export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
   let met = new Set<string>(); try { met = new Set(JSON.parse(localStorage.getItem(KEY) ?? '[]')); } catch { /* その場かぎり */ }
@@ -51,7 +58,7 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
   const render = () => {
     dlg.innerHTML = `<div class="zk-head"><h2>図鑑（ずかん）<small>${ORDER.filter((id) => met.has(id)).length} / ${ORDER.length}</small></h2>${ORDER.every((id) => met.has(id)) ? '<button type="button" class="btn primary" data-year>図鑑完成のごほうび：土の一年を見る</button>' : ''}<button type="button" class="btn" data-close>とじる</button></div>
       <div class="zk-body"><nav class="zk-list">${list()}</nav>
-      <section class="zk-main">${SPECIES[cur]?.spect ? `<div class="zk-3d zk-voice">${met.has(cur) ? `<img src="${base}${SPECIES[cur].spect}" alt=""><button type="button" class="btn primary" data-play>▶ 本物の声を聞く</button><span class="zk-hint">声の絵（横が時間、たてが音の高さ）。出典は「本物に会うには」と同じ一覧（Docs/LICENSES.md）</span>` : '<span class="zk-hint">地上で声を聞くと、登録されます</span>'}</div>` : `<div class="zk-3d"><canvas></canvas><span class="zk-hint">${met.has(cur) ? '指やマウスで回せます' : '輪郭（りんかく）だけ表示しています'}</span></div>`}<div class="zk-text">${detail(SPECIES[cur])}${extras(cur)}</div></section></div>`;
+      <section class="zk-main">${SPECIES[cur]?.spect ? `<div class="zk-3d zk-voice">${met.has(cur) ? `<img src="${base}${SPECIES[cur].spect}" alt=""><button type="button" class="btn primary" data-play>▶ 本物の声を聞く</button><span class="zk-hint">声の絵（横が時間、たてが音の高さ）。出典は「本物に会うには」と同じ一覧（Docs/LICENSES.md）</span>${recOf(cur)}` : '<span class="zk-hint">地上で声を聞くと、登録されます</span>'}</div>` : `<div class="zk-3d"><canvas></canvas><span class="zk-hint">${met.has(cur) ? '指やマウスで回せます' : '輪郭（りんかく）だけ表示しています'}</span></div>`}<div class="zk-text">${detail(SPECIES[cur])}${extras(cur)}</div></section></div>`;
     dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());
     dlg.querySelector('[data-year]')?.addEventListener('click', () => { dlg.close(); window.dispatchEvent(new CustomEvent('undersoil:year')); });
     { const pb = dlg.querySelector<HTMLButtonElement>('[data-play]'); let au: HTMLAudioElement | null = null;

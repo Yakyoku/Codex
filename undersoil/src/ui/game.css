@@ -303,3 +303,5 @@ body.idle .actions:has(.teach) { opacity: 1; pointer-events: auto; }
 .res-goals i { font-style: normal; font-size: 1.3em; color: #6f6352; } .res-goals div.ok i { color: #ffd27a; }
 .res-goals em { margin-left: 8px; font-style: normal; font-size: .78em; color: #1c1206; background: #ffd27a; border-radius: var(--r-s); padding: 1px 6px; }
 .res-goals small { display: block; color: #9d9282; font-size: .82em; }
+
+.zk-rec { display: block; margin-top: 6px; font-size: .78em; line-height: 1.5; color: #9d9282; }
