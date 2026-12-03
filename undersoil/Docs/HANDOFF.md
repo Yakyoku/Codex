@@ -46,6 +46,7 @@
   3. 実機確認が要る観点（操作・音・VR）が 8 点で止まったら、ステージ2の準備（調査・設計）に進む。ステージ1は週末の実機確認のあとに直す
   4. 題名「UNDERSOIL ― 土の下の、小さな春」、物語「祖父の畑の跡」で確定
   - 決定 3 の進み：2026-12-03 ステージ2 の 6 つに本物の写真 12 枚（`src/data/photos.json`、出典は `Docs/LICENSES.md`、元は `build-cache/ref/stage2/`）
+  - 決定 3 の進み：2026-12-03 アカントアメーバのモデル `assets/blender/creatures/acanthamoeba.py` → `public/models/creatures/acanthamoeba.glb`（シェイプキー flow。まだ場面に出していない。次は線虫のモデル）
 - **持ち主の指示が依頼書（GAME_BRIEF.md）と食い違うときは、作業を始める前に「依頼書ではこうなっていますが、どうしますか」と伝える**（持ち主の希望 2026-11-28。持ち主も勘違いすることがあるので、指摘してほしいとのこと）。
 - **順番は依頼書どおり：ステージ1を最終品質まで仕上げてから次へ**。ステージ2（調査・事実確認・設計・台帳・区域 1 の試作まで済み）は**保留**。再開はステージ1（M3・M4）の完成後。
 - **実機診断の結果は、診断ページの「結果を送る」で Netlify のフォーム（名前 diag、formId 6b0829f66228584cbe74807c）に届く**。Netlify 連携の manage-form-submissions（get-submissions）で読み、`public/roadmap/data.json` の diag に足す。
