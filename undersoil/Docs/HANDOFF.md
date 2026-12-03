@@ -40,6 +40,11 @@
 6. 公開：Netlify 連携の deploy-site（siteId 指定）で proxy の URL を取り、`build-cache/proxy.txt` に保存 → `node scripts/deploy.mjs draft|prod`（`npm run build` のあと）
 
 ## 決定事項
+- **2026-12-03 持ち主の決定（4つ、「4つで問題ありません」）**：
+  1. 粒の形：Blender で新しい形（平たい粘土・角ばった石英・穴だらけの団粒）を作って加える（`assets/blender/soil_grains.py`、`bash scripts/build-assets.sh grains`）
+  2. ヒバリの声：フランスで録った同じ種の録音（CC BY-SA 4.0）をこのまま使う。図鑑の声のページに録音者名と「フランスで録った同じ種の声」を書き添える（済）
+  3. 実機確認が要る観点（操作・音・VR）が 8 点で止まったら、ステージ2の準備（調査・設計）に進む。ステージ1は週末の実機確認のあとに直す
+  4. 題名「UNDERSOIL ― 土の下の、小さな春」、物語「祖父の畑の跡」で確定
 - **持ち主の指示が依頼書（GAME_BRIEF.md）と食い違うときは、作業を始める前に「依頼書ではこうなっていますが、どうしますか」と伝える**（持ち主の希望 2026-11-28。持ち主も勘違いすることがあるので、指摘してほしいとのこと）。
 - **順番は依頼書どおり：ステージ1を最終品質まで仕上げてから次へ**。ステージ2（調査・事実確認・設計・台帳・区域 1 の試作まで済み）は**保留**。再開はステージ1（M3・M4）の完成後。
 - **実機診断の結果は、診断ページの「結果を送る」で Netlify のフォーム（名前 diag、formId 6b0829f66228584cbe74807c）に届く**。Netlify 連携の manage-form-submissions（get-submissions）で読み、`public/roadmap/data.json` の diag に足す。
