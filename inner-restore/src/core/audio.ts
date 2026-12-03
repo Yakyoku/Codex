@@ -123,7 +123,9 @@ export class GameAudio {
     this.sfx.gain.setTargetAtTime(this.sfxVol * 1.6, t, 0.1);   // 2倍では、光の当たり始めに山が -2.5dBTP まで来たため 1.6倍（+4dB）
     this.events(t);
     this.melody(t, mean, sp);
-    if (!this.paused) this.muffle.frequency.setTargetAtTime(700 + 5200 * mean * mean, t, 0.4);
+    // 一区切り回復した直後の 3秒は、持続音のこもりが一度大きく晴れてから戻る（音楽の盛り上がり）
+    const sw = Math.max(0, 1 - (t - this.swellT) / 3), swell = sw * sw * (t - this.swellT > 0.15 ? 1 : (t - this.swellT) / 0.15);
+    if (!this.paused) this.muffle.frequency.setTargetAtTime(700 + 5200 * mean * mean + 3800 * swell, t, swell > 0 ? 0.25 : 0.4);
     this.drone.forEach((d, i) => {
       const fq = d.sick + (d.well - d.sick) * smooth(mean); d.o.frequency.setTargetAtTime(fq, t, 0.8); d.o2?.frequency.setTargetAtTime(fq * 2, t, 0.8);
       d.g.gain.setTargetAtTime((i === 0 ? 0.11 : 0.05) * (0.7 + 0.3 * mean), t, 0.5);
@@ -144,7 +146,7 @@ export class GameAudio {
   //   病気のうち：旋律の最初の数音だけが、低く・こもって・まばらに聞こえる（何かが欠けている感じ）。
   //   治るほど：旋律が最後まで聞こえ、間隔が短くなり、明るい音色に。6割を超えると上の声（3度上）、85%を超えると低音の受け答えが加わる。
   //   区域を治しきったとき（finale）：テーマを和音つきで鳴らしきる。声が流れている間は新しい旋律を始めない（声を聞き取りやすく）
-  private melT = 0; private melN = 0;
+  private melT = 0; private melN = 0; private swellT = -99;   // swellT：一区切り回復したときの「ふくらみ」の始まり
   /** 測定用：?nomel で旋律を止める（旋律あり・なしの音量を比べるため） */
   private static noMel = typeof location !== 'undefined' && new URLSearchParams(location.search).has('nomel');
   private static MEL: Record<string, { notes: number[]; beats: number[]; bpm: number; inst: 'bell' | 'flute' | 'horn' | 'mallet' | 'pluck' | 'cello' | 'epiano'; oct: number }> = {
@@ -196,7 +198,11 @@ export class GameAudio {
     this.melT = t + len + (mean < 0.35 ? 10 + Math.random() * 4 : mean < 0.7 ? 6 + Math.random() * 3 : 4 + Math.random() * 2);
   }
   /** 区域を治しきったとき：テーマを和音つきで鳴らしきる */
-  finale() { const c = this.ctx; if (!c) return; const len = this.phrase(c.currentTime + 0.4, 1, true); this.melT = c.currentTime + len + 8; }
+  finale() { const c = this.ctx; if (!c) return; this.swellT = c.currentTime;
+    // 盛り上がり：根音・5度・オクターブの和音が 1.2秒かけてふくらみ、そのあと旋律が和音つきで鳴りきる
+    const t = c.currentTime, out = c.createGain(); out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(0.05, t + 1.2); out.gain.setTargetAtTime(0, t + 1.6, 1.2); out.connect(this.music); out.connect(this.verb);
+    for (const [f, g] of [[this.deg(0, 0), 1], [this.deg(3, 0), 0.7], [this.deg(5, 0), 0.6]] as const) { const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = f; const e = c.createGain(); e.gain.value = g; o.connect(e); e.connect(out); o.start(t); o.stop(t + 9); }
+    const len = this.phrase(t + 1.0, 1, true); this.melT = t + 1.0 + len + 8; }
   // 音の立ち上がりは直線で上げる（定期実行㉔）。指数で 0.0001 から上げると、立ち上がりの時間の最後の 1割で一気に大きくなり「プツッ」と鳴っていた（scripts/check-clicks.mjs で確認）
   private thump(t: number, f: number, g: number, out?: AudioNode) {
     const c = this.ctx!; const o = c.createOscillator(); const e = c.createGain();
@@ -237,9 +243,11 @@ export class GameAudio {
     const c = this.ctx; if (!c || this.sfxVol <= 0) return; const t = c.currentTime;
     const src = c.createBufferSource(); src.buffer = this.noiseBuf ?? (this.noiseBuf = this.noise(1)); src.playbackRate.value = 0.8 + Math.random() * 0.4;
     const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = ({ heart: 260, vessel: 320, gut: 380, lung: 520, nose: 600, eye: 700, brain: 480 } as Record<string, number>)[this.theme] ?? 450; bp.Q.value = 1.4;
-    const e = c.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.12 * strength, t + 0.012); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    // 立ち上がり 20ms・2kHz より上を落とす（心臓の区域で、足音の頭が「プツッ」と数えられていた。scripts/check-clicks.mjs）
+    const lpf = c.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 2000; lpf.Q.value = 0.5;
+    const e = c.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.12 * strength, t + 0.02); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
     const pan = c.createStereoPanner(); this.foot = -this.foot; pan.pan.value = this.mono ? 0 : 0.18 * this.foot;   // 左右の足で、わずかに左右に振る
-    src.connect(bp); bp.connect(e); e.connect(pan); pan.connect(this.sfx); src.start(t, Math.random() * 0.5); src.stop(t + 0.2);
+    src.connect(bp); bp.connect(lpf); lpf.connect(e); e.connect(pan); pan.connect(this.sfx); src.start(t, Math.random() * 0.5); src.stop(t + 0.2);
   }
   /** 泳ぎ：速さに応じて、水をかく音の大きさと明るさを変える */
   swim(speed: number) { const c = this.ctx; if (!c || !this.swimG) return; const k = Math.min(1, speed / 3); this.swimG.gain.setTargetAtTime(0.14 * k, c.currentTime, 0.2); this.swimLP.frequency.setTargetAtTime(220 + 900 * k, c.currentTime, 0.2); }
@@ -278,7 +286,13 @@ export class GameAudio {
     else this.evT = t + 10;
   }
   /** 一区切り回復したとき：小さく和音が開く（回復の手応え） */
-  restored(step: number) { const k = this.root; const base = [440, 493.88, 554.37, 659.25, 739.99, 880][step % 6] * k; this.chime([base, base * 1.5, base * 2], 0.04); }   // 器官の持続音と同じ調で鳴らす
+  restored(step: number) { const k = this.root; const base = [440, 493.88, 554.37, 659.25, 739.99, 880][step % 6] * k; this.chime([base, base * 1.5, base * 2], 0.04);
+    // 音楽の盛り上がり（音の第2ラウンド⑧）：器官の楽器で、5音音階を駆け上がる短い音形（回復が進むほど高く始まる）。持続音のこもりも一度晴れる。
+    //   次の旋律は待たずに早めに始める（治ったことに、音楽が応える）
+    const c = this.ctx; if (!c || GameAudio.noMel) return; const t = c.currentTime + 0.12; this.swellT = c.currentTime;
+    const m = GameAudio.MEL[this.theme] ?? GameAudio.MEL.eye, sp = 60 / Math.max(m.bpm, 84) / 2, st = Math.min(4, step) ;
+    [0, 1, 2, 3, 4, 5].forEach((d, i) => this.note(t + i * sp, this.deg(st + d, m.oct), sp * (i === 5 ? 4 : 1.4), 0.026 * (0.7 + 0.06 * i), m.inst, 0.85));
+    this.melT = Math.min(this.melT || Infinity, c.currentTime + 3.2); }   // 器官の持続音と同じ調で鳴らす
   /** 回復の瞬間：和音が開く */
   resolve() { const k = this.root; this.chime([220, 277.18, 329.63, 440, 554.37, 659.25].map((f) => f * k * 2), 0.09); }
   /** 一時停止：音を止めずに、遠くでこもって聞こえるようにする（ボタンの音は鳴る） */
