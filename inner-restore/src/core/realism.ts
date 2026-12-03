@@ -93,12 +93,27 @@ export function addRealism(stage: ZoneStage, renderer: THREE.WebGPURenderer, tie
 
 /** 表面の細かな凹凸と、光の透け。区域の主な面の材質に足す（色や光り方の式は変えない）。
  *  scale：凹凸の細かさ（µm）。bump：起伏の強さ。sss：薄い縁が主光源に透ける色と強さ。 */
-export function organic(mat: THREE.MeshPhysicalNodeMaterial, noiseTex: THREE.Texture, o: { scale?: number; bump?: number; sss?: THREE.ColorRepresentation; sssAmt?: number; planar?: 'xz' | 'xy' | 'tri' } = {}) {
+export function organic(mat: THREE.MeshPhysicalNodeMaterial, noiseTex: THREE.Texture, o: { scale?: number; bump?: number; sss?: THREE.ColorRepresentation; sssAmt?: number; planar?: 'xz' | 'xy' | 'tri'; wet?: number } = {}) {
   const s = o.scale ?? 2.4, P = positionWorld;
   const uvA = o.planar === 'xy' ? vec2(P.x, P.y) : o.planar === 'tri' ? vec2(P.x.add(P.y.mul(0.5)), P.z.add(P.y.mul(0.5))) : vec2(P.x, P.z);
-  // 2つの細かさを重ねた高さ（細胞の膜の、ゆるい起伏＋ごく細かいざらつき）
-  const hgt: N = texture(noiseTex, uvA.div(s * 3.1)).r.mul(0.65).add(texture(noiseTex, uvA.div(s).add(0.37)).g.mul(0.35));
+  // 3つの細かさを重ねた高さ（細胞の膜の、ゆるい起伏＋細かいざらつき＋ごく細かい膜のしわ）。
+  //   いちばん細かいしわは、近くだけ（遠くでは画素より細かくなって、ちらつくため消す）
+  const near = smoothstep(26, 6, positionView.z.negate());
+  const micro: N = texture(noiseTex, uvA.div(s / 3.3).add(0.71)).b.sub(0.5).mul(near);
+  const hgt: N = texture(noiseTex, uvA.div(s * 3.1)).r.mul(0.65).add(texture(noiseTex, uvA.div(s).add(0.37)).g.mul(0.35)).add(micro.mul(0.12));
   mat.normalNode = bumpMap(hgt, float(o.bump ?? 0.55));
+  // ぬめり（映像の第2ラウンド⑨）：粘液の膜が、ところどころ厚くたまっている。たまった所ほどつやが強く、照り返しがにじまない。
+  //   乾いた所との差で、面がのっぺりせず、濡れた組織らしく見える（逆光・探照灯の照り返しがまだらに光る）
+  if ((o.wet ?? 1) > 0) {
+    const film: N = smoothstep(0.42, 0.72, texture(noiseTex, uvA.div(s * 9.5).add(0.13)).g).mul(o.wet ?? 1);
+    const r0: N = (mat.roughnessNode as N | null) ?? float(mat.roughness);
+    mat.roughnessNode = r0.mul(float(1).sub(film.mul(0.5)));
+    const cc0: N = (mat.clearcoatNode as N | null) ?? float(0);
+    mat.clearcoatNode = cc0.max(film.mul(0.3)); if (!mat.clearcoatRoughnessNode) mat.clearcoatRoughnessNode = float(0.14);
+    // 粘液の膜の照り返しも、下の起伏に沿わせる（平らなままだと、起伏の上に白いもやが一枚かかって、細胞の形が薄れて見えた）
+    mat.clearcoatNormalNode = mat.normalNode;
+  }
+  // （すき間の陰を起伏から作るのは試したが、大きな起伏まで暗くなってヒョウ柄のようなまだらになったのでやめた。陰は高画質の GTAO に任せる）
   if (o.sss !== undefined) {
     // 光の透け：主光源を背にした薄い縁が、内側から明るむ（組織は光を通す）
     const L = keyLightDirView, V = positionViewDirection;
