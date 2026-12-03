@@ -213,7 +213,9 @@ export class GameAudio {
   /** 心拍の「こつっ」：低い「ドッ・クン」（46〜58Hz）はスマホでは聞こえないため、300Hz あたりの短い音を重ねる */
   private knock(t: number, g: number) {
     const c = this.ctx!; const s = c.createBufferSource(); s.buffer = this.noiseBuf ?? (this.noiseBuf = this.noise(1)); const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 320; bp.Q.value = 2.2;
-    const e = c.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + 0.008); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.09); s.connect(bp); bp.connect(e); e.connect(this.sfx); s.start(t, Math.random() * 0.5); s.stop(t + 0.12);
+    // 立ち上がり 15ms・1.5kHz より上を落とす（8ms では、心臓の区域で音の頭が「プツッ」と数えられていた。scripts/check-clicks.mjs）
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; lp.Q.value = 0.5;
+    const e = c.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + 0.015); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.1); s.connect(bp); bp.connect(lp); lp.connect(e); e.connect(this.sfx); s.start(t, Math.random() * 0.5); s.stop(t + 0.13);
   }
   /** ガラス質の短い音（紹介・図鑑登録）。freqs を少しずつずらして鳴らす */
   chime(freqs = [1318.5, 1975.5], gain = 0.12) {
@@ -225,7 +227,7 @@ export class GameAudio {
     });
   }
   /** 浄化の光が病んだ組織に触れた瞬間：やわらかく「ぽっ」と当たる音 */
-  hit(at?: { x: number; y: number; z: number }) { const c = this.ctx; if (!c) return; this.thump(c.currentTime, 220, 0.13, at ? this.panAt(at) : undefined); this.chime([987.8], 0.025); }
+  hit(at?: { x: number; y: number; z: number }) { const c = this.ctx; if (!c) return; const out = at ? this.panAt(at) : undefined; this.thump(c.currentTime, 220, 0.13, out); this.squish(c.currentTime + 0.005, 0.07, out); this.chime([987.8], 0.025); }
   /** 立体音響：世界の位置に置いた音の出口（聞き手の向きに合わせて、左右・前後に聞こえる） */
   private panAt(p: { x: number; y: number; z: number }) {
     const c = this.ctx!, pn = c.createPanner(); pn.panningModel = 'HRTF'; pn.distanceModel = 'inverse'; pn.refDistance = 4; pn.rolloffFactor = 0.8;
@@ -259,7 +261,27 @@ export class GameAudio {
   /** 浄化の光の音の高さ：病んだ所に当たっているほど低く、治るにつれて澄んで高くなる */
   /** 狙っている所の病の度合い（0＝健康〜1＝重い）。うなりの大きさにする */
   aimSick(v: number) { const c = this.ctx; if (!c || !this.hum) return; this.hum.gain.setTargetAtTime(this.paused ? 0 : 0.012 * Math.max(0, Math.min(1, v)), c.currentTime, 0.25); }
-  beamHealth(h: number) { const c = this.ctx; if (!c || !this.beamTone) return; this.beamTone.frequency.setTargetAtTime(660 + 440 * Math.max(0, Math.min(1, h)), c.currentTime, 0.15); }
+  beamHealth(h: number) { const c = this.ctx; if (!c || !this.beamTone) return; this.beamTone.frequency.setTargetAtTime(660 + 440 * Math.max(0, Math.min(1, h)), c.currentTime, 0.15);
+    // 効果音の厚み（音の第2ラウンド⑫）：病んだ所に光を当てている間、液の中で小さな泡がはじけるような音がぷつぷつと続く。病んでいるほど多く、低い
+    const t = c.currentTime; if (this.paused || h > 0.78 || t < this.bubT) return;
+    const sick = 1 - Math.max(0, h) / 0.78; this.bubble(t + 0.01, 520 + 900 * (1 - sick) + Math.random() * 500, 0.008 + 0.012 * sick);
+    this.bubT = t + 0.05 + Math.random() * (0.22 - 0.12 * sick); }
+  private bubT = 0;
+  /** 泡のはじける音：音の高さが一瞬で上がる、ごく短い正弦波（立ち上がり 10ms 以上） */
+  private bubble(t: number, f: number, g: number) {
+    const c = this.ctx!; const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * (1.5 + Math.random() * 0.5), t + 0.05);
+    const e = c.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + 0.011); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    const pan = c.createStereoPanner(); pan.pan.value = this.mono ? 0 : (Math.random() - 0.5) * 0.5;
+    o.connect(e); e.connect(pan); pan.connect(this.sfx); pan.connect(this.verb); o.start(t); o.stop(t + 0.09);
+  }
+  /** 湿った「じゅわっ」：雑音を、共鳴させながら高い音から低い音へ流す（濡れた組織に光が触れた感じ） */
+  private squish(t: number, g: number, out?: AudioNode) {
+    const c = this.ctx!; const s = c.createBufferSource(); s.buffer = this.noiseBuf ?? (this.noiseBuf = this.noise(1));
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 4; bp.frequency.setValueAtTime(1400, t); bp.frequency.exponentialRampToValueAtTime(320, t + 0.16);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000;
+    const e = c.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + 0.014); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    s.connect(bp); bp.connect(lp); lp.connect(e); e.connect(out ?? this.sfx); s.start(t, Math.random() * 0.5); s.stop(t + 0.22);
+  }
   /** ボタンを押したときの、小さく柔らかい音 */
   click() {
     const c = this.ctx; if (!c) return; const t = c.currentTime; const o = c.createOscillator(); o.frequency.value = 1500; const e = c.createGain();
