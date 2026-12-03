@@ -14,7 +14,8 @@ const mul = (a, b) => { const o = new Array(16).fill(0); for (let i = 0; i < 4; 
 // 図鑑の数値と模型の長さが直接は比べられないもの（模型が一部分・付属物を含む・図鑑に長さの数値がない）。理由を確かめたうえで外す
 const NOTE = { lens_fiber: '線維の一部分（実物は mm 単位の長さ。断面 約10µm は合う）', fovea: '中心窩の錐体19本だけ（中心窩全体ではない）', endothelial: '内皮細胞1個の長さ（図鑑の数値は毛細血管の内径）',
   drusen: '「小」のドルーゼン（63µm未満）', goblet_cell: '図鑑に高さの数値がない（高さ:幅＝約4:1 は合う）', mucus: '粘液のかたまり1つ（図鑑の数値は粘液の層の厚み）', olfactory_neuron: '突起の先の玉と嗅線毛（線毛は最大 約100µm）',
-  enterobacteria: 'べん毛を含む長さ（体は 約2µm で図鑑と合う）', crystallin_aggregate: '粒の集まり（1粒は 約0.1〜0.2µm）' };
+  enterobacteria: 'べん毛を含む長さ（体は 約2µm で図鑑と合う）', crystallin_aggregate: '粒の集まり（1粒は 約0.1〜0.2µm）',
+  oligodendrocyte: '腕を広げた全体の大きさ（図鑑の 約12µm は細胞体だけ）', cardiac_fibroblast: '体の中の細長い形の長さ（図鑑の 約8µm は取り出して丸くなった細胞の直径。体の中での長さの実測値は見つかっていない）' };
 let bad = 0; const rows = [];
 for (const m of models) {
   const file = 'public' + m.url; if (!docs.has(file)) docs.set(file, await io.read(file));
