@@ -282,5 +282,89 @@
    "caption": "胞子から 1 本の菌糸が、ゆるく波打ちながら伸びる（発芽から 26 時間後、目盛り 0.1 mm）",
    "credit": "Richter et al. 2024, Lab on a Chip, Fig. 6（一部を切り抜き）/ CC BY 3.0"
   }
+ ],
+ "acanthamoeba": [
+  {
+   "src": "photos/acanthamoeba-1.webp",
+   "method": "透過（とうか）電子顕微鏡",
+   "caption": "アカントアメーバの体の断面。まん中の丸が核（かく）、黒い点は核小体（かくしょうたい）",
+   "credit": "Siddiqui R & Khan NA (2012) Parasites & Vectors / CC BY 2.0"
+  },
+  {
+   "src": "photos/acanthamoeba-2.webp",
+   "method": "光学（こうがく）顕微鏡",
+   "caption": "土から見つかったアカントアメーバのシスト（乾くと閉じこもる、休眠（きゅうみん）の殻（から））。4つの株（かぶ）",
+   "credit": "Xuan Y ほか (2017) Environ. Health Prev. Med. / CC BY 4.0"
+  }
+ ],
+ "acrobeloides": [
+  {
+   "src": "photos/acrobeloides-1.webp",
+   "method": "光学（こうがく）顕微鏡",
+   "caption": "育てられたアクロベロイデス・ナヌス（Acrobeloides nanus）。韓国の土から",
+   "credit": "Song T, Khan F, Kim Y (2025) Biology / CC BY 4.0"
+  },
+  {
+   "src": "photos/acrobeloides-2.webp",
+   "method": "光学（こうがく）顕微鏡",
+   "caption": "同じ科（か）（ケファロブス科）の線虫（せんちゅう）。種は不明",
+   "credit": "iNaturalist / CC0"
+  }
+ ],
+ "nitrosospira": [
+  {
+   "src": "photos/nitrosospira-1.webp",
+   "method": "走査（そうさ）電子顕微鏡",
+   "caption": "同じ属（ぞく）の Nitrosospira briensis。表面のしわまで見える",
+   "credit": "Rice MC ほか (2016) Stand. Genomic Sci. / CC BY 4.0"
+  },
+  {
+   "src": "photos/nitrosospira-2.webp",
+   "method": "透過（とうか）電子顕微鏡",
+   "caption": "同じ属（ぞく）の Nitrosospira briensis。細い線は泳ぐための毛（べん毛）",
+   "credit": "Rice MC ほか (2016) Stand. Genomic Sci. / CC BY 4.0"
+  }
+ ],
+ "streptomyces": [
+  {
+   "src": "photos/streptomyces-1.webp",
+   "method": "走査（そうさ）電子顕微鏡",
+   "caption": "ストレプトマイセスの一種（S. antimicrobicus）の、からみ合う糸（菌糸（きんし））",
+   "credit": "Chanama M ほか (2023) PLoS ONE / CC BY 4.0"
+  },
+  {
+   "src": "photos/streptomyces-2.webp",
+   "method": "走査（そうさ）電子顕微鏡",
+   "caption": "ストレプトマイセスの一種（S. sporangiiformans）の、胞子（ほうし）の集まり",
+   "credit": "Zhao J ほか (2019) Microorganisms / CC BY 4.0"
+  }
+ ],
+ "root-hair": [
+  {
+   "src": "photos/roothair-1.webp",
+   "method": "実体（じったい）顕微鏡",
+   "caption": "オオムギの根に生えた根毛（こんもう）（シロツメクサではない）",
+   "credit": "Robertson-Albertyn S ほか (2017) Front. Plant Sci. / CC BY 4.0"
+  },
+  {
+   "src": "photos/roothair-2.webp",
+   "method": "走査（そうさ）電子顕微鏡",
+   "caption": "シロツメクサの根の表面にくっついた細菌（さいきん）と、細い糸のようなねばり",
+   "credit": "Robledo M ほか (2012) Microb. Cell Fact. / CC BY 2.0"
+  }
+ ],
+ "root-mucilage": [
+  {
+   "src": "photos/mucilage-1.webp",
+   "method": "光学（こうがく）顕微鏡",
+   "caption": "エンドウの根の先。点線の内側が、粘液（ねんえき）と、はがれた境界細胞（きょうかいさいぼう）",
+   "credit": "Fortier M ほか (2023) Front. Plant Sci. / CC BY 4.0"
+  },
+  {
+   "src": "photos/mucilage-2.webp",
+   "method": "実体（じったい）顕微鏡",
+   "caption": "タルウマゴヤシ（シロツメクサと同じマメ科）の根の先。丸の中のけばが境界細胞（きょうかいさいぼう）",
+   "credit": "Kranawetter C & Sumner LW (2025) Phytochem. Rev. / CC BY 4.0"
+  }
  ]
 }

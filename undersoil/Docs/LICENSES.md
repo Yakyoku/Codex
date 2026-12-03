@@ -26,6 +26,18 @@
 | `public/photos/amf-v（.webm / .mp4 / .webp）` | rhizophagus-irregularis：根のない皿で、あぶら（ミリスチン酸）をえさにして育てた菌糸の中の流れ。細かい粒が、両方向に流れている（目盛り 0.01 mm） | Oyarte Galvez et al. 2025, Nature, Supplementary Video 9（一部を切り出し）/ CC BY 4.0 |
 | `public/photos/amf-1.webp` | rhizophagus-irregularis：胞子から菌糸が伸びていく（目盛り 0.1 mm）。胞子の中の粒々は、油の粒など | Richter et al. 2024, Lab on a Chip, Fig. 2a（一部を切り抜き）/ CC BY 3.0 |
 | `public/photos/amf-2.webp` | rhizophagus-irregularis：胞子から 1 本の菌糸が、ゆるく波打ちながら伸びる（発芽から 26 時間後、目盛り 0.1 mm） | Richter et al. 2024, Lab on a Chip, Fig. 6（一部を切り抜き）/ CC BY 3.0 |
+| `public/photos/acanthamoeba-1.webp` | acanthamoeba：アカントアメーバの体の断面。まん中の丸が核（かく）、黒い点は核小体（かくしょうたい）（ステージ2、元の図から一部を切り出し） | Siddiqui R & Khan NA (2012) Parasites & Vectors / CC BY 2.0 |
+| `public/photos/acanthamoeba-2.webp` | acanthamoeba：土から見つかったアカントアメーバのシスト（乾くと閉じこもる、休眠（きゅうみん）の殻（から））。4つの株（かぶ）（ステージ2、元の図から一部を切り出し） | Xuan Y ほか (2017) Environ. Health Prev. Med. / CC BY 4.0 |
+| `public/photos/acrobeloides-1.webp` | acrobeloides：育てられたアクロベロイデス・ナヌス（Acrobeloides nanus）。韓国の土から（ステージ2、元の図から一部を切り出し） | Song T, Khan F, Kim Y (2025) Biology / CC BY 4.0 |
+| `public/photos/acrobeloides-2.webp` | acrobeloides：同じ科（か）（ケファロブス科）の線虫（せんちゅう）。種は不明（ステージ2、元の図から一部を切り出し） | iNaturalist / CC0 |
+| `public/photos/nitrosospira-1.webp` | nitrosospira：同じ属（ぞく）の Nitrosospira briensis。表面のしわまで見える（ステージ2、元の図から一部を切り出し） | Rice MC ほか (2016) Stand. Genomic Sci. / CC BY 4.0 |
+| `public/photos/nitrosospira-2.webp` | nitrosospira：同じ属（ぞく）の Nitrosospira briensis。細い線は泳ぐための毛（べん毛）（ステージ2、元の図から一部を切り出し） | Rice MC ほか (2016) Stand. Genomic Sci. / CC BY 4.0 |
+| `public/photos/streptomyces-1.webp` | streptomyces：ストレプトマイセスの一種（S. antimicrobicus）の、からみ合う糸（菌糸（きんし））（ステージ2、元の図から一部を切り出し） | Chanama M ほか (2023) PLoS ONE / CC BY 4.0 |
+| `public/photos/streptomyces-2.webp` | streptomyces：ストレプトマイセスの一種（S. sporangiiformans）の、胞子（ほうし）の集まり（ステージ2、元の図から一部を切り出し） | Zhao J ほか (2019) Microorganisms / CC BY 4.0 |
+| `public/photos/roothair-1.webp` | root-hair：オオムギの根に生えた根毛（こんもう）（シロツメクサではない）（ステージ2、元の図から一部を切り出し） | Robertson-Albertyn S ほか (2017) Front. Plant Sci. / CC BY 4.0 |
+| `public/photos/roothair-2.webp` | root-hair：シロツメクサの根の表面にくっついた細菌（さいきん）と、細い糸のようなねばり（ステージ2、元の図から一部を切り出し） | Robledo M ほか (2012) Microb. Cell Fact. / CC BY 2.0 |
+| `public/photos/mucilage-1.webp` | root-mucilage：エンドウの根の先。点線の内側が、粘液（ねんえき）と、はがれた境界細胞（きょうかいさいぼう）（ステージ2、元の図から一部を切り出し） | Fortier M ほか (2023) Front. Plant Sci. / CC BY 4.0 |
+| `public/photos/mucilage-2.webp` | root-mucilage：タルウマゴヤシ（シロツメクサと同じマメ科）の根の先。丸の中のけばが境界細胞（きょうかいさいぼう）（ステージ2、元の図から一部を切り出し） | Kranawetter C & Sumner LW (2025) Phytochem. Rev. / CC BY 4.0 |
 
 ## 録音（地上の場面の鳥と虫の声）
 
