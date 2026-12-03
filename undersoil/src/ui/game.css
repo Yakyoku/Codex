@@ -172,7 +172,7 @@ body.surface .scan, body.surface .tool-toast, body.surface .move-mode { display:
 .guide small { display: block; margin-top: 8px; color: #b9ad98; }
 body.surface .guide { display: none; }
 /* 板は同時に 2 枚まで（2026-12-03）：紹介カードが出ている間は、操作の手引きをいったん隠す（カードが閉じると、30 秒の残りの間また出る） */
-body:has(.card.show) .guide.on { opacity: 0; pointer-events: none; }
+body:has(.card.show) .guide.on, body:has(.nazo.on) .guide.on, body:has(dialog[open]) .guide.on { opacity: 0; pointer-events: none; }
 
 .scan-strip { display: flex; align-items: center; gap: 2px; margin-top: 8px; font-size: .75em; color: #7fb5b0; }
 .scan-strip i { flex: 1; height: 10px; border-radius: 2px; } .scan-strip i.me { outline: 2px solid #ffd27a; outline-offset: 1px; }

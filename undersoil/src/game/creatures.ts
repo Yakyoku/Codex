@@ -1,7 +1,7 @@
 // 生き物（コルポダ）。モデルは assets/blender/creatures/colpoda.py。GLB は −Z が前、1 単位 = 10 µm。
 // 乾いた区画ではシスト（丸い殻）のまま動かず、水が養分を運んでくると殻を出て、らせんを描いて泳ぐ（実際は約2時間かかる。ゲームでは早回し）。
 import * as THREE from 'three/webgpu';
-import { texture, uv, vec3, float, mix, normalMap, normalView, positionViewDirection, dot, pow, oneMinus, saturate, smoothstep, fract, sin, time, abs, positionLocal, mx_noise_float, mx_worley_noise_float } from 'three/tsl';
+import { texture, uv, vec3, float, mix, normalMap, normalView, positionViewDirection, dot, pow, oneMinus, saturate, smoothstep, fract, sin, time, abs, atan, positionLocal, mx_noise_float, mx_worley_noise_float } from 'three/tsl';
 import { loadGLB, loadTexture } from '../core/assets';
 import type { World } from './world';
 
@@ -17,7 +17,13 @@ function bodyMaterial(na: THREE.Texture) {
   // 2026-11-26：本物の動画・写真では、黄みがかった灰緑〜黄褐色で、細かい粒がぎっしり詰まって見える（前は白っぽかった）
   const fine = smoothstep(0.45, 0.85, mx_noise_float(positionLocal.mul(140.0)).add(0.5));
   const base = mix(mix(vec3(0.26, 0.25, 0.12), vec3(0.15, 0.14, 0.05), speck), vec3(0.09, 0.085, 0.03), fine.mul(0.55));
-  m.colorNode = mix(base, vec3(0.06, 0.06, 0.05), smoothstep(0.55, 0.9, rim));     // 輪郭線は暗く細い
+  // 体の表面の、繊毛の列（キネティ）のすじ（2026-12-03、自己評価「実物どおりか」）：顕微鏡写真では、繊毛の根もとが前後方向に並ぶ細い縦のすじとして見える。
+  // 前後の軸（模型の Z）まわりの角度で、細い暗いすじを等間隔に描く。すじは前ほどわずかにねじれる（列はゆるいらせん）
+  const ang = atan(positionLocal.y, positionLocal.x).add(positionLocal.z.mul(0.35));
+  const kin = smoothstep(0.82, 1.0, sin(ang.mul(28.0)).mul(0.5).add(0.5));
+  const base2 = base.mul(oneMinus(kin.mul(0.22)));
+  m.colorNode = mix(base2, vec3(0.06, 0.06, 0.05), smoothstep(0.55, 0.9, rim));
+
   m.emissiveNode = base.mul(0.12);
   m.roughnessNode = float(0.45); m.metalnessNode = float(0);
   m.opacityNode = mix(float(0.62), float(0.95), smoothstep(0.3, 0.9, rim)).max(speck.mul(0.6)).max(fine.mul(0.5));
