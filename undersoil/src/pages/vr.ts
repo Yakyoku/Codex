@@ -17,6 +17,7 @@ import { makePanel } from '../vr/panel';
 import { makeEncounters } from '../game/encounters';
 import { makeQuest } from '../game/quest';
 import { SPECIES } from '../game/species';
+import { makeModel } from '../ui/zukanModel';
 import { askOf, introMode, narrate } from '../ui/card';
 import PHOTOS from '../data/photos.json';
 import SOUNDS from '../data/sounds.json';
@@ -71,7 +72,8 @@ async function main() {
   for (const i of [0, 1]) { const c = renderer.xr.getController(i); rig.add(c);
     c.addEventListener('connected', (e) => { const src = (e as unknown as { data: XRInputSource }).data; addVRPad(() => src.gamepad); const h = src.handedness; if (h === 'left') { hands.left = c; c.add(wrist); } else if (h === 'right') hands.right = c; });
     c.addEventListener('selectstart', () => { if (c === hands.right && pointPanel()) return; if (c === hands.right && where === 'soil') tools.sugar(c.getWorldPosition(new THREE.Vector3())); else if (c === hands.left && where === 'soil') toggleRide(); });
-    c.addEventListener('squeezestart', () => { if (c === hands.right) { if (where === 'soil') tools.water(c.getWorldPosition(new THREE.Vector3())); } else goTo(where === 'soil' ? 'surface' : 'soil'); }); }
+    c.addEventListener('squeezeend', () => { if (c === hands.right) zkGrab = null; });
+    c.addEventListener('squeezestart', () => { if (c === hands.right && zkOpen && zkModel) { zkGrab = c.getWorldQuaternion(new THREE.Quaternion()); feel('grab'); return; } if (c === hands.right) { if (where === 'soil') tools.water(c.getWorldPosition(new THREE.Vector3())); } else goTo(where === 'soil' ? 'surface' : 'soil'); }); }
   // 手首の画面（スキャン）：左手の甲の上の小さな板。顔のほうへ向けると見える
   const wc = document.createElement('canvas'); wc.width = 512; wc.height = 384; const wctx = wc.getContext('2d')!; const wtex = new THREE.CanvasTexture(wc); wtex.colorSpace = THREE.SRGBColorSpace;
   const wrist = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.12), new THREE.MeshBasicMaterial({ map: wtex, transparent: true, opacity: 0, depthTest: false, fog: false }));
@@ -92,6 +94,7 @@ async function main() {
   // ---- M3：VR でも、出会いの紹介（読み上げつき）・道しるべ・結果・図鑑を、目の前に浮かぶ板で
   const panel = makePanel(rig);
   const photoOf = (id: string) => { const m = (PHOTOS as unknown as Record<string, { src: string; video?: boolean; credit?: string }[]>)[id]; const f = m?.find((x) => !x.video) ?? m?.[0]; if (!f) return { img: null, credit: undefined }; const im = new Image(); im.src = '../' + f.src + (f.video ? '.webp' : ''); return { img: im, credit: f.credit }; };
+  let zkModel: THREE.Object3D | null = null, zkSeq = 0, zkGrab: THREE.Quaternion | null = null, zkAnim: ((t: number) => void) | undefined;
   const ZKEY = 'undersoil.zukan'; const met = new Set<string>(); try { for (const id of JSON.parse(localStorage.getItem(ZKEY) ?? '[]')) met.add(id); } catch { /* noop */ }
   const meet = (id: string) => { if (met.has(id)) return; met.add(id); try { localStorage.setItem(ZKEY, JSON.stringify([...met])); } catch { /* noop */ } };
   const cellW = (i: number) => world.grid.cells[i].water, cellM = (i: number) => world.grid.cells[i].microbes;
@@ -146,7 +149,17 @@ async function main() {
   const quest = makeQuest(world, { stats: tools.stats, wind: () => tools.wind, windOk: () => tools.stats.windSurvived, startWind: () => tools.startWind(), retryWind: () => tools.retryWind(), wake: () => game.wake, scanned: () => tools.scans + wristSeen });
   const showZukan = () => { const ids = Object.keys(SPECIES).filter((id) => met.has(id) && SPECIES[id].stage === 1); if (!ids.length) { panel.show({ tag: '図鑑', title: 'まだ誰にも会っていません', body: '土の中を進むと、生き物や土のしくみに出会い、図鑑に登録されます。', foot: '左手の X ボタンで閉じる' }); return; }
     zkI = (zkI + ids.length) % ids.length; const s = SPECIES[ids[zkI]]; const ask = askOf(s.id);
-    panel.show({ tag: `図鑑　${zkI + 1} / ${ids.length}`, title: s.title ?? s.nameJa, sub: s.sci, size: `${s.size}　${s.sizeCompare}`, body: `${s.look ?? s.intro}`, ask: ask?.q, ...((p) => ({ img: p.img, credit: p.credit }))(photoOf(s.id)), foot: '左スティックを左右で、ページをめくる　左手の X ボタンで閉じる', accent: 'rgba(143,208,255,.7)' }); };
+    panel.show({ tag: `図鑑　${zkI + 1} / ${ids.length}`, title: s.title ?? s.nameJa, sub: s.sci, size: `${s.size}　${s.sizeCompare}`, body: `${s.look ?? s.intro}`, ask: ask?.q, ...((p) => ({ img: p.img, credit: p.credit }))(photoOf(s.id)), foot: '左スティック：ページ　右スティック・右グリップ：模型を回す　X：閉じる', accent: 'rgba(143,208,255,.7)' }); void zkShowModel(ids[zkI]); };
+  // VR の図鑑の 3D（2026-12-03、自己評価「VR 版」）：板の右に、その生き物の模型を浮かべる。右スティックの左右で回り、
+  // 右手のグリップをにぎったまま手首をひねると、模型が手と同じだけ回る（手に取って裏側まで見る）。地上の生き物（声の絵）は模型なし
+  const zkShowModel = async (id: string) => {
+    const seq = ++zkSeq; if (zkModel) { zkModel.parent?.remove(zkModel); zkModel = null; }
+    if (SPECIES[id]?.spect) return;
+    const m = await makeModel('../', id); if (seq !== zkSeq || !zkOpen) return;
+    const box = new THREE.Box3().setFromObject(m.group), c = box.getCenter(new THREE.Vector3()), sz = 0.26 / Math.max(...box.getSize(new THREE.Vector3()).toArray());
+    m.group.position.sub(c); const holder = new THREE.Group(); holder.add(m.group); holder.scale.setScalar(sz); holder.position.set(0.66, 0.02, 0.08);
+    holder.traverse((o) => { o.frustumCulled = false; }); panel.mesh.add(holder); zkModel = holder; zkAnim = m.animate;
+  };
   const resize = () => { if (renderer.xr.isPresenting) return; renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
   addEventListener('resize', resize); resize();
 
@@ -210,6 +223,13 @@ async function main() {
       for (const src of session.inputSources) { const b = src.gamepad?.buttons; if (src.handedness !== 'right' || !b) continue; const p = !!b[3]?.pressed, was = !!padPrev['right3']; padPrev['right3'] = p;
         if (p && !was && where === 'soil') { recenter(); feel('grab'); tools.say('目の高さを合わせました'); } }
       if (zkOpen) { if (Math.abs(mx) > 0.7 && zkFlip) { zkI += Math.sign(mx); zkFlip = false; showZukan(); } else if (Math.abs(mx) < 0.3) zkFlip = true; mx = 0; mz = 0; }
+      if (zkModel && !zkOpen) { zkSeq++; zkModel.parent?.remove(zkModel); zkModel = null; zkGrab = null; }
+      if (zkModel) {
+        zkAnim?.(now / 1000);
+        if (zkGrab && hands.right) { const qn = hands.right.getWorldQuaternion(new THREE.Quaternion()); const d = qn.clone().multiply(zkGrab.clone().invert()); zkModel.quaternion.premultiply(d); zkGrab = qn; }
+        else zkModel.rotation.y += dt * (0.35 + tx * 2.4);
+        tx = 0;
+      }
       if (Math.abs(tx) > 0.6 && snapReady) { rig.rotation.y -= Math.sign(tx) * Number(optSnap.value) * Math.PI / 180; snapReady = false; } else if (Math.abs(tx) < 0.3) snapReady = true;
       // 頭の位置と向きは、体（リグ）に付いたカメラから取る。renderer.xr.getCamera() は体の移動と向き変えを含まないことがある（2026-11-28 に見つけた不具合）
       const xrCam = camera; xrCam.getWorldQuaternion(q);
@@ -257,7 +277,7 @@ async function main() {
     if (fadeT > 0) { renderer.setClearColor(0x000000, 1); renderer.clear(); }   // 切り替えの暗転
     else renderer.render(where === 'soil' ? scene : surface.scene, camera);
     hud.tick(now); frames++;
-    W.__vr = { tools, game, rig, goTo, toggleRide, panel, pointPanel, get zkI() { return zkI; }, touchCheck, showTouched, recenter, get voice() { return voice; }, quest, met, showZukan, get zkOpen() { return zkOpen; }, set zkOpen(v: boolean) { zkOpen = v; }, get riding() { return riding; }, get rideU() { return rideU; }, frame, vig, get where() { return where; }, cam: () => camera.getWorldPosition(new THREE.Vector3()) };   // 確認用
+    W.__vr = { tools, game, rig, goTo, toggleRide, panel, pointPanel, get zkI() { return zkI; }, touchCheck, showTouched, recenter, get voice() { return voice; }, quest, met, showZukan, get zkOpen() { return zkOpen; }, get zkModel() { return zkModel; }, set zkOpen(v: boolean) { zkOpen = v; }, get riding() { return riding; }, get rideU() { return rideU; }, frame, vig, get where() { return where; }, cam: () => camera.getWorldPosition(new THREE.Vector3()) };   // 確認用
     W.__state = { ready: frames > 3, frames, isWebGPU, supported, presenting: renderer.xr.isPresenting, errors, stats: world.stats };
   });
 }
