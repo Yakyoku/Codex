@@ -75,6 +75,7 @@ export function buildUI() {
         <button class="btn" id="o-test">試しに聞く</button>
         <div class="snote">「AI の声」は、ゲームのナレーションを前もって4種類の声で録ったものです（速さも変えられます）。「端末の声」は、お使いの端末に入っている声です。iPhone・iPad は「設定 → アクセシビリティ → 読み上げコンテンツ → 声 → 日本語」で声を追加すると、ここに増えます。</div></section>
       <section><h3>表示</h3>
+        <label data-noi18n>言語 / Language <select id="o-lang"><option value="ja">日本語</option><option value="en">English</option></select></label>
         <label>字幕 <select id="o-subs"><option value="on">表示する</option><option value="off">表示しない</option></select></label>
         <label>初登場の紹介 <select id="o-intro"><option value="all">すべて表示</option><option value="name">名前だけ</option><option value="off">表示しない</option></select></label>        <label>字幕・文字の大きさ <select id="o-tsize"><option value="s">小</option><option value="m">中（ふつう）</option><option value="l">大</option></select></label>
         <label>文字を見やすく <select id="o-hc"><option value="0">ふつう</option><option value="1">背景を濃く・文字をくっきり</option></select></label>

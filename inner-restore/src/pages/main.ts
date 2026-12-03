@@ -34,6 +34,7 @@ import { resetSave } from '../core/save';
 import { buildUI, renderAtlas, ATLAS, TIPS_BY } from '../game/ui';
 import tuning from '../data/tuning.json';
 import simplify from '../data/simplify.json';
+import { startI18n, getLang, untranslated } from '../core/i18n';
 
 const W = window as unknown as Record<string, unknown>;
 const errors: string[] = (W.__irErrors = []) as string[];
@@ -49,6 +50,9 @@ async function main() {
   const debugCam = Q.get('cam');
   const sim = Q.has('sim') ? Number(Q.get('sim')) : null;
   const { $ } = buildUI();
+  startI18n();
+  ($('o-lang') as HTMLSelectElement).value = getLang();
+  $('o-lang').addEventListener('change', (e) => { store.set('ir.lang', (e.target as HTMLSelectElement).value); location.reload(); });
   // 描画が止まったとき（端末のメモリ不足やタブの切り替えで、画面の描画の権利を失ったとき）：案内と、読み込み直すボタンを出す。進み具合は保存済み
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); const el = $('errline'); el.innerHTML = '描画が止まりました（端末の負担が大きかったようです）。進み具合は保存されています。 <button class="btn" id="b-reload">読み込み直す</button>'; el.classList.remove('hide'); ($('b-reload') as HTMLButtonElement).onclick = () => location.reload(); });
   const tipEl = $('load').querySelector('.tip') as HTMLElement, barEl = $('load').querySelector('i') as HTMLElement;
@@ -318,7 +322,7 @@ async function main() {
   const codeEl = $('o-code') as HTMLTextAreaElement, msgEl = $('o-msg');
   $('o-export').onclick = () => {
     // 設定（声・速さ・視点の感度・字幕の大きさ・動きを控えめに など）も一緒に書き出す。別の端末で設定をやり直さなくてよい
-    const PREF = ['ir.voice', 'ir.tts', 'ir.look', 'ir.inv', 'ir.tog', 'ir.stog', 'ir.aim', 'ir.keys', 'ir.ts', 'ir.hc', 'ir.calm', 'ir.saver', 'ir.mvol', 'ir.svol', 'ir.mono', 'ir.haptic', 'ir.tut', 'ir.post'];
+    const PREF = ['ir.lang', 'ir.voice', 'ir.tts', 'ir.look', 'ir.inv', 'ir.tog', 'ir.stog', 'ir.aim', 'ir.keys', 'ir.ts', 'ir.hc', 'ir.calm', 'ir.saver', 'ir.mvol', 'ir.svol', 'ir.mono', 'ir.haptic', 'ir.tut', 'ir.post'];
     const p: Record<string, string> = {}; for (const k of PREF) { const v = store.get(k); if (v !== null) p[k] = v; }
     const data = { s: loadSave(), k: [...known], i: store.get('ir.intro') ?? 'all', p };
     const code = 'IR1.' + btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/=+$/, '');
@@ -813,7 +817,7 @@ async function main() {
   // 読み上げの台本（AI の声を前もって録る道具が使う）
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }
   if (Q.has('tune')) tunePanel(tuning as unknown as Record<string, unknown>);
-  W.__healfx = healfx; W.__tuning = tuning; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
+  W.__healfx = healfx; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
   // WebGPU で不具合が出て WebGL 2 に切り替えたときは、一度だけ知らせる（設定の「描画方式」で戻せる）
   try { if (sessionStorage.getItem('ir.fellback') === '1' && !sessionStorage.getItem('ir.fellbackShown')) { sessionStorage.setItem('ir.fellbackShown', '1'); setTimeout(() => toast('表示の不具合を避けるため、描画方式を WebGL 2 に切り替えました（設定で戻せます）'), 1500); } } catch { /* 保存領域が使えない */ }
   // WebGPU の見張り：WebGPU 関係のエラー（Instance dropped など）が続く、または画面が真っ黒のままでエラーも出ている → 確かめ済みの WebGL 2 に切り替えて読み込み直す（1回だけ）
