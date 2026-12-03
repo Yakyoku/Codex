@@ -295,3 +295,8 @@
 - サブタレニアンクローバーの根の形 https://publish.csiro.au/CP/CP19078
 - Teagasc（アイルランド）のシロツメクサの資料 https://t-stor.teagasc.ie/server/api/core/bitstreams/1d3956a6-1e3f-42f2-9713-a5187bfc6f3c/content （取得できず）
 - 根圏の細菌の多様性のメタ解析 https://link.springer.com/10.1038/s41467-022-28448-9
+
+## 根のまわりの団粒（2026-12-03 追記、ゲームの粒の置き方に使う）
+- 根の粘液（ムシゲル）と、根が出す物質・菌根菌の菌糸が細かい粒をからめて、根のまわりでは団粒ができやすい ○（Rillig & Mummey 2006 "Mycorrhizas and soil structure", New Phytologist 171:41–53／Six et al. 2004 "A history of research on the link between (micro)aggregates, soil biota, and soil organic matter dynamics", Soil & Tillage Research 79:7–31）。
+- 根のまわりの土は、根から離れた土より孔（すき間）が多い傾向が報告されている △（X 線 CT の研究。土の種類と水分で変わる）。
+- ゲームでは：根の芯から約 26 単位（約 0.26 mm）以内の団粒の 55% を、すき間の多い団粒（aggregate_d）にする。それ以外は 10%。

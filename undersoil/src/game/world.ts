@@ -85,6 +85,10 @@ export async function buildWorld(base: string, opts: { grainLod: 0 | 1; density:
     const n = nearest(p); if (n.d < layout.shell + r * 0.5 || n.d > layout.shell + 45 || inSeed(p, r * 0.5) || inCavern(p, r * 0.8)) continue;
     placements.push({ variant: rng.pick(rng.next() < 0.3 ? VARIANTS.aggregate : VARIANTS.quartz), lod: 2, pos: p, quat: rq(), scale: new THREE.Vector3(r, r * 0.9, r), cell: cellOfSample(n.i), seed: rng.next() });
   }
+  // 根のまわり（根圏）では、根の粘液と菌糸が細かい粒をまとめるので、すき間の多い団粒が多い（Docs/REFERENCE/rhizosphere.md の最後）
+  const pickVar = (kind: GrainKind, pos: THREE.Vector3) => { const x = rng.next(), v = VARIANTS[kind];
+    if (kind === 'aggregate') { const nearRoot = segD(pos) < rootR + 26; const pPorous = nearRoot ? 0.55 : 0.1; return x < pPorous ? 'aggregate_d' : v[Math.floor(((x - pPorous) / (1 - pPorous)) * 3) % 3]; }
+    return v[Math.floor(x * v.length) % v.length]; };
   // 2) シルト・団粒・腐植：道から外へ向かって進み、最初に当たった砂粒の表面に置く（下向きを多めに＝積もる）
   const dir = new THREE.Vector3(), q = new THREE.Vector3();
   const cast = (from: THREE.Vector3, d: THREE.Vector3, maxT: number) => { for (let t = 1; t < maxT; t += 0.6) { q.copy(from).addScaledVector(d, t); for (const o of big) if ((q.x - o.x) ** 2 + (q.y - o.y) ** 2 + (q.z - o.z) ** 2 < (o.r * 0.93) ** 2) return { t, o }; if (inSeed(q, 0)) return null; } return null; };
@@ -98,7 +102,7 @@ export async function buildWorld(base: string, opts: { grainLod: 0 | 1; density:
       let x = rng.next(), kind: GrainKind = kinds[0][0]; for (const [kd, w] of kinds) { if (x < w) { kind = kd; break; } x -= w; }
       const nrm = new THREE.Vector3(pos.x - hit.o.x, pos.y - hit.o.y, pos.z - hit.o.z).normalize();
       const quat = flat ? new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), nrm).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), rng.range(0, 6.28))) : rq();
-      placements.push({ variant: rng.pick(VARIANTS[kind]), lod: (() => { const dp = nearest(pos).d; return r > 2.6 ? (dp < 12 ? opts.grainLod : opts.lite ? 2 : 1) : dp < (opts.lite ? 5 : opts.far3 ? FAR3_NEAR : 9) ? (r > 0.9 && opts.grainLod === 0 ? 0 : 1) : 2; })(), pos, quat, scale: new THREE.Vector3(r * rng.range(0.85, 1.15), r * rng.range(0.8, 1.1), r * rng.range(0.85, 1.15)), cell: cellOfSample(si), seed: rng.next() });
+      placements.push({ variant: pickVar(kind, pos), lod: (() => { const dp = nearest(pos).d; return r > 2.6 ? (dp < 12 ? opts.grainLod : opts.lite ? 2 : 1) : dp < (opts.lite ? 5 : opts.far3 ? FAR3_NEAR : 9) ? (r > 0.9 && opts.grainLod === 0 ? 0 : 1) : 2; })(), pos, quat, scale: new THREE.Vector3(r * rng.range(0.85, 1.15), r * rng.range(0.8, 1.1), r * rng.range(0.85, 1.15)), cell: cellOfSample(si), seed: rng.next() });
       if (collide && r > 1.6) colliders.push({ x: pos.x, y: pos.y, z: pos.z, r: r * 0.85 });
     }
   };
@@ -112,7 +116,7 @@ export async function buildWorld(base: string, opts: { grainLod: 0 | 1; density:
     for (let k = 0; k < cnt; k++) { const ang = rng.range(0, 6.28), rr = ring * rng.range(0.8, 1.15), r = rng.range(0.4, 1.6) * (rng.next() < 0.2 ? 1.8 : 1);
       const pos = c.clone().addScaledVector(u, Math.cos(ang) * rr).addScaledVector(w, Math.sin(ang) * rr);
       const kind: GrainKind = rng.next() < 0.6 ? 'aggregate' : rng.next() < 0.6 ? 'quartz' : 'humus';
-      placements.push({ variant: rng.pick(VARIANTS[kind]), lod: r > 1.4 && nearest(pos).d < 10 ? 1 : 2, pos, quat: rq(), scale: new THREE.Vector3(r, r * 0.85, r), cell: cellOfSample(nearest(pos).i), seed: rng.next() }); }
+      placements.push({ variant: pickVar(kind, pos), lod: r > 1.4 && nearest(pos).d < 10 ? 1 : 2, pos, quat: rq(), scale: new THREE.Vector3(r, r * 0.85, r), cell: cellOfSample(nearest(pos).i), seed: rng.next() }); }
   }
   scatter(Math.round(layout.midCount * opts.density), [['aggregate', 0.5], ['quartz', 0.3], ['humus', 0.2]], layout.midRadius as [number, number], 0.35, true);
   scatter(Math.round(layout.smallCount * opts.density), [['aggregate', 0.45], ['humus', 0.25], ['quartz', 0.3]], layout.smallRadius as [number, number], 0.2, false);
