@@ -94,10 +94,11 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
     fm.transparent = true; fm.opacityNode = mix(float(0.45), float(0.8), H); fm.depthWrite = false; floor.renderOrder = 20;
   }
   // 区域C：陰窩の口（盛り上がった輪）と、奥のパネート細胞（抗菌の粒が光る）
-  const crypts: THREE.Vector3[] = [];
+  const crypts: THREE.Vector3[] = []; let cryptFollow: (() => void) | null = null;
   if (variant === 'C') {
     const cm = new THREE.MeshPhysicalNodeMaterial(); cm.colorNode = mix(color(0xb87068), color(0xe8a89c), H); cm.roughnessNode = float(0.3); cm.clearcoatNode = float(0.5);
-    for (let x = -W / 2 + 10; x < W / 2; x += 22) for (let z = -D / 2 + 10; z < D / 2; z += 22) crypts.push(new THREE.Vector3(x + ((z / 22) % 2 ? 11 : 0), 0, z));
+    // 互い違いの並び（行ごとに半分ずらす。本物の大腸の表面でも、陰窩の口は水玉のように規則正しく並ぶ）
+    for (let r = 0, z = -D / 2 + 10; z < D / 2; z += 22, r++) for (let x = -W / 2 + 10; x < W / 2; x += 22) crypts.push(new THREE.Vector3(x + (r % 2 ? 11 : 0), 0, z));
     const ci = new THREE.InstancedMesh(geos.crypt, cm, crypts.length); const m4 = new THREE.Matrix4();
     crypts.forEach((p, i) => ci.setMatrixAt(i, m4.compose(p.clone().setY(-0.8), new THREE.Quaternion(), new THREE.Vector3(5, 5, 3)))); scene.add(ci);
     // くぼみの入り口：輪の内側の暗い穴（奥がのぞく）
@@ -107,6 +108,15 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
     const gm = new THREE.MeshPhysicalNodeMaterial({ transparent: true }); gm.colorNode = color(0xf4e2c0); gm.emissiveNode = color(0xffd890).mul(H.mul(0.5).add(sin(u.time.mul(2)).mul(0.08))); gm.opacityNode = float(0.9);
     const gi = new THREE.InstancedMesh(geos.paneth_granules, gm, crypts.length);
     crypts.forEach((p, i) => gi.setMatrixAt(i, m4.compose(p.clone().setY(-9), new THREE.Quaternion(), new THREE.Vector3(0.7, 0.7, 0.7)))); if (vr) gi.count = Math.ceil(crypts.length / 2); scene.add(gi);
+    // 床はぜん動の波で上下するので、口の輪・穴・奥の粒も床といっしょに動かす（固定の高さだと、波の山で床に埋もれて見えなくなっていた）
+    const one = new THREE.Vector3(1, 1, 1), ringS = new THREE.Vector3(5, 5, 3), granS = new THREE.Vector3(0.7, 0.7, 0.7), q0 = new THREE.Quaternion(), tp = new THREE.Vector3(), zAx = new THREE.Vector3(0, 0, 1);
+    cryptFollow = () => {
+      crypts.forEach((p, i) => { const y = floorAt(p.x, p.z);
+        // 波の斜面に合わせて傾ける（平らなままだと、斜面で半分埋もれたり、棚のように突き出したりする）
+        q0.setFromAxisAngle(zAx, Math.atan(1.6 * 0.06 * Math.cos(p.x * 0.06 - waveU.value * Math.PI * 2)));
+        ci.setMatrixAt(i, m4.compose(tp.set(p.x, y - 0.8, p.z), q0, ringS)); hi.setMatrixAt(i, m4.compose(tp.set(p.x, y + 0.08, p.z), q0, one)); if (i < gi.count) gi.setMatrixAt(i, m4.compose(tp.set(p.x, y - 9, p.z), q0, granS)); });
+      ci.instanceMatrix.needsUpdate = hi.instanceMatrix.needsUpdate = gi.instanceMatrix.needsUpdate = true;
+    };
   }
   // ---- 細菌：もとから住む菌（バクテロイデス・ビフィズス菌・アッカーマンシア）と、増えすぎた菌（大腸菌など）----
   const kinds = ['bactero', 'bifido', 'akker', 'ecoli'] as const;
@@ -163,7 +173,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
     drift: variant === 'A' ? undefined : (p: THREE.Vector3) => { const w = Math.sin(p.x * 0.06 - waveU.value * Math.PI * 2); return new THREE.Vector3(Math.max(0, w) * 1.2, 0, 0); },
     flowing: () => flowS,
     update(dt, t, camera) {
-      u.time.value = t; u.heartPhase.value += dt * 1.2; waveU.value = (t % WAVE_T) / WAVE_T;
+      u.time.value = t; u.heartPhase.value += dt * 1.2; waveU.value = (t % WAVE_T) / WAVE_T; cryptFollow?.();
       health.spread(dt, hc.regrow); health.clampFn(capAround);
       // 勢力のせめぎあい：群れが残っている間、治っていない所は少しずつ押し返される
       creep += dt; if (creep > 0.5 && plugsLeft()) { creep = 0; for (let j = 0; j < health.h; j++) for (let i = 0; i < health.w; i++) { const k = j * health.w + i; if (health.data[k] < 0.5) health.data[k] = Math.max(0.12, health.data[k] - 0.004 * plugsLeft()); } health.version++; }
