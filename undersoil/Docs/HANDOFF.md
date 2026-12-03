@@ -40,6 +40,7 @@
 6. 公開：Netlify 連携の deploy-site（siteId 指定）で proxy の URL を取り、`build-cache/proxy.txt` に保存 → `node scripts/deploy.mjs draft|prod`（`npm run build` のあと）
 
 ## 決定事項
+- **2026-12-04 持ち主の依頼：Netlify への公開は 1 日 1 回まで。** UNDERSOIL の Web 版と進捗ページは、4060ti のセッションが毎日 17 時台（日本時間）に 1 回だけまとめて公開する。このブランチで作業するセッションは GitHub への保存（コミット・プッシュ）までにして、Netlify には公開しない（連携がつながっていても公開しない）。
 - **2026-12-03 持ち主の決定（4つ、「4つで問題ありません」）**：
   1. 粒の形：Blender で新しい形（平たい粘土・角ばった石英・穴だらけの団粒）を作って加える（`assets/blender/soil_grains.py`、`bash scripts/build-assets.sh grains`）
   2. ヒバリの声：フランスで録った同じ種の録音（CC BY-SA 4.0）をこのまま使う。図鑑の声のページに録音者名と「フランスで録った同じ種の声」を書き添える（済）
