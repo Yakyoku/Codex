@@ -46,11 +46,22 @@ export function addRealism(stage: ZoneStage, renderer: THREE.WebGPURenderer, tie
   const mp = Array.from({ length: NM }, () => ({ p: new THREE.Vector3(rnd() * BOX, rnd() * BOX, rnd() * BOX), s: 0.03 + rnd() ** 4 * 0.09, ph: rnd() * 6.28, f: 0.4 + rnd() * 0.8 }));
   const flow = new THREE.Vector3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sv = new THREE.Vector3();
   // ---- 4. 影（高画質のみ）----
+  let followShadow: ((d: THREE.Vector3) => void) | null = null;
   if (opts.shadows) {
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const sun = stage.sun, [W, D] = stage.size, R = Math.max(W, D) * 0.6;
     const ms = tier === 'pc-high' ? 2048 : 1024; sun.castShadow = true; sun.shadow.mapSize.set(ms, ms); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.25; sun.shadow.radius = 3;
     const sc = sun.shadow.camera as THREE.OrthographicCamera; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = 400; sc.updateProjectionMatrix();
+    // 影の範囲は潜行士のまわりだけ（区域全体だと 1 画素が大きく、影がにじんだ四角い段になる）。
+    // 光の向きは区域が決める（sun.position を方向として使う区域があるので、光は動かさない）。光から見た面の上で、範囲の中心だけを潜行士へずらす。
+    // 1 画素ずつにそろえてずらし、歩いても影の縁がちらつかないようにする。遠くの影の切れ目は霧に隠れる距離にとる
+    const RS = Math.min(R, 30), texel = (2 * RS) / ms, lv = new THREE.Matrix4(), lp = new THREE.Vector3();
+    followShadow = (d) => {
+      lv.lookAt(sun.position, sun.target.position, sc.up).setPosition(sun.position).invert();
+      lp.copy(d).applyMatrix4(lv); const cx = Math.round(lp.x / texel) * texel, cy = Math.round(lp.y / texel) * texel;
+      if (sc.left === cx - RS && sc.top === cy + RS) return;
+      sc.left = cx - RS; sc.right = cx + RS; sc.top = cy + RS; sc.bottom = cy - RS; sc.updateProjectionMatrix();
+    };
     scene.traverse((o) => {
       const m = o as THREE.Mesh; if (!m.isMesh || m === shadow || m === motes) return;
       const mat = m.material as THREE.Material; const solid = !mat.transparent && mat.blending === THREE.NormalBlending;
@@ -71,6 +82,7 @@ export function addRealism(stage: ZoneStage, renderer: THREE.WebGPURenderer, tie
       const fog = scene.fog as THREE.FogExp2 | null; if (fog && !fog.color.equals(fogOut)) { fog.color.multiplyScalar(LOOK.fog); fogOut.copy(fog.color); }
       const bg = scene.background as THREE.Color | null; if (bg?.isColor && !bg.equals(bgOut)) { bg.multiplyScalar(LOOK.fog); bgOut.copy(bg); }
       // 探照灯は、頭の少し上・カメラ寄り。照り返しがカメラの動きで動く
+      followShadow?.(diver);
       v.copy(camPos).sub(diver).setY(0); if (v.lengthSq() > 1e-4) v.normalize();
       lamp.position.set(diver.x + v.x * 2.6, diver.y + 3.6, diver.z + v.z * 2.6); lampW.value.copy(lamp.position);
       const fy = stage.floorHeight(diver.x, diver.z), h = Math.max(0, diver.y - fy);
