@@ -11,7 +11,7 @@ export interface Dwellers { group: THREE.Group; update(dt: number, t: number): v
 const rimOf = () => pow(oneMinus(saturate(dot(normalView, positionViewDirection).abs())), 1.6);
 
 /** 無色で半透明。輪郭だけがはっきり暗い（明視野の顕微鏡の見え方） */
-function clearMat(col: [number, number, number], face: number, edge: number, opts: { hyaline?: boolean; speck?: number; bend?: ReturnType<typeof makeBend> } = {}) {
+function clearMat(col: [number, number, number], face: number, edge: number, opts: { hyaline?: boolean; speck?: number; bend?: ReturnType<typeof makeBend>; pump?: boolean } = {}) {
   const m = new THREE.MeshPhysicalNodeMaterial({ transparent: true, depthWrite: false, side: THREE.FrontSide });
   const rim = rimOf();
   // ライトに強く照らされるので、色は暗めに置く（無色で、背景がすけて見える）
@@ -21,7 +21,7 @@ function clearMat(col: [number, number, number], face: number, edge: number, opt
   // 進む側の透明な仮足（頂点色 G）は、さらに薄い
   if (opts.hyaline) op = op.mul(oneMinus(vertexColor().g.mul(0.55)));
   m.colorNode = c; m.opacityNode = op; m.roughnessNode = float(0.5); m.metalnessNode = float(0); m.emissiveNode = vec3(...col).mul(0.02); m.specularIntensityNode = float(0.4);
-  if (opts.bend) m.positionNode = opts.bend.node;
+  if (opts.bend) m.positionNode = opts.pump ? opts.bend.pumpNode : opts.bend.node;
   return m;
 }
 
@@ -33,7 +33,10 @@ function makeBend() {
   const z = positionLocal.z;
   const head = smoothstep(-20.0, -14.0, z).mul(0.6).add(0.4);
   const x = sin(z.mul(k).sub(t.mul(2 * Math.PI * 0.4))).mul(2.4).mul(amp).mul(head);
-  return { t, amp, node: positionLocal.add(vec3(x, 0, 0)) };
+  // 食べるときは、食道の終わりの球（前から約 112µm、模型の z = −8.8）が脈打つ。1 秒に 2 回は仮の値（△。本種の値は未確認）
+  const pump = uniform(1);
+  const bulb = sin(t.mul(2 * Math.PI * 2)).max(0).mul(0.22).mul(pump).mul(z.add(8.8).div(0.7).pow(2).negate().exp()).add(1);
+  return { t, amp, pump, node: positionLocal.add(vec3(x, 0, 0)), pumpNode: vec3(positionLocal.x.mul(bulb), positionLocal.y.mul(bulb), positionLocal.z).add(vec3(x, 0, 0)) };
 }
 
 export async function buildDwellers(base: string, world: World, opts: { lod: 0 | 1; amoebae: number; nematodes: number }): Promise<Dwellers> {
@@ -50,9 +53,10 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
   const cWall = clearMat([0.85, 0.85, 0.82], 0.04, 0.7);
   const cInner = clearMat([0.37, 0.37, 0.35], 0.12, 0.95);
   const cCell = clearMat([0.72, 0.72, 0.69], 0.45, 0.85, { speck: 0.2 });
+  const bacGeo = new THREE.CapsuleGeometry(0.045, 0.22, 3, 8).rotateX(Math.PI / 2); const bacMat = clearMat([0.58, 0.52, 0.40], 0.6, 0.95);
   const near = world.colliders.filter((c) => c.r > 3 && world.distToPath(new THREE.Vector3(c.x, c.y, c.z)) < 14);
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  type Amoeba = { root: THREE.Object3D; active: THREE.Mesh[]; cyst: THREE.Object3D[]; morph: THREE.Mesh[]; cv: THREE.Object3D | null; c: { x: number; y: number; z: number; r: number }; n: THREE.Vector3; head: THREE.Vector3; ph: number; enc: number; cell: number };
+  type Amoeba = { root: THREE.Object3D; active: THREE.Mesh[]; cyst: THREE.Object3D[]; morph: THREE.Mesh[]; cv: THREE.Object3D | null; c: { x: number; y: number; z: number; r: number }; n: THREE.Vector3; head: THREE.Vector3; ph: number; enc: number; cell: number; bac: THREE.Mesh };
   const amoebae: Amoeba[] = [];
   for (let k = 0; k < opts.amoebae && near.length; k++) {
     const c = near[Math.floor(rnd() * near.length)];
@@ -72,8 +76,10 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
       else if (nm === 'acanthamoeba_cyst_inner') { me.material = cInner; cyst.push(me); }
       else { me.material = cCell; cyst.push(me); }
     });
+    // 食べる細菌（棒の形、太さ約 0.9µm × 長さ約 3µm）。進む先にいる細菌に仮足をかぶせ、包みこんで食胞にし、体の奥で消化する（仕様書）
+    const bac = new THREE.Mesh(bacGeo, bacMat); bac.renderOrder = 8; bac.frustumCulled = false; root.add(bac);
     group.add(root);
-    amoebae.push({ root, active, cyst, morph, cv, c, n, head, ph: rnd() * 10, enc: 0, cell: world.cellAt(new THREE.Vector3(c.x, c.y, c.z).addScaledVector(n, c.r)) });
+    amoebae.push({ bac, root, active, cyst, morph, cv, c, n, head, ph: rnd() * 10, enc: 0, cell: world.cellAt(new THREE.Vector3(c.x, c.y, c.z).addScaledVector(n, c.r)) });
   }
   // ---- アクロベロイデス ----
   type Worm = { root: THREE.Object3D; bend: ReturnType<typeof makeBend>; u0: number; span: number; s: number; dir: number; ph: number; off: THREE.Vector3 };
@@ -81,7 +87,7 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
   for (let k = 0; k < opts.nematodes; k++) {
     const bend = makeBend();
     const body = clearMat([0.86, 0.86, 0.84], 0.08, 0.8, { bend });
-    const ph = clearMat([0.76, 0.76, 0.73], 0.25, 0.75, { bend });
+    const ph = clearMat([0.76, 0.76, 0.73], 0.25, 0.75, { bend, pump: true });
     const gut = clearMat([0.62, 0.58, 0.50], 0.45, 0.85, { bend, speck: 0.15 });
     const gr = clearMat([0.52, 0.48, 0.40], 0.7, 0.9, { bend });
     const egg = clearMat([0.80, 0.79, 0.74], 0.25, 0.8, { bend });
@@ -110,13 +116,18 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
         const wet = world.grid.cells[a.cell]?.water ?? 1;
         a.enc += ((wet < 0.3 ? 1 : 0) - a.enc) * (1 - Math.exp(-dt * 0.8));
         const isCyst = a.enc > 0.5; if (isCyst) cysts++;
-        for (const m of a.active) m.visible = !isCyst; for (const m of a.cyst) m.visible = isCyst;
+        for (const m of a.active) m.visible = !isCyst; for (const m of a.cyst) m.visible = isCyst; if (isCyst) a.bac.visible = false;
         // はう：毎秒約 0.8µm（0.08 単位。実際の速さの上のほう）で、粒の表面に沿って進む。仮足を流し出しては体が追いつく（周期 8 秒。△）
         if (!isCyst) {
           a.n.addScaledVector(a.head, (0.08 * dt) / a.c.r).normalize(); a.head.addScaledVector(a.n, -a.head.dot(a.n)).normalize();
           a.head.applyAxisAngle(a.n, Math.sin(t * 0.13 + a.ph) * 0.02 * dt * 10);
           const f = 0.5 - 0.5 * Math.cos(t * ((2 * Math.PI) / 8) + a.ph);
           for (const m of a.morph) if (m.morphTargetInfluences) m.morphTargetInfluences[0] = f;
+          // 16 秒で 1 回：進む先で待つ → 仮足がかぶさる → 食胞になって奥へ運ばれ、小さくなって消える（消化の時間は早回し）
+          const p = (t / 16 + a.ph / 6.28) % 1, sm = (x: number) => x * x * (3 - 2 * x);
+          const z = p < 0.45 ? -2.15 : p < 0.6 ? -2.15 + 0.75 * sm((p - 0.45) / 0.15) : -1.4 + 1.0 * sm((p - 0.6) / 0.4);
+          a.bac.position.set(p < 0.6 ? 0.05 * Math.sin(t * 3 + a.ph) : 0.25 * sm((p - 0.6) / 0.4), 0.05, z);
+          a.bac.rotation.y = 0.4 * Math.sin(a.ph + p * 2); a.bac.scale.setScalar(p < 0.6 ? 1 : 1 - 0.65 * sm((p - 0.6) / 0.4)); a.bac.visible = p < 0.96;
           if (a.cv) a.cv.scale.setScalar(0.5 + 0.5 * Math.abs(Math.sin(t * 0.12 + a.ph)));
         }
         a.root.position.set(a.c.x, a.c.y, a.c.z).addScaledVector(a.n, a.c.r + (isCyst ? 0.8 : 0.1));
