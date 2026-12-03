@@ -5,7 +5,9 @@ import fs from 'node:fs';
 import { launch, ORIGIN, waitReady } from './lib-browser.mjs';
 const dumpAt = process.argv.indexOf('--dump');
 const zone = process.argv.find((a, i) => i > 1 && !a.startsWith('--') && process.argv[i - 1] !== '--dump') ?? 'retina';
-const { browser, page, logs } = await launch({ width: 1280, height: 720, initScripts: ["try{localStorage.setItem('ir.lang','en');localStorage.setItem('ir.tut','done')}catch{}"] });
+// 図鑑は全部に出会った状態にして、説明文まで点検する
+const ids = JSON.parse(fs.readFileSync(new URL('../src/data/atlas.json', import.meta.url))).entries.map((e) => e.id).join(',');
+const { browser, page, logs } = await launch({ width: 1280, height: 720, initScripts: [`try{localStorage.setItem('ir.lang','en');localStorage.setItem('ir.tut','done');localStorage.setItem('ir.known','${ids}')}catch{}`] });
 const left = new Map(); const all = new Set();
 const grab = async (where) => {
   const r = await page.evaluate(() => {
