@@ -1,18 +1,18 @@
 {
- "at": "2026-12-04T02:12:34.882Z",
+ "at": "2026-12-04T03:49:50.467Z",
  "zones": {
   "villi": {
    "all": {
-    "LUFS": -21.9,
-    "peak_dBTP": -3
+    "LUFS": -21.6,
+    "peak_dBTP": -3.2
    },
    "music": {
-    "LUFS": -23.4,
-    "peak_dBTP": -12.3
+    "LUFS": -23,
+    "peak_dBTP": -12.6
    },
    "sfx": {
-    "LUFS": -26,
-    "peak_dBTP": -3
+    "LUFS": -26.1,
+    "peak_dBTP": -3.2
    }
   }
  },

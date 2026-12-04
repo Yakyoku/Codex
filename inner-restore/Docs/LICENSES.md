@@ -17,6 +17,7 @@
 
 | 泡の音の粒（14個） | Albert Murillo「Burbujas En La Piscina」（https://archive.org/details/BurbujasEnLaPiscina、プールでバケツの水をあそばせた音） | CC0 1.0 | `tools/make_bubble_bank.py` で、はっきりした泡の粒を選び、前後をなめらかに切り、低いうなりと 4kHz より上を削って1つにまとめる。浄化の光を病んだ所に当てている間、合成の泡と半々で鳴る |
 | 足音の1歩（12個） | Red Library「R10-31 Walking in Water」（USC Cinema / Sunset Editorial の効果音集、https://archive.org/details/Red_Library_Footsteps_2） | CC0 1.0 | `tools/make_step_bank.py` で、はっきりした1歩を選び、前後をなめらかに切り、80Hz 以下と 3kHz より上を削って1つにまとめる。歩くたびに、器官の床の柔らかさに合わせて低く・こもらせて鳴らし、合成の足音を小さな芯として重ねる |
+| じゅわっ の粒（12個） | Red Library「R13-57 Heavy Water Gurgles」（USC Cinema / Sunset Editorial の効果音集、https://archive.org/details/Red_Library_Water_1） | CC0 1.0 | `tools/make_squish_bank.py` で、ごぼごぼの中のはっきりした粒を選び、前後をなめらかに切り、80Hz 以下と 3kHz より上を削って1つにまとめる。光が病んだ所に当たった瞬間に、こもらせる周波数を下げながら鳴らし、合成の音を小さく重ねる |
 
 ## ライブラリ
 | 名前 | 版 | ライセンス | 用途 |

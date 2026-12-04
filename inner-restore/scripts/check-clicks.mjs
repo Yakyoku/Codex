@@ -24,6 +24,7 @@ for (const z of zones) {
     for (let i = 0; i < 3; i++) { await run(0.7, { y: 1 }, '走る'); await run(0.5, {}, '止まる'); }
     for (let i = 0; i < 3; i++) { mark('一時停止'); a.suspend(true); await run(0.5, {}); mark('再開'); a.suspend(false); await run(0.5, {}); }
     for (let i = 0; i < 5; i++) { mark('ボタンの音'); a.click(); await run(0.15, {}); }
+    for (let i = 0; i < 5; i++) { mark('当たる音'); a.hit(); await run(0.3, {}); }
     mark('回復の音'); a.restored(1); await run(1, {}); mark('ピン'); a.ping(); await run(1, {});
     rec.stop(); await new Promise((r) => (rec.onstop = r));
     const buf = await new Blob(chunks).arrayBuffer(); let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return { b64: btoa(s), events };

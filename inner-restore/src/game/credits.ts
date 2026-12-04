@@ -28,7 +28,7 @@ export function creditsHTML() {
 <section><h3>素材</h3><ul>
 <li>主人公の体の土台：MakeHuman（CC0 1.0）。スーツ・装甲・道具は Blender の手続きで作成</li>
 <li>文字：Noto Sans JP（SIL Open Font License 1.1）</li>
-<li>音楽・効果音：その場で合成（Web Audio API）。浄化の光の泡の音の一部は、Albert Murillo「Burbujas En La Piscina」（archive.org、CC0 1.0）の録音から切り出した粒。足音は、Red Library「R10-31 Walking in Water」（USC Cinema / Sunset Editorial の効果音集、archive.org、CC0 1.0）の録音から切り出した1歩</li>
+<li>音楽・効果音：その場で合成（Web Audio API）。浄化の光の泡の音の一部は、Albert Murillo「Burbujas En La Piscina」（archive.org、CC0 1.0）の録音から切り出した粒。足音は、Red Library「R10-31 Walking in Water」（USC Cinema / Sunset Editorial の効果音集、archive.org、CC0 1.0）の録音から切り出した1歩。光が当たったときの「じゅわっ」は、同じ効果音集の「R13-57 Heavy Water Gurgles」（CC0 1.0）から切り出した粒</li>
 <li>ナレーションの声：AI の音声（OpenAI のリアルタイム音声）で前もって録音して同梱。端末の読み上げ機能にも切り替えられます</li>
 <li>3D の細胞・組織の模型、患者の視界の絵：このゲームのために作成（実在の場所・人物ではありません）</li>
 </ul></section>

@@ -3,6 +3,7 @@
 import { verbOf, makeImpulse } from './verb';
 import BUB from '../data/bubbles.json';
 import STEP from '../data/steps.json';
+import SQ from '../data/squish.json';
 export class GameAudio {
   ctx: AudioContext | null = null;
   private master!: GainNode; private muffle!: BiquadFilterNode;
@@ -31,6 +32,7 @@ export class GameAudio {
     // 本物の水の泡の録音から切り出した粒（tools/make_bubble_bank.py、CC0）。読めなければ、合成した泡だけで鳴らす
     void fetch('/static/audio/sfx/bubbles.m4a').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? c.decodeAudioData(b) : null)).then((buf) => { if (buf) this.bubBank = buf; }).catch(() => {});
     void fetch('/static/audio/sfx/steps.m4a').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? c.decodeAudioData(b) : null)).then((buf) => { if (buf) this.stepBank = buf; }).catch(() => {});
+    void fetch('/static/audio/sfx/squish.m4a').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? c.decodeAudioData(b) : null)).then((buf) => { if (buf) this.sqBank = buf; }).catch(() => {});
     // 音楽の低音を少し抑え（150Hz 以下を -5dB）、スマホでも聞こえる 300〜600Hz をわずかに持ち上げる。大きなスピーカーでは重みが少し減るが、小さなスピーカーで消えにくくなる
     const ls = c.createBiquadFilter(); ls.type = 'lowshelf'; ls.frequency.value = 150; ls.gain.value = -5 + (({ heart: -4, vessel: -3, lung: -1 } as Record<string, number>)[this.theme] ?? 0);   // 低音の多い器官（心臓・血管）は、さらに抑える
     const pk = c.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 450; pk.Q.value = 0.8; pk.gain.value = 3;
@@ -272,7 +274,7 @@ export class GameAudio {
     const soft = ({ heart: 0.0, vessel: 0.15, gut: 0.3, brain: 0.5, lung: 0.7, nose: 0.8, eye: 0.9 } as Record<string, number>)[this.theme] ?? 0.5;
     const s = c.createBufferSource(); s.buffer = this.stepBank!; s.playbackRate.value = (0.72 + 0.2 * soft) * (0.94 + Math.random() * 0.1);   // 元より速くはしない
     // 2段でこもらせる（1段では、水しぶきの鋭い出だしの高い成分が、静かな区域で「プツッ」と数えられた。scripts/check-clicks.mjs）
-    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 800 + 1100 * soft; lp.Q.value = 0.5;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700 + 700 * soft;   // 明るい器官（網膜）でも 1.4kHz まで（1.9kHz では網膜でプツッが残った） lp.Q.value = 0.5;
     const lp2 = c.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = lp.frequency.value * 1.3; lp2.Q.value = 0.5;
     const e = c.createGain(); e.gain.value = 0.07 * strength;   // 0.13 では網膜・小腸の静かな所で、走る⇄止まるの間に小さなプツッが増えた（4〜6 か所）。半分ほどで合成だけの時と同じ数になる
     const pan = c.createStereoPanner(); pan.pan.value = this.mono ? 0 : -0.18 * this.foot;   // 合成の音と同じ足の側（このあと foot が入れかわる）
@@ -317,9 +319,23 @@ export class GameAudio {
     const pan = c.createStereoPanner(); pan.pan.value = this.mono ? 0 : (Math.random() - 0.5) * 0.5;
     o.connect(e); e.connect(pan); pan.connect(this.sfx); pan.connect(this.verb); o.start(t); o.stop(t + 0.09);
   }
+  private sqBank?: AudioBuffer; private sqLast = -1;
+  /** 録音した水のごぼごぼの粒を、じゅわっと鳴らす。こもらせる周波数を 0.18 秒で下げ、光が触れて組織が縮む感じにする */
+  private realSquish(t: number, g: number, out?: AudioNode) {
+    const c = this.ctx!; const G = SQ.grains as [number, number, number][];
+    let i = Math.floor(Math.random() * G.length); if (i === this.sqLast) i = (i + 1 + Math.floor(Math.random() * (G.length - 1))) % G.length;
+    this.sqLast = i; const [at, len] = G[i];
+    const s = c.createBufferSource(); s.buffer = this.sqBank!; s.playbackRate.value = 0.85 + Math.random() * 0.13;   // 元より速くはしない
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.7; lp.frequency.setValueAtTime(2200, t); lp.frequency.exponentialRampToValueAtTime(600, t + 0.18);
+    const lp2 = c.createBiquadFilter(); lp2.type = 'lowpass'; lp2.Q.value = 0.5; lp2.frequency.value = 2600;   // 2段でこもらせる（足音・泡と同じく、静かな区域でプツッと数えられないように）
+    const e = c.createGain(); e.gain.value = g * 1.2;
+    s.connect(lp); lp.connect(lp2); lp2.connect(e); e.connect(out ?? this.sfx); s.start(t, at, Math.min(len, 0.22));
+  }
   /** 湿った「じゅわっ」：雑音を、共鳴させながら高い音から低い音へ流す（濡れた組織に光が触れた感じ） */
   private squish(t: number, g: number, out?: AudioNode) {
-    const c = this.ctx!; const s = c.createBufferSource(); s.buffer = this.noiseBuf ?? (this.noiseBuf = this.noise(1));
+    const c = this.ctx!;
+    // 録音のごぼごぼの粒があれば、それを主にして（高い音から低い音へ、こもらせていく）、合成の流れる雑音は小さく重ねる（音の第2ラウンド㉛）
+    if (this.sqBank) { this.realSquish(t, g, out); g *= 0.4; } const s = c.createBufferSource(); s.buffer = this.noiseBuf ?? (this.noiseBuf = this.noise(1));
     const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 4; bp.frequency.setValueAtTime(1400, t); bp.frequency.exponentialRampToValueAtTime(320, t + 0.16);
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000;
     const e = c.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + 0.014); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
