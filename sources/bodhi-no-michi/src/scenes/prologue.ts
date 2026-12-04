@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { G, wcMaterial, makeSky, blotMaterial } from '../engine/watercolor';
 import { loadMesh } from '../engine/model';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export { PALETTE } from './palette';
 
@@ -201,7 +202,7 @@ export async function buildPrologue(): Promise<PrologueScene> {
     const near = v >= 2;
     const list = spots.filter((sp, i) => i % 2 === v % 2 && nearOf(sp) === near);
     if (!list.length) continue;
-    const im = new THREE.InstancedMesh(cedarGeo(31 + v * 17, near ? 2 : 1), cedarMat, list.length);
+    const im = new THREE.InstancedMesh(cedarGeo(31 + v * 17, near ? 1 : 0), cedarMat, list.length);
     list.forEach((sp, i) => {
       const k = 0.8 + sp[2] * 0.7;
       q.setFromEuler(new THREE.Euler((r() - 0.5) * 0.05, r() * 6.28, (r() - 0.5) * 0.05));
@@ -280,6 +281,27 @@ export async function buildPrologue(): Promise<PrologueScene> {
     for (const sg of [1, -1]) for (let k = 0; k < 12; k++) pm.push(new THREE.Matrix4().compose(new THREE.Vector3(sg * (3.9 + k * 0.44), P + 0.75, 3.72), new THREE.Quaternion(), new THREE.Vector3(0.9, 0.78, 0.9)));
     const pi = new THREE.InstancedMesh(pk, wood, pm.length); pm.forEach((m, k) => pi.setMatrixAt(k, m)); gate.add(pi);
     for (const sg of [1, -1]) { add(bx(18.6, 0.5, 0.7, 0.05), stoneM, sg * 21.0, 0.22, 0.6); add(bx(18.6, 0.1, 0.16, 0.02), wood, sg * 21.0, 1.75, 0.6); add(bx(18.6, 0.1, 0.16, 0.02), wood, sg * 21.0, 0.95, 0.6); } }
+  // 描画命令を減らす：山門の部材を、材質（と頂点の属性の組）ごとに一つの形へまとめる
+  {
+    gate.updateMatrixWorld(true);
+    const buckets = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[] }>();
+    for (const o of [...gate.children]) {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh) continue;
+      const g0 = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      for (const k of Object.keys(g0.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color') g0.deleteAttribute(k);
+      g0.applyMatrix4(m.matrix);
+      const mat = m.material as THREE.Material;
+      const key = mat.uuid + '|' + Object.keys(g0.attributes).sort().join(',');
+      if (!buckets.has(key)) buckets.set(key, { mat, geos: [] });
+      buckets.get(key)!.geos.push(g0);
+      gate.remove(m);
+    }
+    for (const { mat, geos } of buckets.values()) {
+      const merged = mergeGeometries(geos, false);
+      if (merged) gate.add(new THREE.Mesh(merged, mat));
+    }
+  }
   group.add(gate);
 
   // 下草（羊歯）：弧を描く葉を放射状に
