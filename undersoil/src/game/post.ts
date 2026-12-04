@@ -63,7 +63,8 @@ export function makePost(renderer: THREE.WebGPURenderer, scene: THREE.Scene, cam
   // ここで写真の明るさの曲線（トーンマッピング）と sRGB に直す。このあとはレンズとカメラの癖
   // 明るさの曲線はニュートラル（Khronos PBR Neutral）：写真から測って合わせた色が、ほとんど変わらずに出る。少しだけ明るくする
   let disp = renderOutput(vec4(out.mul(1.15), float(1)) as never) as unknown as typeof color;
-  if (effects.includes('ca')) disp = chromaticAberration(disp, float(0.35), vec2(0.5, 0.5), float(1.0)) as unknown as typeof color;   // 周辺だけ、ごくわずか
+  // 色のにじみ（周辺だけ）。2026-12-05：0.35 では大きな画面で粒の縁が赤と青に分かれ、目が疲れる（PLAYTEST 1 回目の 6）ので 0.12 に
+  if (effects.includes('ca')) disp = chromaticAberration(disp, float(0.12), vec2(0.5, 0.5), float(1.0)) as unknown as typeof color;
   // 写真の現像と同じ、ごく弱い S 字の曲線（黒を締め、白を少し伸ばす）。ニュートラルの曲線は暗部が少し浮くため
   let fin = mix(disp.rgb, smoothstep(vec3(0.0), vec3(1.0), disp.rgb), 0.38);
   if (effects.includes('vignette')) { const d = screenUV.sub(0.5).length(); fin = fin.mul(mix(float(1), float(0.5), smoothstep(0.32, 0.86, d))); }
