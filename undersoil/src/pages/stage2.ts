@@ -86,6 +86,14 @@ async function main() {
   let scanOn = false, sugarN = 0, zoneT = Q.get('grown') !== null ? 1 : 0; if (zoneT) st.root.setZone(1); const mP = $('mP'), mN = $('mN'), mDone = $('mDone'); const scanBtn = $('scan'), scanNote = $('scanNote');
   const setScan = (on: boolean) => { scanOn = on; st.flows.set(on); scanBtn.textContent = on ? 'スキャンを止める' : 'スキャン（養分の流れ）'; scanBtn.setAttribute('aria-pressed', String(on)); scanNote.hidden = !on; if (on) { if (inkT) setInk(false); hideCard(); scope.hide?.(); const c = st.flows.center(); let u0 = 0.45; if (c) { let bd = 1e9; for (let k = 0; k <= 40; k++) { const d = st.root.curve.getPointAt(k / 40).distanceTo(c); if (d < bd) { bd = d; u0 = k / 40; } } } fixed = { ...st.root.viewFrom(u0, 75), fog: 0.005, clear: 14 }; setView(fixed); } };
   scanBtn.addEventListener('click', () => setScan(!scanOn));
+  // 区域 2：乾いた所に水をまく（GDD 10.3.1 の (3)。自由に動ける操作は後で。いまは印をタップ）
+  let waterOn = false, wetN = 0; const waterBtn = $('water'), waterNote = $('waterNote');
+  const dryMarks = st.dryCells.map((c) => { const el = document.createElement('button'); el.className = 's2-dry'; el.type = 'button'; el.textContent = '乾いた所'; el.hidden = true; document.body.append(el);
+    el.addEventListener('click', () => { if (st.wetAt(world.cellCenter(c)) >= 0) { wetN++; el.textContent = '水がつながった'; el.classList.add('done'); } }); return { c, el }; });
+  const pv = new THREE.Vector3();
+  const placeMarks = () => { for (const m of dryMarks) { pv.copy(world.cellCenter(m.c)).project(camera); const vis = waterOn && pv.z < 1 && Math.abs(pv.x) < 1 && Math.abs(pv.y) < 1; m.el.hidden = !vis; if (vis) { m.el.style.left = `${(pv.x * 0.5 + 0.5) * innerWidth}px`; m.el.style.top = `${(-pv.y * 0.5 + 0.5) * innerHeight}px`; } } };
+  const setWater = (on: boolean) => { waterOn = on; waterBtn.textContent = on ? '水まきをやめる' : '水をまく'; waterBtn.setAttribute('aria-pressed', String(on)); waterNote.hidden = !on; if (on) { if (scanOn) setScan(false); if (inkT) setInk(false); hideCard(); scope.hide?.(); const ctr = new THREE.Vector3(); dryMarks.forEach((m) => ctr.add(world.cellCenter(m.c))); ctr.divideScalar(Math.max(1, dryMarks.length)); fixed = { pos: ctr.clone().add(new THREE.Vector3(0, 45, 75)), look: ctr, fog: 0.004, clear: 12 }; setView(fixed); } placeMarks(); };
+  waterBtn.hidden = st.zone !== 2; waterBtn.addEventListener('click', () => setWater(!waterOn));
   // スキャン中に画面をタップすると、そこに糖のしずくを置ける（根の先から糖がもれ出るのと同じ。細菌が糖からグルコン酸を作り、リンを溶かす）
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   canvas.addEventListener('pointerdown', (e) => {
@@ -97,7 +105,7 @@ async function main() {
     st.sugarAt(p); sugarN++;
   });
   // URL の ?ink・?card は、描画が始まって生き物の位置が決まってから開く（2026-12-04：最初の描画より前に開くと、動く生き物の位置がまだ原点で、カメラが原点を向いていた）
-  const cardQ = Q.get('card'); const startQ = () => { if (inkT) setInk(true); else if (Q.get('scan') !== null) setScan(true); else if (cardQ) meet(cardQ); };
+  const cardQ = Q.get('card'); const startQ = () => { if (Q.get('water') !== null && st.zone === 2) setWater(true); else if (inkT) setInk(true); else if (Q.get('scan') !== null) setScan(true); else if (cardQ) meet(cardQ); };
   await renderer.compileAsync(scene, camera);
   let last = 0, frames = 0, tu = 0.02;
   const frame = (now: number) => {
@@ -108,7 +116,7 @@ async function main() {
     if (fixed && !dbg) { camera.position.lerp(fixed.pos, Math.min(1, dt * 2.5 + (frames < 4 ? 1 : 0))); camera.lookAt(fixed.look); }
     else if (dbg) { const v = dbg.split(',').map(Number); camera.position.set(v[0], v[1], v[2]); camera.lookAt(v[3], v[4], v[5]); }
     else if (camT !== null) place(Number(camT)); else { tu = (tu + dt * 0.012) % 1; place(0.02 + 0.9 * (0.5 - 0.5 * Math.cos(tu * Math.PI * 2))); }
-    st.update(dt);
+    st.update(dt); if (waterOn) placeMarks();
     if (scanOn) { const g = st.flows.got; mP.style.width = `${Math.round(g.phosphate * 100)}%`; mN.style.width = `${Math.round(g.ammonium * 100)}%`; mDone.hidden = !(g.phosphate >= 1 && g.ammonium >= 1); if (!mDone.hidden && zoneT === 0) { zoneT = 0.001; fixed = { ...st.root.viewFrom(st.root.zoneU(0.6), 60), fog: 0.006, clear: 14 }; setView(fixed); } }
     if (zoneT > 0 && zoneT < 1) { zoneT = Math.min(1, zoneT + dt / 6); st.root.setZone(zoneT); }
     if (post) post.render(); else renderer.render(scene, camera);
@@ -116,7 +124,7 @@ async function main() {
     const frozen = freeze > 0 && frames >= freeze; if (frozen) renderer.setAnimationLoop(null);
     W.__s2 = st;
     W.__redraw = () => { if (post) post.render(); else renderer.render(scene, camera); };
-    W.__state = { ready: frames > 3, frozen, frames, isWebGPU, tier, device, errors, stats: world.stats, hairs: st.root.hairCount, ink: st.root.inkCount, zone: +zoneT.toFixed(2), area: st.zone, dry: st.dryCells, water: world.grid.cells.map((c) => +c.water.toFixed(2)), flows: { ...st.flows.counts, got: st.flows.got, sugars: st.flows.sugars, fed: st.flows.fed, placed: sugarN, level: +st.flows.level.toFixed(2) }, fixed: fixed ? [...fixed.pos.toArray(), ...fixed.look.toArray()].map((x) => +x.toFixed(2)) : null, dwellers: st.dwellers.counts, spots: st.dwellers.spots(), microbes2: st.microbes2.counts, spots2: st.microbes2.spots(), views: [0.55, 0.92].map((u) => { const v = st.root.viewFrom(u, u < 0.9 ? 70 : 55); return [...v.pos.toArray(), ...v.look.toArray()].map((x) => +x.toFixed(1)); }), rootA: st.root.curve.getPointAt(0).toArray(), rootB: st.root.curve.getPointAt(1).toArray(), rootR: st.root.radius };
+    W.__state = { ready: frames > 3, frozen, frames, isWebGPU, tier, device, errors, stats: world.stats, hairs: st.root.hairCount, ink: st.root.inkCount, zone: +zoneT.toFixed(2), area: st.zone, dry: st.dryCells, wet: wetN, marks: dryMarks.filter((m) => !m.el.hidden).length, water: world.grid.cells.map((c) => +c.water.toFixed(2)), flows: { ...st.flows.counts, got: st.flows.got, sugars: st.flows.sugars, fed: st.flows.fed, placed: sugarN, level: +st.flows.level.toFixed(2) }, fixed: fixed ? [...fixed.pos.toArray(), ...fixed.look.toArray()].map((x) => +x.toFixed(2)) : null, dwellers: st.dwellers.counts, spots: st.dwellers.spots(), microbes2: st.microbes2.counts, spots2: st.microbes2.spots(), views: [0.55, 0.92].map((u) => { const v = st.root.viewFrom(u, u < 0.9 ? 70 : 55); return [...v.pos.toArray(), ...v.look.toArray()].map((x) => +x.toFixed(1)); }), rootA: st.root.curve.getPointAt(0).toArray(), rootB: st.root.curve.getPointAt(1).toArray(), rootR: st.root.radius };
   };
   renderer.setAnimationLoop(frame);
 }

@@ -39,6 +39,13 @@ await page.screenshot({ path: 'shots/s2_check.png' });
 await page.goto(ORIGIN + '/stage2/?wet=1&nopost&renderer=webgl2&scan=1&fastscan'); await waitReady(page, 'ready', 400000);
 let z = null; for (let i = 0; i < 40; i++) { z = await ev(() => ({ zone: window.__state.zone, got: window.__state.flows.got, done: !document.getElementById('mDone')?.hidden, errors: window.__state.errors })); if (z.zone >= 1) break; await page.waitForTimeout(2000); }
 ok('満ちると新しい根毛が生える', z.zone >= 1 && z.done, JSON.stringify(z));
+// 区域 2：乾いた所の印が出て、タップすると水がつながる
+await page.goto(ORIGIN + '/stage2/?zone=2&wet=1&nopost&renderer=webgl2&water=1'); await waitReady(page, 'ready', 400000); await page.waitForTimeout(6000);
+let w0 = await ev(() => ({ area: window.__state.area, dry: window.__state.dry, marks: window.__state.marks }));
+ok('区域 2 が開き、乾いた所が 3 つ', w0.area === 2 && w0.dry.length === 3 && w0.marks > 0, JSON.stringify(w0));
+await ev(() => document.querySelectorAll('.s2-dry:not([hidden])').forEach((b) => b.click())); await page.waitForTimeout(3000);
+let w1 = await ev(() => ({ dry: window.__state.dry, wet: window.__state.wet, water: window.__state.water }));
+ok('乾いた所に水をまくと、水の膜がつながる', w1.wet >= 1 && w1.dry.length < 3 && w1.dry.every((c) => w1.water[c] < 0.3), JSON.stringify(w1));
 s = await ev(() => window.__state);
 ok('エラー 0', !s.errors.length && !logs.errors.length, JSON.stringify([...s.errors, ...logs.errors].slice(0, 3)));
 await browser.close();

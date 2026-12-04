@@ -42,7 +42,9 @@ export async function createStage2(renderer: THREE.WebGPURenderer, base: string,
   const lights = addLights(scene, camera, { shadows: q.shadows });
   const syncAll = () => { world.syncWetness(); bridges.sync((c) => world.grid.cells[c].water); swarm.sync((c) => world.grid.cells[c].microbes); swarm2.sync((c) => world.grid.cells[c].microbes); };
   let acc = 0, syncT = 0, grow = 0, clock = 0;
-  return { zone, dryCells: [...dry], fibres, bridges, flows, /** 糖のしずくを置く（流れが強まり、シュードモナスが寄ってくる） */ sugarAt(p: THREE.Vector3) { flows.sugar(p); swarm2.attract(p, 1); },
+  return { zone, get dryCells() { return [...dry]; },
+    /** 区域 2：p の区画が乾いた所なら水をまく（水の膜がつながる）。まいた区画の番号、乾いた所でなければ -1 */
+    wetAt(p: THREE.Vector3) { const c = world.cellAt(p); if (!dry.has(c)) return -1; dry.delete(c); const cc = world.grid.cells[c]; cc.water = Math.max(cc.water, grow); cc.structure = 0.15 + 0.85 * grow; for (let i = 0; i < 6; i++) syncAll(); return c; }, fibres, bridges, flows, /** 糖のしずくを置く（流れが強まり、シュードモナスが寄ってくる） */ sugarAt(p: THREE.Vector3) { flows.sugar(p); swarm2.attract(p, 1); },
     scene, camera, world, root, dwellers, microbes2, lights, q, tier,
     update(dt: number) {
       acc += Math.min(dt, 0.1); while (acc >= 0.1) { world.grid.step(0.1); acc -= 0.1; }
