@@ -35,17 +35,33 @@ async function main() {
   // 出会う：ステージ2 の 6 つの紹介カードと、本物の顕微鏡写真。カメラはその生き物のそばへ寄る
   const scope = await buildMicroscope('../');
   const IDS = ['acanthamoeba', 'acrobeloides', 'nitrosospira', 'streptomyces', 'root-hair', 'root-mucilage'];
-  let fixed: { pos: THREE.Vector3; look: THREE.Vector3; clear?: number; fog?: number } | null = null;
+  let fixed: { pos: THREE.Vector3; look: THREE.Vector3; clear?: number; fog?: number; cutTo?: THREE.Vector3; track?: () => { pos: THREE.Vector3; look: THREE.Vector3; clear?: number; cutTo?: THREE.Vector3 } | null } | null = null;
+  let trackT = 0;
   const fog = scene.fog as THREE.FogExp2, fog0 = fog.density;
   // 根の紹介では、少し離れて根の全体と根毛を見せる：カメラと根のあいだの粒を隠し、もやを薄くする
-  const setView = (f: typeof fixed) => { fog.density = f?.fog ?? fog0; if (f?.clear) world.hideAlong(f.pos, f.look, f.clear); else world.hideAlong(null); };
+  const setView = (f: typeof fixed) => { fog.density = f?.fog ?? fog0; if (f?.clear) world.hideAlong(f.pos, f.cutTo ?? f.look, f.clear); else world.hideAlong(null); };
+  // 2026-12-04：生き物の紹介でも、カメラと生き物のあいだの粒を隠す。生き物が乗っている粒は隠さないよう、隠す線は生き物の手前（clear＋1.5）で止める
+  const clearTo = (v: { pos: THREE.Vector3; look: THREE.Vector3 } | null, clear: number) => v && { ...v, clear, cutTo: v.look.clone().add(v.pos.clone().sub(v.look).normalize().multiplyScalar(clear + 1.5)) };
+  // 根が視線をさえぎらない向きを選ぶ：同じ種類の居場所すべてと、まわり 8 方向＋真上を試し、視線と根の中心線の距離（根の太さを引いた残り）が大きいものにする
+  const rootPts = Array.from({ length: 60 }, (_, i) => st.root.curve.getPointAt(i / 59)), RR = st.root.radius;
+  const rootGap = (a: THREE.Vector3, b: THREE.Vector3) => { let m = Infinity; const q = new THREE.Vector3(); for (let i = 0; i <= 12; i++) { q.lerpVectors(a, b, i / 12); for (const r of rootPts) m = Math.min(m, q.distanceTo(r) - RR); } return m; };
+  const bestView = (list: number[][], dist: number, up = 0.5) => {
+    let best: { pos: THREE.Vector3; look: THREE.Vector3 } | null = null, bs = -Infinity;
+    for (const v of list) { const p = new THREE.Vector3(v[0], v[1], v[2]), n = new THREE.Vector3(v[3], v[4], v[5]).normalize(); const t1 = new THREE.Vector3(1, 0, 0).cross(n).normalize(), t2 = n.clone().cross(t1);
+      for (let k = 0; k < 9; k++) { const a = (k / 8) * Math.PI * 2, dir = k === 8 ? n.clone() : n.clone().multiplyScalar(up).addScaledVector(t1, Math.cos(a)).addScaledVector(t2, Math.sin(a)).normalize();
+        const pos = p.clone().addScaledVector(dir, dist), g = rootGap(pos, p), sc = Math.min(g, 6) + (k === 8 ? 0.5 : 0); if (sc > bs) { bs = sc; best = { pos, look: p }; } } }
+    return best; };
   const spotOf = (id: string) => {
     const d = st.dwellers.spots(), m = st.microbes2.spots(), nA = st.dwellers.counts.amoeba, nC = m.length - st.microbes2.counts.streptomyces;
     const at = (v: number[] | undefined, dist: number) => { if (!v) return null; const p = new THREE.Vector3(v[0], v[1], v[2]), n = new THREE.Vector3(v[3], v[4], v[5]); const side = new THREE.Vector3(1, 0, 0).cross(n).normalize(); return { pos: p.clone().addScaledVector(n, dist).addScaledVector(side, dist * 0.5), look: p }; };
-    if (id === 'acanthamoeba') return at(d[1] ?? d[0], 5);
-    if (id === 'acrobeloides') { const v = d[nA]; if (!v) return null; const p = new THREE.Vector3(v[0], v[1], v[2]), h = new THREE.Vector3(v[3], v[4], v[5]); return { pos: p.clone().addScaledVector(h, -16).add(new THREE.Vector3(0, 4, 0)), look: p }; }
-    if (id === 'nitrosospira') return at(m[0], 1.4);
-    if (id === 'streptomyces') return at(m[nC + 1] ?? m[nC], 9);
+    if (id === 'acanthamoeba') return clearTo(bestView(d.slice(0, nA), 5), 1.2);
+    if (id === 'acrobeloides') {
+      // 線虫は通り道を往復して動くので、カメラが横からついていく（体長 40 単位が入る 30 単位の距離。根にさえぎられない側。隠す粒は 0.5 秒ごとに更新）
+      const now = () => { const v = st.dwellers.spots()[st.dwellers.counts.amoeba]; if (!v) return null; const p = new THREE.Vector3(v[0], v[1], v[2]), h = new THREE.Vector3(v[3], v[4], v[5]); const sd = h.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(), a = p.clone().addScaledVector(sd, 30).add(new THREE.Vector3(0, 8, 0)), b = p.clone().addScaledVector(sd, -30).add(new THREE.Vector3(0, 8, 0)); return clearTo({ pos: rootGap(a, p) >= rootGap(b, p) ? a : b, look: p }, 7); };
+      const f = now(); return f && { ...f, track: now };
+    }
+    if (id === 'nitrosospira') return clearTo(at(m[0], 1.4), 0.4);
+    if (id === 'streptomyces') return clearTo(bestView(m.slice(nC), 9, 0.8), 2.5);
     return { ...st.root.viewFrom(id === 'root-hair' ? 0.55 : 0.92, id === 'root-hair' ? 70 : 55), fog: 0.008, clear: 16 };
   };
   // 図鑑：出会った 6 つは、ステージ1 と同じ図鑑の「ステージ2（準備中）」に登録される
@@ -67,6 +83,7 @@ async function main() {
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
     if (Math.abs(inkT - inkV) > 0.001) { inkV += Math.sign(inkT - inkV) * Math.min(Math.abs(inkT - inkV), dt * 0.5); st.root.setInk(inkV, inkView ?? undefined); }
     if (Math.abs(target - cur) > 0.002) { cur += Math.sign(target - cur) * Math.min(Math.abs(target - cur), dt * 0.12); st.setWetAll(cur); }
+    if (fixed?.track) { const t = fixed.track(); if (t) { fixed.pos.copy(t.pos); fixed.look.copy(t.look); trackT += dt; if (trackT > 0.5 && t.clear) { trackT = 0; world.hideAlong(t.pos, t.cutTo ?? t.look, t.clear); } } }
     if (fixed && !dbg) { camera.position.lerp(fixed.pos, Math.min(1, dt * 2.5 + (frames < 4 ? 1 : 0))); camera.lookAt(fixed.look); }
     else if (dbg) { const v = dbg.split(',').map(Number); camera.position.set(v[0], v[1], v[2]); camera.lookAt(v[3], v[4], v[5]); }
     else if (camT !== null) place(Number(camT)); else { tu = (tu + dt * 0.012) % 1; place(0.02 + 0.9 * (0.5 - 0.5 * Math.cos(tu * Math.PI * 2))); }

@@ -55,6 +55,7 @@
   - 決定 3 の進み：2026-12-03 図鑑 `src/ui/zukan.ts` に ORDER2（ステージ2 の 6 つ。数・完成のごほうびはステージ1 の 15 のまま）、3D は `src/ui/zukanModel.ts`。`/stage2/` に「図鑑」ボタン、出会うと登録。確認 `shots/s2_zukan.png`、`scripts/check-ask.mjs` エラー 0。VR の図鑑も 2026-12-03 につないだ（`src/pages/vr.ts` showZukan、確認 `scripts/check-vr-zukan3d.mjs`・`shots/vr_zukan_s2.png`）。スキャンへのつなぎはまだ
   - 決定 3 の進み：2026-12-03 墨汁の実験（`/stage2/` の「墨汁を入れる」、`?ink=1`）。`root.setInk(v, view)`、粒は初めて入れるときに作る（見る向きに垂直な厚さ 60µm の層）。確認 `shots/s2_ink.png`
   - 決定 3 の進み：2026-12-03 `src/data/asks.json` にステージ2 の 6 つの「考えてみよう」。根拠は `Docs/FACTCHECK_stage2.md` 末尾（制作者の照合のみ。次の事実確認でまとめて第三者に見てもらう）
+  - 決定 3 の進み：2026-12-04 `/stage2/` の「出会う」のカメラ：`bestView()`（根との距離で向きを選ぶ）、`clearTo()`（あいだの粒を隠す。乗っている粒は残す）、線虫は `track` で横からついていく。確認 `shots/s2_meet4.png`
 - **持ち主の指示が依頼書（GAME_BRIEF.md）と食い違うときは、作業を始める前に「依頼書ではこうなっていますが、どうしますか」と伝える**（持ち主の希望 2026-11-28。持ち主も勘違いすることがあるので、指摘してほしいとのこと）。
 - **順番は依頼書どおり：ステージ1を最終品質まで仕上げてから次へ**。ステージ2（調査・事実確認・設計・台帳・区域 1 の試作まで済み）は**保留**。再開はステージ1（M3・M4）の完成後。
 - **実機診断の結果は、診断ページの「結果を送る」で Netlify のフォーム（名前 diag、formId 6b0829f66228584cbe74807c）に届く**。Netlify 連携の manage-form-submissions（get-submissions）で読み、`public/roadmap/data.json` の diag に足す。
