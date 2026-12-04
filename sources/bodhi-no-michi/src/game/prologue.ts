@@ -82,7 +82,7 @@ export class Prologue {
   // 手応え：時間の止め・遅回し・揺れ・判定の文字・墨しぶき
   hitstop = 0; slow = 0; shake = 0; punch = 0; chain = 0; judgeQ: Judge[] = [];
   /** 最初の一回だけ時間を止めて教える */
-  tut: null | 'parry' | 'counter' = null; tutParry = false; tutCounter = false; tutWave = false; tutFeint = false; tutSweep = false; tutBig = false;
+  tut: null | 'parry' | 'counter' = null; tutParry = false; tutCounter = false; tutWave = false; tutFeint = false; tutSweep = false; tutBig = false; tutPincer = false; private pincerN = 0;
   private burst!: { mesh: THREE.InstancedMesh; mat: THREE.ShaderMaterial; p: Float32Array; seed: Float32Array; n: number }[];
 
   constructor(private stage: Stage, private ui: UI, private audio: GameAudio, private hooks: PrologueHooks) {
@@ -452,13 +452,14 @@ export class Prologue {
   }
 
   /** 構えに入る。段と尊格ごとに、攻めの型を順に変える */
-  private startAttack(d: Deity, rebuke = false): void {
+  private startAttack(d: Deity, rebuke = false, force?: Deity['move']): void {
     const df = DIFF[this.hooks.difficulty()], isA = d.h.kind === 'a';
     const patA: [Deity['move'], number, number][] = [['smash', 1, 0], ['smash', 1, 0], ['sweep', 1, 0], ['smash', 2, 0], ['sweep', 1, 0], ['smash', 1, 0]];
     const patU: [Deity['move'], number, number][] = [['palm', 1, 0], ['palm', 1, 0.7], ['stomp', 1, 0], ['palm', 2, 0], ['palm', 1, 0.9], ['stomp', 1, 0]];
     let [move, combo, feint] = (isA ? patA : patU)[d.pat % (isA ? patA.length : patU.length)];
     if (this.phase === 1 && d.pat < 2) combo = 1;
     if (rebuke) { move = isA ? 'smash' : 'palm'; combo = 1; feint = 0; }
+    if (force) { move = force; combo = 1; feint = 0; }
     else d.pat++;
     const base = rebuke ? 0.85 : this.phase === 1 ? 1.6 : this.phase === 2 ? 1.35 : 1.15;
     d.big = !rebuke && this.phase >= 2 && move !== 'stomp' && move !== 'sweep' && d.pat % 4 === 0;
@@ -499,7 +500,16 @@ export class Prologue {
         d.cool -= dt;
         const other = this.nio.some(o => o !== d && o.active && (o.st === 'windup' || o.st === 'strike' || o.st === 'wave' || o.st === 'open' || o.st === 'receive'));
         if (d.spam >= 3 && !this.busy && dist < 8) { this.startAttack(d, true); break; }
-        if (d.cool <= 0 && dist < 6.2 && !other && !this.busy) this.startAttack(d);
+        if (d.cool <= 0 && dist < 6.2 && !other && !this.busy) {
+          // 第三段：阿形の 3 回に 1 回は二尊の挟み撃ち（振り下ろしを受けた直後に、吽形の地を踏む波が届く）
+          const un = this.nio[1];
+          if (this.phase === 3 && isA && un.active && un.st === 'approach' && (this.pincerN++ % 3 === 1)) {
+            this.startAttack(d, false, 'smash');
+            this.startAttack(un, false, 'stomp');
+            un.wind = un.impactIn = Math.max(0.4, d.wind - 0.35);   // 波は振り下ろしの少し後に足もとへ
+            if (!this.tutPincer) { this.tutPincer = true; this.setHint('挟み撃ち ― 阿形を受けて、すぐ吽形の波を「躱」で跳ぶ。越えたら隙に返す', 7); }
+          } else this.startAttack(d);
+        }
         break;
       }
       case 'windup': {
@@ -784,6 +794,8 @@ export class Prologue {
     if (this.tut === 'counter') return { text: '返す！', sub: '隙ができた ―「攻」を押す', action: 'light', urgent: true };
     if (this.mode !== 'trial' || this.busy || this.photo || this.hooks.difficulty() === 'ascetic') return null;
     const mk = this.monk, df = DIFF[this.hooks.difficulty()];
+    { const [a2, u2] = this.nio; const busy = (x: Deity) => (x.st === 'windup' || x.st === 'strike') && !x.struck;
+      if (a2.active && u2.active && busy(a2) && busy(u2) && u2.move === 'stomp' && a2.impactIn > DIFF[this.hooks.difficulty()].perfect) return { text: '挟み撃ち', sub: '阿形を受け → 吽形の波を躱す', action: 'guard', urgent: false }; }
     for (const d of this.nio) {
       if (d.st === 'open') return d.bigOpen ? { text: '大返し！', sub: '大きな隙 ―「重」', action: 'heavy', urgent: true } : { text: '返す！', sub: '隙あり ―「攻」', action: 'light', urgent: true };
       if (d.st === 'wave' && !d.waveHit) {
@@ -836,9 +848,10 @@ export class Prologue {
     } else if (this.mode === 'trial' && !this.busy) {
       const df = DIFF[this.hooks.difficulty()];
       const d = this.nearestActive();
-      { const op = this.nio.find(x => x.st === 'open' && x.t > 0); if (op && this.ps === 'free') { if (op.bigOpen) o.pressed.heavy = true; else o.pressed.light = true; return o; } }
       const wave = this.nio.find(x => x.st === 'wave' && !x.waveHit);
       if (wave && (wave.h.pos.distanceTo(mk.pos) - wave.waveR) / 8.5 < 0.18) { o.pressed.dodge = true; return o; }
+      const waveSoon = this.nio.some(x => (x.st === 'wave' && !x.waveHit) || ((x.st === 'windup' || x.st === 'strike') && x.move === 'stomp' && !x.struck));
+      { const op = this.nio.find(x => x.st === 'open' && x.t > 0); if (op && this.ps === 'free' && !waveSoon) { if (op.bigOpen) o.pressed.heavy = true; else o.pressed.light = true; return o; } }
       const sw = this.nio.find(x => (x.st === 'windup' || x.st === 'strike') && !x.struck && x.move === 'sweep');
       if (sw && sw.impactIn < 0.2 && this.ps === 'free') { o.pressed.dodge = true; return o; }
       const threat = this.nio.filter(x => (x.st === 'windup' || x.st === 'strike') && !x.struck && x.move !== 'stomp' && x.move !== 'sweep').sort((a, b) => a.impactIn - b.impactIn)[0];
