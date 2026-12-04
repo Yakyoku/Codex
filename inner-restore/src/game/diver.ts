@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { loadGLB } from '../core/assets';
 import { tsl } from '../core/tsl';
-const { positionLocal, vertexColor, color, float, pow, saturate, dot, normalView, positionViewDirection, mix, vec3, positionView, viewZToPerspectiveDepth, cameraNear, cameraFar, uv, sin, abs, fract, smoothstep, bumpMap, time, min } = tsl;
+const { positionLocal, vertexColor, color, float, pow, saturate, dot, normalView, positionViewDirection, mix, vec3, positionView, viewZToPerspectiveDepth, cameraNear, cameraFar, uv, sin, abs, fract, smoothstep, bumpMap, time, min, uniform } = tsl;
 
 /** 主人公（ナノスーツの潜行士）。継ぎ目のない体を、ボーン（骨）で曲げて動かす。
  *  ボーンの向き（ねじれ）に左右されないよう、「体の向きを基準にした軸」で回す：
@@ -29,6 +29,8 @@ export class Diver {
   private sp: Record<string, [Spring, Spring, Spring]> = {};
   private phase = 0; private t = 0; private speedS = new Spring(30, 1); private aimS = new Spring(120, 0.9); private leanS = new Spring(40, 0.9); private bankS = new Spring(35, 0.85);
   private lastSpeed = 0;
+  /** オペレーターが話している間 1（ヘルメットの耳の通信の灯りがやわらかく脈打つ。キャラクター②） */
+  static comm = uniform(0); get comm() { return Diver.comm; }
   lamp = new THREE.SpotLight(0xfff2dc, 0, 46, 0.62, 0.7, 1.4);
   hand: THREE.Object3D = new THREE.Object3D();
   xray: THREE.Mesh[] = [];
@@ -99,6 +101,8 @@ export class Diver {
     } else {
       m.colorNode = vc.mul(color(0xd0c0ff)).mul(1.2); m.roughness = 0.25; m.clearcoat = 0.6;
       m.emissiveNode = color(0x7b4dff).mul(rim.mul(0.45));
+      // ヘルメットの耳（通信機）：オペレーターの声が届いている間、灯（ともしび）の色でやわらかく脈打つ
+      if (mesh.startsWith('helmet')) m.emissiveNode = (m.emissiveNode as never as ReturnType<typeof color>).add(color(0xffb070).mul(Diver.comm.mul(sin(time.mul(7)).mul(0.3).add(0.9)).mul(2.2)));
     }
     // 細部（映像の第2ラウンド⑬）：近くで見たときの作り込み。形は変えず、表面の起伏と光だけで足す
     //   スーツ：細かな斜めのキルティング（布の縫い目）で、つるつるのゴムのように見えないように

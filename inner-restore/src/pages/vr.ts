@@ -22,7 +22,7 @@ import { haptic } from '../core/feel';
 import { speak, voiceSettings, isSpeaking } from '../core/voice';
 import { Diagnosis } from '../game/diagnosis';
 import { buildHubModel } from '../game/hub';
-import { startI18n } from '../core/i18n';
+import { startI18n, tr } from '../core/i18n';
 
 const W = window as unknown as Record<string, unknown>;
 const errors: string[] = (W.__irErrors = []) as string[];
@@ -141,9 +141,9 @@ async function main() {
     if (at) { const side = new THREE.Vector3(fwd.z, 0, -fwd.x); p.addScaledVector(side, -1.0 * K); p.y = head.y + 0.05 * K; const d = p.clone().sub(head); d.y = 0; if (d.length() < 1.5 * K || d.length() > 4 * K) p.copy(head).addScaledVector(d.normalize(), 2.0 * K); }
     cardP.mesh.position.copy(p); cardP.mesh.lookAt(head); cardP.mesh.visible = true; cardT = 8; cardOn = true;
   }
-  function say(text: string, dur = 7) {
+  function say(text: string, dur = 7, who = '● オペレーター') {
     speak(text);   // 読み上げ（声・速さは画面版の「設定」で選んだもの）
-    subP.mesh.userData.off = !voiceSettings.subs; const c = subP.ctx; subP.clear('rgba(4,7,9,0.72)'); c.fillStyle = '#eef3f5'; c.font = `40px ${FONT}`; subP.wrap(text, 36, 70, 950, 56); subP.tex.needsUpdate = true; subP.mesh.visible = voiceSettings.subs; subT = dur; }
+    subP.mesh.userData.off = !voiceSettings.subs; const c = subP.ctx; subP.clear('rgba(4,7,9,0.72)'); c.fillStyle = '#ffc890'; c.font = `24px ${FONT}`; c.fillText(tr(who), 36, 30); c.fillStyle = '#eef3f5'; c.font = `40px ${FONT}`; subP.wrap(tr(text), 36, 70, 950, 56); subP.tex.needsUpdate = true; subP.mesh.visible = voiceSettings.subs; subT = dur; }
   function drawWrist(prog: number, scan: boolean) {
     const c = wrist.ctx; wrist.clear('rgba(4,9,11,0.94)'); c.fillStyle = '#8fa3ad'; c.font = `30px ${FONT}`; c.fillText(M.hud.slice(0, 16), 28, 56);
     c.fillStyle = '#e9eef2'; c.font = `300 120px ${FONT}`; c.fillText(`${Math.round(prog * 100)}%`, 28, 190); c.fillStyle = '#ffffff22'; c.fillRect(28, 222, 456, 10);
@@ -295,7 +295,7 @@ async function main() {
       const SZS = stageZones(ZONES[zi].stage), next = SZS[SZS.indexOf(ZONES[zi]) + 1]; writeSave({ done: [...new Set([...(loadSave().done ?? []), M.id])], zone: next ? next.id : M.id });
       const st = STAGES.find((x) => x.id === ZONES[zi].stage), finale = !next && st === STAGES[STAGES.length - 1];
       // 最後の器官（脳）を治しきったら、灯先生の言葉（画面版の締めくくりの、最初と最後）
-      if (finale) { say(`${M.done}${LINES.wakeLast}`, 10); setTimeout(() => say(LINES.end1, 10), 11000); setTimeout(() => say(LINES.end8, 12), 22000); }
+      if (finale) { say(`${M.done}${LINES.wakeLast}`, 10); setTimeout(() => say(LINES.end1, 10, '● 灯先生'), 11000); setTimeout(() => say(LINES.end8, 12, '● 灯先生'), 22000); }
       else say(M.done + (next ? `次は ${next.name}。VR を終えて「次の区域へ」を押してください。` : `「${st?.ja}」の治療が終わりました。目の前の全身マップで、治した器官が脈打ちます。`), 14);
       // 全身マップ：目の前に、立体の人体を浮かべる（治した器官が脈打つ）。のぞき込める大きさで
       void buildHubModel(loadSave()).then((hm) => {

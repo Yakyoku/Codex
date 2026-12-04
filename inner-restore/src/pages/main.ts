@@ -228,7 +228,7 @@ async function main() {
 
   // ---- 紹介カード ----
   const card = $('card'); let cardT = 0, cardDur = 0, cardCur: string | null = null, lastCard: string | null = null; const queue: { id: string; at: THREE.Vector3 | null }[] = [];
-  const subs = $('subs'); let subT = 0;
+  const subs = $('subs'); let subT = 0; const subTx = subs.querySelector('.stx') as HTMLElement;   // 字幕の本文（頭に話し手のしるし「オペレーター」）
   // 字幕：背の低い画面（横向きのスマホ）では2行ぶんしか出せないので、文の切れ目で区切り、順に切り替えて全文を見せる
   let subPages: string[] = [], subPageT = 0;
   const pageTime = (p: string) => Math.max(2.4, p.length * (/[\u3040-\u9fff]/u.test(p) ? 0.17 : 0.075));   // 英語は1文字が短い（1秒に 約13文字）   // 読み上げの速さ（1秒に 約6文字）に合わせる
@@ -241,6 +241,7 @@ async function main() {
       cap = Math.max(24, Math.floor(w / fs - 1) * 3);
     }
     // 英語：1文字の幅がおよそ半分なので、入る文字数は約2倍。文は「. 」、長い文は「, 」で分ける（単語の途中では切らない）
+    cap = Math.max(12, cap - 5);   // 1行目の頭は話し手のしるしの分だけ短い
     const en = getLang() === 'en'; if (en) cap = Math.floor(cap * 1.9);
     if (text.length <= cap) return [text];
     const SEN = en ? /(?<=[.!?])\s+/ : /(?<=。)/, CL = en ? /(?<=,)\s+/ : /(?<=、)/, J = en ? ' ' : '';
@@ -254,8 +255,8 @@ async function main() {
     const text = tr(ja);   // 英語のときは字幕だけ訳す（声は日本語のまま＝持ち主の決定 2026-12-03）
     sayLog.push(text); if (sayLog.length > 30) sayLog.shift();
     subs.classList.add('on'); subPages = paginate(text);
-    if (subPages.length > 1) { subs.textContent = subPages[0]; subPageT = pageTime(subPages[0]); subT = Math.max(dur, subPages.reduce((a, p) => a + pageTime(p), 0) + 0.5); subPages.shift(); }
-    else { subs.textContent = text; subT = dur; subPages = []; }
+    if (subPages.length > 1) { subTx.textContent = subPages[0]; subPageT = pageTime(subPages[0]); subT = Math.max(dur, subPages.reduce((a, p) => a + pageTime(p), 0) + 0.5); subPages.shift(); }
+    else { subTx.textContent = text; subT = dur; subPages = []; }
     if (voice) speak(ja, ttsSel.value === 'on' && sim === null);   // 声は日本語の台本で（録音した声と合う）
   };
   function showCard(id: string, at: THREE.Vector3 | null, replay = false) {
@@ -657,7 +658,8 @@ async function main() {
         const sb = subs.classList.contains('on') ? subs.getBoundingClientRect() : null; el.style.top = sb && sb.height > 0 && sb.top < innerHeight * 0.5 ? `${Math.round(sb.bottom + 8)}px` : ''; }
     } else $('tut').classList.remove('on');
     if (firing) firedT += dt; lookMoved += Math.abs(look.dx) + Math.abs(look.dy);
-    if (subT > 0) { subT -= dt; if (subPages.length && (subPageT -= dt) <= 0) { const p = subPages.shift()!; subs.textContent = p; subPageT = pageTime(p); } if (subT <= 0) subs.classList.remove('on'); }
+    { const talk = isSpeaking(); subs.classList.toggle('talk', talk); diver.comm.value += ((talk ? 1 : 0) - diver.comm.value) * Math.min(1, dt * 6); }   // 話している間：しるしが脈打ち、ヘルメットの通信の灯りがともる
+    if (subT > 0) { subT -= dt; if (subPages.length && (subPageT -= dt) <= 0) { const p = subPages.shift()!; subTx.textContent = p; subPageT = pageTime(p); } if (subT <= 0) subs.classList.remove('on'); }
     const prog = stage.progress();
     // 道しるべ：いちばん近い、まだ病んでいる所を 0.5秒ごとに探し、画面の外なら縁に矢印と距離を出す（迷わないように）
     if ((guideT -= dt) <= 0 && started && !finished) { guideT = 0.5; guideOn = false;
@@ -742,7 +744,11 @@ async function main() {
     title.innerHTML = '<div style="font-size:clamp(28px,5vw,56px);letter-spacing:.3em">治療完了</div><div style="margin-top:1em;opacity:.8;font-size:clamp(14px,2vw,20px)">目・鼻・肺・腸・血管・心臓・脳</div>';
     const btn = document.createElement('button'); btn.className = 'btn'; btn.textContent = '全身マップへ'; btn.style.cssText = 'margin-top:2em;pointer-events:auto'; btn.onclick = () => { el.remove(); ending = false; void openHub(); };
     title.appendChild(btn); el.append(img, cap, title); document.body.appendChild(el);
-    const line = (t: string, d: number) => { cap.textContent = t; speak(t, ttsSel.value === 'on' && sim === null); void d; };
+    // 話し手のしるし：締めくくりで話すのは、目を開けた灯先生（字幕の「オペレーター」と同じ灯のしるし）
+    const who = document.createElement('div'); who.style.cssText = 'display:inline-flex;align-items:center;gap:.4em;margin-bottom:.5em;padding:.1em .8em .1em .4em;border-radius:999px;background:#ffc8901f;border:1px solid #ffc89055;color:#ffd9ad;font-size:.62em;letter-spacing:.1em';
+    who.innerHTML = `<i style="width:1.3em;height:1.3em;display:inline-block;background:${getComputedStyle(document.querySelector('#subs .spk i')!).backgroundImage} center/contain no-repeat"></i>${tr('灯先生')}`;
+    const capTx = document.createElement('div');
+    const line = (t: string, d: number) => { cap.replaceChildren(who, capTx); capTx.textContent = tr(t); speak(t, ttsSel.value === 'on' && sim === null); void d; };
     requestAnimationFrame(() => (el.style.opacity = '1'));
     setTimeout(() => line(LINES.end1, 6), 2500);
     shots.forEach(([id, text], i) => setTimeout(() => {
@@ -751,7 +757,7 @@ async function main() {
     }, 9000 + i * 8000));
     const tEnd = 9000 + shots.length * 8000;
     setTimeout(() => { img.style.opacity = '0'; line(LINES.end8, 8); }, tEnd);
-    setTimeout(() => { cap.textContent = ''; title.style.opacity = '1'; }, tEnd + 9000);
+    setTimeout(() => { cap.replaceChildren(); title.style.opacity = '1'; }, tEnd + 9000);
   }
   $('b-next').onclick = () => { const next = SZS[si + 1]; if (!next) return; const f = $('fade'); f.style.transition = 'opacity .6s'; f.style.opacity = '1'; audio.fadeOut(0.5); setTimeout(() => { location.href = `${location.pathname}?zone=${next.id}&go=1`; }, 600); };   // 次の区域は、タイトルを挟まずに始める
   $('b-cont').onclick = () => { $('done').classList.add('hide'); finished = true; };

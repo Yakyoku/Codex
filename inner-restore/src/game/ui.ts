@@ -50,7 +50,7 @@ export function buildUI() {
   <div id="hud" class="hide"><div class="lab">網膜・内側の面　血流の回復</div><div class="val"><span id="hv">0</span><small>%</small></div><div class="meter"><i id="hm"></i></div>
     <div class="small">知覚加速 ×<span id="pf"></span>（体内の時間をゆっくり見ています）<span id="rt"></span><br><span id="scalenote">潜行士の身長 2µm ／ 赤血球の直径 7.8µm</span></div><div id="sbar"><i></i><span></span></div></div>
   <div id="patient" class="hide"><img src="/static/img/patient_view.webp" alt="患者の目に映る景色"><canvas class="wisps"></canvas><div class="spot"></div><div class="cap">患者の視界</div></div>
-  <div id="reticle" class="hide" aria-hidden="true"></div><div id="guide" aria-hidden="true"><i></i><span></span></div><div id="tut" role="status" aria-live="polite"></div><div id="hint" class="hide"></div><div id="subs" role="status" aria-live="polite"></div>
+  <div id="reticle" class="hide" aria-hidden="true"></div><div id="guide" aria-hidden="true"><i></i><span></span></div><div id="tut" role="status" aria-live="polite"></div><div id="hint" class="hide"></div><div id="subs" role="status" aria-live="polite"><span class="spk"><i aria-hidden="true"></i><b>オペレーター</b></span><span class="stx"></span></div>
   <div id="card" role="status" aria-live="polite"><div class="k">初めて出会ったもの</div><div class="n"></div><div class="e"></div><div class="s"></div><div class="d"></div><div class="p"><i></i></div><div class="h"></div></div>
   <div id="hubui" class="hide"><div class="hh"><b>全身マップ</b><span>患者：灯（あかり）— ナノスーツの基礎理論を作った研究者。全身の器官が、順に働きを失っている。</span></div>
     <div class="vit"></div><div class="org hide"><h3></h3><p class="on"></p><div class="zl"></div></div>
