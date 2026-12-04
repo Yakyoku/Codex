@@ -211,6 +211,7 @@ mat("suit", (0.15, 0.09, 0.4), 0.36, 0.15, 0.4)
 mat("accent", (0.07, 0.04, 0.2), 0.35, 0.2, 0.3)
 mat("visor", (0.004, 0.003, 0.008), 0.04, 0.0, 1.0)
 mat("glow", (0.55, 0.25, 1.0), 0.4, emit=((0.58, 0.26, 1.0), 3.2))
+mat("eyes", (0.7, 0.95, 1.0), 0.4, emit=((0.62, 0.92, 1.0), 2.0))   # 第8版：バイザーの目の光（ゲーム側でまばたき・にっこりを描く）
 mat("lamp", (1.0, 0.7, 0.42), 0.4, emit=((1.0, 0.66, 0.36), 2.6))   # 第8版：研究室のしるし（灯の炎）。字幕の話し手のしるしと同じ色
 
 faces = [tuple(i for i in f if i >= 0) for f in BF]
@@ -340,12 +341,28 @@ def oval_patch(name, m, ax, az, lift=0.0, r0=0.0, rings=12, seg=56, sy=1.06, sz=
     ob = L.mesh_object(name, np.array(Vv), F); ob.data.materials.append(M[m])
     L.select_only(ob); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.remove_doubles(threshold=1e-5); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode="OBJECT")
     return ob
+def eye_patch(name, x0, z0, ax, az, lift, rings=6, seg=28):
+    """バイザーの面に沿う小さなだ円。UV は中心 (0,0)、ふち 1（ゲーム側で目の形を描く）"""
+    Vv, UVv, F = [], [], []
+    for i, r in enumerate(np.linspace(0, 1, rings + 1)):
+        for j in range(seg):
+            a = 2 * math.pi * j / seg; x = x0 + ax * r * math.cos(a); dz = z0 + az * r * math.sin(a)
+            yy = -math.sqrt(max(1e-6, 1 - (x / HR) ** 2 - (dz / (HR * 1.04)) ** 2)) * HR * 1.06
+            q = np.array([x, yy, dz]); n = q / np.linalg.norm(q)
+            Vv.append((HC[0] + x + n[0] * lift, HC[1] + yy + n[1] * lift, HC[2] - 0.004 + dz + n[2] * lift)); UVv.append((r * math.cos(a) * 0.5 + 0.5, r * math.sin(a) * 0.5 + 0.5))
+    for i in range(rings):
+        for j in range(seg):
+            j2 = (j + 1) % seg; F.append((i * seg + j, (i + 1) * seg + j, (i + 1) * seg + j2, i * seg + j2))
+    ob = L.mesh_object(name, np.array(Vv), F, uvs=np.array(UVv)); ob.data.materials.append(M["eyes"])
+    L.select_only(ob); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.remove_doubles(threshold=1e-5); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode="OBJECT")
+    return ob
 rimv = oval_patch("vrimO", "armor", HR * 0.89, HR * 0.73, lift=0.0055, r0=0.88, rings=3)
 md = rimv.modifiers.new("so", "SOLIDIFY"); md.thickness = 0.006; md.offset = 1
 NZ = Z_NECK + 0.02
 helmet = join("helmet", [
     usph("hs", "armor", HR, HC, (1, 1.06, 1.04), 44),
     oval_patch("visor", "visor", HR * 0.81, HR * 0.66, lift=0.0045),
+    eye_patch("eyeL", HR * 0.27, HR * 0.06, HR * 0.17, HR * 0.2, 0.0055), eye_patch("eyeR", -HR * 0.27, HR * 0.06, HR * 0.17, HR * 0.2, 0.0055),
     rimv,
     cyl("earL", "accent", HR * 0.24, 0.018, (HC[0] + HR * 0.99, HC[1] + 0.012, HC[2] - 0.01), (1, 0, 0)), cyl("earR", "accent", HR * 0.24, 0.018, (HC[0] - HR * 0.99, HC[1] + 0.012, HC[2] - 0.01), (1, 0, 0)),
     torus("neckRing", "armor", (0, float(prof(np.array([NZ]))[2][0]) if False else float(J["neck"][1]) + 0.004, NZ + 0.012), 0.058, 0.013, (1.06, 1.0, 1)),
@@ -404,7 +421,7 @@ for ob in meshes:
     ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT"); ca.data.foreach_set("color", np.concatenate([col, np.ones((n, 1), np.float32)], 1).ravel())
     me.color_attributes.remove(me.color_attributes["ao"]); me.color_attributes.active_color = me.color_attributes["Col"]
 for kk, m in M.items():
-    if kk in ("glow", "lamp"): continue
+    if kk in ("glow", "lamp", "eyes"): continue
     nt = m.node_tree; b = nt.nodes["Principled BSDF"]; ca = nt.nodes.new("ShaderNodeVertexColor"); ca.layer_name = "Col"
     nt.links.new(ca.outputs["Color"], b.inputs["Base Color"])
 print("TRIS", sum(len(p.vertices) - 2 for o in meshes for p in o.data.polygons), "AO_s", round(time.time() - t1, 1), "total_s", round(time.time() - T0, 1))

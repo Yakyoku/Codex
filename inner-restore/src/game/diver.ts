@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { loadGLB } from '../core/assets';
 import { tsl } from '../core/tsl';
-const { positionLocal, vertexColor, color, float, pow, saturate, dot, normalView, positionViewDirection, mix, vec3, positionView, viewZToPerspectiveDepth, cameraNear, cameraFar, uv, sin, abs, fract, smoothstep, bumpMap, time, min, uniform } = tsl;
+const { positionLocal, vertexColor, color, float, pow, saturate, dot, normalView, positionViewDirection, mix, vec3, positionView, viewZToPerspectiveDepth, cameraNear, cameraFar, uv, sin, abs, fract, smoothstep, bumpMap, time, min, uniform, vec2, length, step } = tsl;
 
 /** 主人公（ナノスーツの潜行士）。継ぎ目のない体を、ボーン（骨）で曲げて動かす。
  *  ボーンの向き（ねじれ）に左右されないよう、「体の向きを基準にした軸」で回す：
@@ -31,6 +31,8 @@ export class Diver {
   private lastSpeed = 0;
   /** オペレーターが話している間 1（ヘルメットの耳の通信の灯りがやわらかく脈打つ。キャラクター②） */
   static comm = uniform(0); get comm() { return Diver.comm; }
+  /** 1 でにっこり（バイザーの目の光が弧になる）。区切りよく治したときに少しの間（キャラクター⑤） */
+  static mood = uniform(0); moodT = 0;
   lamp = new THREE.SpotLight(0xfff2dc, 0, 46, 0.62, 0.7, 1.4);
   hand: THREE.Object3D = new THREE.Object3D();
   xray: THREE.Mesh[] = [];
@@ -80,6 +82,18 @@ export class Diver {
     const name = src.name;
     if (name === 'glow') { src.emissiveIntensity = 1.8; return src; }
     if (name === 'lamp') { src.emissiveIntensity = 1.6; return src; }   // 胸の研究室のしるし（灯の炎）
+    if (name === 'eyes') {
+      // バイザーの目の光（キャラクター⑤）：やわらかなだ円の目が、4 秒あまりごとにまばたきする。治したときは弧（にっこり）になる
+      const e = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }); e.name = name;
+      const q = uv().mul(2).sub(1), p = vec2(q.x, q.y.negate());   // glTF の UV は上下が逆
+      const b = fract(time.mul(0.23)), blink = smoothstep(0.0, 0.025, b).mul(smoothstep(0.075, 0.045, b));
+      const open = float(1).sub(blink.mul(0.88));
+      const eye = smoothstep(0.7, 0.52, length(vec2(p.x.mul(1.05), p.y.div(open))));
+      const arc = smoothstep(0.17, 0.07, abs(length(vec2(p.x, p.y.add(0.5))).sub(0.72))).mul(step(-0.2, p.y));
+      const mask = mix(eye, arc, Diver.mood);
+      e.colorNode = color(0xa8f0ff).mul(mask.mul(1.7)); e.opacityNode = mask.mul(0.95);
+      return e;
+    }
     const m = new THREE.MeshPhysicalNodeMaterial(); m.name = name;
     const facing = saturate(dot(normalView, positionViewDirection));
     const rim = pow(float(1).sub(facing), float(2.4));

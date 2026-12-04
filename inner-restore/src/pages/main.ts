@@ -660,7 +660,7 @@ async function main() {
         const sb = subs.classList.contains('on') ? subs.getBoundingClientRect() : null; el.style.top = sb && sb.height > 0 && sb.top < innerHeight * 0.5 ? `${Math.round(sb.bottom + 8)}px` : ''; }
     } else $('tut').classList.remove('on');
     if (firing) firedT += dt; lookMoved += Math.abs(look.dx) + Math.abs(look.dy);
-    { const talk = isSpeaking(); subs.classList.toggle('talk', talk); diver.comm.value += ((talk ? 1 : 0) - diver.comm.value) * Math.min(1, dt * 6); }   // 話している間：しるしが脈打ち、ヘルメットの通信の灯りがともる
+    { const talk = isSpeaking(); subs.classList.toggle('talk', talk); diver.comm.value += ((talk ? 1 : 0) - diver.comm.value) * Math.min(1, dt * 6); diver.moodT -= dt; Diver.mood.value += ((diver.moodT > 0 ? 1 : 0) - Diver.mood.value) * Math.min(1, dt * 8); }   // 話している間：しるしが脈打ち、ヘルメットの通信の灯りがともる
     if (subT > 0) { subT -= dt; if (subPages.length && (subPageT -= dt) <= 0) { const p = subPages.shift()!; subTx.textContent = p; subPageT = pageTime(p); } if (subT <= 0) subs.classList.remove('on'); }
     const prog = stage.progress();
     // 道しるべ：いちばん近い、まだ病んでいる所を 0.5秒ごとに探し、画面の外なら縁に矢印と距離を出す（迷わないように）
@@ -686,7 +686,7 @@ async function main() {
     if (!prefetched && prog > 0.6 && SZS[si + 1]) { prefetched = true; void SZS[si + 1].load().catch(() => {}); void fetch(`/static/audio/${SZS[si + 1].id}.m4a`).catch(() => {}); }
     // 一区切り（10% ごと）回復するたびに、和音と振動と光の脈で知らせる
     const stepNow = Math.floor(prog * 10);
-    if (stepNow > lastStep && lastStep >= 0 && !finished) { glow = 1; { const hm = $('hud'); hm.classList.remove('step'); void hm.offsetWidth; hm.classList.add('step'); } { const pw = $('patient'); pw.classList.remove('lift'); void pw.offsetWidth; pw.classList.add('lift'); } audio.restored(stepNow); rumble(0.5 * F.rumble, 0.5 * F.rumble, 180); buzz(30); purify.burst(); healfx.play(firing ? beamTo : new THREE.Vector3(pos.x, stage.floorHeight(pos.x, pos.z), pos.z), false); shake = Math.max(shake, 0.6); }
+    if (stepNow > lastStep && lastStep >= 0 && !finished) { glow = 1; { const hm = $('hud'); hm.classList.remove('step'); void hm.offsetWidth; hm.classList.add('step'); } { const pw = $('patient'); pw.classList.remove('lift'); void pw.offsetWidth; pw.classList.add('lift'); } audio.restored(stepNow); diver.moodT = 2.6; rumble(0.5 * F.rumble, 0.5 * F.rumble, 180); buzz(30); purify.burst(); healfx.play(firing ? beamTo : new THREE.Vector3(pos.x, stage.floorHeight(pos.x, pos.z), pos.z), false); shake = Math.max(shake, 0.6); }
     lastStep = Math.max(lastStep, stepNow);
     // 実際の体の中で流れた時間（ゲームの時間 ÷ 知覚加速）。ゆっくり見ている、ということを数字でも示す
     if ((rtT -= dt) <= 0) { rtT = 0.5; const real = t / (M.perception ?? tuning.flow.perceptionFactor); $('rt').textContent = `　実際の体では ${real < 10 ? real.toFixed(2) : real.toFixed(0)}秒`; }

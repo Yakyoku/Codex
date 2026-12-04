@@ -12,6 +12,7 @@ INNER RESTORE の定期実行は、本番の公開・下書きの昇格・本番
 - いま本番に出ているもの：進捗ページの最新の節が「第2ラウンド⑮ 操作 8.5→9.0（入力の先行受付）」＝ コミット `0403d1f`（2026-12-03 11:40 UTC の公開。2026-12-04 04:45 UTC に本番の /progress/ を読んで確認）。
 
 ## 差分（`0403d1f` より後、新しい順）
+- （2026-12-04 17:05 UTC）キャラクター⑤：潜行士のバイザーに目の光（まばたき・治したときのにっこり）。対象：`tools/blender/make_hero.py`・`public/static/models/diver.glb`（607→614KB）・`src/game/diver.ts`・`src/pages/main.ts`。確認：正面の画面写真、ゲームの画面写真（エラー 0）、VR の自動確認（エラー 0）、npm run check 合格
 - （2026-12-04 16:10 UTC）キャラクター④：全身マップの灯先生の姿勢が治るほど伸びる・呼吸・目を覚ますと説明が変わる、患者衣のこぶを直す。対象：`src/game/hub.ts`・`src/pages/main.ts`・`tools/blender/make_hub_body.py`・`public/static/models/hub_body.glb`・`tools/en_ui.py`・`src/data/en.json`。確認：Blender の確認画像、全身マップの画面写真（治療前・後、エラー 0）、訳し漏れ 0、npm run check 合格
 - （2026-12-04 15:40 UTC）キャラクター③：主人公の模型 第8版（板のふちのギザギザ・丸いブーツ・腰の板と腰当てとベルト・大きな背中のユニット・胸のしるし・てかりを抑える）。対象：`tools/blender/make_hero.py`、`public/static/models/diver.glb`（502→607KB）、`src/game/diver.ts`。確認：Blender の確認画像、ゲームの画面写真（エラー 0）、npm run check 合格
 - （2026-12-04 15:30 UTC）キャラクター②：字幕の頭に話し手のしるし（研究室の灯のマーク＋「オペレーター」／締めくくりは「灯先生」）、話す間ヘルメットの通信の灯り、VR 版の字幕の話し手と英語化。対象：`src/game/ui.ts`・`src/ui/ui.css`・`src/pages/main.ts`・`src/pages/vr.ts`・`src/game/diver.ts`・`tools/en_ui.py`・`src/data/en.json`。確認：PC・スマホ横向き英語の画面写真、訳し漏れ 0、npm run check 合格、エラー 0
