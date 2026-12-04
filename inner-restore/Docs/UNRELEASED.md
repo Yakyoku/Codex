@@ -12,6 +12,7 @@ INNER RESTORE の定期実行は、本番の公開・下書きの昇格・本番
 - いま本番に出ているもの：進捗ページの最新の節が「第2ラウンド⑮ 操作 8.5→9.0（入力の先行受付）」＝ コミット `0403d1f`（2026-12-03 11:40 UTC の公開。2026-12-04 04:45 UTC に本番の /progress/ を読んで確認）。
 
 ## 差分（`0403d1f` より後、新しい順）
+- （2026-12-04 20:50 UTC）キャラクター⑨：主人公の胸とおなかの板を分かれた曲線に（胸は左右に分かれた V、おなかは砂時計形）。対象：`tools/blender/make_hero.py`・`public/static/models/diver.glb`（645KB）。確認：Blender の見比べ・4方向、ゲームの画面写真（エラー 0）、VR の自動確認（エラー 0）、npm run check 合格
 - （2026-12-04 19:50 UTC）キャラクター⑧：閉塞点をほぐすと住人の吹き出し（図鑑の絵の顔・名前・ひとこと、63 文、英語も）。対象：`src/data/residents.ts`（新規）・`src/pages/main.ts`・`src/ui/ui.css`・`tools/en_residents.py`（新規）・`src/data/en.json`。確認：PC・スマホ横向き英語の画面写真（エラー 0）、訳し漏れ 0、VR の自動確認（エラー 0）、npm run check 合格
 - （2026-12-04 18:50 UTC）キャラクター⑦：主人公のヘルメットの後ろ姿（稜線・後頭部の灯のしるし・通気口、通信中は灯の色に光る）。対象：`tools/blender/make_hero.py`・`tools/blender/render_diver_closeup.py`・`public/static/models/diver.glb`（614→645KB）・`src/game/diver.ts`。確認：Blender の見比べ、ゲームの画面写真（エラー 0）、VR の自動確認（エラー 0）、訳し漏れ 0、npm run check 合格
 - （2026-12-04 17:50 UTC）キャラクター⑥：字幕の頭にオペレーターの似顔絵（まばたき・話す間に口が動く）、締めくくりに灯先生の似顔絵。対象：`src/game/portraits.ts`（新規）・`src/game/ui.ts`・`src/ui/ui.css`・`src/pages/main.ts`。確認：PC・スマホ横向き英語・締めくくりの画面写真（エラー 0）、訳し漏れ 0、npm run check 合格

@@ -113,13 +113,22 @@ def window(phi, c, w, scale=0.06):
 # ---------------- 装甲の板の設計図（体の曲線に沿って流れる形） ----------------
 PL = []
 def plate(name, region, off=0.0038, th=0.0036, mat="armor", tris=1400): PL.append((name, region, off, th, mat, tris))
+# 第10版：胸と胴の板を、参考画像のような「分かれた曲線の装甲」に。胸の板はまん中の細い溝で左右に分かれ、下のふちは中央が深く下がる弧（V）。
+#   胴の板は砂時計形（ウエストで細く、上下で広がる）で、上のふちは胸の板の V に沿って平行に下がり、下は股へ向かってとがる
+def _zb(x, a): return Z_BUST - 0.066 - 0.04 * np.clip(1 - np.abs(x) / (a * 0.7), 0, 1) ** 1.2 + 0.6 * x * x
 def breast(P):
     a, b, y0 = prof(P[:, 2]); x, y, z = P[:, 0], P[:, 1], P[:, 2]
-    return smax(smax(smax(Z_BUST - 0.062 + 1.8 * x * x - z, z - (Z_CLAV + 0.012), 0.008), np.abs(x) - a * 0.84, 0.01), y - y0 + 0.012, 0.01)
-plate("breast", breast, 0.0042, 0.004, tris=2400)
+    side = np.abs(x) - a * np.minimum(0.92, 0.76 + 1.4 * np.maximum(0, z - Z_BUST + 0.06))
+    d = smax(smax(_zb(x, a) - z, z - (Z_CLAV + 0.012), 0.008), side, 0.01)
+    d = smax(d, 0.0042 - np.abs(x), 0.002)                         # まん中の溝（左右の板に分ける）
+    return smax(d, y - y0 + 0.012, 0.01)
+plate("breast", breast, 0.0042, 0.004, tris=2600)
 def corset(P):
     a, b, y0 = prof(P[:, 2]); x, y, z = P[:, 0], P[:, 1], P[:, 2]
-    return smax(smax(smax(np.abs(x) - a * (0.4 + 0.9 * np.maximum(0, z - (Z_WAIST + 0.05))), z - (Z_BUST - 0.078), 0.008), (Z_HIP - 0.01) + 2.0 * np.abs(x) - z, 0.01), y - y0 + 0.02, 0.01)
+    zm = 0.45 * (Z_BUST - 0.12) + 0.55 * Z_HIP                      # 胴の板の高さのまん中より少し下が、いちばん細い
+    w = a * np.minimum(0.8, 0.44 + 38 * (z - zm) ** 2)            # 砂時計形
+    d = smax(smax(np.abs(x) - w, z - (_zb(x, a) - 0.013), 0.006), (Z_HIP - 0.01) + 2.0 * np.abs(x) - z, 0.01)
+    return smax(d, y - y0 + 0.02, 0.01)
 plate("corset", corset, 0.0036, 0.0036, tris=1600)
 def backp(P):
     a, b, y0 = prof(P[:, 2]); x, y, z = P[:, 0], P[:, 1], P[:, 2]
