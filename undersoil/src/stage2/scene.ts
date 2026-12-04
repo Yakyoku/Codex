@@ -10,6 +10,7 @@ import { buildFibres } from '../game/fibres';
 import { buildRoot } from './root';
 import { buildDwellers } from './dwellers';
 import { buildMicrobes2 } from './microbes2';
+import { buildFlows } from './flows';
 import zone1 from '../data/stage2.zone1.layout.json';
 
 export async function createStage2(renderer: THREE.WebGPURenderer, base: string, tier: QualityTier) {
@@ -28,16 +29,21 @@ export async function createStage2(renderer: THREE.WebGPURenderer, base: string,
   const root = buildRoot((zone1 as unknown as { root: { a: number[]; b: number[]; radius: number } }).root, world.colliders, { hairs: lite ? 500 : 1500 }); scene.add(root.group);
   const dwellers = await buildDwellers(base, world, { lod: q.grainLod === 0 && !lite ? 0 : 1, amoebae: lite ? 4 : 8, nematodes: lite ? 1 : 2 }); scene.add(dwellers.group);
   const microbes2 = buildMicrobes2(world, { colonies: lite ? 6 : 12, nets: lite ? 2 : 4 }); scene.add(microbes2.group);
+  // スキャン中だけ見える養分の流れ。リン酸はシュードモナスの集まりから、アンモニウムはアメーバと線虫から、根毛へ
+  const rootPts = root.curve.getSpacedPoints(60), nearRoot = (p: THREE.Vector3) => rootPts.reduce((m, r) => Math.min(m, r.distanceTo(p)), 1e9);
+  const pSrc: THREE.Vector3[] = []; { const v = new THREE.Vector3(), step = Math.max(1, Math.floor(swarm2.count / 400));
+    for (let i = 0; i < swarm2.count && pSrc.length < 24; i += step) { swarm2.posAt(i, v); if (v.lengthSq() > 0 && nearRoot(v) < root.radius + 22) pSrc.push(v.clone()); } }
+  const flows = buildFlows({ hairs: root.hairSegs(), phosphate: pSrc, ammonium: () => dwellers.spots().map((s) => new THREE.Vector3(s[0], s[1], s[2])), count: lite ? 160 : 320 }); scene.add(flows.mesh);
   scene.environment = makeEnvironment(renderer); scene.environmentIntensity = 0.55;
   const lights = addLights(scene, camera, { shadows: q.shadows });
   const syncAll = () => { world.syncWetness(); bridges.sync((c) => world.grid.cells[c].water); swarm.sync((c) => world.grid.cells[c].microbes); swarm2.sync((c) => world.grid.cells[c].microbes); };
   let acc = 0, syncT = 0, grow = 0, clock = 0;
-  return { fibres, bridges,
+  return { fibres, bridges, flows,
     scene, camera, world, root, dwellers, microbes2, lights, q, tier,
     update(dt: number) {
       acc += Math.min(dt, 0.1); while (acc >= 0.1) { world.grid.step(0.1); acc -= 0.1; }
       syncT += dt; if (syncT > 0.1) { syncT = 0; syncAll(); }
-      clock += dt; dwellers.update(dt, clock);
+      clock += dt; dwellers.update(dt, clock); flows.update(dt);
       grow += (world.grid.mean() - grow) * (1 - Math.exp(-dt * 0.4)); root.setGrow(grow);   // 土の活力が上がると、根毛が伸び、根がしっとりする
     },
     setWetAll(v: number) { for (const c of world.grid.cells) { c.water = v; c.structure = 0.15 + 0.85 * v; c.microbes = v; c.carbon = v; } for (let i = 0; i < 6; i++) syncAll(); grow = v; root.setGrow(v); },

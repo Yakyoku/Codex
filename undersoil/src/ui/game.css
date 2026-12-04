@@ -315,3 +315,4 @@ body.clean .s2-meet { display: none; }
 .s2-ink { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 64px); max-width: min(420px, 92vw); padding: 12px 16px; border-radius: var(--r-m); background: var(--panel-strong); border: 1px solid rgba(239,230,216,.18); color: #efe6d8; font-size: 14px; line-height: 1.8; z-index: 5; }
 .s2-ink b { display: block; color: #ffd27a; letter-spacing: .06em; } .s2-ink small { display: block; color: var(--dim); font-size: 12px; margin-top: 4px; }
 .s2-ink[hidden] { display: none; }
+.s2-key { display: flex; gap: 8px; align-items: baseline; margin: 2px 0; } .s2-key i { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
