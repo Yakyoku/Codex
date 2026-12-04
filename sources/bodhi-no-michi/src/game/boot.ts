@@ -151,8 +151,10 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
       const frozen = (ui.anyModalOpen || howto.open) && !vrActive;
       if (!frozen) for (let i = 0; i < speed; i++) game.update(dt, i === 0 ? inp : neutral);
       ui.setHud(game.hud());
-      const cue = vrActive ? null : game.cue(); howto.setCue(cue); input.highlight(cue?.action ?? null);
-      for (const j of game.takeJudges()) if (!vrActive) howto.judge(j.text, j.sub, j.kind);
+      // 字幕が出ている間は、合図と判定を出さない（言葉を優先し、重ねない）
+      const subOn = !!uiRoot.querySelector('.bd-sub.is-on');
+      const cue = vrActive || subOn ? null : game.cue(); howto.setCue(cue); input.highlight(cue?.action ?? null);
+      for (const j of game.takeJudges()) if (!vrActive && !subOn) howto.judge(j.text, j.sub, j.kind);
       const tg = vrActive ? null : game.telegraph();
       if (tg) {
         const p = tg.pos.clone().project(stage.camera), r = canvas.getBoundingClientRect();

@@ -497,7 +497,7 @@ html, body {
 }
 /* 試練の最中は操作の邪魔をしない（自動で消える。Enter でも送れる） */
 .bd-hud-on .bd-sub-in { pointer-events: none; }
-.bd-touch.bd-hud-on .bd-sub-in { max-width: min(46vw, 560px); padding-left: 28px; padding-right: 28px; }
+.bd-touch.bd-hud-on .bd-sub-in { max-width: min(58vw, 640px); padding-left: 24px; padding-right: 24px; transform: translateX(-8vw); }
 .bd-touch .bd-hint { max-width: min(38vw, 420px); }
 .bd-sub-sp { display: block; font-size: 0.72em; line-height: 1.5; letter-spacing: 0.4em; text-indent: 0.4em; color: var(--shu); }
 .bd-sub-tx { font-size: 1.2em; line-height: 1.75; letter-spacing: 0.1em; }
@@ -1144,3 +1144,19 @@ html, body {
 .bd-hud.is-intro .bd-cap { opacity: 1; }
 .bd-cap-tl { position: absolute; left: 2px; top: calc(100% + 4px); }
 .bd-cap-tc { margin-top: 2px; }
+
+/* ───── 読みやすさ：字幕が出ている間は判定と合図を引っ込める（言葉を優先） ───── */
+#ui:has(.bd-sub.is-on) .bd-judge { opacity: 0 !important; animation: none !important; }
+/* 合図と判定の文字の背後に淡い紙のにじみを敷き、絵や尊格と重なっても読めるように */
+.bd-cue::before, .bd-judge::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: min(78vw, 720px); height: 150%; transform: translate(-50%, -50%); z-index: -1;
+  background: radial-gradient(closest-side, rgba(var(--paper-rgb), 0.82), rgba(var(--paper-rgb), 0.55) 55%, rgba(var(--paper-rgb), 0) 100%);
+  pointer-events: none;
+}
+.bd-cue, .bd-judge { isolation: isolate; }
+@media (max-height: 430px) {
+  .bd-cue { top: calc(var(--st) + 64px); }
+  .bd-cue-main { font-size: clamp(30px, 9vmin, 48px); }
+  .bd-judge { top: 36%; }
+  .bd-hud-on .bd-sub { bottom: calc(var(--sb) + 84px); }
+}
