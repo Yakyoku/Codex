@@ -16,7 +16,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
   };
   // 量子化された GLB（±1 の整数座標＋ノードの縮尺）を実数の座標に直し、ノードの行列を焼き込む。f で頂点を動かせる（線虫を曲げる など）
   const bake = (meshes: THREE.Mesh[], f?: (v: THREE.Vector3) => void) => {
-    g.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), v = new THREE.Vector3();
+    g.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), v = new THREE.Vector3(); const out: THREE.Mesh[] = [];
     for (const me of meshes) {
       const geo = me.geometry.clone();
       for (const name of Object.keys(geo.attributes)) { const a = geo.attributes[name] as THREE.BufferAttribute; if (a.normalized || !(a.array instanceof Float32Array)) { const out = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) out[i * a.itemSize + k] = a.getComponent(i, k); geo.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize)); } }
@@ -24,8 +24,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, me.matrixWorld));
       if (f) { const pa = geo.attributes.position as THREE.BufferAttribute; for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); f(v); pa.setXYZ(i, v.x, v.y, v.z); } geo.computeVertexNormals(); }
       geo.computeBoundingBox(); geo.computeBoundingSphere();
-      const nm = new THREE.Mesh(geo, me.material); nm.name = me.name; g.add(nm); me.visible = false;
+      const nm = new THREE.Mesh(geo, me.material); nm.name = me.name; g.add(nm); me.visible = false; out.push(nm);
     }
+    return out;
   };
   // 形の向きをそろえる：いちばん長い軸を横（x）に、いちばん薄い軸をカメラ（z）に向ける。シェイプキーでふくらんだ枠ではなく、元の頂点で測る
   const posBox = () => { const b = new THREE.Box3(), t = new THREE.Box3(); g.updateMatrixWorld(true); g.traverseVisible((o) => { const me = o as THREE.Mesh; if (!me.isMesh) return; t.setFromBufferAttribute(me.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(me.matrixWorld); b.union(t); }); return b; };
@@ -123,8 +124,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const gut = physical(0x8a8068, { roughness: 0.6 }), ph = physical(0xa29d8c, { roughness: 0.4 });
     const wm = await glb('models/creatures/acrobeloides.glb', (n) => (n === 'acrobeloides_body_LOD0' || n === 'acrobeloides_lips' ? body : n === 'acrobeloides_gut' || n === 'acrobeloides_intestine' ? gut : n === 'acrobeloides_pharynx' || n === 'acrobeloides_egg' ? ph : null));
     // 体は GLB の奥行き（z）方向にのびている。泳ぐ・はう時の姿（ゆるい S 字。ゲームのくねりと同じ波長 26・振れ幅 2.4 µm 単位）に曲げ、全身が画面の面に入るよう立てる
-    bake(wm, (v) => { v.x += 2.4 * Math.sin((v.z / 26) * Math.PI * 2); });
+    // 線虫らしい動き：体の背と腹の向きにくねる波が、頭から尾へ流れていく（線虫はこの波で水の膜の中を進む）
+    const bent = bake(wm), base = bent.map((m) => Float32Array.from((m.geometry.attributes.position as THREE.BufferAttribute).array as Float32Array));
+    const wave = (t: number) => { bent.forEach((m, k) => { const pa = m.geometry.attributes.position as THREE.BufferAttribute, b0 = base[k]; for (let i = 0; i < pa.count; i++) pa.setX(i, b0[i * 3] + 2.4 * Math.sin((b0[i * 3 + 2] / 26) * Math.PI * 2 - t * 1.6)); pa.needsUpdate = true; m.geometry.computeVertexNormals(); }); };
+    wave(0);
     g.rotation.set(Math.PI / 2, 0, 0.12);
+    return { group: g, animate: wave };
   } else if (id === 'nitrosospira') {
     // ばね形の細胞（太さ 0.3µm の帯を 5 回巻いた長さ 約 1.3µm）が寄り集まったかたまり。ステージ2 の形と同じ値
     const pts: THREE.Vector3[] = []; for (let i = 0; i <= 60; i++) { const a = (i / 60) * 5 * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * 0.25, Math.sin(a) * 0.25, (i / 60) * 1.25 - 0.625)); }
