@@ -22,6 +22,7 @@ export class Humanoid {
   rate = 12;                 // 姿勢を寄せる速さ
   private cur = new Map<BoneName, number[]>(); private vel3 = new Map<BoneName, number[]>(); private breathT = Math.random() * 6;
   hipDrop = 0; hipLean = 0;  // 腰の沈みと前傾（姿勢から指定）
+  lift = 0;                  // 体全体の浮き（跳ぶとき）
   mats: THREE.ShaderMaterial[] = [];
   private feet: Foot[];
   private sway = new THREE.Vector3(); private swayV = new THREE.Vector3(); private lastPos = new THREE.Vector3();
@@ -79,7 +80,7 @@ export class Humanoid {
       maxSpread = Math.max(maxSpread, d);
     }
     // 根の位置と向き
-    this.root.position.copy(this.pos);
+    this.root.position.copy(this.pos); this.root.position.y += this.lift;
     this.shadow.position.set(this.pos.x + 0.25 * sc, this.pos.y + 0.03, this.pos.z - 0.2 * sc); this.shadow.scale.set(0.62 * sc, 1, 0.5 * sc);
     this.root.rotation.y = this.yaw;
     // 姿勢を目標へ寄せる（動き出しと止めに緩急）
@@ -108,7 +109,7 @@ export class Humanoid {
     const drop = Math.max(0, spread - this.hipW * 2.6) * 0.22 + this.hipDrop;
     const fy = (this.feet[0].pos.y + this.feet[1].pos.y) / 2 - this.pos.y;
     hips.position.y += ((rest[1] - drop + Math.min(0, fy / sc) * 0.5) - hips.position.y) * Math.min(1, dt * 10);
-    hips.position.z += (this.hipLean - hips.position.z) * Math.min(1, dt * 10);
+    hips.position.z += (rest[2] + this.hipLean - hips.position.z) * Math.min(1, dt * 10);
     this.root.updateMatrixWorld(true);
     // 脚のIK
     for (const f of this.feet) {

@@ -277,6 +277,7 @@ export class Prologue {
     let speed = 0;
     const face = (yaw: number, k: number) => { mk.yaw += angDiff(mk.yaw, yaw) * (1 - Math.exp(-k * dt)); };
     const faceTgt = () => { if (tgt) face(Math.atan2(tgt.h.pos.x - mk.pos.x, tgt.h.pos.z - mk.pos.z), 14); };
+    mk.lift = 0; mk.hipLean = 0;
     const can = this.ps === 'free' || this.ps === 'guard' || this.ps === 'breathe';
 
     if (can) {
@@ -328,8 +329,10 @@ export class Prologue {
       }
       case 'light': case 'heavy': {
         const heavy = this.ps === 'heavy', dur = heavy ? 1.05 : 0.52, hitAt = heavy ? 0.58 : 0.22;
-        faceTgt(); mk.target = atkPose(this.pt, heavy); mk.rate = 26; mk.hipDrop = 0.05;
+        faceTgt(); mk.target = atkPose(this.pt, heavy); mk.rate = 26;
         const w = heavy ? sm(this.pt / 0.5) : sm(this.pt / 0.16), s = heavy ? sm((this.pt - 0.5) / 0.14) : sm((this.pt - 0.16) / 0.1);
+        const settle = 1 - sm((this.pt - hitAt - 0.08) / 0.35);
+        mk.hipDrop = 0.04 + 0.03 * w + (heavy ? 0.16 : 0.1) * s * settle; mk.hipLean = (heavy ? 0.09 : 0.06) * s * settle - 0.03 * w * (1 - s);
         this.staffEuler.set(-0.9 * w * (heavy ? 1.3 : 0.8) + 2.2 * s, 0, -0.5 * w + 0.5 * s);
         speed = this.pt < hitAt + 0.04 ? Math.max(this.lungeV, this.pt > hitAt - 0.1 ? 3 : 0) : 0; wx = Math.sin(mk.yaw); wz = Math.cos(mk.yaw);
         if (!this.hitDone && this.pt >= hitAt) { this.hitDone = true; this.tryHit(heavy); }
@@ -338,6 +341,7 @@ export class Prologue {
       }
       case 'dodge': {
         const k = 1 - sm(this.pt / 0.42); speed = 9 * k; wx = this.dodgeDir.x; wz = this.dodgeDir.z;
+        mk.lift = Math.sin(Math.PI * Math.min(1, this.pt / 0.4)) * 0.2;
         mk.target = { chest: [0.45, 0, 0], spine: [0.25, 0, 0], armL: [0.6, 0, -1.2], armR: [0.6, 0.2, 1.1], foreR: [0, 1.0, 0] }; mk.hipDrop = 0.22; mk.rate = 20;
         this.staffEuler.set(0.9, 0, 0);
         if (this.pt > 0.45) this.ps = 'free';
@@ -503,7 +507,7 @@ export class Prologue {
         if (d.feint > 0 && d.impactIn < d.wind * 0.5) d.feint -= dt; else d.impactIn -= dt;
         const w = sm(1 - d.impactIn / d.wind);
         if (d.move !== 'stomp') turn(toP, d.impactIn > 0.3 ? 2.8 : 0.4);
-        h.target = pose(w, 0); h.rate = 6; h.hipDrop = 0.1 + 0.15 * w;
+        h.target = pose(w, 0); h.rate = 6; h.hipDrop = 0.1 + 0.15 * w; h.hipLean = -0.1 * w;
         if (d.move === 'stomp') this.showWave(d, 0.6 + 0.4 * w, 1.2);
         if (d.big) {
           h.hipDrop += 0.12 * w; d.chargeT += dt;
@@ -518,7 +522,9 @@ export class Prologue {
       case 'strike': {
         d.impactIn -= dt;
         const s2 = sm(d.t / 0.11);
-        h.target = pose(1, s2); h.rate = 30; h.hipDrop = 0.3 * s2;
+        h.target = pose(1, s2); h.rate = 30; h.hipDrop = 0.3 * s2; h.hipLean = 0.16 * s2;
+        if (d.t < 0.14 && d.move !== 'stomp') h.vel.set(Math.sin(h.yaw) * 5.5, 0, Math.cos(h.yaw) * 5.5);   // 踏み込み
+        if (d.t < 0.02 && d.move !== 'stomp') this.audio.sfx('stomp', { pos: this.p3(h.pos), gain: 0.35 });
         if (!d.struck && d.impactIn <= 0) { d.struck = true; this.resolveStrike(d, dist); }
         // 遅れの猶予：打ち込みの直後に受けても「見事」
         if (d.grace > 0) {
