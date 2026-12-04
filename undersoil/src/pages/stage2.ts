@@ -83,9 +83,19 @@ async function main() {
   const setInk = (on: boolean) => { if (on && scanOn) setScan(false); inkT = on ? 1 : 0; inkBtn.textContent = on ? '墨汁をぬく' : '墨汁（ぼくじゅう）を入れる'; inkBtn.setAttribute('aria-pressed', String(on)); inkNote.hidden = !on; if (on) { hideCard(); scope.hide?.(); fixed = spotOf('root-mucilage'); inkView = fixed; setView(fixed); } };
   inkBtn.addEventListener('click', () => setInk(inkT === 0));
   // スキャン：養分の流れ（GDD 10.2。スキャン中だけ、スーツの画面の表示として見える）
-  let scanOn = false; const scanBtn = $('scan'), scanNote = $('scanNote');
+  let scanOn = false, sugarN = 0; const scanBtn = $('scan'), scanNote = $('scanNote');
   const setScan = (on: boolean) => { scanOn = on; st.flows.set(on); scanBtn.textContent = on ? 'スキャンを止める' : 'スキャン（養分の流れ）'; scanBtn.setAttribute('aria-pressed', String(on)); scanNote.hidden = !on; if (on) { if (inkT) setInk(false); hideCard(); scope.hide?.(); const c = st.flows.center(); let u0 = 0.45; if (c) { let bd = 1e9; for (let k = 0; k <= 40; k++) { const d = st.root.curve.getPointAt(k / 40).distanceTo(c); if (d < bd) { bd = d; u0 = k / 40; } } } fixed = { ...st.root.viewFrom(u0, 75), fog: 0.005, clear: 14 }; setView(fixed); } };
   scanBtn.addEventListener('click', () => setScan(!scanOn));
+  // スキャン中に画面をタップすると、そこに糖のしずくを置ける（根の先から糖がもれ出るのと同じ。細菌が糖からグルコン酸を作り、リンを溶かす）
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!scanOn) return;
+    const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera); ray.far = 120;
+    const hit = ray.intersectObjects([world.group, st.root.group], true).find((h) => h.object.visible && h.distance > 2);
+    const p = hit ? hit.point.clone().addScaledVector(ray.ray.direction, -0.8) : ray.ray.at(40, new THREE.Vector3());
+    st.sugarAt(p); sugarN++;
+  });
   // URL の ?ink・?card は、描画が始まって生き物の位置が決まってから開く（2026-12-04：最初の描画より前に開くと、動く生き物の位置がまだ原点で、カメラが原点を向いていた）
   const cardQ = Q.get('card'); const startQ = () => { if (inkT) setInk(true); else if (Q.get('scan') !== null) setScan(true); else if (cardQ) meet(cardQ); };
   await renderer.compileAsync(scene, camera);
@@ -104,7 +114,7 @@ async function main() {
     const frozen = freeze > 0 && frames >= freeze; if (frozen) renderer.setAnimationLoop(null);
     W.__s2 = st;
     W.__redraw = () => { if (post) post.render(); else renderer.render(scene, camera); };
-    W.__state = { ready: frames > 3, frozen, frames, isWebGPU, tier, device, errors, stats: world.stats, hairs: st.root.hairCount, ink: st.root.inkCount, flows: { ...st.flows.counts, level: +st.flows.level.toFixed(2) }, fixed: fixed ? [...fixed.pos.toArray(), ...fixed.look.toArray()].map((x) => +x.toFixed(2)) : null, dwellers: st.dwellers.counts, spots: st.dwellers.spots(), microbes2: st.microbes2.counts, spots2: st.microbes2.spots(), views: [0.55, 0.92].map((u) => { const v = st.root.viewFrom(u, u < 0.9 ? 70 : 55); return [...v.pos.toArray(), ...v.look.toArray()].map((x) => +x.toFixed(1)); }), rootA: st.root.curve.getPointAt(0).toArray(), rootB: st.root.curve.getPointAt(1).toArray(), rootR: st.root.radius };
+    W.__state = { ready: frames > 3, frozen, frames, isWebGPU, tier, device, errors, stats: world.stats, hairs: st.root.hairCount, ink: st.root.inkCount, flows: { ...st.flows.counts, sugars: st.flows.sugars, placed: sugarN, level: +st.flows.level.toFixed(2) }, fixed: fixed ? [...fixed.pos.toArray(), ...fixed.look.toArray()].map((x) => +x.toFixed(2)) : null, dwellers: st.dwellers.counts, spots: st.dwellers.spots(), microbes2: st.microbes2.counts, spots2: st.microbes2.spots(), views: [0.55, 0.92].map((u) => { const v = st.root.viewFrom(u, u < 0.9 ? 70 : 55); return [...v.pos.toArray(), ...v.look.toArray()].map((x) => +x.toFixed(1)); }), rootA: st.root.curve.getPointAt(0).toArray(), rootB: st.root.curve.getPointAt(1).toArray(), rootR: st.root.radius };
   };
   renderer.setAnimationLoop(frame);
 }

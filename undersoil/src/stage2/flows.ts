@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
 
-export interface Flows { mesh: THREE.InstancedMesh; update(dt: number): void; set(on: boolean): void; readonly level: number; /** 流れの出どころの中心（カメラを向けるため） */ center(): THREE.Vector3 | null; counts: { phosphate: number; ammonium: number } }
+export interface Flows { mesh: THREE.InstancedMesh; group: THREE.Group; /** 糖のしずくを置く。そこの細菌が糖からグルコン酸を作り、リンを溶かすので、しばらくリン酸の流れが強まる */ sugar(p: THREE.Vector3): void; readonly sugars: number; update(dt: number): void; set(on: boolean): void; readonly level: number; /** 流れの出どころの中心（カメラを向けるため） */ center(): THREE.Vector3 | null; counts: { phosphate: number; ammonium: number } }
 
 export const FLOW_COLORS = { phosphate: new THREE.Color(1.0, 0.68, 0.25), ammonium: new THREE.Color(0.35, 0.95, 0.75) };
 
@@ -25,6 +25,11 @@ export function buildFlows(opts: {
   const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
   mat.opacityNode = op;
   const mesh = new THREE.InstancedMesh(geo, mat, N); mesh.name = 'nutrientFlows'; mesh.frustumCulled = false; mesh.renderOrder = 8; mesh.visible = false;
+  const group = new THREE.Group(); group.name = 'nutrientFlows'; group.add(mesh);
+  const MAXS = 6, boosts: { p: THREE.Vector3; age: number }[] = [];
+  const dropMat = new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(1.0, 0.95, 0.8), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
+  const drops = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.6, 1), dropMat, MAXS); drops.count = 0; drops.frustumCulled = false; drops.renderOrder = 9; group.add(drops);
+  const bw = (age: number) => Math.min(1, age / 4) * (age < 40 ? 1 : Math.max(0, 1 - (age - 40) / 10));
   const pa: { a: THREE.Vector3; b: THREE.Vector3; c: THREE.Vector3; t: number; sp: number; kind: Src['kind'] }[] = [];
   let srcs: Src[] = [], ammT = 1e9;
   const refresh = () => {
@@ -32,7 +37,9 @@ export function buildFlows(opts: {
   };
   const spawn = (i: number, t0: number) => {
     if (!srcs.length) return;
-    const s = srcs[(i * 7 + Math.floor(Math.random() * srcs.length)) % srcs.length];
+    let s = srcs[(i * 7 + Math.floor(Math.random() * srcs.length)) % srcs.length];
+    const tot = boosts.reduce((m, b) => m + bw(b.age), 0);
+    if (tot > 0 && Math.random() < Math.min(0.7, tot * 0.35)) { let r = Math.random() * tot; for (const b of boosts) { r -= bw(b.age); if (r <= 0) { s = { p: b.p, kind: 'phosphate' }; break; } } }
     const ends = nearest(s.p, 4); const b = (ends[Math.floor(Math.random() * ends.length)] ?? s.p).clone();
     const a = s.p.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(1.2));
     const c = a.clone().lerp(b, 0.5).add(new THREE.Vector3().randomDirection().multiplyScalar(a.distanceTo(b) * 0.25));
@@ -43,13 +50,18 @@ export function buildFlows(opts: {
   const m4 = new THREE.Matrix4(), q = new THREE.Vector3(), one = new THREE.Quaternion();
   let level = 0, want = 0;
   return {
-    mesh, get level() { return level; },
+    mesh, group, get level() { return level; }, get sugars() { return boosts.length; },
+    sugar(p) { boosts.push({ p: p.clone(), age: 0 }); if (boosts.length > MAXS) boosts.shift(); },
     center() { if (!srcs.length) refresh(); if (!srcs.length) return null; const c = new THREE.Vector3(); for (const x of srcs) c.add(x.p); return c.divideScalar(srcs.length); },
     get counts() { let p = 0, a = 0; for (const x of pa) if (x) { if (x.kind === 'phosphate') p++; else a++; } return { phosphate: p, ammonium: a }; },
     set(on) { want = on ? 1 : 0; if (on && !pa.length) { refresh(); ammT = 0; for (let i = 0; i < N; i++) spawn(i, Math.random()); if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; } },
     update(dt) {
       level += Math.sign(want - level) * Math.min(Math.abs(want - level), dt * 1.5);
       op.value = level * 0.9; mesh.visible = level > 0.001;
+      for (const b of boosts) b.age += dt;
+      for (let k = boosts.length - 1; k >= 0; k--) if (boosts[k].age > 50) boosts.splice(k, 1);
+      drops.count = boosts.length; drops.visible = mesh.visible;
+      boosts.forEach((b, k) => { const sc = (b.age < 50 ? 1 - b.age / 60 : 0) * level; drops.setMatrixAt(k, m4.compose(b.p, one, new THREE.Vector3(sc, sc, sc))); }); drops.instanceMatrix.needsUpdate = true;
       if (!mesh.visible || !pa.length) return;
       ammT += dt; if (ammT > 1) { ammT = 0; refresh(); }
       let recolor = false;
