@@ -5,7 +5,7 @@ import { tsl } from '../core/tsl';
 import { loadGLB, makeEnvironment } from '../core/assets';
 import { stageZones, stageProgress } from '../stages/zone';
 import type { Save } from '../core/save';
-const { uniform, color, float, mix, pow, saturate, dot, normalView, positionViewDirection, sin, positionWorld, uv, length, smoothstep, vertexColor, positionLocal, step } = tsl;
+const { uniform, color, float, mix, pow, saturate, dot, normalView, positionViewDirection, sin, positionWorld, uv, length, smoothstep, vertexColor, positionLocal, step, vec3, cos } = tsl;
 
 export interface Organ { id: string; ja: string; stage: number; ready: boolean; at: THREE.Vector3; r: number; note: string }
 type J = Record<string, number[]>;
@@ -52,7 +52,16 @@ export async function buildHubModel(save: Save) {
   // 透ける体：縁ほど光る（X 線写真のような）。病のあいだは青白く、治るほど温かい色が差す
   const e = eyeProgress(save);
   // 体は、いちばん手前の面だけを光らせる（先に奥行きだけを描く）。裏の面や、口の中・眼球の裏などの内側の形が透けて、顔が崩れて見えるのを防ぐ
-  const pre = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.FrontSide });
+  // 姿勢（キャラクター④）：病のあいだは背中が丸まり、うつむいている。治した器官が増えるほど背筋が伸び、顔が上がる。
+  //   腰（y≈0.98）を中心に、上ほど大きく前へ曲げる（頭はさらに少しうつむく）。呼吸で胸がゆっくりふくらむ（治るほど深く、ゆったり）
+  const ids = ['eye', 'nose', 'lung', 'gut', 'vessel', 'heart', 'brain'] as const;
+  const health = ids.reduce((a, id) => a + stageProgress(save.done, id), 0) / ids.length, slump = 1 - health;
+  const bendAt = (y: number) => slump * (0.2 * THREE.MathUtils.smoothstep(y, 0.95, 1.45) + 0.24 * THREE.MathUtils.smoothstep(y, 1.42, 1.56));
+  const P0 = positionLocal, yy = P0.y.sub(0.98);
+  const ang = smoothstep(0.95, 1.45, P0.y).mul(0.2 * slump).add(smoothstep(1.42, 1.56, P0.y).mul(0.24 * slump));
+  const breath = sin(t.mul(1.1 + 0.5 * slump)).mul(0.5).add(0.5).mul(smoothstep(1.05, 1.3, P0.y).mul(smoothstep(1.5, 1.35, P0.y))).mul(0.004 + 0.004 * health);
+  const posed = vec3(P0.x, yy.mul(cos(ang)).sub(P0.z.mul(sin(ang))).add(0.98), yy.mul(sin(ang)).add(P0.z.mul(cos(ang))).add(breath));
+  const pre = new THREE.MeshBasicNodeMaterial({ colorWrite: false, side: THREE.FrontSide }); pre.positionNode = posed;
   const bm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.FrontSide, blending: THREE.AdditiveBlending });
   const rim = pow(float(1).sub(saturate(dot(normalView, positionViewDirection).abs())), float(2.2));
   const scan = smoothstep(0.02, 0.0, positionWorld.y.sub(sin(t.mul(0.6)).mul(0.9).add(0.85)).abs());   // 上下に行き来する走査の線
@@ -65,10 +74,12 @@ export async function buildHubModel(save: Save) {
   const gown = mix(color(0x6fb8d8), color(0xd8eef2), float(0.25 + 0.35 * e)).mul(float(0.85).add(pleat));
   const tint = mix(mix(mix(skin, gown, isGown), color(0xdfe6ff), isHair), color(0xffffff), isGlass);
   const glow = rim.mul(0.95).add(0.07).add(isHair.mul(0.08)).add(isGlass.mul(0.6)).add(isGown.mul(0.05));
+  bm.positionNode = posed;
   bm.colorNode = tint.mul(glow).add(color(0x9fe8ff).mul(scan.mul(0.25)));
   const bodyDepth = new THREE.Mesh(geo!, pre); bodyDepth.renderOrder = 4; grp.add(bodyDepth);
   const body = new THREE.Mesh(geo!, bm); body.renderOrder = 5; grp.add(body);
   const list = organs(j.joints);
+  for (const o of list) { const a = bendAt(o.at.y), y = o.at.y - 0.98, z = o.at.z; o.at.y = 0.98 + y * Math.cos(a) - z * Math.sin(a); o.at.z = y * Math.sin(a) + z * Math.cos(a); }   // 目印も姿勢に合わせて動かす
   const marks: { o: Organ; mesh: THREE.Mesh; state: 'done' | 'active' | 'locked' }[] = [];
   for (const o of list) {
     const pr = o.id === 'eye' ? e : o.id === 'nose' ? noseProgress(save) : o.id === 'lung' ? stageProgress(save.done, 'lung') : o.id === 'gut' ? stageProgress(save.done, 'gut') : o.id === 'vessel' ? stageProgress(save.done, 'vessel') : o.id === 'heart' ? stageProgress(save.done, 'heart') : o.id === 'brain' ? stageProgress(save.done, 'brain') : 0;

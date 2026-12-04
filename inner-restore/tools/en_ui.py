@@ -15,7 +15,7 @@ T = {
 "患者の目に映る景色":"What the patient's eye sees","患者の視界":"Patient's view",
 "WASD：移動　左Shift：走る　スペース／C：上へ／下へ泳ぐ　マウス：視点　左クリック長押し（F）：浄化　右クリック／Q：スキャン　Tab：図鑑　V：視点　Esc／P：一時停止":
 "WASD: move   Left Shift: run   Space / C: swim up / down   Mouse: look   Hold left click (F): cleanse   Right click / Q: scan   Tab: atlas   V: view   Esc / P: pause",
-"初めて出会ったもの":"New discovery","オペレーター":"Operator","● オペレーター":"● Operator","灯先生":"Dr. Akari","● 灯先生":"● Dr. Akari","全身マップ":"Body map",
+"初めて出会ったもの":"New discovery","オペレーター":"Operator","● オペレーター":"● Operator","灯先生":"Dr. Akari","患者：灯（あかり）— ナノスーツの基礎理論を作った研究者。全身の器官が働きを取り戻し、目を覚ました。":"Patient: Akari — the researcher who founded nanosuit theory. Every organ works again, and Akari is awake.","● 灯先生":"● Dr. Akari","全身マップ":"Body map",
 "患者：灯（あかり）— ナノスーツの基礎理論を作った研究者。全身の器官が、順に働きを失っている。":"Patient: Akari — the researcher who founded nanosuit theory. Her organs are failing one after another.",
 "戻る":"Back","器官をタップ（クリック）して選ぶ・ドラッグで回す":"Tap (click) an organ to choose it · drag to rotate",
 "図鑑に戻る":"Back to atlas",

@@ -13,7 +13,7 @@ import { addRealism } from '../core/realism';
 import { rumble, buzz, setHaptics } from '../core/feel';
 import { Input } from '../core/input';
 import { GameAudio, speak } from '../core/audio';
-import { ZONES, STAGES, stageZones } from '../stages/zone';
+import { ZONES, STAGES, stageZones, stageProgress } from '../stages/zone';
 import { loadSave, writeSave , setValidZones } from '../core/save';
 import { Diver } from '../game/diver';
 import { PurifyBeam } from '../game/beam';
@@ -330,6 +330,8 @@ async function main() {
     document.body.classList.add('hubbing'); hubEl.classList.remove('hide'); orgEl.classList.add('hide'); $('done').classList.add('hide');
     const sv = loadSave();
     (hubEl.querySelector('.vit') as HTMLElement).innerHTML = vitals(sv).map((x) => `<div><b>${x.k}</b><span class="${x.ok ? 'ok' : ''}">${x.v}</span></div>`).join('') + '<small>数値はゲーム上の目安です</small>';
+    { const sp = hubEl.querySelector('.hh span') as HTMLElement | null; const woke = stageProgress(sv.done, 'brain') >= 1;   // 灯先生のようす（キャラクター④）
+      if (sp) sp.textContent = tr(woke ? '患者：灯（あかり）— ナノスーツの基礎理論を作った研究者。全身の器官が働きを取り戻し、目を覚ました。' : '患者：灯（あかり）— ナノスーツの基礎理論を作った研究者。全身の器官が、順に働きを失っている。'); }
     await hub.open(sv); hub.reset();
   };
   const closeHub = () => { hub.close(); hubEl.classList.add('hide'); document.body.classList.remove('hubbing'); input.blocked = false; paused = hubWasPaused && started; };

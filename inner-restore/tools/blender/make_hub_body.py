@@ -48,6 +48,7 @@ def rot_about(P, c, axis, ang):
 def seg_dist(P, a, b):
     ab = b - a; t = np.clip(((P - a) @ ab) / (ab @ ab), 0, 1); return np.linalg.norm(P - (a + t[:, None] * ab), axis=1), ((P - a) @ ab) / (ab @ ab)
 d_body = np.minimum.reduce([seg_dist(Vb, J["pelvis"], J["neck"])[0] - 0.06] + [seg_dist(Vb, J[p + "upper-leg"], J[p + "knee"])[0] for p in ("l-", "r-")] + [seg_dist(Vb, J[p + "knee"], J[p + "ankle"])[0] for p in ("l-", "r-")])
+ARMV = np.zeros(len(Vb), bool)   # 腕の頂点（患者衣のそでを切るのに使う）
 V0 = Vb.copy()   # 腕を動かす前（胴の太さを測るのに使う）
 ARM_DOWN, ELBOW = math.radians(35), math.radians(-6)
 for side in (1, -1):
@@ -55,6 +56,7 @@ for side in (1, -1):
     sh = J[pre + "shoulder"].copy(); tip = J[pre + "hand"] + (J[pre + "hand"] - J[pre + "elbow"]) * 0.45
     d_arm, t = seg_dist(Vb, sh, tip)
     arm = (d_arm < d_body) & ((Vb[:, 0] - J["neck"][0]) * side > 0.05)
+    ARMV |= arm
     w = smooth01((t + 0.06) / 0.16) * arm                 # わきの下・肩はなめらかに
     Vb = rot_about(Vb, sh, (0, 0, 1), -side * ARM_DOWN * w)
     Vb = rot_about(Vb, sh, (1, 0, 0), math.radians(9) * w)          # 前に出ている腕を、体の横へ少し戻す
@@ -86,6 +88,7 @@ r1, r2 = rng.random(len(ti)), rng.random(len(ti)); s1 = np.sqrt(r1); w0, w1, w2 
 SP = A[ti] * w0[:, None] + B[ti] * w1[:, None] + C[ti] * w2[:, None]
 SN = vn[tris[ti, 0]] * w0[:, None] + vn[tris[ti, 1]] * w1[:, None] + vn[tris[ti, 2]] * w2[:, None]; SN /= np.linalg.norm(SN, axis=1, keepdims=True) + 1e-9
 TREE = cKDTree(SP)
+SARM = ARMV[tris[ti, 0]] & ARMV[tris[ti, 1]] & ARMV[tris[ti, 2]]   # 腕の上の点か
 def sdf(P):
     d, i = TREE.query(P, k=1, workers=-1); sg = np.sign(((P - SP[i]) * SN[i]).sum(1)); sg[sg == 0] = 1; return d * sg
 def smin(a, b, k): h = np.clip(0.5 + 0.5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h)
@@ -120,18 +123,25 @@ def bodice(P):   # 胸から腰までを、ゆったりした筒で包む（体�
     a = AH * (1 - t) + AC * 0.9 * t; b = BH * (1 - t) * 1.05 + BC * 1.08 * t; zc = ZH * (1 - t) + ZC * t
     e = (np.sqrt((x / a) ** 2 + ((z - zc) / b) ** 2) - 1) * np.minimum(a, b)
     return smax(smax(e, y - (yc - 0.05), 0.03), (yh - 0.02) - y, 0.03)
+TREE_T, TREE_A = cKDTree(SP[~SARM]), cKDTree(SP[SARM]); SPT, SNT, SPA, SNA = SP[~SARM], SN[~SARM], SP[SARM], SN[SARM]
+def sdf_part(P, tree, sp, sn):
+    d, i = tree.query(P, k=1, workers=-1); sg = np.sign(((P - sp[i]) * sn[i]).sum(1)); sg[sg == 0] = 1; return d * sg
 def gown_field(P):
+    """胴（腕を除いた体）を包む患者衣と、腕を包むそでを別々に作って重ねる。
+       いっしょに作ると、腕と胴のすき間が患者衣でなめらかにつながり、背中側の二の腕にこぶが残った"""
     x, y, z = P[:, 0], P[:, 1], P[:, 2]
-    robe = smin(smin(sdf(P), skirt(P), 0.035), bodice(P), 0.03)
+    robe = smin(smin(sdf_part(P, TREE_T, SPT, SNT), skirt(P), 0.035), bodice(P), 0.03)
     shell = np.abs(robe - 0.011) - 0.0035
+    da_s = sdf_part(P, TREE_A, SPA, SNA); sleeve = np.abs(da_s - 0.011) - 0.0035
+    scut = np.full(len(P), 1.0)
+    for side in (1, -1):                                     # 半そで：肩からひじまでの 45%
+        pre = "l-" if side > 0 else "r-"; sh = J[pre + "shoulder"]; el = J[pre + "elbow"]; ab = el - sh
+        _, t = seg_dist(P, sh, el)
+        scut = np.where(x * side > 0, np.maximum(t - 0.45, -t - 0.3) * 0.25, scut)
+    sleeve = smax(sleeve, scut, 0.003)
+    shell = np.minimum(shell, sleeve)
     cut = Y_HEM - y                                          # すそ
     cut = np.maximum(cut, np.where(z > 0, y - (yc - 0.07 + 1.4 * np.abs(x)), y - (yc + 0.015)))   # 前は V の襟、後ろは首の付け根
-    for side in (1, -1):                                     # 半そで：肩からひじまでの 45% で切る
-        pre = "l-" if side > 0 else "r-"; sh = J[pre + "shoulder"]; el = J[pre + "elbow"]; ab = el - sh
-        tip = J[pre + "hand"] + (J[pre + "hand"] - J[pre + "elbow"]) * 0.5
-        da, t = seg_dist(P, sh, tip); t = t * np.linalg.norm(tip - sh) / np.linalg.norm(J[pre + "hand"] - sh)
-        near_arm = (da < 0.1) & (x * side > AC * 0.98) & ((x - sh[0]) * side > -0.06) & (y < sh[1] + 0.05)
-        cut = np.maximum(cut, np.where(near_arm, (t * np.linalg.norm(J[pre + "hand"] - sh) / np.linalg.norm(ab) - 0.45) * 0.25, -1))
     return smax(shell, cut, 0.004)
 gv, gfc = surface("gown", gown_field, (-0.36, Y_HEM - 0.02, -0.25), (0.36, yc + 0.08, 0.25), 0.0055, 9000)
 
