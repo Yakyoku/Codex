@@ -238,6 +238,18 @@ if False:
         push(Vector((0, mouthY - 0.004, chinZ + 0.012)), 0.012, Vector((0, -0.004, 0.003)))
     body.data.update()
 
+# 蓮の顔：静かな意志（まぶたを少し伏せ、口角をわずかに上げ、眉をやや寄せる）
+def mpush(c, r, d):
+    for v in V:
+        dd = (v.co - c).length
+        if dd < r * 2.5: v.co += d * gauss(dd, r)
+if STAGE >= 3:
+    for sg, e in ((1, eL), (-1, eR)):
+        mpush(Vector((sg * 0.03, e.y - 0.011, e.z + 0.009)), 0.008, Vector((0, -0.0008, -0.0032)))   # 上まぶたを少し伏せる
+        mpush(Vector((sg * 0.03, e.y - 0.01, e.z - 0.01)), 0.007, Vector((0, -0.0006, 0.0012)))      # 下まぶたをわずかに上げる
+        mpush(Vector((sg * 0.014, e.y - 0.012, e.z + 0.022)), 0.008, Vector((-sg * 0.001, -0.001, -0.0016)))  # 眉頭をやや寄せる
+        mpush(Vector((sg * 0.022, mouthY + 0.004, mouthZ)), 0.006, Vector((0, -0.0005, 0.0016)))      # 口角をわずかに上げる
+    body.data.update()
 ROBE_C = (0.48, 0.5, 0.57)        # 墨染めの衣：黒は使わず、灰がかった藍
 WHITE = (0.95, 0.94, 0.9)
 # ── 6. 衣装と持ち物（別の部品として作り、あとで一つにする） ──
@@ -377,6 +389,21 @@ def body_col(p, i):
     hl = sm((p.z - (eC.z + 0.085) + max(0.0, p.y - eC.y - 0.02) * 0.7) / 0.02) * 0.28
     c = [c[k] * (1 - hl) + HAIR[k] * hl for k in range(3)]
     if abs(p.x) < 0.024 and abs(p.z - mouthZ) < 0.006 and p.y < mouthY + 0.01: c = [c[k] * 0.7 + LIP[k] * 0.3 for k in range(3)]
+    # 描き眉：細く、眉尻へすっと抜ける
+    for sg, e in ((1, eL), (-1, eR)):
+        u = (p.x - sg * 0.006) * sg                              # 眉頭からの距離
+        if 0 < u < 0.05 and p.y < e.y - 0.002:
+            zc = e.z + 0.021 + 0.006 * math.sin(min(1, u / 0.04) * math.pi * 0.8) - 0.004 * max(0, u - 0.036) / 0.014
+            th = 0.0034 * (1 - 0.6 * u / 0.05)
+            k = 1 - sm((abs(p.z - zc) - th) / 0.0015)
+            if k > 0: c = [c[j] * (1 - 0.75 * k) + (0.3, 0.25, 0.24)[j] * 0.75 * k for j in range(3)]
+    # まつ毛の際（上まぶたの縁を締める）
+    for sg, e in ((1, eL), (-1, eR)):
+        if abs(p.x - sg * 0.032) < 0.014 and abs(p.z - (e.z + 0.0045 - 0.012 * ((p.x - sg * 0.032) / 0.014) ** 2)) < 0.0012 and p.y < e.y: c = [c[j] * 0.55 for j in range(3)]
+    # 頬にかすかな血色
+    for sg in (1, -1):
+        dd = math.hypot(p.x - sg * 0.04, p.z - (eC.z - 0.035))
+        if dd < 0.03 and p.y < eC.y + 0.01: c = [c[j] * (1 - 0.1 * (1 - dd / 0.03)) + (0.9, 0.62, 0.55)[j] * 0.1 * (1 - dd / 0.03) for j in range(3)]
     # 脚絆（白）
     if 0.04 * H < p.z < 0.3 * H: c = list(WHITE)
     # 衿の下に見える白い襦袢
