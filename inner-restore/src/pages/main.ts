@@ -272,7 +272,9 @@ async function main() {
     return pages;
   };
   const sayLog: string[] = [];
-  const say = (ja: string, dur = 6, voice = true) => {
+  // オペレーターの表情（キャラクター⑫）：知らせの中身で似顔絵の顔が変わる（joy：治った・回復した／worry：病のようす・塊に初めて当たった）
+  const say = (ja: string, dur = 6, voice = true, mood: '' | 'joy' | 'worry' = '') => {
+    subs.dataset.mood = mood;
     const text = tr(ja);   // 英語のときは字幕だけ訳す（声は日本語のまま＝持ち主の決定 2026-12-03）
     sayLog.push(text); if (sayLog.length > 30) sayLog.shift();
     subs.classList.add('on'); subPages = paginate(text);
@@ -682,7 +684,7 @@ async function main() {
     } else $('tut').classList.remove('on');
     if (firing) firedT += dt; lookMoved += Math.abs(look.dx) + Math.abs(look.dy);
     { const talk = isSpeaking(); subs.classList.toggle('talk', talk); diver.comm.value += ((talk ? 1 : 0) - diver.comm.value) * Math.min(1, dt * 6); diver.moodT -= dt; Diver.mood.value += ((diver.moodT > 0 ? 1 : 0) - Diver.mood.value) * Math.min(1, dt * 8); }   // 話している間：しるしが脈打ち、ヘルメットの通信の灯りがともる
-    if (subT > 0) { subT -= dt; if (subPages.length && (subPageT -= dt) <= 0) { const p = subPages.shift()!; subTx.textContent = p; subPageT = pageTime(p); } if (subT <= 0) subs.classList.remove('on'); }
+    if (subT > 0) { subT -= dt; if (subPages.length && (subPageT -= dt) <= 0) { const p = subPages.shift()!; subTx.textContent = p; subPageT = pageTime(p); } if (subT <= 0) { subs.classList.remove('on'); subs.dataset.mood = ''; }; }
     const prog = stage.progress();
     // 道しるべ：いちばん近い、まだ病んでいる所を 0.5秒ごとに探し、画面の外なら縁に矢印と距離を出す（迷わないように）
     if ((guideT -= dt) <= 0 && started && !finished) { guideT = 0.5; guideOn = false;
@@ -721,7 +723,7 @@ async function main() {
   // ---- 区域の回復 → 患者の変化 ----
   function finish() {
     finished = true; glow = 1.5; audio.resolve(); audio.finale(); stage.health.setAll(1); hideCard(); queue.length = 0;
-    say(M.done, 5);
+    say(M.done, 5, true, 'joy');
     const done = [...new Set([...(loadSave().done ?? []), M.id])]; const next = SZS[si + 1];
     writeSave({ done, zone: next ? next.id : M.id }); checkBadges();
     if (sim !== null) return;
@@ -735,7 +737,7 @@ async function main() {
         pImg.style.transition = 'filter 6s cubic-bezier(.2,.6,.2,1), transform 9s ease-out';
         pImg.style.filter = smell ? `grayscale(${(1 - m).toFixed(2)})` : `blur(${blur.toFixed(1)}px) brightness(${(0.55 + 0.45 * m).toFixed(2)}) saturate(${(0.45 + 0.55 * m).toFixed(2)})`; pImg.style.transform = 'scale(1)'; if (smell || breathP || comfortP || circP || rhyP || conP) wispM = m;
       }));
-      say(conP ? (last ? LINES.wakeLast : LINES.wakeMid) : rhyP ? (last ? LINES.rhythmLast : LINES.rhythmMid) : circP ? (last ? LINES.circLast : LINES.circMid) : comfortP ? (last ? LINES.comfortLast : LINES.comfortMid) : breathP ? (last ? LINES.breathLast : LINES.breathMid) : smell ? (last ? LINES.smellLast : LINES.smellMid) : last ? LINES.sightLast : LINES.sightMid, 7);
+      say(conP ? (last ? LINES.wakeLast : LINES.wakeMid) : rhyP ? (last ? LINES.rhythmLast : LINES.rhythmMid) : circP ? (last ? LINES.circLast : LINES.circMid) : comfortP ? (last ? LINES.comfortLast : LINES.comfortMid) : breathP ? (last ? LINES.breathLast : LINES.breathMid) : smell ? (last ? LINES.smellLast : LINES.smellMid) : last ? LINES.sightLast : LINES.sightMid, 7, true, 'joy');
     }, 4500);
     const finale = last && ZONES[zi].stage === STAGES[STAGES.length - 1].id;   // 最後の器官（脳）を治しきった：灯先生が目を開ける
     let shown = false;
@@ -801,7 +803,7 @@ async function main() {
     for (const id of ['hud', 'patient', 'hint', 'topbtns']) $(id).classList.remove('hide');
     setTimeout(() => { $('hint').style.transition = 'opacity 2s'; $('hint').style.opacity = '0'; }, 20000);   // 操作の案内は、20秒で消える（一時停止の画面でいつでも見られる）
     setKind(input.kind); if (device === 'pc') canvas.requestPointerLock?.();
-    say(stage.start.swimming && M.enter ? M.enter : M.arrive, 10);
+    say(stage.start.swimming && M.enter ? M.enter : M.arrive, 10, true, 'worry');
     // 遊び始めて少ししたら、この区域で流れる語りの声と、全身マップの模型を、空いている時間に少しずつ取っておく（後で待たない）
     setTimeout(() => { const st = STAGES.find((x) => x.id === ZONES[zi].stage);
       const ls = [M.done, M.plugHit, ...[0, 1, 2].map((n) => M.plugCleared?.(n)), ...ATLAS.filter((e) => e.stage === st?.ja).map((e) => `${e.ja}。${e.intro}`)].filter((x): x is string => typeof x === 'string');
@@ -869,11 +871,11 @@ async function main() {
   let plugHelp = false;
   const healAt = (i: number) => { const pl = stage.plugs[i]; if (pl) healfx.play(new THREE.Vector3(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z), pl.p.z), true); };
   stage.setOnPlug((i, kind) => {
-    if (kind === 'hit') { if (!plugHelp) { plugHelp = true; say(M.plugHit, 8); } return; }
+    if (kind === 'hit') { if (!plugHelp) { plugHelp = true; say(M.plugHit, 8, true, 'worry'); } return; }
     if (kind === 'pulse') { shake = Math.max(shake, 0.7); rumble(0.6 * F.rumble, 0.3 * F.rumble, 260); audio.hit(); return; }
     const left = stage.plugs.filter((p) => !p.cleared).length;
     hitStop = 0.16; shake = 1; glow = 1.2; rumble(0.9 * F.rumble, 0.9 * F.rumble, 320); buzz(60); audio.resolve(); purify.burst(); healAt(i);
-    say(M.plugCleared(left), 7); resident(i, stage.plugs.length - left - 1);
+    say(M.plugCleared(left), 7, true, 'joy'); resident(i, stage.plugs.length - left - 1);
   });
   // 読み上げの台本（AI の声を前もって録る道具が使う）
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }

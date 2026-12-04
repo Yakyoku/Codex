@@ -1,6 +1,7 @@
 // 話し手の似顔絵（キャラクター⑥）。字幕の頭に小さく出す。平たい絵で、まばたき（.eyes）と、話している間の口の動き（.mouth）を CSS で付ける。
 //   オペレーター：灯先生と同じ研究室の医師（Docs/GDD.md）。名前・性別は物語で決めていないので、短い髪・白衣・ヘッドセットで「研究室の医師」と分かる姿にする。
 //   灯先生：全身マップの模型と同じ、銀髪のボブと丸い眼鏡、患者衣。
+// 表情（キャラクター⑫）：.brows（まゆ）・.ej（にっこりの目）・.smile（笑った口）・.sweat（汗）を CSS で出し分ける（#subs[data-mood]）。
 // 胸のバッジは研究室のしるし（灯の炎）＝主人公のスーツの胸のしるしと同じ。
 const BADGE = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="2.4" fill="#2a1a3a"/><path d="M${x} ${y - 1.6}c.9 1.1 1.4 1.8 1.4 2.6a1.4 1.4 0 0 1-2.8 0c0-.8.5-1.5 1.4-2.6z" fill="#ffc890"/>`;
 export const OP_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#123039"/>
@@ -10,6 +11,10 @@ ${BADGE(33, 41)}
 <circle cx="18.6" cy="26" r="1.6" fill="#f2a29a" opacity=".55"/><circle cx="29.4" cy="26" r="1.6" fill="#f2a29a" opacity=".55"/>
 <g class="eyes"><ellipse cx="20.2" cy="22.6" rx="1.25" ry="1.45" fill="#2a1d18"/><ellipse cx="27.8" cy="22.6" rx="1.25" ry="1.45" fill="#2a1d18"/></g>
 <ellipse class="mouth" cx="24" cy="27.6" rx="2.1" ry=".9" fill="#9a4a3e"/>
+<g class="brows" stroke="#3b2a22" stroke-width="1.1" stroke-linecap="round"><path class="brL" d="M18.7 19.5h3"/><path class="brR" d="M26.3 19.5h3"/></g>
+<g class="ej" fill="none" stroke="#2a1d18" stroke-width="1.2" stroke-linecap="round"><path d="M19 23.2q1.2-1.5 2.4 0M26.6 23.2q1.2-1.5 2.4 0"/></g>
+<path class="sweat" d="M32.2 17.2c.9 1.3 1.4 2.1 1.4 2.8a1.4 1.4 0 0 1-2.8 0c0-.7.5-1.5 1.4-2.8z" fill="#9fe3ff"/>
+<path class="smile" d="M21.4 26.9q2.6 2.3 5.2 0" fill="none" stroke="#9a4a3e" stroke-width="1.2" stroke-linecap="round"/>
 <path d="M12.6 22a11.4 11.4 0 0 1 22.8 0" fill="none" stroke="#7fe0d2" stroke-width="1.7"/><rect x="11" y="19.5" width="3.6" height="6.6" rx="1.8" fill="#7fe0d2"/><path d="M13.2 26q.8 4.6 6 4.8" fill="none" stroke="#7fe0d2" stroke-width="1.3"/><circle cx="19.6" cy="30.8" r="1.1" fill="#7fe0d2"/></svg>`;
 export const AKARI_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#2b2418"/>
 <path d="M5 48c2-9 9-13.5 19-13.5S41 39 43 48z" fill="#bfe3ea"/><path d="M19.5 34.5l4.5 5.5 4.5-5.5" fill="none" stroke="#86b9c4" stroke-width="1.2"/><path d="M20.5 30h7v5l-3.5 2.5-3.5-2.5z" fill="#e2b48e"/>

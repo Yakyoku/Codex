@@ -335,3 +335,17 @@ body.calm #patient { transition-duration:.25s; }
 @keyframes rbPop { from { scale:.4; } to { scale:1; } }
 @keyframes rbBob { 50% { translate:0 -.18em; } }
 @media (prefers-reduced-motion: reduce) { #rbub.on, #rbub .av { animation:none; } }
+
+/* オペレーターの表情（キャラクター⑫）：ふだん／joy（治った・回復した＝目を細めてにっこり、まゆが上がる）／worry（病のようす・塊＝まゆが八の字、口が小さく） */
+.av .ej, .av .smile, .av .sweat { display:none; }
+.av .brows path { transform-box:fill-box; transform-origin:center; transition:transform .3s; }
+#subs[data-mood="joy"] .av .eyes, #subs[data-mood="joy"] .av .mouth { display:none; }
+#subs[data-mood="joy"] .av .ej, #subs[data-mood="joy"] .av .smile { display:inline; }
+#subs[data-mood="joy"] .av .brows path { transform:translateY(-.7px); }
+#subs[data-mood="worry"] .av .brL { transform:rotate(-22deg) translateY(-.2px); }
+#subs[data-mood="worry"] .av .brR { transform:rotate(22deg) translateY(-.2px); }
+#subs[data-mood="worry"] .av .sweat { display:inline; }
+#subs[data-mood="worry"] .av .mouth { transform:scaleX(.6); }
+#subs[data-mood="joy"] .spk { box-shadow:0 0 .7em #ffc89055; }
+#subs.talk .av .smile { transform-box:fill-box; transform-origin:center top; animation:avTalk .26s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { #subs.talk .av .smile { animation:none; } }
