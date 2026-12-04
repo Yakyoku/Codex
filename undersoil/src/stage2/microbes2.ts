@@ -65,9 +65,12 @@ export function buildMicrobes2(world: World, opts: { colonies: number; nets: num
       const [start, dir, len, depth] = stack.pop()!; segs++;
       const pts = [start.clone()]; const p = start.clone(); const d = dir.clone();
       const steps = Math.max(2, Math.round(len / 0.25));
+      // 向きを毎回ばらばらに振るとぎざぎざになる。曲がり具合を少しずつ変えて、本物の糸のようなゆるい弧にする
+      let bend = (rnd() - 0.5) * 0.08;
       for (let s = 0; s < steps; s++) {
         const nrm = p.clone().sub(C).normalize();
-        d.addScaledVector(nrm, -d.dot(nrm)).applyAxisAngle(nrm, (rnd() - 0.5) * 0.25).normalize();
+        bend = Math.max(-0.1, Math.min(0.1, bend + (rnd() - 0.5) * 0.04));
+        d.addScaledVector(nrm, -d.dot(nrm)).applyAxisAngle(nrm, bend).normalize();
         p.addScaledVector(d, len / steps); proj(p); pts.push(p.clone());
         if (depth < 3 && rnd() < (0.25 * len) / steps && s > 1) {
           const side = rnd() < 0.5 ? 1 : -1; const ang = (Math.PI / 180) * (60 + rnd() * 30) * side;
