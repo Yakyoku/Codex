@@ -201,6 +201,18 @@ if STAGE >= 3:
         push(Vector((sg * 0.016, noseY + 0.012, noseZ - 0.006)), 0.009, Vector((sg * 0.007, -0.001, 0.002)))
         # 頬を盛り上げ、法令線を深く
         push(Vector((sg * 0.03, noseY + 0.02, noseZ - 0.012)), 0.012, Vector((0, -0.004, 0.004)))
+    # 像らしい誇張：眉骨を前へ張り出し、頬骨と顎の角を張り、小鼻を大きく
+    for sg, e in ((1, eL), (-1, eR)):
+        push(Vector((sg * 0.034, e.y - 0.006, e.z + 0.03)), 0.016, Vector((sg * 0.002, -0.009, 0.002)))     # 眉骨
+        push(Vector((sg * 0.055, e.y + 0.01, e.z - 0.03)), 0.018, Vector((sg * 0.006, -0.006, 0.002)))      # 頬骨
+        push(Vector((sg * 0.058, e.y + 0.05, chinZ + 0.02)), 0.022, Vector((sg * 0.008, 0, -0.002)))        # 顎の角（エラ）
+        push(Vector((sg * 0.018, noseY + 0.01, noseZ - 0.004)), 0.007, Vector((sg * 0.004, -0.002, 0)))      # 小鼻
+        push(Vector((sg * 0.026, noseY + 0.022, mouthZ + 0.012)), 0.01, Vector((0, -0.004, 0.003)))          # 鼻の脇の盛り上がり（威嚇の皺）
+    push(Vector((0, mouthY - 0.004, chinZ + 0.004)), 0.016, Vector((0, -0.005, -0.004)))                  # 力強い頤
+    # 眼球を見開いて前へ（像の玉眼のように）
+    for e_ in eyes:
+        c_ = centroid(e_)
+        for v in e_.data.vertices: v.co = c_ + (v.co - c_) * 1.12 + Vector((0, -0.003, 0.001))
     # 眉間の縦皺
     for sg in (1, -1): push(Vector((sg * 0.005, eC.y - 0.022, eC.z + 0.026)), 0.004, Vector((0, 0.004, 0)))
     # 額の横皺
@@ -297,11 +309,11 @@ if STAGE >= 4:
         tl = tube('tail', 12, 12, tail); tl['col'] = (0.86, 0.7, 0.34); tl['loose'] = 'tail'; parts.append(tl)
     # 腕輪（上腕と手首）：腕は X 軸に沿う
     for sg in (1, -1):
-        for xx, r in ((0.45, 0.07), (0.8, 0.045)):
+        for xx, r in ((0.53, 0.065), (0.8, 0.045)):
             bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=32, radius1=r, radius2=r, depth=0.04)
             for v in bm.verts: v.co = Vector((sg * xx + v.co.z, shL.y + v.co.y, shL.z + v.co.x - 0.01))
             # 腕の太さに合わせて半径を測り直す
-            ob = new_obj('ring', bm); ob['col'] = (0.84, 0.66, 0.3); ob['fit'] = (sg * xx,); ob['bone'] = ('arm' if xx < 0.6 else 'fore') + ('L' if sg > 0 else 'R'); parts.append(ob)
+            ob = new_obj('ring', bm); ob['col'] = (0.84, 0.66, 0.3); ob['fit'] = (sg * xx,); ob['bone'] = ('arm' if xx < 0.66 else 'fore') + ('L' if sg > 0 else 'R'); parts.append(ob)
     # 天衣の輪（頭の後ろ）
     bm = bmesh.new(); bmesh.ops.create_circle(bm, segments=1, radius=0.01)
     bm.free()
