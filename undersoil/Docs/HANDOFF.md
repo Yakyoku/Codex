@@ -100,6 +100,7 @@
 - 土の中の絵は「いい」との評価。Quest 3 の確認は後日（持ち主）。
 
 ## 既知の問題・未確認
+- 2026-12-04 ステージ2 の線虫（`src/stage2/dwellers.ts` makeBend）が、ある瞬間にのこぎりの歯のように折れたリボン状に見える（`/stage2/?card=acrobeloides`、互換の描画で確認。別の瞬間はまっすぐな体）。くねりの式（波長 26・振れ幅 2.4）からは出ない形なので、GLB の軸か、透明の重なりの描き方を調べる。確認用に `window.__s2`（場面の中身）を出した
 - **実機の結果**は `DEVICE_RESULTS.md`。iPad（Safari 27.2、WebGPU）は平均 60 fps・エラー 0 を確認（2026-11-22）。下位1% が 50 fps で、ときどき引っかかる。
 - **実機で未確認**：iPhone、PC とテレビ、長時間のメモリ。**Quest 3 は後日、持ち主が確認する（依頼内容は DEVICE_RESULTS.md の末尾。次の報告でも忘れずに頼む）。**
 - この環境の WebGPU でだけ「Instance dropped in popErrorScope」が出る（TECH の 3）。iPad の実機では出なかった。

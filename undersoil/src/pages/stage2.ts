@@ -62,8 +62,8 @@ async function main() {
     const at = (v: number[] | undefined, dist: number) => { if (!v) return null; const p = new THREE.Vector3(v[0], v[1], v[2]), n = new THREE.Vector3(v[3], v[4], v[5]); const side = new THREE.Vector3(1, 0, 0).cross(n).normalize(); return { pos: p.clone().addScaledVector(n, dist).addScaledVector(side, dist * 0.5), look: p }; };
     if (id === 'acanthamoeba') return clearTo(bestView(d.slice(0, nA), 5, 2.2), 1.2);
     if (id === 'acrobeloides') {
-      // 線虫は通り道を往復して動くので、カメラが横からついていく（体長 40 単位が入る 30 単位の距離。根にさえぎられない側。隠す粒は 0.5 秒ごとに更新）
-      const now = () => { const v = st.dwellers.spots()[st.dwellers.counts.amoeba]; if (!v) return null; const p = new THREE.Vector3(v[0], v[1], v[2]), h = new THREE.Vector3(v[3], v[4], v[5]); const sd = h.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(), a = p.clone().addScaledVector(sd, 30).add(new THREE.Vector3(0, 8, 0)), b = p.clone().addScaledVector(sd, -30).add(new THREE.Vector3(0, 8, 0)); return clearTo({ pos: rootGap(a, p) >= rootGap(b, p) ? a : b, look: p }, 7); };
+      // 線虫は粒の上ではなく通り道の水の中にいるので、隠す線は線虫の体まで（体のまわりの粒も隠す）。線虫は通り道を往復して動くので、カメラが横からついていく（体長 40 単位が入る 30 単位の距離。根にさえぎられない側。隠す粒は 0.5 秒ごとに更新）
+      const now = () => { const v = st.dwellers.spots()[st.dwellers.counts.amoeba]; if (!v) return null; const p = new THREE.Vector3(v[0], v[1], v[2]), h = new THREE.Vector3(v[3], v[4], v[5]); const sd = h.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(), a = p.clone().addScaledVector(sd, 30).add(new THREE.Vector3(0, 8, 0)), b = p.clone().addScaledVector(sd, -30).add(new THREE.Vector3(0, 8, 0)); const v2 = clearTo({ pos: rootGap(a, p) >= rootGap(b, p) ? a : b, look: p }, 7); return v2 && { ...v2, cutTo: p.clone() }; };
       const f = now(); return f && { ...f, track: now };
     }
     if (id === 'nitrosospira') return clearTo(at(m[0], 1.4), 0.4);
@@ -97,6 +97,7 @@ async function main() {
     if (post) post.render(); else renderer.render(scene, camera);
     hud.tick(now); frames++; if (frames === 6) startQ();
     const frozen = freeze > 0 && frames >= freeze; if (frozen) renderer.setAnimationLoop(null);
+    W.__s2 = st;
     W.__state = { ready: frames > 3, frozen, frames, isWebGPU, tier, device, errors, stats: world.stats, hairs: st.root.hairCount, ink: st.root.inkCount, fixed: fixed ? [...fixed.pos.toArray(), ...fixed.look.toArray()].map((x) => +x.toFixed(2)) : null, dwellers: st.dwellers.counts, spots: st.dwellers.spots(), microbes2: st.microbes2.counts, spots2: st.microbes2.spots(), views: [0.55, 0.92].map((u) => { const v = st.root.viewFrom(u, u < 0.9 ? 70 : 55); return [...v.pos.toArray(), ...v.look.toArray()].map((x) => +x.toFixed(1)); }), rootA: st.root.curve.getPointAt(0).toArray(), rootB: st.root.curve.getPointAt(1).toArray(), rootR: st.root.radius };
   };
   renderer.setAnimationLoop(frame);
