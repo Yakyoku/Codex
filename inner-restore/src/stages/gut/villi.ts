@@ -126,9 +126,13 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
   const plugs: (Plug & { gone: number; shake: number })[] = (variant === 'C' ? [[-0.07, -0.12], [0.08, -0.05], [0.0, 0.14]] : variant === 'A' ? [[-0.22, -0.12], [0.18, -0.2], [0.04, 0.24]] : [[-0.25, 0.1], [0.05, -0.2], [0.3, 0.15]])
     .map(([fx, fz]) => { const x = core.x + fx * W, z = core.z + fz * D; return { p: new THREE.Vector3(x, floorAt(x, z), z), hp: 1, cleared: false, gone: 0, shake: 0 }; });
   const bugs = Array.from({ length: NB }, (_, i) => { const pl = plugs[i % 3]; const nearPlug = i < NB * 0.35; const x = nearPlug ? pl.p.x + (rnd() - 0.5) * 12 : (rnd() - 0.5) * W, z = nearPlug ? pl.p.z + (rnd() - 0.5) * 12 : (rnd() - 0.5) * D;
-    return { p: new THREE.Vector3(x, 0, z), h: rnd() * 6.28, sp: 0.4 + rnd() * 0.8, k: (nearPlug ? 3 : Math.floor(rnd() * 3)) as number, plug: nearPlug ? i % 3 : -1, ph: rnd() * 6.28, alt: 0.3 + rnd() * 2 }; });
+    return { p: new THREE.Vector3(x, 0, z), h: rnd() * 6.28, sp: 0.4 + rnd() * 0.8, k: (nearPlug ? 3 : Math.floor(rnd() * 3)) as number, plug: nearPlug ? i % 3 : -1, ph: rnd() * 6.28, alt: 0.3 + rnd() * 2, rod: rnd() < 0.7, len: 0.6 + rnd() * 0.8 }; });
   const insts = kinds.map((k) => { const m = new THREE.MeshPhysicalNodeMaterial(); m.colorNode = color(mats[k]); m.roughnessNode = float(0.35); m.clearcoatNode = float(0.6); m.clearcoatRoughnessNode = float(0.2);
     const im = new THREE.InstancedMesh(geos[k], m, NB); im.frustumCulled = false; im.count = NB; scene.add(im); return im; });
+  // ビフィズス菌は、本物の電子顕微鏡写真（Docs/REFERENCE/img/compare/gut_bifidobacterium_sem_pmc13464953.jpg）では、ほとんどが両端の丸い棒
+  //   （太さ 約0.6〜0.7µm・長さ 約1.5〜4µm）で、名前の由来の Y 字に枝分かれするものは一部だけ。7割を棒（長さはまちまち）、3割を Y 字にする
+  const rodGeo = new THREE.CapsuleGeometry(0.33, 2.3, 6, 14); rodGeo.rotateZ(Math.PI / 2);
+  const rodInst = new THREE.InstancedMesh(rodGeo, insts[1].material as THREE.Material, NB); rodInst.frustumCulled = false; scene.add(rodInst);
   // 好中球（炎症の所に集まる）
   const neuMat = new THREE.MeshPhysicalNodeMaterial({ transparent: true }); neuMat.colorNode = color(0xece4dc); neuMat.roughnessNode = float(0.4); neuMat.opacityNode = float(0.8);
   const neu = new THREE.InstancedMesh(geos.neutro, neuMat, 4); neu.frustumCulled = false; scene.add(neu);
@@ -201,9 +205,11 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
         if (Math.abs(b.p.x) > W / 2) b.p.x *= -0.98; if (Math.abs(b.p.z) > D / 2) b.p.z *= -0.98;
         v.copy(b.p); v.y = floorAt(b.p.x, b.p.z) + (variant === 'B' && b.k !== 3 ? b.alt + 1 : b.alt * 0.5 + 0.4);
         q.setFromEuler(new THREE.Euler(Math.sin(t + b.ph) * 0.3, -b.h, Math.sin(t * 0.7 + b.ph) * 0.2));
-        for (let k = 0; k < 4; k++) insts[k].setMatrixAt(i, m4.compose(v, q, k === b.k ? sv.set(1, 1, 1) : zero));
+        const rod = b.k === 1 && b.rod;
+        for (let k = 0; k < 4; k++) insts[k].setMatrixAt(i, m4.compose(v, q, k === b.k && !rod ? sv.set(1, 1, 1) : zero));
+        rodInst.setMatrixAt(i, m4.compose(v, q, rod ? sv.set(b.len, 1, 1) : zero));
       });
-      insts.forEach((im) => (im.instanceMatrix.needsUpdate = true));
+      insts.forEach((im) => (im.instanceMatrix.needsUpdate = true)); rodInst.instanceMatrix.needsUpdate = true;
       for (let i = 0; i < 4; i++) { const pl = plugs[i % 3]; const k = pl.cleared ? Math.max(0, 1 - pl.gone * 1.5) : 1; v.copy(pl.p).add(sv.set(Math.cos(i * 2.1 + t * 0.1) * 9, 1.5, Math.sin(i * 2.1 + t * 0.1) * 9)); v.y = floorAt(v.x, v.z) + 1.5; neu.setMatrixAt(i, m4.compose(v, q.setFromAxisAngle(sv.set(0, 1, 0), i + t * 0.05), sv.set(0.45 * k + 0.001, 0.45 * k + 0.001, 0.45 * k + 0.001))); }
       neu.instanceMatrix.needsUpdate = true;
       sun.intensity = 1.0 + 1.3 * u.lightIn.value;

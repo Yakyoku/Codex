@@ -13,7 +13,7 @@ import type { ZoneStage, ZoneMeta, Plug } from '../zone';
 import { keyLightDirView } from '../../materials/cell';
 import tuning from '../../data/tuning.json';
 
-const { uniform, texture, positionWorld, vec2, vec3, float, color, mix, exp, length, smoothstep, sin, pow, saturate, dot, normalView, positionViewDirection, fract } = tsl;
+const { uniform, texture, positionWorld, vec2, vec3, float, color, mix, exp, length, smoothstep, sin, pow, saturate, dot, normalView, positionViewDirection, fract, attribute, bumpMap } = tsl;
 const BREATH = 8;   // 実物 約4秒で1回の呼吸を ×2 ゆっくり
 const common = { perception: 2, patient: 'breath' as const, swimCeil: 30 };
 export const ALV_META: ZoneMeta = { ...common, id: 'alveolus', hud: '肺・肺胞　ガス交換の回復', scaleNote: '潜行士の身長 2µm ／ 肺胞の直径 約200µm',
@@ -102,7 +102,19 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'B' 
   const macMat = new THREE.MeshPhysicalNodeMaterial({ transparent: true }); macMat.colorNode = color(0xece0d8); macMat.roughnessNode = float(0.4); macMat.opacityNode = float(0.85); macMat.clearcoatNode = float(0.3);
   const macs = Array.from({ length: room ? 3 : 2 }, () => ({ p: new THREE.Vector3((rnd() - 0.5) * W * 0.6, 0, (rnd() - 0.5) * D * 0.6), ang: rnd() * 6.28, eaten: 0 }));
   { const sx = room ? -26 : -W / 2 + 10, sz = room ? 10 : 0; for (const m of macs) if (Math.hypot(m.p.x - sx, m.p.z - sz) < 34) { m.p.x = sx + 40; m.p.z = sz + (m.p.z > sz ? 24 : -24); } }   // スタート地点とカメラのあいだをふさがないよう、マクロファージを離す
+  // 表面のひだ（本物の電子顕微鏡写真 Docs/REFERENCE/img/compare/lung_alveolar_macrophage_sem_pmc13755991.jpg では、表面がひだでざらつく）。
+  //   這って動くので、模様は型そのものの頂点の位置で貼る（世界の座標や、インスタンスの位置が入った positionLocal だと、動くと模様が表面を滑る）
+  { const Lp: N = attribute('position', 'vec3'); const hgt: N = texture(noiseTex, vec2(Lp.x, Lp.z).div(8)).r.mul(0.65).add(texture(noiseTex, vec2(Lp.x.add(Lp.y), Lp.z).div(2.6).add(0.41)).g.mul(0.35));
+    macMat.normalNode = bumpMap(hgt, float(0.55)); }
   const macM = new THREE.InstancedMesh(geos.macro, macMat, macs.length); macM.frustumCulled = false; scene.add(macM);
+  // 糸状の突起：写真では、ふちから細い突起が四方へ何本も伸びる（長さ 数µm）。1つのマクロファージに 22 本、ふちのばらばらの所から、床に沿うように少し下向きに伸ばし、ゆっくり揺らす（上向きにそろえると、ウニの針のように見えた）
+  const FIL = vr ? 12 : 22;
+  const filGeo = new THREE.ConeGeometry(0.1, 1, 5, 1, true); filGeo.translate(0, 0.5, 0); filGeo.rotateZ(-Math.PI / 2);   // 根元を原点、+x へ伸びる
+  const fils = macs.flatMap(() => Array.from({ length: FIL }, (_, j) => { const a = rnd() * Math.PI * 2; return { a, len: 2 + rnd() ** 1.5 * 7, tilt: -0.04 - rnd() * 0.16, ph: rnd() * 6.28 }; }));
+  const filM = new THREE.InstancedMesh(filGeo, macMat, fils.length); filM.frustumCulled = false; scene.add(filM);
+  const fm4 = new THREE.Matrix4(), fq = new THREE.Quaternion(), fe = new THREE.Euler(), fv = new THREE.Vector3(), fs = new THREE.Vector3();
+  // ふちの位置（模型 make_lung.py の macro と同じ式：半径 10.5、進む向き +x へ薄い膜がせり出す）
+  const edgeR = (a: number) => 10.5 * (1 + Math.max(0, Math.cos(a)) ** 3 * 0.35) - 0.6;
   // 粒子のたまり（3つ）：すすの房と鉱物の粒が積もった塊
   const plugs: (Plug & { gone: number; shake: number })[] = (room ? [[-0.25, -0.15], [0.2, -0.22], [0.05, 0.25]] : [[-0.07, -0.12], [0.08, -0.06], [0.0, 0.14]]).map(([fx, fz]) => { const x = core.x + fx * W, z = core.z + fz * D; return { p: new THREE.Vector3(x, floorAt(x, z), z), hp: 1, cleared: false, gone: 0, shake: 0 }; });
   const sootMat = new THREE.MeshStandardNodeMaterial(); sootMat.colorNode = color(0x2a2624); sootMat.roughnessNode = float(0.8);
@@ -189,8 +201,12 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'B' 
         if (target && prog > 0.2) { const d = new THREE.Vector3(target.p.x - m.p.x, 0, target.p.z - m.p.z); if (d.length() > 8) { m.ang = Math.atan2(d.z, d.x); m.p.addScaledVector(d.normalize(), dt * 1.2 * prog); } }
         v.copy(m.p); v.y = floorAt(m.p.x, m.p.z) + 1.5;
         macM.setMatrixAt(i, m4.compose(v, q.setFromAxisAngle(sv.set(0, 1, 0), -m.ang), sv.set(1, 1, 1)));
+        for (let j = 0; j < FIL; j++) { const f = fils[i * FIL + j]; const sw = Math.sin(t * 0.6 + f.ph) * 0.08;
+          fv.set(Math.cos(f.a) * edgeR(f.a), -0.3, -Math.sin(f.a) * edgeR(f.a)).applyQuaternion(q).add(v);   // 細胞の中の向き → 世界へ
+          fe.set(0, -m.ang + f.a + sw, f.tilt + sw * 0.3, 'YZX'); fq.setFromEuler(fe);
+          filM.setMatrixAt(i * FIL + j, fm4.compose(fv, fq, fs.set(f.len, 1, 1))); }
       });
-      macM.instanceMatrix.needsUpdate = true;
+      macM.instanceMatrix.needsUpdate = true; filM.instanceMatrix.needsUpdate = true;
       pp.forEach((p, i) => {
         const pl = plugs[p.plug]; const k = 1 - pl.gone; v.copy(p.o); v.x += Math.sin(t * 40 + i) * pl.shake * 0.08;
         if (pl.gone > 0) { const m = macs[p.plug % macs.length]; v.lerp(m.p.clone().setY(floorAt(m.p.x, m.p.z) + 1.5), pl.gone); }   // マクロファージに取りこまれる
