@@ -40,7 +40,8 @@ async function main() {
   const fog = scene.fog as THREE.FogExp2, fog0 = fog.density;
   // 根の紹介では、少し離れて根の全体と根毛を見せる：カメラと根のあいだの粒を隠し、もやを薄くする。
   // 紹介カードを開いている間は、植物のかけらの繊維（細長くて視線を横切りやすい）も隠す
-  const setView = (f: typeof fixed) => { fog.density = f?.fog ?? fog0; st.fibres.visible = !f?.clear; if (f?.clear) world.hideAlong(f.pos, f.cutTo ?? f.look, f.clear); else world.hideAlong(null); };
+  const hide = (a: THREE.Vector3 | null, b?: THREE.Vector3, r?: number) => { world.hideAlong(a, b, r); st.bridges.hideAlong(a, b, r); };
+  const setView = (f: typeof fixed) => { fog.density = f?.fog ?? fog0; st.fibres.visible = !f?.clear; if (f?.clear) hide(f.pos, f.cutTo ?? f.look, f.clear); else hide(null); };
   // 2026-12-04：生き物の紹介でも、カメラと生き物のあいだの粒を隠す。生き物が乗っている粒は隠さないよう、隠す線は生き物の手前（clear＋1.5）で止める
   const clearTo = (v: { pos: THREE.Vector3; look: THREE.Vector3 } | null, clear: number) => v && { ...v, clear, cutTo: v.look.clone().add(v.pos.clone().sub(v.look).normalize().multiplyScalar(clear + 1.5)) };
   // アメーバは平たいので、up を大きくして真上寄りから見る（横からだと薄くて粒と見分けられない）。
@@ -89,7 +90,7 @@ async function main() {
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
     if (Math.abs(inkT - inkV) > 0.001) { inkV += Math.sign(inkT - inkV) * Math.min(Math.abs(inkT - inkV), dt * 0.5); st.root.setInk(inkV, inkView ?? undefined); }
     if (Math.abs(target - cur) > 0.002) { cur += Math.sign(target - cur) * Math.min(Math.abs(target - cur), dt * 0.12); st.setWetAll(cur); }
-    if (fixed?.track) { const t = fixed.track(); if (t) { fixed.pos.copy(t.pos); fixed.look.copy(t.look); trackT += dt; if (trackT > 0.5 && t.clear) { trackT = 0; world.hideAlong(t.pos, t.cutTo ?? t.look, t.clear); } } }
+    if (fixed?.track) { const t = fixed.track(); if (t) { fixed.pos.copy(t.pos); fixed.look.copy(t.look); trackT += dt; if (trackT > 0.5 && t.clear) { trackT = 0; hide(t.pos, t.cutTo ?? t.look, t.clear); } } }
     if (fixed && !dbg) { camera.position.lerp(fixed.pos, Math.min(1, dt * 2.5 + (frames < 4 ? 1 : 0))); camera.lookAt(fixed.look); }
     else if (dbg) { const v = dbg.split(',').map(Number); camera.position.set(v[0], v[1], v[2]); camera.lookAt(v[3], v[4], v[5]); }
     else if (camT !== null) place(Number(camT)); else { tu = (tu + dt * 0.012) % 1; place(0.02 + 0.9 * (0.5 - 0.5 * Math.cos(tu * Math.PI * 2))); }
@@ -98,6 +99,7 @@ async function main() {
     hud.tick(now); frames++; if (frames === 6) startQ();
     const frozen = freeze > 0 && frames >= freeze; if (frozen) renderer.setAnimationLoop(null);
     W.__s2 = st;
+    W.__redraw = () => { if (post) post.render(); else renderer.render(scene, camera); };
     W.__state = { ready: frames > 3, frozen, frames, isWebGPU, tier, device, errors, stats: world.stats, hairs: st.root.hairCount, ink: st.root.inkCount, fixed: fixed ? [...fixed.pos.toArray(), ...fixed.look.toArray()].map((x) => +x.toFixed(2)) : null, dwellers: st.dwellers.counts, spots: st.dwellers.spots(), microbes2: st.microbes2.counts, spots2: st.microbes2.spots(), views: [0.55, 0.92].map((u) => { const v = st.root.viewFrom(u, u < 0.9 ? 70 : 55); return [...v.pos.toArray(), ...v.look.toArray()].map((x) => +x.toFixed(1)); }), rootA: st.root.curve.getPointAt(0).toArray(), rootB: st.root.curve.getPointAt(1).toArray(), rootR: st.root.radius };
   };
   renderer.setAnimationLoop(frame);

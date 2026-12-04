@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu';
 import { float, vec3, mix, smoothstep, normalView, positionViewDirection, dot, pow, oneMinus, saturate, instancedBufferAttribute, viewportSharedTexture, screenUV, positionLocal, normalLocal, time, sin } from 'three/tsl';
 import type { Collider } from './world';
 
-export interface WaterBridges { mesh: THREE.InstancedMesh; count: number; sync(waterOfCell: (cell: number) => number): void; /** 区画 a と b の水の橋を、音と同じ瞬間にほのかに光らせる */ flash(a: number, b: number, k?: number): void; tick(dt: number): void; centers: THREE.Vector3[]; cells: number[]; }
+export interface WaterBridges { mesh: THREE.InstancedMesh; count: number; sync(waterOfCell: (cell: number) => number): void; /** 区画 a と b の水の橋を、音と同じ瞬間にほのかに光らせる */ flash(a: number, b: number, k?: number): void; tick(dt: number): void; /** a→b の線から r 以内の水の橋を隠す（null で戻す）。粒を隠して見通しをつくる時に、宙に浮いた橋を残さない */ hideAlong(a: THREE.Vector3 | null, b?: THREE.Vector3, r?: number): void; centers: THREE.Vector3[]; cells: number[]; }
 
 /** 鼓形（両端が広く、まん中がくびれた回転体）。両端は粒の表面に沿って広がる */
 function bridgeGeometry(seg = 28, rings = 18) {
@@ -52,8 +52,19 @@ export function buildBridges(colliders: Collider[], pathSamples: THREE.Vector3[]
   found.forEach((f, i) => { q.setFromUnitVectors(up, f.axis); mesh.setMatrixAt(i, m4.compose(f.p, q, new THREE.Vector3(f.r, f.len, f.r))); });
   mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); mesh.frustumCulled = true;
   const cells = found.map((f) => f.cell);
+  const mats = found.map((_, i) => { const mm = new THREE.Matrix4(); mesh.getMatrixAt(i, mm); return mm; });
+  const zero = new THREE.Matrix4().makeScale(0, 0, 0), ab = new THREE.Vector3(), qq = new THREE.Vector3();
   return {
-    mesh, count: found.length, centers: found.map((f) => f.p), cells,
+    mesh,
+    hideAlong(a, b, r = 0) {
+      if (a && b) ab.subVectors(b, a);
+      found.forEach((f, i) => {
+        let hide = false;
+        if (a && b) { const t = THREE.MathUtils.clamp(qq.subVectors(f.p, a).dot(ab) / Math.max(1e-6, ab.lengthSq()), 0, 1); hide = f.p.distanceTo(qq.copy(a).addScaledVector(ab, t)) < r + f.len + f.r; }
+        mesh.setMatrixAt(i, hide ? zero : mats[i]);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    }, count: found.length, centers: found.map((f) => f.p), cells,
     flash(c1, c2, k = 1) { const g = glow.array as Float32Array; for (let i = 0; i < g.length; i++) if (cells[i] === c1 || cells[i] === c2) g[i] = Math.max(g[i], k); glow.needsUpdate = true; },
     tick(dt) { const g = glow.array as Float32Array; let ch = false; for (let i = 0; i < g.length; i++) if (g[i] > 0) { g[i] = Math.max(0, g[i] - dt * 1.4); ch = true; } if (ch) glow.needsUpdate = true; },
     sync(w) { const arr = amt.array as Float32Array; let ch = false; for (let i = 0; i < arr.length; i++) { const v = Math.min(1, w(cells[i])); if (Math.abs(arr[i] - v) > 0.003) { arr[i] = v; ch = true; } } if (ch) amt.needsUpdate = true; },

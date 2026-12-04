@@ -43,6 +43,16 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
   const group = new THREE.Group(); group.name = 'dwellers';
   const [ga, gn] = await Promise.all([loadGLB(base, 'models/creatures/acanthamoeba.glb'), loadGLB(base, 'models/creatures/acrobeloides.glb')]);
   const other = `_LOD${1 - opts.lod}`;
+  // 2026-12-04：GLB は容量を減らすため座標を -1〜1 の整数に縮め、部品ごとの拡大・移動で元の大きさに戻している（meshopt の量子化）。
+  // 線虫のくねり（makeBend）は体の座標（頭 z=-20 〜 尾 z=+20）で計算するので、読み込み時に小数の座標へ戻し、部品の拡大・移動を形に焼きこむ
+  // （これをしないと、横の振れ幅が約 20 倍になり、体がのこぎりの歯のように折れて見えた）
+  gn.scene.updateMatrixWorld(true);
+  gn.scene.traverse((o) => {
+    const me = o as THREE.Mesh; if (!me.isMesh) return;
+    const g = me.geometry.clone();
+    for (const name of Object.keys(g.attributes)) { const a = g.attributes[name]; if (!a.normalized && a.array instanceof Float32Array) continue; const f = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c); g.setAttribute(name, new THREE.BufferAttribute(f, a.itemSize)); }
+    g.applyMatrix4(me.matrix); me.geometry = g; me.position.set(0, 0, 0); me.quaternion.identity(); me.scale.set(1, 1, 1); me.updateMatrix();
+  });
   // ---- アカントアメーバ ----
   const aBody = clearMat([0.80, 0.80, 0.78], 0.1, 0.75, { hyaline: true, speck: 0.12 });
   const aSpine = clearMat([0.62, 0.62, 0.6], 0.3, 0.6);
