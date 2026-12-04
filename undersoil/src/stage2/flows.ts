@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
 
-export interface Flows { mesh: THREE.InstancedMesh; group: THREE.Group; /** 糖のしずくを置く。そこの細菌が糖からグルコン酸を作り、リンを溶かすので、しばらくリン酸の流れが強まる */ sugar(p: THREE.Vector3): void; readonly sugars: number; update(dt: number): void; set(on: boolean): void; readonly level: number; /** 流れの出どころの中心（カメラを向けるため） */ center(): THREE.Vector3 | null; counts: { phosphate: number; ammonium: number }; /** 根毛にとどいた養分（0〜1）。両方が 1 になると、根が伸びる養分がそろう */ readonly got: { phosphate: number; ammonium: number } }
+export interface Flows { mesh: THREE.InstancedMesh; group: THREE.Group; /** 糖のしずくを置く。そこの細菌が糖からグルコン酸を作り、リンを溶かすので、しばらくリン酸の流れが強まる */ sugar(p: THREE.Vector3): void; readonly sugars: number; /** 糖のそばで食べている（アンモニウムを多く出している）アメーバ・線虫の数 */ readonly fed: number; update(dt: number): void; set(on: boolean): void; readonly level: number; /** 流れの出どころの中心（カメラを向けるため） */ center(): THREE.Vector3 | null; counts: { phosphate: number; ammonium: number }; /** 根毛にとどいた養分（0〜1）。両方が 1 になると、根が伸びる養分がそろう */ readonly got: { phosphate: number; ammonium: number } }
 
 /** 確認用：?fastscan で養分のたまる速さを 60 倍に */
 const FAST = typeof location !== 'undefined' && location.search.includes('fastscan') ? 60 : 1;
@@ -38,11 +38,15 @@ export function buildFlows(opts: {
   const refresh = () => {
     srcs = [...opts.phosphate.map((p) => ({ p, kind: 'phosphate' as const })), ...opts.ammonium().map((p) => ({ p: p.clone(), kind: 'ammonium' as const }))];
   };
+  const FEED_R = 25;
+  const feedOf = () => { const list: { s: Src; w: number }[] = []; let tot = 0; for (const x of srcs) { if (x.kind !== 'ammonium') continue; let w = 0; for (const b of boosts) if (b.p.distanceTo(x.p) < FEED_R) w += bw(b.age); if (w > 0) { list.push({ s: x, w }); tot += w; } } return { list, tot }; };
   const spawn = (i: number, t0: number) => {
     if (!srcs.length) return;
     let s = srcs[(i * 7 + Math.floor(Math.random() * srcs.length)) % srcs.length];
     const tot = boosts.reduce((m, b) => m + bw(b.age), 0);
     if (tot > 0 && Math.random() < Math.min(0.7, tot * 0.35)) { let r = Math.random() * tot; for (const b of boosts) { r -= bw(b.age); if (r <= 0) { s = { p: b.p, kind: 'phosphate' }; break; } } }
+    // 糖のそばで増えた細菌を、近くのアメーバや線虫が食べる → 余った窒素がアンモニウムとして出る（土の微生物のループ）
+    const fedW = feedOf(); if (fedW.tot > 0 && Math.random() < Math.min(0.5, fedW.tot * 0.25)) { let r = Math.random() * fedW.tot; for (const f of fedW.list) { r -= f.w; if (r <= 0) { s = f.s; break; } } }
     const ends = nearest(s.p, 4); const b = (ends[Math.floor(Math.random() * ends.length)] ?? s.p).clone();
     const a = s.p.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(1.2));
     const c = a.clone().lerp(b, 0.5).add(new THREE.Vector3().randomDirection().multiplyScalar(a.distanceTo(b) * 0.25));
@@ -53,7 +57,7 @@ export function buildFlows(opts: {
   const m4 = new THREE.Matrix4(), q = new THREE.Vector3(), one = new THREE.Quaternion();
   let level = 0, want = 0; const got = { phosphate: 0, ammonium: 0 };
   return {
-    mesh, group, get level() { return level; }, get got() { return { ...got }; }, get sugars() { return boosts.length; },
+    mesh, group, get level() { return level; }, get got() { return { ...got }; }, get sugars() { return boosts.length; }, get fed() { return feedOf().list.length; },
     sugar(p) { boosts.push({ p: p.clone(), age: 0 }); if (boosts.length > MAXS) boosts.shift(); },
     center() { if (!srcs.length) refresh(); if (!srcs.length) return null; const c = new THREE.Vector3(); for (const x of srcs) c.add(x.p); return c.divideScalar(srcs.length); },
     get counts() { let p = 0, a = 0; for (const x of pa) if (x) { if (x.kind === 'phosphate') p++; else a++; } return { phosphate: p, ammonium: a }; },
