@@ -1,0 +1,37 @@
+// ステージ2（/stage2/）の確認：場面が立ち上がる、6 つの「出会う」でカメラが決まる、墨汁、スキャンと糖のしずく、エラー 0
+// 使い方：node scripts/check-stage2.mjs（互換の描画で 約 10 分）
+import { launch, openPage, waitReady, ORIGIN } from './lib/browser.mjs';
+const browser = await launch('webgl2'); const { page, logs } = await openPage(browser, { viewport: { width: 1280, height: 720 } });
+const ev = (f, a) => page.evaluate(f, a); const res = [];
+const ok = (name, pass, info = '') => { res.push(pass); console.log(`${pass ? 'OK ' : 'NG '} ${name} ${info}`); };
+
+await page.goto(ORIGIN + '/stage2/?wet=1&nopost&renderer=webgl2'); await waitReady(page, 'ready', 400000);
+let s = await ev(() => window.__state);
+ok('場面が立ち上がる', s.ready && s.hairs > 0 && s.dwellers.amoeba > 0 && s.microbes2.nitrosospira > 0, `根毛 ${s.hairs}・アメーバ ${s.dwellers.amoeba}・線虫 ${s.dwellers.nematode}`);
+
+for (const id of ['acanthamoeba', 'acrobeloides', 'nitrosospira', 'streptomyces', 'root-hair', 'root-mucilage']) {
+  await ev((id) => { const b = [...document.querySelectorAll('button')].find((x) => x.dataset?.id === id || x.textContent?.trim() === ({ acanthamoeba: 'アカントアメーバ', acrobeloides: 'アクロベロイデス', nitrosospira: 'ニトロソスピラ', streptomyces: 'ストレプトマイセス', 'root-hair': '根毛', 'root-mucilage': '根の粘液と境界細胞' })[id]); b?.click(); }, id);
+  await page.waitForTimeout(2500); s = await ev(() => window.__state);
+  const card = await ev(() => document.querySelector('.card.show h2, .card.show .card-name')?.textContent ?? document.querySelector('.card.show')?.textContent?.slice(0, 20) ?? '');
+  ok(`出会う：${id}`, !!s.fixed && !!card, card.slice(0, 24));
+}
+
+await ev(() => document.getElementById('ink')?.click()); await page.waitForTimeout(4000); s = await ev(() => window.__state);
+const inkNote = await ev(() => !document.getElementById('inkNote')?.hidden);
+ok('墨汁を入れる', s.ink > 0 && inkNote, `墨の粒 ${s.ink}`);
+await ev(() => document.getElementById('ink')?.click());
+
+await ev(() => document.getElementById('scan')?.click()); await page.waitForTimeout(5000);
+await page.mouse.click(700, 330); await page.waitForTimeout(400); await page.mouse.click(900, 250); await page.waitForTimeout(8000);
+s = await ev(() => window.__state);
+ok('スキャン：養分の流れ', s.flows.phosphate > 0 && s.flows.ammonium > 0 && s.flows.level > 0.9, JSON.stringify({ p: s.flows.phosphate, n: s.flows.ammonium }));
+ok('スキャン：糖のしずく', s.flows.sugars === 2, `置いた ${s.flows.placed}`);
+ok('スキャン：根毛にとどいた養分', s.flows.got.phosphate > 0 && s.flows.got.ammonium > 0, JSON.stringify(s.flows.got));
+const panel = await ev(() => !document.getElementById('scanNote')?.hidden);
+ok('スキャンの板が出る', panel);
+await page.screenshot({ path: 'shots/s2_check.png' });
+
+ok('エラー 0', !s.errors.length && !logs.errors.length, JSON.stringify([...s.errors, ...logs.errors].slice(0, 3)));
+await browser.close();
+console.log(`${res.filter(Boolean).length}/${res.length} OK`);
+process.exit(res.every(Boolean) ? 0 : 1);
