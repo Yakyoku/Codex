@@ -5,7 +5,7 @@ import { tsl } from '../core/tsl';
 import { loadGLB, makeEnvironment } from '../core/assets';
 import { stageZones, stageProgress } from '../stages/zone';
 import type { Save } from '../core/save';
-const { uniform, color, float, mix, pow, saturate, dot, normalView, positionViewDirection, sin, positionWorld, uv, length, smoothstep } = tsl;
+const { uniform, color, float, mix, pow, saturate, dot, normalView, positionViewDirection, sin, positionWorld, uv, length, smoothstep, vertexColor, positionLocal, step } = tsl;
 
 export interface Organ { id: string; ja: string; stage: number; ready: boolean; at: THREE.Vector3; r: number; note: string }
 type J = Record<string, number[]>;
@@ -56,7 +56,16 @@ export async function buildHubModel(save: Save) {
   const bm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.FrontSide, blending: THREE.AdditiveBlending });
   const rim = pow(float(1).sub(saturate(dot(normalView, positionViewDirection).abs())), float(2.2));
   const scan = smoothstep(0.02, 0.0, positionWorld.y.sub(sin(t.mul(0.6)).mul(0.9).add(0.85)).abs());   // 上下に行き来する走査の線
-  bm.colorNode = mix(color(0x5c8cff), color(0xffb07a), float(0.1 + 0.4 * e)).mul(rim.mul(0.95).add(0.07)).add(color(0x9fe8ff).mul(scan.mul(0.25)));
+  // 部品ごとの色（頂点の色の R：体 0／患者衣 0.5／髪 0.8／眼鏡 1.0。tools/blender/make_hub_body.py）
+  //   患者衣は青みのある白に、縦のやわらかなひだ。髪は銀色に明るく、眼鏡のふちはいちばん明るく
+  const part = vertexColor().r;
+  const isGown = step(0.3, part).mul(float(1).sub(step(0.65, part))), isHair = step(0.65, part).mul(float(1).sub(step(0.9, part))), isGlass = step(0.9, part);
+  const skin = mix(color(0x5c8cff), color(0xffb07a), float(0.1 + 0.4 * e));
+  const pleat = sin(positionLocal.x.mul(55).add(sin(positionLocal.y.mul(7).add(positionLocal.x.mul(13))).mul(2.2))).mul(0.5).add(0.5).pow(2).mul(0.14);
+  const gown = mix(color(0x6fb8d8), color(0xd8eef2), float(0.25 + 0.35 * e)).mul(float(0.85).add(pleat));
+  const tint = mix(mix(mix(skin, gown, isGown), color(0xdfe6ff), isHair), color(0xffffff), isGlass);
+  const glow = rim.mul(0.95).add(0.07).add(isHair.mul(0.08)).add(isGlass.mul(0.6)).add(isGown.mul(0.05));
+  bm.colorNode = tint.mul(glow).add(color(0x9fe8ff).mul(scan.mul(0.25)));
   const bodyDepth = new THREE.Mesh(geo!, pre); bodyDepth.renderOrder = 4; grp.add(bodyDepth);
   const body = new THREE.Mesh(geo!, bm); body.renderOrder = 5; grp.add(body);
   const list = organs(j.joints);
