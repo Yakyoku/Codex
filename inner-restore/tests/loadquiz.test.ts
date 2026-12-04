@@ -13,4 +13,9 @@ describe('loadquiz', () => {
       expect(left.size).toBeGreaterThan(1);
     }
   });
+  it('every size has an English text without Japanese', () => {
+    for (const st of ['eye', 'nose', 'lung', 'gut', 'vessel', 'heart', 'brain']) for (let i = 0; i < 50; i++) {
+      const p = pickPair(st)!; for (const id of p) { const s = sizeOf(st, id)!; expect(s[2]).toBeTruthy(); expect(/[ぁ-んァ-ン一-龥]/.test(s[2])).toBe(false); }
+    }
+  });
 });

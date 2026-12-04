@@ -59,9 +59,9 @@ async function main() {
   const tipEl = $('load').querySelector('.tip') as HTMLElement, barEl = $('load').querySelector('i') as HTMLElement;
   // 読み込む区域の器官に合った豆知識を出す
   const TIPS = TIPS_BY[ZONES.find((z) => z.id === (Q.get('zone') ?? loadSave().zone ?? 'retina'))?.stage ?? 'eye'] ?? TIPS_BY.eye;
-  // 待ち時間の小さな遊び「大きいのはどっち？」（日本語のときだけ。図鑑の大きさの文がまだ日本語のため）
+  // 待ち時間の小さな遊び「大きいのはどっち？」（日本語・英語とも。英語の大きさの文は loadquiz.ts に持つ）
   const lqBox = document.createElement('div'); lqBox.id = 'lq'; lqBox.className = 'hide'; $('load').appendChild(lqBox);
-  const stopQuiz = getLang() === 'ja' && !Q.has('noquiz') ? startLoadQuiz(lqBox, ZONES.find((z) => z.id === (Q.get('zone') ?? loadSave().zone ?? 'retina'))?.stage ?? 'eye') : () => {};
+  const stopQuiz = !Q.has('noquiz') ? startLoadQuiz(lqBox, ZONES.find((z) => z.id === (Q.get('zone') ?? loadSave().zone ?? 'retina'))?.stage ?? 'eye') : () => {};
   // タイトルと読み込みの背景に、これから入る区域の主な住人の写真（図鑑の絵）を、暗くぼかして敷く
   { const ZB: Record<string, string> = { retina: 'rbc', lens: 'lens_fiber', photo: 'rod', cilia: 'cilium', mucus: 'goblet_cell', olfactory: 'olfactory_neuron', bronchiole: 'club_cell', alveolus: 'alveolus', alvwall: 'alveolus', villi: 'villus', colon: 'bacteroides', crypt: 'paneth_cell', valve: 'vein_valve', plaque: 'plaque', clot: 'fibrin', endo: 'purkinje_fiber', myo: 'cardiomyocyte', scar: 'collagen_scar', bbb: 'bbb', cortex: 'neuron', amyloid: 'amyloid_plaque' };
     const zid = Q.get('zone') ?? loadSave().zone ?? 'retina'; if (ZB[zid]) $('title').style.setProperty('--zbg', `url(/static/img/atlas/${ZB[zid]}.webp)`); }
