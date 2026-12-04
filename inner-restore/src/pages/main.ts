@@ -37,6 +37,7 @@ import tuning from '../data/tuning.json';
 import simplify from '../data/simplify.json';
 import { startI18n, getLang, untranslated, tr } from '../core/i18n';
 import { startLoadQuiz } from '../game/loadquiz';
+import { RESIDENTS } from '../data/residents';
 
 const W = window as unknown as Record<string, unknown>;
 const errors: string[] = (W.__irErrors = []) as string[];
@@ -229,6 +230,25 @@ async function main() {
 
   // ---- 紹介カード ----
   const card = $('card'); let cardT = 0, cardDur = 0, cardCur: string | null = null, lastCard: string | null = null; const queue: { id: string; at: THREE.Vector3 | null }[] = [];
+  // 体の住人のひとこと（キャラクター⑧）：閉塞点がほぐれると、その場所から住人の吹き出しがふわっと浮かび、元に戻った自分の仕事を話す（声は付けない＝オペレーターの声と重ねない）
+  const rbub = document.createElement('div'); rbub.id = 'rbub'; rbub.setAttribute('aria-live', 'polite'); $('subs').parentElement!.appendChild(rbub);
+  let rbT = 0, rbDelay = 0; const rbAt = new THREE.Vector3(), rbV = new THREE.Vector3();
+  const resident = (i: number, n: number) => {
+    const r = RESIDENTS[M.id]?.[Math.min(n, 2)], e = r && ATLAS.find((x) => x.id === r[0]); const pl = stage.plugs[i]; if (!r || !e || !pl) return;
+    rbub.innerHTML = `<span class="av"><img src="/static/img/atlas/${e.id}.webp" alt=""></span><span class="tx"><b>${tr(e.ja)}</b><span>${tr(r[1])}</span></span>`;
+    rbAt.set(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z) + 1.6, pl.p.z); rbDelay = 0.9; rbT = 7.5; rbub.className = '';
+  };
+  const tickRes = (dt: number) => {
+    if (rbT <= 0) return;
+    if (rbDelay > 0) { rbDelay -= dt; if (rbDelay <= 0) { void rbub.offsetWidth; rbub.className = 'on'; } else return; }
+    rbT -= dt; if (rbT <= 0) { rbub.className = ''; return; }
+    if (rbT < 0.7) rbub.className = 'on out';
+    const w = innerWidth, h = innerHeight; rbV.copy(rbAt).project(camera);
+    let x = (rbV.x * 0.5 + 0.5) * w, y = (0.5 - rbV.y * 0.5) * h - (7.5 - rbT) * 6;
+    if (rbV.z > 1) { x = w / 2; y = h * 0.3; }   // カメラの後ろ：画面の上の方に
+    const bw = rbub.offsetWidth / 2 + 12; x = Math.min(w - bw, Math.max(bw, x)); y = Math.min(h * 0.62, Math.max(h * (h < 500 ? 0.56 : 0.39), y));   // 左上の見出し・右上の患者の様子にかからない高さ（スマホ横向きは画面の中ほど）
+    rbub.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+  };
   const subs = $('subs'); let subT = 0; const subTx = subs.querySelector('.stx') as HTMLElement;   // 字幕の本文（頭に話し手のしるし「オペレーター」）
   // 字幕：背の低い画面（横向きのスマホ）では2行ぶんしか出せないので、文の切れ目で区切り、順に切り替えて全文を見せる
   let subPages: string[] = [], subPageT = 0;
@@ -635,7 +655,7 @@ async function main() {
       const ret = $('reticle'); ret.classList.toggle('far', hh < 0); ret.classList.toggle('sick', hh >= 0 && hh < 0.55); ret.classList.toggle('well', hh >= 0.85); audio.aimSick(hh < 0 ? 0 : Math.max(0, (0.6 - hh) / 0.6)); }
     const bo = stage.u.beamOn.value as number; stage.u.beamOn.value = bo + ((firing ? 1 : 0) - bo) * Math.min(1, dt * 10);
     if (!firing) diver.hand.getWorldPosition(beamFrom);
-    purify.update(dt, beamFrom, beamTo, firing, camera); healfx.update(dt); backlight.update(camera, pos);
+    purify.update(dt, beamFrom, beamTo, firing, camera); healfx.update(dt); tickRes(dt); backlight.update(camera, pos);
     const sc = stage.u.scan.value as number; stage.u.scan.value = sc + ((input.scan ? 1 : 0) - sc) * Math.min(1, dt * (input.scan ? tuning.scan.fadeIn : tuning.scan.fadeOut));
     // スキャンの波紋：押している間、主人公から 1.4 秒ごとに輪が広がる
     if (input.scan) { scanT += dt; if (scanT > 1.4) { scanT = 0; rumble(0.05 * F.rumble, 0.25 * F.rumble, 90); audio.ping(); } if (!scanWas) { rumble(0.05 * F.rumble, 0.25 * F.rumble, 90); audio.ping(); } } else if (scanT > 0) scanT = Math.min(1.4, scanT + dt);
@@ -853,12 +873,12 @@ async function main() {
     if (kind === 'pulse') { shake = Math.max(shake, 0.7); rumble(0.6 * F.rumble, 0.3 * F.rumble, 260); audio.hit(); return; }
     const left = stage.plugs.filter((p) => !p.cleared).length;
     hitStop = 0.16; shake = 1; glow = 1.2; rumble(0.9 * F.rumble, 0.9 * F.rumble, 320); buzz(60); audio.resolve(); purify.burst(); healAt(i);
-    say(M.plugCleared(left), 7);
+    say(M.plugCleared(left), 7); resident(i, stage.plugs.length - left - 1);
   });
   // 読み上げの台本（AI の声を前もって録る道具が使う）
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }
   if (Q.has('tune')) tunePanel(tuning as unknown as Record<string, unknown>);
-  W.__healfx = healfx; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
+  W.__healfx = healfx; W.__resident = resident; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
   // WebGPU で不具合が出て WebGL 2 に切り替えたときは、一度だけ知らせる（設定の「描画方式」で戻せる）
   try { if (sessionStorage.getItem('ir.fellback') === '1' && !sessionStorage.getItem('ir.fellbackShown')) { sessionStorage.setItem('ir.fellbackShown', '1'); setTimeout(() => toast('表示の不具合を避けるため、描画方式を WebGL 2 に切り替えました（設定で戻せます）'), 1500); } } catch { /* 保存領域が使えない */ }
   // WebGPU の見張り：WebGPU 関係のエラー（Instance dropped など）が続く、または画面が真っ黒のままでエラーも出ている → 確かめ済みの WebGL 2 に切り替えて読み込み直す（1回だけ）

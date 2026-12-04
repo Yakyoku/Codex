@@ -321,3 +321,17 @@ body.calm #patient { transition-duration:.25s; }
 #lq .c.big { border-color:#7fe0d2; box-shadow:0 0 0 1px #7fe0d2 inset; } #lq .c.small { opacity:.6; }
 #lq .r { min-height:1.5em; margin-top:.5em; font-size:.85em; color:#7fe0d2; }
 @media (max-height:520px) { #lq .c img { display:none; } #lq .c { font-size:.72em; padding:.45em; } #lq { margin-top:.4em; } }
+
+/* 体の住人のひとこと（キャラクター⑧）：ほぐした場所から浮かぶ吹き出し。図鑑の絵の丸い顔・名前・ひとこと */
+#rbub { position:fixed; left:0; top:0; z-index:6; pointer-events:none; display:flex; align-items:center; gap:.55em; max-width:min(22em, 78vw);
+  padding:.5em .85em .5em .5em; border-radius:1.4em; background:rgba(14,30,34,.82); border:1px solid #7fe8d088; box-shadow:0 0 1.2em #7fe8d03a;
+  color:#eafff9; font-size:clamp(12px, 1.5vw, 15px); line-height:1.45; opacity:0; transition:opacity .5s; backdrop-filter:blur(6px); }
+#rbub::after { content:""; position:absolute; left:50%; bottom:-.42em; width:.8em; height:.8em; background:inherit; border:inherit; border-width:0 1px 1px 0; transform:translateX(-50%) rotate(45deg); }
+#rbub.on { opacity:1; animation:rbPop .55s cubic-bezier(.3,1.6,.5,1); }
+#rbub.out { opacity:0; }
+#rbub .av { width:2.6em; height:2.6em; box-shadow:0 0 0 2px #7fe8d0aa; animation:rbBob 1.6s ease-in-out infinite; }
+#rbub .av img { width:100%; height:100%; object-fit:cover; display:block; }
+#rbub .tx b { display:block; color:#9ff5e0; font-size:.82em; letter-spacing:.04em; }
+@keyframes rbPop { from { scale:.4; } to { scale:1; } }
+@keyframes rbBob { 50% { translate:0 -.18em; } }
+@media (prefers-reduced-motion: reduce) { #rbub.on, #rbub .av { animation:none; } }
