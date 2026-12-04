@@ -5,7 +5,7 @@ import { tsl } from '../core/tsl';
 import { loadGLB, makeEnvironment } from '../core/assets';
 import { stageZones, stageProgress } from '../stages/zone';
 import type { Save } from '../core/save';
-const { uniform, color, float, mix, pow, saturate, dot, normalView, positionViewDirection, sin, positionWorld, uv, length, smoothstep, vertexColor, positionLocal, step, vec3, cos } = tsl;
+const { uniform, color, float, mix, pow, saturate, dot, normalView, positionViewDirection, sin, positionWorld, uv, length, smoothstep, vertexColor, positionLocal, step, vec3, cos, vec2, abs, fract } = tsl;
 
 export interface Organ { id: string; ja: string; stage: number; ready: boolean; at: THREE.Vector3; r: number; note: string }
 type J = Record<string, number[]>;
@@ -74,8 +74,26 @@ export async function buildHubModel(save: Save) {
   const gown = mix(color(0x6fb8d8), color(0xd8eef2), float(0.25 + 0.35 * e)).mul(float(0.85).add(pleat));
   const tint = mix(mix(mix(skin, gown, isGown), color(0xdfe6ff), isHair), color(0xffffff), isGlass);
   const glow = rim.mul(0.95).add(0.07).add(isHair.mul(0.08)).add(isGlass.mul(0.6)).add(isGown.mul(0.05));
+  // 顔の表情（キャラクター⑩）：眠っている間は、まぶたを閉じた下向きの弧と、まっすぐ結んだ口。
+  //   脳の治療が進むと、ときどきまぶたがかすかに開く（呼びかけへの反応）。脳を治しきると目を開け、ときどきまばたきし、口もとがほほえむ。
+  //   眼鏡の丸の中に、体と同じ光の線で描く（顔の正面だけ。模型の目の位置は hub.json の l-eye／r-eye）
+  const brain = stageProgress(save.done, 'brain'), awake = brain >= 1 ? 1 : 0, react = brain > 0 && brain < 1 ? 1 : 0;
+  const eyeJ = j.joints['l-eye'] ?? [0.0296, 1.5881, 0.1349];
+  const front = smoothstep(eyeJ[2] - 0.022, eyeJ[2] - 0.008, P0.z);
+  const q = vec2(abs(P0.x).sub(Math.abs(eyeJ[0])), P0.y.sub(eyeJ[1] + 0.0005));
+  const lid = smoothstep(0.0017, 0.0006, abs(length(q.sub(vec2(0, 0.0045))).sub(0.0078))).mul(step(q.y, 0.0022)).mul(step(abs(q.x), 0.0072));   // 閉じたまぶた（∪ の弧）
+  const eyeLen = length(vec2(q.x.div(0.0056), q.y.div(0.0046)));
+  const openEye = smoothstep(1.0, 0.82, eyeLen).mul(0.55).add(smoothstep(0.42, 0.25, eyeLen).mul(0.9)).add(smoothstep(0.12, 0.25, abs(eyeLen.sub(1.0))).oneMinus().mul(0.5));   // ひとみ・きらめき・ふち
+  const bph = fract(t.mul(0.21)), blink = smoothstep(0.0, 0.02, bph).mul(smoothstep(0.06, 0.04, bph));
+  const peek = smoothstep(0.0, 0.03, fract(t.mul(0.13))).mul(smoothstep(0.12, 0.08, fract(t.mul(0.13))));   // 反応：ときどき少しだけ開く
+  const open = float(awake).mul(float(1).sub(blink)).add(float(react).mul(peek).mul(0.6));
+  const eyes = mix(lid, openEye, open);
+  const mq = vec2(P0.x, P0.y.sub(eyeJ[1] - 0.073));
+  const line = smoothstep(0.0013, 0.0005, abs(mq.y)).mul(step(abs(mq.x), 0.0085));
+  const smile = smoothstep(0.0014, 0.0005, abs(length(mq.sub(vec2(0, 0.017))).sub(0.017))).mul(step(mq.y, 0.004)).mul(step(abs(mq.x), 0.011));
+  const face = eyes.add(mix(line.mul(0.7), smile, float(awake))).mul(front).mul(float(1).sub(isGown).mul(float(1).sub(isHair)).mul(float(1).sub(isGlass)));
   bm.positionNode = posed;
-  bm.colorNode = tint.mul(glow).add(color(0x9fe8ff).mul(scan.mul(0.25)));
+  bm.colorNode = tint.mul(glow).add(color(0x9fe8ff).mul(scan.mul(0.25))).add(mix(color(0xa8d8ff), color(0xffe2bf), float(0.3 + 0.7 * awake)).mul(face.mul(1.2)));
   const bodyDepth = new THREE.Mesh(geo!, pre); bodyDepth.renderOrder = 4; grp.add(bodyDepth);
   const body = new THREE.Mesh(geo!, bm); body.renderOrder = 5; grp.add(body);
   const list = organs(j.joints);
@@ -119,7 +137,7 @@ export class HubView {
     this.model = await buildHubModel(save); this.scene.add(this.model.group); this.active = true;
   }
   close() { this.active = false; }
-  focus(id: string) { const m = this.model?.marks.find((x) => x.o.id === id); if (m) { this.target.copy(m.o.at); this.dist = id === 'eye' || id === 'nose' ? 1.1 : 2.0; } }
+  focus(id: string) { const m = this.model?.marks.find((x) => x.o.id === id); if (m) { this.target.copy(m.o.at); this.dist = id === 'eye' || id === 'nose' ? 1.1 : id === 'brain' ? 1.25 : 2.0; } }   // 脳は顔（表情）が見える近さで
   reset() { this.target.set(0, 0.95, 0); this.dist = 3.6; }
   private pick(x: number, y: number) {
     if (!this.model) return;

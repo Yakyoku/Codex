@@ -369,7 +369,7 @@ async function main() {
       location.href = `${location.pathname}?zone=${zid}${zid === 'retina' ? '&noentry' : ''}`;
     }));
   };
-  W.__hubPick = hub.onPick;
+  W.__hubPick = hub.onPick; W.__hubView = hub;
   $('h-close').onclick = () => { closeHub(); if (finished) $('done').classList.remove('hide'); };
   $('b-hub').onclick = () => void openHub(); $('p-hub').onclick = () => { $('pause').classList.add('hide'); void openHub(); }; $('b-dhub').onclick = () => void openHub();
   // ---- 進み具合の書き出し・読み込み（短い文字列）----
