@@ -31,6 +31,11 @@ const panel = await ev(() => !document.getElementById('scanNote')?.hidden);
 ok('スキャンの板が出る', panel);
 await page.screenshot({ path: 'shots/s2_check.png' });
 
+// 養分が満ちると、根毛の生える所が先へ進む（?fastscan で早回し）
+await page.goto(ORIGIN + '/stage2/?wet=1&nopost&renderer=webgl2&scan=1&fastscan'); await waitReady(page, 'ready', 400000);
+let z = null; for (let i = 0; i < 40; i++) { z = await ev(() => ({ zone: window.__state.zone, got: window.__state.flows.got, done: !document.getElementById('mDone')?.hidden, errors: window.__state.errors })); if (z.zone >= 1) break; await page.waitForTimeout(2000); }
+ok('満ちると新しい根毛が生える', z.zone >= 1 && z.done, JSON.stringify(z));
+s = await ev(() => window.__state);
 ok('エラー 0', !s.errors.length && !logs.errors.length, JSON.stringify([...s.errors, ...logs.errors].slice(0, 3)));
 await browser.close();
 console.log(`${res.filter(Boolean).length}/${res.length} OK`);
