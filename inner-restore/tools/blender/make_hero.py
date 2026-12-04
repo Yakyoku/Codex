@@ -144,7 +144,7 @@ for side, sx in (("L", 1), ("R", -1)):
     plate("pauld" + side, lambda P, Sj=Sj, sx=sx: smax(sph(P, Sj["sh"] + np.array([sx * 0.02, 0, 0.02]), 0.075), Sj["sh"][2] - 0.01 - P[:, 2], 0.012), 0.0045, 0.0045, tris=900)
     def uarm(P, Sj=Sj):
         t, phi = limb_frame(P, Sj["el"], Sj["sh"]); r = limb_frame.r
-        return smax(smax(window(phi, 0.0, 0.9 + 0.3 * t, 0.05), np.maximum(0.18 - t, t - 0.72) * 0.25, 0.006), r - 0.075, 0.004)
+        return smax(smax(window(phi, 0.0, 1.35 + 0.35 * t, 0.05), np.maximum(0.12 - t, t - 0.8) * 0.25, 0.006), r - 0.075, 0.004)   # 第11版：外側から前後へ大きく巻く
     plate("uarm" + side, uarm, 0.0036, 0.0034, tris=700)
     def gaunt(P, Sj=Sj):
         t, phi = limb_frame(P, Sj["wr"], Sj["el"]); r = limb_frame.r; top = 0.72 + 0.12 * np.cos(phi)
@@ -152,13 +152,22 @@ for side, sx in (("L", 1), ("R", -1)):
     plate("gaunt" + side, gaunt, 0.0042, 0.0042, tris=1100)
     def thigh(P, Sj=Sj):
         t, phi = limb_frame(P, Sj["kn"], Sj["hip"]); c = -1.05 + 0.85 * t; r = limb_frame.r
-        return smax(smax(window(phi, c, 0.85 + 0.25 * np.sin(np.pi * t), 0.08), np.maximum(0.16 - t, t - (0.84 - 0.12 * np.cos(phi))) * 0.4, 0.008), r - 0.13, 0.004)
+        return smax(smax(window(phi, c, 1.3 + 0.3 * np.sin(np.pi * t), 0.08), np.maximum(0.12 - t, t - (0.9 - 0.1 * np.cos(phi))) * 0.4, 0.008), r - 0.13, 0.004)   # 第11版：ももの前と外側を広く。内側は紫の地を残す
     plate("thigh" + side, thigh, 0.0038, 0.0036, tris=1500)
     plate("knee" + side, lambda P, Sj=Sj: smax(ellipsoid(P, (Sj["kn"][0], Sj["kn"][1] - 0.045, Sj["kn"][2] + 0.01), (0.05, 0.05, 0.075)), P[:, 1] - Sj["kn"][1] + 0.012, 0.01), 0.0055, 0.0055, tris=800)
     def shin(P, Sj=Sj):
         t, phi = limb_frame(P, Sj["an"], Sj["kn"]); r = limb_frame.r
-        return smax(smax(window(phi, -np.pi / 2, 0.45 + 0.5 * t, 0.06), np.maximum(0.25 - t, t - 0.84) * 0.4, 0.008), r - 0.085, 0.004)
+        return smax(smax(window(phi, -np.pi / 2 + 0.25, 1.0 + 0.55 * t, 0.06), np.maximum(0.2 - t, t - 0.86) * 0.4, 0.008), r - 0.085, 0.004)   # 第11版：すねの前から外側へ巻く
     plate("shin" + side, shin, 0.0038, 0.0036, tris=900)
+    # 第11版：後ろ姿（いつものカメラの向き）の脚。ももの裏とふくらはぎにも板（ひざの裏・内側は紫の地を残して、動く所の継ぎ目に見せる）
+    def hams(P, Sj=Sj):
+        t, phi = limb_frame(P, Sj["kn"], Sj["hip"]); r = limb_frame.r
+        return smax(smax(window(phi, np.pi / 2 + 0.35, 0.42 + 0.42 * np.sin(np.pi * np.clip((t - 0.14) / 0.54, 0, 1)), 0.08), np.maximum(0.16 - t, t - 0.66) * 0.4, 0.008), r - 0.15, 0.004)   # 上下が細い木の葉形
+    plate("hams" + side, hams, 0.0038, 0.0036, tris=900)
+    def calf(P, Sj=Sj):
+        t, phi = limb_frame(P, Sj["an"], Sj["kn"]); r = limb_frame.r
+        return smax(smax(window(phi, np.pi / 2 + 0.2, 0.36 + 0.55 * np.sin(np.pi * np.clip((t - 0.26) / 0.58, 0, 1)) ** 0.7, 0.06), np.maximum(0.28 - t, t - 0.82) * 0.4, 0.008), r - 0.11, 0.004)   # ふくらはぎのふくらみまで届く距離
+    plate("calf" + side, calf, 0.0038, 0.0036, tris=800)
     def glove(P, Sj=Sj):
         t, phi = limb_frame(P, Sj["wr"], Sj["hd"]); r = limb_frame.r
         return smax(smax(-(t + 0.08) * 0.2, (t - 1.15) * 0.2, 0.006), r - 0.06, 0.004)
