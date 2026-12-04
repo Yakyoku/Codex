@@ -146,7 +146,7 @@ body.compare .cmp-tag { opacity: 1; }
 
 /* 道具（M2）：自分で動くときだけ出す */
 .btn.tool { display: none; } body.free .btn.tool { display: inline-flex; }
-.move-mode { position: fixed; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); color: #efe6d8; font-size: 13px; letter-spacing: .12em; padding: 3px 12px; border-radius: 999px; background: rgba(16,13,10,.55); border: 1px solid rgba(239,230,216,.2); pointer-events: none; z-index: 5; }
+.move-mode { position: fixed; left: 50%; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 60px); transform: translateX(-50%); color: #efe6d8; font-size: 13px; letter-spacing: .12em; padding: 3px 12px; border-radius: 999px; background: rgba(16,13,10,.55); border: 1px solid rgba(239,230,216,.2); pointer-events: none; z-index: 5; }
 .move-mode:empty { display: none; }
 .scan { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(96px, calc(env(safe-area-inset-bottom) + 86px)); width: min(22em, 80vw); padding: 12px 14px; border-radius: var(--r-m); background: rgba(8, 20, 22, .82); border: 1px solid rgba(120, 220, 220, .45); color: #d8f3f0; font-size: clamp(12px, 1vw, 15px); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .35s ease, transform .35s ease; z-index: 29; }
 .scan.on { opacity: 1; transform: none; }

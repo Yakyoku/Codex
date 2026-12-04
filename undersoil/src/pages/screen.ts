@@ -236,7 +236,12 @@ async function main() {
   let hintT = 0;
   const updateHints = () => { const done = tasksDone(); const zs = new Set<'A' | 'B' | 'C'>(); for (const [k, z] of Object.entries(HINT)) if (!found.has(k) && !done.has(k)) zs.add(z); minimap.setHints([...zs].map(zoneC)); };
   const watch = (k: string, ok: boolean, sec: number, dt: number) => { if (tasksDone().has(k)) return; taskT[k] = ok ? (taskT[k] ?? 0) + dt : 0; if (taskT[k] >= sec) doneTask(k); };
-  const showNazo = (sp: (typeof SPOTS)[number]) => { markFound(sp.key); found = foundSet(); zukan.meet(sp.id);
+  // 2026-12-05（PLAYTEST 1 回目の 2）：紹介カード・本物の姿の板と同時に出て、画面の真ん中をふさいだまま消えなかった。
+  // 紹介カードが出ている間は待ってから出し、25 秒たったら自分で引っこむ（見つけた記録は残り、図鑑でいつでも読める）
+  let nazoWait: (typeof SPOTS)[number] | null = null, nazoT = 0;
+  setInterval(() => { if (nazoWait && !document.querySelector('.card.show') && !document.querySelector('dialog[open]')) { const sp = nazoWait; nazoWait = null; showNazoNow(sp); } }, 800);
+  const showNazo = (sp: (typeof SPOTS)[number]) => { markFound(sp.key); found = foundSet(); zukan.meet(sp.id); if (document.querySelector('.card.show') || document.querySelector('dialog[open]')) { nazoWait = sp; return; } showNazoNow(sp); };
+  const showNazoNow = (sp: (typeof SPOTS)[number]) => { clearTimeout(nazoT); nazoT = window.setTimeout(() => nazo.classList.remove('on'), 25000);
     nazo.innerHTML = `<b>ふしぎ発見　${sp.key === 'divcyst' ? '（雨のあとの特別）' : `${[...found].filter((k) => k !== 'divcyst').length} / 4`}</b><p>${sp.text}</p><div><button type="button" class="btn primary" data-a="zk">図鑑（ずかん）で答えを見る</button><button type="button" class="btn" data-a="x">あとで</button></div>`;
     nazo.classList.add('on'); feel('grab'); audio.chime();
     nazo.querySelector('[data-a="zk"]')!.addEventListener('click', () => { nazo.classList.remove('on'); zukan.open(sp.id); });
