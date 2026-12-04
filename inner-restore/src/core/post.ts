@@ -32,9 +32,12 @@ export function createPost(renderer: THREE.WebGPURenderer, scene: THREE.Scene, c
   // 明瞭度（局所コントラスト）：大きくぼかした絵との差だけを強める。白っぽく平板な区域でも、ひだ・膜・管の立体感が出る。
   //   色は変えず、明るさの差だけに掛ける。強さは区域ごと（clarity）
   const clarity = uniform(0.3);
-  { const bl = gaussianBlur(col, null, 8, { resolutionScale: 0.25 });
-    const lw = vec3(0.2126, 0.7152, 0.0722), d = dot(col.rgb, lw).sub(dot(bl.rgb, lw));
-    col = vec4(col.rgb.add(d.mul(clarity)).max(0), 1); }
+  //   探照灯の照り返しのような、ごく明るい点（HDR）のまわりが真っ黒な楕円に沈んでいた（嗅上皮の粘液の上。後処理を切ると消える）。
+  //   ぼかす絵は明るさ 1.5 で頭打ちにし、暗くする量はその画素の明るさの 4 割までにする（ふつうの明るさの所はこれまでと同じ）
+  { const lw = vec3(0.2126, 0.7152, 0.0722);
+    const bl = gaussianBlur(vec4(col.rgb.min(vec3(1.5)), 1), null, 8, { resolutionScale: 0.25 });
+    const l = dot(col.rgb, lw), d = l.min(1.5).sub(dot(bl.rgb, lw)).mul(clarity).max(l.mul(-0.4));
+    col = vec4(col.rgb.add(d).max(0), 1); }
   const focus = uniform(5.5);
   const exposure = uniform(1);   // 露出のゆらぎ（顕微鏡のカメラが明るさを追いかける感じ）
   const useDof = tier === 'pc-high';
