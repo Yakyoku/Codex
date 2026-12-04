@@ -16,6 +16,7 @@ import { GameAudio, speak } from '../core/audio';
 import { ZONES, STAGES, stageZones, stageProgress } from '../stages/zone';
 import { loadSave, writeSave , setValidZones } from '../core/save';
 import { Diver } from '../game/diver';
+import { AKARI_SVG } from '../game/portraits';
 import { PurifyBeam } from '../game/beam';
 import { HealFX } from '../game/healfx';
 import { creditsHTML } from '../game/credits';
@@ -748,9 +749,9 @@ async function main() {
     title.appendChild(btn); el.append(img, cap, title); document.body.appendChild(el);
     // 話し手のしるし：締めくくりで話すのは、目を開けた灯先生（字幕の「オペレーター」と同じ灯のしるし）
     const who = document.createElement('div'); who.style.cssText = 'display:inline-flex;align-items:center;gap:.4em;margin-bottom:.5em;padding:.1em .8em .1em .4em;border-radius:999px;background:#ffc8901f;border:1px solid #ffc89055;color:#ffd9ad;font-size:.62em;letter-spacing:.1em';
-    who.innerHTML = `<i style="width:1.3em;height:1.3em;display:inline-block;background:${getComputedStyle(document.querySelector('#subs .spk i')!).backgroundImage} center/contain no-repeat"></i>${tr('灯先生')}`;
+    who.innerHTML = `<span class="av" style="width:1.9em;height:1.9em">${AKARI_SVG}</span>${tr('灯先生')}`; const whoAv = who.querySelector('.av') as HTMLElement;
     const capTx = document.createElement('div');
-    const line = (t: string, d: number) => { cap.replaceChildren(who, capTx); capTx.textContent = tr(t); speak(t, ttsSel.value === 'on' && sim === null); void d; };
+    const line = (t: string, d: number) => { cap.replaceChildren(who, capTx); capTx.textContent = tr(t); speak(t, ttsSel.value === 'on' && sim === null); void d; whoAv.classList.add('talk'); const tk = setInterval(() => { if (!isSpeaking()) { whoAv.classList.remove('talk'); clearInterval(tk); } }, 300); };
     requestAnimationFrame(() => (el.style.opacity = '1'));
     setTimeout(() => line(LINES.end1, 6), 2500);
     shots.forEach(([id, text], i) => setTimeout(() => {

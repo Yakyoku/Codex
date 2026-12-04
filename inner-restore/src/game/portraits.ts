@@ -1,0 +1,23 @@
+// 話し手の似顔絵（キャラクター⑥）。字幕の頭に小さく出す。平たい絵で、まばたき（.eyes）と、話している間の口の動き（.mouth）を CSS で付ける。
+//   オペレーター：灯先生と同じ研究室の医師（Docs/GDD.md）。名前・性別は物語で決めていないので、短い髪・白衣・ヘッドセットで「研究室の医師」と分かる姿にする。
+//   灯先生：全身マップの模型と同じ、銀髪のボブと丸い眼鏡、患者衣。
+// 胸のバッジは研究室のしるし（灯の炎）＝主人公のスーツの胸のしるしと同じ。
+const BADGE = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="2.4" fill="#2a1a3a"/><path d="M${x} ${y - 1.6}c.9 1.1 1.4 1.8 1.4 2.6a1.4 1.4 0 0 1-2.8 0c0-.8.5-1.5 1.4-2.6z" fill="#ffc890"/>`;
+export const OP_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#123039"/>
+<path d="M5 48c2-9 9-13.5 19-13.5S41 39 43 48z" fill="#eef4f6"/><path d="M19 35l5 7 5-7" fill="none" stroke="#9fb3bc" stroke-width="1.2"/><path d="M20.5 30h7v5.5l-3.5 2.5-3.5-2.5z" fill="#e9b892"/>
+${BADGE(33, 41)}
+<circle cx="24" cy="22" r="10" fill="#f0c7a2"/><path d="M13.6 21.5c0-7.4 4.6-11.4 10.4-11.4s10.4 4 10.4 11.4c-1.6-3.6-5.2-5.6-10.4-5.6s-8.8 2-10.4 5.6z" fill="#3b2a22"/>
+<circle cx="18.6" cy="26" r="1.6" fill="#f2a29a" opacity=".55"/><circle cx="29.4" cy="26" r="1.6" fill="#f2a29a" opacity=".55"/>
+<g class="eyes"><ellipse cx="20.2" cy="22.6" rx="1.25" ry="1.45" fill="#2a1d18"/><ellipse cx="27.8" cy="22.6" rx="1.25" ry="1.45" fill="#2a1d18"/></g>
+<ellipse class="mouth" cx="24" cy="27.6" rx="2.1" ry=".9" fill="#9a4a3e"/>
+<path d="M12.6 22a11.4 11.4 0 0 1 22.8 0" fill="none" stroke="#7fe0d2" stroke-width="1.7"/><rect x="11" y="19.5" width="3.6" height="6.6" rx="1.8" fill="#7fe0d2"/><path d="M13.2 26q.8 4.6 6 4.8" fill="none" stroke="#7fe0d2" stroke-width="1.3"/><circle cx="19.6" cy="30.8" r="1.1" fill="#7fe0d2"/></svg>`;
+export const AKARI_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#2b2418"/>
+<path d="M5 48c2-9 9-13.5 19-13.5S41 39 43 48z" fill="#bfe3ea"/><path d="M19.5 34.5l4.5 5.5 4.5-5.5" fill="none" stroke="#86b9c4" stroke-width="1.2"/><path d="M20.5 30h7v5l-3.5 2.5-3.5-2.5z" fill="#e2b48e"/>
+<circle cx="24" cy="10.6" r="3.4" fill="#e6e8ef"/>
+<path d="M12.6 30c-1-4-1.4-8-.6-11.6C13.4 12.6 18 10 24 10s10.6 2.6 12 8.4c.8 3.6.4 7.6-.6 11.6h-2.4V21c-2.4-2.6-5.6-4.2-9-4.2s-6.6 1.6-9 4.2v9z" fill="#e6e8ef"/>
+<circle cx="24" cy="23" r="9.4" fill="#ecc3a0"/><path d="M14.6 21.6c1.6-3.6 5-5.6 9.4-5.6s7.8 2 9.4 5.6c-2.2-1.6-5.4-2.6-9.4-2.6s-7.2 1-9.4 2.6z" fill="#e6e8ef"/>
+<g class="eyes"><path d="M18.6 23.6q1.6-1.4 3.2 0M26.2 23.6q1.6-1.4 3.2 0" fill="none" stroke="#3a2a22" stroke-width="1.2" stroke-linecap="round"/></g>
+<circle cx="20.2" cy="23.2" r="3.2" fill="none" stroke="#fff" stroke-width=".9"/><circle cx="27.8" cy="23.2" r="3.2" fill="none" stroke="#fff" stroke-width=".9"/><path d="M23.4 23h1.2" stroke="#fff" stroke-width=".9"/>
+<path d="M17.6 27.6l1.4-.4M30.4 27.6l-1.4-.4" stroke="#c99a7c" stroke-width=".7"/>
+<path class="mouth" d="M21.6 28.4q2.4 1.8 4.8 0" fill="none" stroke="#9a5a48" stroke-width="1.1" stroke-linecap="round"/>
+${BADGE(32.5, 41)}</svg>`;
