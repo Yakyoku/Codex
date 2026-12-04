@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>進捗 ― 菩提への道</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f4efe4;--ink:#2b3350;--shu:#b5432e;--line:#2b335022}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Shippori Mincho",serif;line-height:1.8}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:clamp(22px,5vw,30px);letter-spacing:.2em;margin:.2em 0}
+h2{font-size:19px;letter-spacing:.15em;margin:2em 0 .5em;border-bottom:1px solid var(--line)}
+.meta{font-size:14px;color:#56607a}
+.sum{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;margin:.6em 0}
+.sum b{font-size:40px;color:var(--shu)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:.55em .5em;text-align:left;vertical-align:top}
+th{font-weight:600;white-space:nowrap}
+td.s{font-size:22px;font-weight:600;text-align:center;width:3.5em;white-space:nowrap}
+.bar{height:6px;background:#2b335018;border-radius:3px;margin-top:4px}.bar i{display:block;height:100%;background:var(--shu);border-radius:3px}
+.low td{background:#b5432e0d}
+@media (max-width:700px){table,thead,tbody,tr,td,th{display:block}thead{display:none}tr{border-bottom:1px solid var(--line);padding:.5em 0}td{border:0;padding:.2em .2em}td.s{text-align:left;width:auto}td::before{content:attr(data-h);display:block;font-size:12px;color:var(--shu)}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+figure{margin:0}img{width:100%;display:block;border:1px solid var(--line)}figcaption{font-size:13px;color:#56607a}
+ul{padding-left:1.2em}li{margin:.2em 0}a{color:var(--shu)}
+</style></head><body><main>
+<a href="./index.html">← ゲームへ</a>
+<h1>進捗</h1><div id="app">読み込み中…</div>
+</main>
+<script>
+fetch('./progress.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{
+  const c=d.criteria, avg=(c.reduce((s,x)=>s+x.score,0)/c.length).toFixed(1), min=Math.min(...c.map(x=>x.score));
+  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  document.getElementById('app').innerHTML=`
+  <p class="meta">${esc(d.title)}｜更新：${esc(d.updated)}</p>
+  <div class="sum"><span>平均 <b>${avg}</b> / 10</span><span>最低 ${min} 点</span><span>${c.filter(x=>x.score>=10).length} / ${c.length} 観点が満点</span></div>
+  <p class="meta">${esc(d.method)}</p><p class="meta">${esc(d.rule)}</p>
+  <h2>観点ごとの採点</h2>
+  <table><thead><tr><th>観点</th><th>点数</th><th>理由</th><th>10点に上げる具体策</th></tr></thead><tbody>
+  ${c.map(x=>`<tr class="${x.score===min?'low':''}"><th data-h="観点">${esc(x.name)}</th><td class="s" data-h="点数">${x.score}<div class="bar"><i style="width:${x.score*10}%"></i></div></td><td data-h="理由">${esc(x.reason)}</td><td data-h="10点に上げる具体策">${esc(x.plan)}</td></tr>`).join('')}
+  </tbody></table>
+  <h2>週末の実機確認（Claude だけでは確かめられない点）</h2><ul>${d.weekend.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
+  <h2>確かめた画面</h2><div class="grid">${d.shots.map(s=>`<figure><img loading="lazy" src="./progress/${s[0]}" alt=""><figcaption>${esc(s[1])}</figcaption></figure>`).join('')}</div>
+  <h2>改善の記録</h2><ul>${d.history.slice().reverse().map(h=>`<li>${esc(h.time)}　${esc(h.note)}</li>`).join('')}</ul>`;
+}).catch(e=>{document.getElementById('app').textContent='進捗データを読み込めませんでした：'+e});
+</script></body></html>
