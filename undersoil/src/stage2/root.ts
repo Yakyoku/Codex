@@ -56,7 +56,9 @@ export function buildRoot(spec: { a: number[]; b: number[]; radius: number }, co
   const prof: THREE.Vector2[] = []; for (let i = 0; i <= 8; i++) prof.push(new THREE.Vector2(1, i / 8)); for (let i = 1; i <= 6; i++) { const a2 = (i / 6) * Math.PI / 2; prof.push(new THREE.Vector2(Math.max(0.001, Math.cos(a2)), 1 + Math.sin(a2))); }
   const hg = new THREE.LatheGeometry(prof, 14);
   const n = opts.hairs, rng = makeRng(2828);
-  const pos = new Float32Array(n * 3), dir = new Float32Array(n * 3), len = new Float32Array(n), ph = new Float32Array(n);
+  const pos = new Float32Array(n * 3), dir = new Float32Array(n * 3), len = new Float32Array(n), ph = new Float32Array(n), hu = new Float32Array(n);
+  // 根毛の生える所の先の端（u）。養分がとどいて根が伸びると、先へ進み、新しい根毛が生える（ステージ2 のスキャンの遊び）
+  const ZONE0 = 0.62, ZONE1 = 0.7, uZone = uniform(ZONE0);
   let k = 0;
   // 根毛は粒のすき間へ伸びる。伸びる先がすぐ粒でふさがる向きは選び直し（最大 8 回）、それでも短い所には生やさない（短く切れた棒が「破片」に見えないように）
   const reach = (p: THREE.Vector3, nrm: THREE.Vector3, want: number, k = 1.15) => {
@@ -66,8 +68,8 @@ export function buildRoot(spec: { a: number[]; b: number[]; radius: number }, co
     return maxLen;
   };
   for (let t = 0; t < n * 6 && k < n; t++) {
-    // 根毛は根元側（u 0〜0.62）だけ。先に近いほど若くて短い
-    const u = rng.next() * 0.62, want = (20 + 25 * rng.next() ** 1.5) * THREE.MathUtils.lerp(1, 0.3, THREE.MathUtils.smoothstep(u, 0.42, 0.62));
+    // 根毛は根元側（u 0〜0.62、根が伸びたあとは 0.7 まで）だけ。先に近いほど若くて短い
+    const u = rng.next() * ZONE1, want = (20 + 25 * rng.next() ** 1.5) * THREE.MathUtils.lerp(1, 0.3, THREE.MathUtils.smoothstep(u, 0.42, ZONE1));
     const c = curve.getPointAt(u), tan = curve.getTangentAt(u), s1 = new THREE.Vector3().crossVectors(tan, up).normalize(), s2 = new THREE.Vector3().crossVectors(s1, tan);
     let best = 0, bp: THREE.Vector3 | null = null, bn: THREE.Vector3 | null = null;
     for (let tr = 0; tr < 8 && best < want * 0.7; tr++) {
@@ -77,19 +79,22 @@ export function buildRoot(spec: { a: number[]; b: number[]; radius: number }, co
       if (l > best) { best = l; bp = p; bn = nrm; }
     }
     if (!bp || !bn || best < Math.min(9, want * 0.6)) continue;
-    pos.set([bp.x, bp.y, bp.z], k * 3); dir.set([bn.x, bn.y, bn.z], k * 3); len[k] = best; ph[k] = rng.next(); k++;
+    pos.set([bp.x, bp.y, bp.z], k * 3); dir.set([bn.x, bn.y, bn.z], k * 3); len[k] = best; ph[k] = rng.next(); hu[k] = u; k++;
   }
   type F = ReturnType<typeof float>; type V = ReturnType<typeof vec3>;
   const aP = instancedBufferAttribute(new THREE.InstancedBufferAttribute(pos, 3)) as unknown as V, aD = instancedBufferAttribute(new THREE.InstancedBufferAttribute(dir, 3)) as unknown as V;
   const aL = instancedBufferAttribute(new THREE.InstancedBufferAttribute(len, 1)) as unknown as F, aPh = instancedBufferAttribute(new THREE.InstancedBufferAttribute(ph, 1)) as unknown as F;
+  const aU = instancedBufferAttribute(new THREE.InstancedBufferAttribute(hu, 1)) as unknown as F;
   const hm = new THREE.MeshPhysicalNodeMaterial({ transparent: true });   // 奥行きは書く（重なりが破れて見えないように）
   { // 長さ：痩せた状態では 3 割、豊かな状態で全長。少し曲がる
-    const lenNow = aL.mul(mix(float(0.3), float(1.0), smoothstep(aPh.mul(0.5), aPh.mul(0.5).add(0.5), uGrow)));
+    // 生える所より先の根毛は、まだ出ていない（大きさ 0）。端のそばほど若くて短い
+    const born = oneMinus(smoothstep(uZone.sub(0.025), uZone, aU));
+    const lenNow = aL.mul(mix(float(0.3), float(1.0), smoothstep(aPh.mul(0.5), aPh.mul(0.5).add(0.5), uGrow))).mul(born);
     const bx = aD.cross(vec3(0.21, 0.93, 0.3)).normalize(), bz = aD.cross(bx);
     const y = positionLocal.y;   // 0〜1（先の丸みを含めると少し超える）
     const yy = y.min(1.0); const bend = bx.mul(yy.mul(yy).mul(aPh.sub(0.5).mul(6.0))).add(bz.mul(yy.mul(yy).mul(fract(aPh.mul(7.0)).sub(0.5).mul(6.0))));
     const yb = y.min(1.0), yt = y.sub(1.0).max(0.0);   // 本体と、丸い先
-    hm.positionNode = aP.add(aD.mul(yb.mul(lenNow).add(yt.mul(0.65)))).add(bx.mul(positionLocal.x.mul(0.65))).add(bz.mul(positionLocal.z.mul(0.65))).add(bend);
+    hm.positionNode = aP.add(aD.mul(yb.mul(lenNow).add(yt.mul(0.65)))).add(bx.mul(positionLocal.x.mul(0.65))).add(bz.mul(positionLocal.z.mul(0.65))).add(bend).sub(aP).mul(born).add(aP);
     const rim = pow(oneMinus(saturate(dot(normalView, positionViewDirection))), 1.6);
     // 写真（明視野）：根毛は透明に近い管で、輪郭の線がはっきりし、中に細かい粒（細胞質）が流れて見える
     const gran = smoothstep(0.55, 0.85, mx_noise_float(vec3(positionLocal.x.mul(3.0), y.mul(lenNow).mul(1.2), positionLocal.z.mul(3.0)).add(aPh.mul(50.0))).add(0.5));
@@ -184,5 +189,5 @@ export function buildRoot(spec: { a: number[]; b: number[]; radius: number }, co
     }
     return { pos: out, look };
   };
-  return { group, curve, radius: R, hairCount: k, viewFrom, /** 根毛の [根元 x,y,z, 向き x,y,z, 長さ]（カメラが根毛にさえぎられない向きを選ぶため） */ hairSegs: () => Array.from({ length: k }, (_, i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], dir[i * 3], dir[i * 3 + 1], dir[i * 3 + 2], len[i]]), get inkCount() { return inkN; }, /** 墨汁（0〜1）。view はカメラの位置と見る点（ピントの面の向きを決める） */ setInk(v: number, view?: { pos: THREE.Vector3; look: THREE.Vector3 }) { if (v > 0 && !ink && view) buildInk(view.pos.clone().sub(view.look).normalize()); uInk.value = v; if (ink) ink.visible = v > 0.001; }, /** 0＝痩せた状態（根毛が短い）〜 1＝豊かな状態 */ setGrow(v: number) { uGrow.value = v; } };
+  return { group, curve, radius: R, hairCount: k, viewFrom, /** 根毛の [根元 x,y,z, 向き x,y,z, 長さ]（カメラが根毛にさえぎられない向きを選ぶため） */ hairSegs: () => Array.from({ length: k }, (_, i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], dir[i * 3], dir[i * 3 + 1], dir[i * 3 + 2], len[i]]).filter((_, i) => hu[i] <= uZone.value - 0.01), get inkCount() { return inkN; }, /** 墨汁（0〜1）。view はカメラの位置と見る点（ピントの面の向きを決める） */ setInk(v: number, view?: { pos: THREE.Vector3; look: THREE.Vector3 }) { if (v > 0 && !ink && view) buildInk(view.pos.clone().sub(view.look).normalize()); uInk.value = v; if (ink) ink.visible = v > 0.001; }, /** 0＝痩せた状態（根毛が短い）〜 1＝豊かな状態 */ setGrow(v: number) { uGrow.value = v; }, /** 根毛の生える所（0＝はじめ 〜 1＝根が伸びたあと） */ setZone(v: number) { uZone.value = THREE.MathUtils.lerp(ZONE0, ZONE1, v); }, zoneU: (v: number) => THREE.MathUtils.lerp(ZONE0, ZONE1, v) };
 }
