@@ -24,7 +24,7 @@ export async function createStage2(renderer: THREE.WebGPURenderer, base: string,
   const swarm = buildSwarm(world.colliders, world.cellAt, world.distToPath, Math.round(nSw * 0.4), 'bacillus');
   const swarm2 = buildSwarm(world.colliders, world.cellAt, world.distToPath, Math.round(nSw * 0.6), 'pseudomonas');   // 根のまわりは、シュードモナスが多い
   scene.add(swarm.mesh, swarm2.mesh);
-  scene.add(buildFibres(world.colliders, world.distToPath, lite ? 40 : 90));
+  const fibres = buildFibres(world.colliders, world.distToPath, lite ? 40 : 90); scene.add(fibres);
   const root = buildRoot((zone1 as unknown as { root: { a: number[]; b: number[]; radius: number } }).root, world.colliders, { hairs: lite ? 500 : 1500 }); scene.add(root.group);
   const dwellers = await buildDwellers(base, world, { lod: q.grainLod === 0 && !lite ? 0 : 1, amoebae: lite ? 4 : 8, nematodes: lite ? 1 : 2 }); scene.add(dwellers.group);
   const microbes2 = buildMicrobes2(world, { colonies: lite ? 6 : 12, nets: lite ? 2 : 4 }); scene.add(microbes2.group);
@@ -32,7 +32,7 @@ export async function createStage2(renderer: THREE.WebGPURenderer, base: string,
   const lights = addLights(scene, camera, { shadows: q.shadows });
   const syncAll = () => { world.syncWetness(); bridges.sync((c) => world.grid.cells[c].water); swarm.sync((c) => world.grid.cells[c].microbes); swarm2.sync((c) => world.grid.cells[c].microbes); };
   let acc = 0, syncT = 0, grow = 0, clock = 0;
-  return {
+  return { fibres,
     scene, camera, world, root, dwellers, microbes2, lights, q, tier,
     update(dt: number) {
       acc += Math.min(dt, 0.1); while (acc >= 0.1) { world.grid.step(0.1); acc -= 0.1; }

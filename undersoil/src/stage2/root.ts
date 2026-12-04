@@ -184,5 +184,5 @@ export function buildRoot(spec: { a: number[]; b: number[]; radius: number }, co
     }
     return { pos: out, look };
   };
-  return { group, curve, radius: R, hairCount: k, viewFrom, get inkCount() { return inkN; }, /** 墨汁（0〜1）。view はカメラの位置と見る点（ピントの面の向きを決める） */ setInk(v: number, view?: { pos: THREE.Vector3; look: THREE.Vector3 }) { if (v > 0 && !ink && view) buildInk(view.pos.clone().sub(view.look).normalize()); uInk.value = v; if (ink) ink.visible = v > 0.001; }, /** 0＝痩せた状態（根毛が短い）〜 1＝豊かな状態 */ setGrow(v: number) { uGrow.value = v; } };
+  return { group, curve, radius: R, hairCount: k, viewFrom, /** 根毛の [根元 x,y,z, 向き x,y,z, 長さ]（カメラが根毛にさえぎられない向きを選ぶため） */ hairSegs: () => Array.from({ length: k }, (_, i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], dir[i * 3], dir[i * 3 + 1], dir[i * 3 + 2], len[i]]), get inkCount() { return inkN; }, /** 墨汁（0〜1）。view はカメラの位置と見る点（ピントの面の向きを決める） */ setInk(v: number, view?: { pos: THREE.Vector3; look: THREE.Vector3 }) { if (v > 0 && !ink && view) buildInk(view.pos.clone().sub(view.look).normalize()); uInk.value = v; if (ink) ink.visible = v > 0.001; }, /** 0＝痩せた状態（根毛が短い）〜 1＝豊かな状態 */ setGrow(v: number) { uGrow.value = v; } };
 }

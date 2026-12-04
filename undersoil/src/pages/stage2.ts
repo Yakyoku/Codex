@@ -38,19 +38,24 @@ async function main() {
   let fixed: { pos: THREE.Vector3; look: THREE.Vector3; clear?: number; fog?: number; cutTo?: THREE.Vector3; track?: () => { pos: THREE.Vector3; look: THREE.Vector3; clear?: number; cutTo?: THREE.Vector3 } | null } | null = null;
   let trackT = 0;
   const fog = scene.fog as THREE.FogExp2, fog0 = fog.density;
-  // 根の紹介では、少し離れて根の全体と根毛を見せる：カメラと根のあいだの粒を隠し、もやを薄くする
-  const setView = (f: typeof fixed) => { fog.density = f?.fog ?? fog0; if (f?.clear) world.hideAlong(f.pos, f.cutTo ?? f.look, f.clear); else world.hideAlong(null); };
+  // 根の紹介では、少し離れて根の全体と根毛を見せる：カメラと根のあいだの粒を隠し、もやを薄くする。
+  // 紹介カードを開いている間は、植物のかけらの繊維（細長くて視線を横切りやすい）も隠す
+  const setView = (f: typeof fixed) => { fog.density = f?.fog ?? fog0; st.fibres.visible = !f?.clear; if (f?.clear) world.hideAlong(f.pos, f.cutTo ?? f.look, f.clear); else world.hideAlong(null); };
   // 2026-12-04：生き物の紹介でも、カメラと生き物のあいだの粒を隠す。生き物が乗っている粒は隠さないよう、隠す線は生き物の手前（clear＋1.5）で止める
   const clearTo = (v: { pos: THREE.Vector3; look: THREE.Vector3 } | null, clear: number) => v && { ...v, clear, cutTo: v.look.clone().add(v.pos.clone().sub(v.look).normalize().multiplyScalar(clear + 1.5)) };
   // アメーバは平たいので、up を大きくして真上寄りから見る（横からだと薄くて粒と見分けられない）。
   // 根が視線をさえぎらない向きを選ぶ：同じ種類の居場所すべてと、まわり 8 方向＋真上を試し、視線と根の中心線の距離（根の太さを引いた残り）が大きいものにする
   const rootPts = Array.from({ length: 60 }, (_, i) => st.root.curve.getPointAt(i / 59)), RR = st.root.radius;
   const rootGap = (a: THREE.Vector3, b: THREE.Vector3) => { let m = Infinity; const q = new THREE.Vector3(); for (let i = 0; i <= 12; i++) { q.lerpVectors(a, b, i / 12); for (const r of rootPts) m = Math.min(m, q.distanceTo(r) - RR); } return m; };
+  // 2026-12-04：根毛（豊かな状態で長さ 9〜45 単位）が視線を横切らないかも数える。線分どうしの近さをいくつかの点で調べる（太さ 0.65 ＋余り）
+  const hairs = st.root.hairSegs().map((h) => ({ a: new THREE.Vector3(h[0], h[1], h[2]), b: new THREE.Vector3(h[0] + h[3] * h[6], h[1] + h[4] * h[6], h[2] + h[5] * h[6]) }));
+  const segDist = (p: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3) => { const ab = b.clone().sub(a), t = THREE.MathUtils.clamp(p.clone().sub(a).dot(ab) / ab.lengthSq(), 0, 1); return p.distanceTo(a.clone().addScaledVector(ab, t)); };
+  const hairHits = (a: THREE.Vector3, b: THREE.Vector3) => { let n = 0; const q = new THREE.Vector3(); for (const h of hairs) { if (segDist(h.a, a, b) > 50) continue; for (let i = 1; i < 10; i++) { q.lerpVectors(a, b, i / 10); if (segDist(q, h.a, h.b) < 1.2) { n++; break; } } } return n; };
   const bestView = (list: number[][], dist: number, up = 0.5) => {
     let best: { pos: THREE.Vector3; look: THREE.Vector3 } | null = null, bs = -Infinity;
     for (const v of list) { const p = new THREE.Vector3(v[0], v[1], v[2]), n = new THREE.Vector3(v[3], v[4], v[5]).normalize(); const t1 = new THREE.Vector3(1, 0, 0).cross(n).normalize(), t2 = n.clone().cross(t1);
       for (let k = 0; k < 9; k++) { const a = (k / 8) * Math.PI * 2, dir = k === 8 ? n.clone() : n.clone().multiplyScalar(up).addScaledVector(t1, Math.cos(a)).addScaledVector(t2, Math.sin(a)).normalize();
-        const pos = p.clone().addScaledVector(dir, dist), g = rootGap(pos, p), sc = Math.min(g, 6) + (k === 8 ? 0.5 : 0); if (sc > bs) { bs = sc; best = { pos, look: p }; } } }
+        const pos = p.clone().addScaledVector(dir, dist), g = rootGap(pos, p), sc = Math.min(g, 6) + (k === 8 ? 0.5 : 0) - 3 * hairHits(pos, p); if (sc > bs) { bs = sc; best = { pos, look: p }; } } }
     return best; };
   const spotOf = (id: string) => {
     const d = st.dwellers.spots(), m = st.microbes2.spots(), nA = st.dwellers.counts.amoeba, nC = m.length - st.microbes2.counts.streptomyces;
