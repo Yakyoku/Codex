@@ -18,6 +18,7 @@ type Mode = 'explore' | 'cutscene' | 'trial' | 'done';
 interface Deity {
   h: Nio; st: DState; t: number; active: boolean; home: THREE.Vector3; homeYaw: number;
   move: 'smash' | 'palm' | 'stomp' | 'sweep'; impactIn: number; struck: boolean; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; lastCycle: number;
+  big: boolean; bigOpen: boolean; chargeT: number;
   wind: number; cool: number; combo: number; feint: number; grace: number; waveR: number; waveHit: boolean; pat: number; spam: number; push: number;
 }
 type Judge = { text: string; sub: string; kind: 'great' | 'good' | 'bad' | 'counter' };
@@ -81,7 +82,7 @@ export class Prologue {
   // 手応え：時間の止め・遅回し・揺れ・判定の文字・墨しぶき
   hitstop = 0; slow = 0; shake = 0; punch = 0; chain = 0; judgeQ: Judge[] = [];
   /** 最初の一回だけ時間を止めて教える */
-  tut: null | 'parry' | 'counter' = null; tutParry = false; tutCounter = false; tutWave = false; tutFeint = false; tutSweep = false;
+  tut: null | 'parry' | 'counter' = null; tutParry = false; tutCounter = false; tutWave = false; tutFeint = false; tutSweep = false; tutBig = false;
   private burst!: { mesh: THREE.InstancedMesh; mat: THREE.ShaderMaterial; p: Float32Array; seed: Float32Array; n: number }[];
 
   constructor(private stage: Stage, private ui: UI, private audio: GameAudio, private hooks: PrologueHooks) {
@@ -104,7 +105,7 @@ export class Prologue {
       const ringMat = blotMaterial({ color: 0x3f4a66, opacity: 0, soft: 0.25, edge: 0.9 });
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2), ringMat); ring.renderOrder = 3; ring.visible = false; root.add(ring);
       const home = this.scene.nioHome[i];
-      const d: Deity = { h, st: 'rest', t: 0, active: false, home, homeYaw: i === 0 ? -0.12 : 0.12, move: 'smash', impactIn: 0, struck: false, ring, ringMat, lastCycle: -1, wind: 1, cool: 2, combo: 1, feint: 0, grace: 0, waveR: 0, waveHit: false, pat: 0, spam: 0, push: 0 };
+      const d: Deity = { h, st: 'rest', t: 0, active: false, home, homeYaw: i === 0 ? -0.12 : 0.12, move: 'smash', impactIn: 0, struck: false, ring, ringMat, lastCycle: -1, big: false, bigOpen: false, chargeT: 0, wind: 1, cool: 2, combo: 1, feint: 0, grace: 0, waveR: 0, waveHit: false, pat: 0, spam: 0, push: 0 };
       h.place(home.x, home.z, d.homeYaw); h.target = i === 0 ? NIO_A_STAND : NIO_UN_STAND; h.rate = 5;
       h.onStep = () => { if (d.st === 'approach') this.audio.sfx('stomp', { pos: this.p3(h.pos), gain: 0.35 }); };
       this.nio.push(d);
@@ -422,7 +423,7 @@ export class Prologue {
     this.stats.hits++;
     if (d.st === 'open') {
       // 返し：大きな一手。尊格は傷つかず、金剛杵で受け止めて半歩下がる
-      this.inka = Math.min(1, this.inka + (heavy ? 0.34 : 0.26) * df.inka); this.stats.counter++;
+      this.inka = Math.min(1, this.inka + (heavy ? 0.34 : 0.26) * (d.bigOpen ? 1.5 : 1) * df.inka); this.stats.counter++; d.bigOpen = false;
       this.hitstop = 0.16; this.shake = 0.55; this.punch = 1;
       this.audio.sfx('hit', { pos: [_v.x, _v.y, _v.z], gain: 1.2 }); this.audio.sfx('bell', { gain: 0.5 });
       this.splash(1, _v, 22, 7); this.splash(2, _v, 8, 4);
@@ -456,7 +457,10 @@ export class Prologue {
     if (rebuke) { move = isA ? 'smash' : 'palm'; combo = 1; feint = 0; }
     else d.pat++;
     const base = rebuke ? 0.85 : this.phase === 1 ? 1.6 : this.phase === 2 ? 1.35 : 1.15;
-    d.move = move; d.combo = combo; d.feint = feint; d.wind = base * df.wind * (move === 'stomp' ? 1.1 : 1);
+    d.big = !rebuke && this.phase >= 2 && move !== 'stomp' && move !== 'sweep' && d.pat % 4 === 0;
+    if (d.big) { combo = 1; feint = 0; }
+    d.move = move; d.combo = combo; d.feint = feint; d.wind = base * df.wind * (move === 'stomp' ? 1.1 : 1) * (d.big ? 1.9 : 1); d.chargeT = 0;
+    if (d.big && !this.tutBig) { this.tutBig = true; this.setHint('溜めの大技 ― 見事に受ければ大きな隙。遅れると受けきれない', 6); }
     d.impactIn = d.wind; d.st = 'windup'; d.t = 0; d.struck = false; d.grace = 0; d.spam = 0;
     this.audio.sfx('windup', { pos: this.p3(d.h.pos) });
     this.audio.sfx(isA ? 'voiceA' : 'voiceUn', { pos: this.p3(d.h.pos), gain: 0.55 });
@@ -501,6 +505,11 @@ export class Prologue {
         if (d.move !== 'stomp') turn(toP, d.impactIn > 0.3 ? 2.8 : 0.4);
         h.target = pose(w, 0); h.rate = 6; h.hipDrop = 0.1 + 0.15 * w;
         if (d.move === 'stomp') this.showWave(d, 0.6 + 0.4 * w, 1.2);
+        if (d.big) {
+          h.hipDrop += 0.12 * w; d.chargeT += dt;
+          if (d.chargeT > 0.12) { d.chargeT = 0; d.h.boneWorld('handR', _v); _v.y += 0.2; this.splash(2, _v, 2, 0.8); }
+          if (d.impactIn < 0.6 && d.impactIn + dt >= 0.6) { this.audio.sfx('windup', { pos: this.p3(h.pos), gain: 1, pitch: 0.7 }); this.shake = 0.15; }
+        }
         // 最初の一回は、輪が重なる直前で時間を止めて教える
         if (this.phase === 1 && !this.tutParry && !this.bot && this.hooks.difficulty() !== 'ascetic' && d.move !== 'stomp' && d.impactIn <= 0.13 && dist < 8) { this.tut = 'parry'; this.ps = 'free'; }
         if (d.impactIn <= 0.11) { d.st = 'strike'; d.t = 0; h.kick(Math.sin(h.yaw) * 4, -1, Math.cos(h.yaw) * 4); }
@@ -612,7 +621,15 @@ export class Prologue {
       this.splash(0, _v, 14, 5); this.splash(2, _v, 10, 3);
       if (d.combo > 1) { this.judge('見事', this.chain > 1 ? `${this.chain} 連` : 'もう一打来る', 'great'); return; }
       this.judge('見事', this.chain > 1 ? `${this.chain} 連 ― 隙あり` : '隙あり ―「攻」で返す', 'great');
-      d.st = 'open'; d.t = 0;
+      d.st = 'open'; d.t = 0; d.bigOpen = d.big;
+      if (d.big) { d.t = -1.0; this.slow = 0.6; this.judge('大見事', '大きな隙 ―「重」で大返し', 'great'); }
+    } else if (d.big) {
+      // 大技を遅れて受けた：受けきれずに崩れる
+      this.chain = 0; this.audio.sfx('guard', { pos: this.p3(mk.pos), pitch: 0.7 });
+      this.body = Math.max(0, this.body - 0.12 * df.dmg); this.mind = Math.max(0, this.mind - 0.12); this.shake = 0.45;
+      this.ps = 'hurt'; this.pt = 0.2;
+      const kx = mk.pos.x - d.h.pos.x, kz = mk.pos.z - d.h.pos.z, kl = Math.hypot(kx, kz) || 1; this.dodgeDir.set(kx / kl, 0, kz / kl);
+      this.judge('受けきれない', '大技は輪が朱になる瞬間に', 'bad');
     } else {
       this.stats.guard++; this.chain = 0;
       this.audio.sfx('guard', { pos: this.p3(mk.pos) });
@@ -757,7 +774,7 @@ export class Prologue {
     if (this.mode !== 'trial' || this.busy || this.photo || this.hooks.difficulty() === 'ascetic') return null;
     const mk = this.monk, df = DIFF[this.hooks.difficulty()];
     for (const d of this.nio) {
-      if (d.st === 'open') return { text: '返す！', sub: '隙あり ―「攻」', action: 'light', urgent: true };
+      if (d.st === 'open') return d.bigOpen ? { text: '大返し！', sub: '大きな隙 ―「重」', action: 'heavy', urgent: true } : { text: '返す！', sub: '隙あり ―「攻」', action: 'light', urgent: true };
       if (d.st === 'wave' && !d.waveHit) {
         const arrive = (d.h.pos.distanceTo(mk.pos) - d.waveR) / 8.5;
         return arrive < 0.35 ? { text: '躱す！', sub: '今「躱」で跳ぶ', action: 'dodge', urgent: true } : { text: '波が来る', sub: '届く寸前に「躱」', action: 'dodge', urgent: false };
@@ -767,7 +784,8 @@ export class Prologue {
         return d.impactIn <= 0.3 ? { text: '躱す！', sub: '薙ぎ払い ― 今「躱」', action: 'dodge', urgent: true } : { text: '薙ぎ払い', sub: '受けでは止まらない ―「躱」の用意', action: 'dodge', urgent: false };
       }
       if ((d.st === 'windup' || d.st === 'strike') && !d.struck && d.h.pos.distanceTo(mk.pos) < 8.5) {
-        if (d.impactIn <= df.perfect) return { text: '受ける！', sub: '', action: 'guard', urgent: true };
+        if (d.impactIn <= df.perfect) return { text: '受ける！', sub: d.big ? '大技 ― 今！' : '', action: 'guard', urgent: true };
+        if (d.big) return { text: '溜めている', sub: '大技 ― 早く受けると崩される。輪が朱になるまで待つ', action: 'guard', urgent: false };
         if (d.feint > 0 && d.impactIn < d.wind * 0.5) return { text: '待て', sub: '輪が止まった ― まだ押さない', action: null, urgent: false };
         return { text: '構えた', sub: '輪が重なる瞬間に「受」', action: 'guard', urgent: false };
       }
@@ -807,7 +825,7 @@ export class Prologue {
     } else if (this.mode === 'trial' && !this.busy) {
       const df = DIFF[this.hooks.difficulty()];
       const d = this.nearestActive();
-      if (this.nio.some(x => x.st === 'open') && this.ps === 'free') { o.pressed.light = true; return o; }
+      { const op = this.nio.find(x => x.st === 'open' && x.t > 0); if (op && this.ps === 'free') { if (op.bigOpen) o.pressed.heavy = true; else o.pressed.light = true; return o; } }
       const wave = this.nio.find(x => x.st === 'wave' && !x.waveHit);
       if (wave && (wave.h.pos.distanceTo(mk.pos) - wave.waveR) / 8.5 < 0.18) { o.pressed.dodge = true; return o; }
       const sw = this.nio.find(x => (x.st === 'windup' || x.st === 'strike') && !x.struck && x.move === 'sweep');
