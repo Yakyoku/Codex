@@ -99,7 +99,15 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
     game.start(from);
     input.setEnabled(true); input.setTouchVisible(true);
     await ui.wash(false, 1200);
-    if (from === 'begin' && !game.bot) await ui.chapterCard('序章　山門', '― 呼吸 ―', 3800);
+    if (from === 'begin' && !game.bot) {
+      // 導入：坐禅の中で、時と土地を越える旅が始まる
+      input.setEnabled(false);
+      await ui.subtitle('<ruby>得度<rt>とくど</rt></ruby>して、まだ<ruby>三月<rt>みつき</rt></ruby>。', '蓮', 3200);
+      await ui.subtitle('夜明け前の<ruby>坐禅<rt>ざぜん</rt></ruby>で、<br>ふと、息を数えることさえ忘れた。', '', 4200);
+      await ui.subtitle('目を開けると、霧の石段。<br>その上で、二尊の師が待っている。', '', 4600);
+      input.setEnabled(true);
+      await ui.chapterCard('序章　山門', '― 呼吸 ―', 3800);
+    }
   }
   async function ending(): Promise<void> {
     await ui.chapterCard('序章　了', '第一章「阿修羅 ― 忍辱」は、ただいま制作中です', 5200);

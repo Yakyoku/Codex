@@ -718,7 +718,8 @@ export class Prologue {
     this.audio.sfx('inka');
     this.virtue = true;
     await this.hooks.onInka();
-    await this.ui.subtitle('山門の向こうへ、道は続く。', '', 3600);
+    await this.ui.subtitle('吸う息で門は開き、吐く息で門は閉じる。<br>阿と吽のあいだに、自分の一息があった。', '蓮', 5200);
+    await this.ui.subtitle('山門の向こうへ、道は続く。<br>次に待つのは、怒りを宿した少年の姿の師 ― <ruby>阿修羅<rt>あしゅら</rt></ruby>。', '', 5200);
     this.cine = null; this.mode = 'done'; this.busy = false;
     this.hooks.onDone();
   }
