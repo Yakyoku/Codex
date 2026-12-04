@@ -366,6 +366,24 @@ def body_col(p, i):
     g = FACE.get('gap', {}).get(i)
     if g is not None:
         c = [0.95, 0.92, 0.82] if g < 0.3 else ([0.4, 0.15, 0.15] if g < 0.8 else [0.86, 0.84, 0.76])
+    # 筋肉の境目に陰の筆を入れる（像の彫りのように）。体の正面（-y）だけ
+    def groove(d, w): w *= 1.8; return max(0.0, 1 - abs(d) / w) ** 0.7
+    g = 0.0
+    if p.y < yc - 0.04 and p.z < eC.z - 0.12:
+        ax = abs(p.x)
+        if ax < 0.2: g = max(g, groove(p.z - (1.4 - 0.05 * (ax / 0.17) ** 2), 0.012) * sm((0.2 - ax) / 0.04))     # 胸の下の縁
+        if 1.38 < p.z < 1.6: g = max(g, groove(p.x, 0.008) * 0.8)                                               # 胸の中心の溝
+        if 1.12 < p.z < 1.37:
+            g = max(g, groove(p.x, 0.006) * 0.8)                                                                # 腹の縦の溝
+            if ax < 0.085:
+                for zz in (1.33, 1.25, 1.17): g = max(g, groove(p.z - zz, 0.006) * 0.7)                         # 腹筋の段
+        if 0.1 < ax < 0.2 and 1.08 < p.z < 1.3: g = max(g, groove(ax - (0.13 + (1.3 - p.z) * 0.12), 0.008) * 0.6)   # 腹斜筋の縁
+    ax = abs(p.x)
+    if 0.27 < ax < 0.36 and p.z > shL.z - 0.07: g = max(g, groove(ax - 0.31 - 0.03 * math.sin((p.z - shL.z) * 20), 0.009) * 0.7)  # 肩の縁
+    if 0.6 < ax < 0.86 and p.z > shL.z - 0.005:                                                                 # 前腕の血管
+        vz = shL.z + 0.02 + 0.008 * math.sin(ax * 40) + 0.004 * math.sin(ax * 97)
+        g = max(g, groove(p.z - vz, 0.0035) * 0.55)
+    if g > 0: c = [c[k] * (1 - 0.55 * g) + (0.48, 0.24, 0.2)[k] * 0.55 * g for k in range(3)]
     # 爪先・手のひらを少し明るく
     return (c[0], c[1], c[2], loose)
 if STAGE >= 5:
