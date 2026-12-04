@@ -14,6 +14,19 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     m.scene.traverse((o) => { const me = o as THREE.Mesh; if (!me.isMesh) return; const mat = pick(me.name); if (!mat) { me.visible = false; return; } me.material = mat; meshes.push(me); });
     g.add(m.scene); return meshes;
   };
+  // 量子化された GLB（±1 の整数座標＋ノードの縮尺）を実数の座標に直し、ノードの行列を焼き込む。f で頂点を動かせる（線虫を曲げる など）
+  const bake = (meshes: THREE.Mesh[], f?: (v: THREE.Vector3) => void) => {
+    g.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), v = new THREE.Vector3();
+    for (const me of meshes) {
+      const geo = me.geometry.clone();
+      for (const name of Object.keys(geo.attributes)) { const a = geo.attributes[name] as THREE.BufferAttribute; if (a.normalized || !(a.array instanceof Float32Array)) { const out = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) out[i * a.itemSize + k] = a.getComponent(i, k); geo.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize)); } }
+      geo.morphAttributes = {};
+      geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, me.matrixWorld));
+      if (f) { const pa = geo.attributes.position as THREE.BufferAttribute; for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); f(v); pa.setXYZ(i, v.x, v.y, v.z); } geo.computeVertexNormals(); }
+      geo.computeBoundingBox(); geo.computeBoundingSphere();
+      const nm = new THREE.Mesh(geo, me.material); nm.name = me.name; g.add(nm); me.visible = false;
+    }
+  };
   const grain = (file: string, mat: THREE.Material) => glb(`models/grains/${file}.glb`, (n) => (n.endsWith('_LOD0') ? mat : null));
   if (id === 'sand') await grain('quartz_a', physical(0x9aa3b4, { roughness: 0.25, transmission: 0.35, thickness: 1.5, ior: 1.54, clearcoat: 0.6 }));
   else if (id === 'aggregate') await grain('aggregate_a', physical(0x5b4330, { roughness: 0.95 }));
@@ -84,13 +97,16 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const body = physical(0xa9a48e, { roughness: 0.4, transmission: 0.4, thickness: 1.2, transparent: true, opacity: 0.75 });
     const inner = physical(0x7c7660, { roughness: 0.5 }), nuc = physical(0x9a957f, { roughness: 0.4 });
     const ms = await glb('models/creatures/acanthamoeba.glb', (n) => (n === 'acanthamoeba_body_LOD0' || n === 'acanthamoeba_spines' ? body : n === 'acanthamoeba_vacuoles' || n === 'acanthamoeba_granules' ? inner : n === 'acanthamoeba_nucleus' || n === 'acanthamoeba_cv' ? nuc : null));
+    // 平たい細胞なので、横からだと薄い線にしか見えない。いちばん薄い軸をカメラ（z）に向け、上から見た姿（顕微鏡で見る向き）で見せる
+    { const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); if (sz.y < sz.x && sz.y < sz.z) g.rotation.x = Math.PI / 2 - 0.35; else if (sz.x < sz.z) g.rotation.y = Math.PI / 2 - 0.35; else g.rotation.x = -0.35; }
     return { group: g, animate: (t) => { for (const m of ms) { const d = m.morphTargetDictionary, inf = m.morphTargetInfluences; if (d && inf && d.flow !== undefined) inf[d.flow] = 0.5 - 0.5 * Math.cos((t / 8) * Math.PI * 2); } } };
   } else if (id === 'acrobeloides') {
     const body = physical(0xb8b4a6, { roughness: 0.35, transmission: 0.4, thickness: 1, transparent: true, opacity: 0.8 });
     const gut = physical(0x8a8068, { roughness: 0.6 }), ph = physical(0xa29d8c, { roughness: 0.4 });
-    await glb('models/creatures/acrobeloides.glb', (n) => (n === 'acrobeloides_body_LOD0' || n === 'acrobeloides_lips' ? body : n === 'acrobeloides_gut' || n === 'acrobeloides_intestine' ? gut : n === 'acrobeloides_pharynx' || n === 'acrobeloides_egg' ? ph : null));
-    // 体は GLB の奥行き（−Z）方向にのびている。ゆるく曲げた姿の代わりに、斜めに立てて全身が見えるようにする
-    g.rotation.set(Math.PI / 2, 0, 0.35);
+    const wm = await glb('models/creatures/acrobeloides.glb', (n) => (n === 'acrobeloides_body_LOD0' || n === 'acrobeloides_lips' ? body : n === 'acrobeloides_gut' || n === 'acrobeloides_intestine' ? gut : n === 'acrobeloides_pharynx' || n === 'acrobeloides_egg' ? ph : null));
+    // 体は GLB の奥行き（z）方向にのびている。泳ぐ・はう時の姿（ゆるい S 字。ゲームのくねりと同じ波長 26・振れ幅 2.4 µm 単位）に曲げ、全身が画面の面に入るよう立てる
+    bake(wm, (v) => { v.x += 2.4 * Math.sin((v.z / 26) * Math.PI * 2); });
+    g.rotation.set(Math.PI / 2, 0, 0.12);
   } else if (id === 'nitrosospira') {
     // ばね形の細胞（太さ 0.3µm の帯を 5 回巻いた長さ 約 1.3µm）が寄り集まったかたまり。ステージ2 の形と同じ値
     const pts: THREE.Vector3[] = []; for (let i = 0; i <= 60; i++) { const a = (i / 60) * 5 * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * 0.25, Math.sin(a) * 0.25, (i / 60) * 1.25 - 0.625)); }
@@ -102,10 +118,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const branch = (o: THREE.Vector3, d: THREE.Vector3, len: number, depth: number) => {
       const pts = [o.clone()], p = o.clone(), dd = d.clone();
       for (let i = 0; i < 12; i++) { dd.applyAxisAngle(new THREE.Vector3(0, 1, 0), (r() - 0.5) * 0.3); p.addScaledVector(dd, len / 12); pts.push(p.clone()); if (depth < 2 && i > 2 && r() < 0.18) branch(p, dd.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (r() < 0.5 ? 1 : -1) * 1.2), len * 0.55, depth + 1); }
-      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.035, 6), hy));
-      if (depth >= 1) for (let k = 0; k < 18; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), spM); s.position.copy(p).add(new THREE.Vector3(0, 0.06 + k * 0.082, 0)); g.add(s); }
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.06, 8), hy));
+      if (depth >= 1) for (let k = 0; k < 18; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), spM); s.position.copy(p).add(new THREE.Vector3(Math.sin(k * 0.5) * 0.04, 0.08 + k * 0.11, 0)); g.add(s); }
     };
     for (let a = 0; a < 5; a++) branch(new THREE.Vector3(), new THREE.Vector3(Math.cos(a * 1.26), 0, Math.sin(a * 1.26)), 2.2, 0);
+    // 真横からだと糸が一本の線に重なるので、斜め上から見下ろす
+    g.rotation.x = 0.55;
   } else if (id === 'root-hair' || id === 'root-mucilage') {
     // 根の一部：根毛は表皮の細胞 1 個からのびた先の丸い管（太さ 13µm）。粘液は根の先（根冠）を包む、ほぼ透明な層
     const R = 1, rootM = physical(0xc9c2a2, { roughness: 0.5 }), hairM = physical(0xd5d0bc, { roughness: 0.35, transmission: 0.4, thickness: 0.1, transparent: true, opacity: 0.8 });
