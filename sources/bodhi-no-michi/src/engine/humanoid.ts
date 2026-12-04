@@ -5,7 +5,9 @@ import { blotMaterial } from './watercolor';
 let shadowMat: THREE.ShaderMaterial | null = null;
 import { BONES, type BoneName, type Joints } from '../models/skeleton';
 
-export type Pose = Partial<Record<BoneName, [number, number, number]>>; // オイラー角（ラジアン, XYZ）
+export type Pose = Partial<Record<BoneName, [number, number, number]>>;
+/** ばねの速さの倍率：胴は先に、末端は遅れて */
+const LAG: Partial<Record<BoneName, number>> = { hips: 1.1, spine: 1.05, chest: 1, neck: 0.85, head: 0.75, clavL: 1, clavR: 1, armL: 0.95, armR: 0.95, foreL: 0.8, foreR: 0.8, handL: 0.65, handR: 0.65, extra: 0.6 }; // オイラー角（ラジアン, XYZ）
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q2 = new THREE.Quaternion();
 const DOWN = new THREE.Vector3(0, -1, 0);
 
@@ -18,6 +20,7 @@ export class Humanoid {
   vel = new THREE.Vector3();
   target: Pose = {};
   rate = 12;                 // 姿勢を寄せる速さ
+  private cur = new Map<BoneName, number[]>(); private vel3 = new Map<BoneName, number[]>(); private breathT = Math.random() * 6;
   hipDrop = 0; hipLean = 0;  // 腰の沈みと前傾（姿勢から指定）
   mats: THREE.ShaderMaterial[] = [];
   private feet: Foot[];
@@ -80,12 +83,23 @@ export class Humanoid {
     this.shadow.position.set(this.pos.x + 0.25 * sc, this.pos.y + 0.03, this.pos.z - 0.2 * sc); this.shadow.scale.set(0.62 * sc, 1, 0.5 * sc);
     this.root.rotation.y = this.yaw;
     // 姿勢を目標へ寄せる（動き出しと止めに緩急）
-    const k = 1 - Math.exp(-this.rate * dt);
+    // 姿勢はばねで追う：溜めから振り抜くと少し行き過ぎて戻り、末端（前腕・手・頭）は胴より遅れて付いてくる
+    this.breathT += dt;
+    const sub = Math.max(1, Math.ceil(dt / 0.008)), h = dt / sub;
     for (const n of BONES) {
       if (n === 'thighL' || n === 'thighR' || n === 'shinL' || n === 'shinR' || n === 'footL' || n === 'footR') continue;
       const t = this.target[n];
-      _q.setFromEuler(_e.set(t ? t[0] : 0, t ? t[1] : 0, t ? t[2] : 0, 'XYZ'));
-      this.rig.bones[n].quaternion.slerp(_q, k);
+      let cur = this.cur.get(n), vel = this.vel3.get(n);
+      if (!cur) { cur = [0, 0, 0]; vel = [0, 0, 0]; this.cur.set(n, cur); this.vel3.set(n, vel); }
+      const lag = LAG[n] ?? 1;
+      const w = this.rate * lag, zeta = this.rate > 14 ? 0.62 : 0.85;   // 速い動きほど余韻（行き過ぎ）を残す
+      const tx = (t ? t[0] : 0) + (n === 'chest' ? Math.sin(this.breathT * 1.6) * 0.018 : 0) + (n === 'head' ? Math.sin(this.breathT * 1.6 - 0.6) * 0.008 : 0);
+      const tgt = [tx, t ? t[1] : 0, t ? t[2] : 0];
+      for (let s2 = 0; s2 < sub; s2++) for (let i = 0; i < 3; i++) {
+        const acc = w * w * (tgt[i] - cur[i]) - 2 * zeta * w * vel![i];
+        vel![i] += acc * h; cur[i] += vel![i] * h;
+      }
+      this.rig.bones[n].quaternion.setFromEuler(_e.set(cur[0], cur[1], cur[2], 'XYZ'));
     }
     // 腰：歩幅に応じた沈み＋姿勢の沈み
     const hips = this.rig.bones.hips, rest = this.rig.rest.hips;
