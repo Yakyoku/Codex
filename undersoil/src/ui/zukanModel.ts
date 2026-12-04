@@ -109,6 +109,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const body = physical(0xa9a48e, { roughness: 0.4, transmission: 0.4, thickness: 1.2, transparent: true, opacity: 0.75 });
     const inner = physical(0x7c7660, { roughness: 0.5 }), nuc = physical(0x9a957f, { roughness: 0.4 });
     const ms = await glb('models/creatures/acanthamoeba.glb', (n) => (n === 'acanthamoeba_body_LOD0' || n === 'acanthamoeba_spines' ? body : n === 'acanthamoeba_vacuoles' || n === 'acanthamoeba_granules' ? inner : n === 'acanthamoeba_nucleus' || n === 'acanthamoeba_cv' ? nuc : null));
+    // アカントアメーバの見分けどころ：細胞の約 6 分の 1 の大きさの核が 1 つ、そのまん中に濃い大きな核小体（Khan 2006 ほか）。
+    // 食胞の粒に埋もれて見えなかったので、明視野の顕微鏡のように、うす明るい核と濃い核小体を体の中から透かして見せる
+    { const nm = ms.find((m) => m.name === 'acanthamoeba_nucleus');
+      if (nm) { g.updateMatrixWorld(true); const nb = new THREE.Box3().setFromBufferAttribute(nm.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(nm.matrixWorld), c = nb.getCenter(new THREE.Vector3()), r = Math.min(...nb.getSize(new THREE.Vector3()).toArray()) / 2;
+        nm.material = physical(0xd2cfbd, { roughness: 0.75, transparent: true, opacity: 0.8, depthTest: false }); nm.renderOrder = 5;
+        const nl = new THREE.Mesh(new THREE.SphereGeometry(r * 0.48, 24, 16), physical(0x3e382a, { roughness: 0.6, transparent: true, opacity: 0.95, depthTest: false })); nl.position.copy(c); nl.renderOrder = 6; nl.name = 'acanthamoeba_nucleolus'; g.add(nl); } }
     // 平たい細胞なので、横からだと薄い線にしか見えない。いちばん薄い軸をカメラ（z）に向け、上から見た姿（顕微鏡で見る向き）で見せる
     { const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); if (sz.y < sz.x && sz.y < sz.z) g.rotation.x = Math.PI / 2 - 0.35; else if (sz.x < sz.z) g.rotation.y = Math.PI / 2 - 0.35; else g.rotation.x = -0.35; }
     return { group: g, animate: (t) => { for (const m of ms) { const d = m.morphTargetDictionary, inf = m.morphTargetInfluences; if (d && inf && d.flow !== undefined) inf[d.flow] = 0.5 - 0.5 * Math.cos((t / 8) * Math.PI * 2); } } };
