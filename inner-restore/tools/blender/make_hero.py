@@ -356,6 +356,41 @@ def eye_patch(name, x0, z0, ax, az, lift, rings=6, seg=28):
     ob = L.mesh_object(name, np.array(Vv), F, uvs=np.array(UVv)); ob.data.materials.append(M["eyes"])
     L.select_only(ob); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.remove_doubles(threshold=1e-5); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode="OBJECT")
     return ob
+def ridge(name, m, th0, th1, w, h, x0=0.0, n=48, k=10, sy=1.06, sz=1.04):
+    """ヘルメットの面に沿って、頭頂から後頭部へ走るかまぼこ形の帯（th は真上からの角度。正の向きが後ろ）。両端は細くなる"""
+    Vv, F = [], []
+    for i, th in enumerate(np.linspace(th0, th1, n)):
+        t = i / (n - 1); taper = min(1.0, 4 * t, 4 * (1 - t)) ** 0.6
+        c = np.array([x0, HR * sy * math.sin(th), HR * sz * math.cos(th)]); nn = np.array([0, math.sin(th) / sy, math.cos(th) / sz]); nn /= np.linalg.norm(nn)
+        for j in range(k):
+            a = math.pi * j / (k - 1)
+            Vv.append(tuple(HC + c + np.array([w * taper * math.cos(a), 0, 0]) + nn * (h * taper * math.sin(a) - 0.002)))
+    for i in range(n - 1):
+        for j in range(k - 1): F.append((i * k + j, i * k + j + 1, (i + 1) * k + j + 1, (i + 1) * k + j))
+    F.append(tuple(range(k))[::-1]); F.append(tuple((n - 1) * k + j for j in range(k)))
+    ob = L.mesh_object(name, np.array(Vv), F); ob.data.materials.append(M[m])
+    L.select_only(ob); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode="OBJECT")
+    for p_ in ob.data.polygons: p_.use_smooth = True
+    return ob
+def on_back(th, ph=0.0, lift=0.0):
+    """後頭部の面の点と向き（th：真上からの角度、ph：左右の角度）"""
+    d = np.array([math.sin(ph) * math.sin(th), math.cos(ph) * math.sin(th) * 1.06, math.cos(th) * 1.04]); nn = np.array([d[0], d[1] / 1.06 ** 2, d[2] / 1.04 ** 2]); nn /= np.linalg.norm(nn)
+    return HC + d * HR + nn * lift, nn
+# 第9版：後ろ姿（いつものカメラはこちらを見る）に、頭頂から後頭部への差し色の稜線、研究室の灯のしるし（後ろの灯り）、左右の通気口
+BL, BN = on_back(math.radians(104), 0.0, 0.004)
+bdisc = cyl("bkD", "accent", HR * 0.23, 0.006, BL, tuple(BN)); bring = cyl("bkR", "armor", HR * 0.27, 0.004, BL - BN * 0.002, tuple(BN))
+bflame = usph("bkF", "lamp", HR * 0.135, BL + BN * 0.0035, (1, 1, 1), 16)
+up = np.array([0, 0, 1.0]); up -= BN * up.dot(BN); up /= np.linalg.norm(up); sx = np.cross(BN, up)
+for v in bflame.data.vertices:
+    q = np.array(v.co) - BL; a, b_, c_ = q.dot(sx), q.dot(up), q.dot(BN)
+    b2 = b_ * 1.45 + 0.3 * HR * 0.135; a2 = a * 0.8 * (1 - 0.5 * max(0.0, b_ / (HR * 0.135)))
+    v.co = tuple(BL + sx * a2 + up * b2 + BN * c_ * 0.45)
+vents = []
+for sgn in (1, -1):
+    for i in range(3):
+        P_, N_ = on_back(math.radians(84 + i * 9), sgn * math.radians(52), 0.001)
+        vents.append(cyl(f"vt{sgn}{i}", "accent", HR * 0.05, 0.004, P_, tuple(N_), verts=12))
+        vents[-1].scale = (1, 1, 1)
 rimv = oval_patch("vrimO", "armor", HR * 0.89, HR * 0.73, lift=0.0055, r0=0.88, rings=3)
 md = rimv.modifiers.new("so", "SOLIDIFY"); md.thickness = 0.006; md.offset = 1
 NZ = Z_NECK + 0.02
@@ -364,6 +399,8 @@ helmet = join("helmet", [
     oval_patch("visor", "visor", HR * 0.81, HR * 0.66, lift=0.0045),
     eye_patch("eyeL", HR * 0.27, HR * 0.06, HR * 0.17, HR * 0.2, 0.0055), eye_patch("eyeR", -HR * 0.27, HR * 0.06, HR * 0.17, HR * 0.2, 0.0055),
     rimv,
+    ridge("crest", "accent", math.radians(-18), math.radians(86), HR * 0.09, HR * 0.075),
+    bdisc, bring, bflame, *vents,
     cyl("earL", "accent", HR * 0.24, 0.018, (HC[0] + HR * 0.99, HC[1] + 0.012, HC[2] - 0.01), (1, 0, 0)), cyl("earR", "accent", HR * 0.24, 0.018, (HC[0] - HR * 0.99, HC[1] + 0.012, HC[2] - 0.01), (1, 0, 0)),
     torus("neckRing", "armor", (0, float(prof(np.array([NZ]))[2][0]) if False else float(J["neck"][1]) + 0.004, NZ + 0.012), 0.058, 0.013, (1.06, 1.0, 1)),
 ])

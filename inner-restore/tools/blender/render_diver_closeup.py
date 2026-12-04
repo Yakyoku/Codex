@@ -46,6 +46,7 @@ ims = {}
 if not only or "front" in only: pose(STAND); ims["front"] = shot((1.5, -5.2, 1.25), (0, 0, 1.0), 62, (720, 1080))
 if not only or "back" in only: pose(STAND); ims["back"] = shot((-2.4, 4.8, 1.4), (0, 0, 1.0), 62, (720, 1080))
 if not only or "action" in only: pose(ACTION, 0.2); ims["action"] = shot((3.4, -4.3, 1.1), (0, 0, 0.85), 58, (720, 1080))
+if "head" in only: pose(STAND); ims["head"] = shot((-0.75, 1.9, 1.95), (0, 0, 1.6), 85, (960, 960))   # 後頭部の寄り（ゲームのいつものカメラの向き）
 if not only or "bust" in only: pose(STAND); ims["bust"] = shot((0.9, -2.3, 1.62), (0, 0, 1.52), 80, (960, 960))
 for k, im in ims.items(): im.save(os.path.join(out, f"diver-{k}.jpg"), quality=90)
 if all(k in ims for k in ("front", "back", "action")):

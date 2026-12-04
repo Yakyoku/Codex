@@ -81,7 +81,13 @@ export class Diver {
   private static restyle(src: THREE.MeshPhysicalMaterial, rich: boolean, mesh = ''): THREE.Material {
     const name = src.name;
     if (name === 'glow') { src.emissiveIntensity = 1.8; return src; }
-    if (name === 'lamp') { src.emissiveIntensity = 1.6; return src; }   // 胸の研究室のしるし（灯の炎）
+    if (name === 'lamp') {
+      // 研究室のしるし（灯の炎）：胸と後頭部。後頭部の灯りは、オペレーターの声が届いている間だけ明るく脈打つ（後ろからのカメラでも通信が分かる）
+      if (!mesh.startsWith('helmet')) { src.emissiveIntensity = 1.6; return src; }
+      const l = new THREE.MeshBasicNodeMaterial(); l.name = name;
+      l.colorNode = color(0xffb070).mul(float(1.1).add(Diver.comm.mul(sin(time.mul(7)).mul(0.5).add(1.1))));
+      return l;
+    }
     if (name === 'eyes') {
       // バイザーの目の光（キャラクター⑤）：やわらかなだ円の目が、4 秒あまりごとにまばたきする。治したときは弧（にっこり）になる
       const e = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }); e.name = name;
