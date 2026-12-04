@@ -95,7 +95,8 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
     const m = await makeModel(base, id); if (seq !== loadSeq || !r3) return;
     // 大きさをそろえて、真ん中に置く
     // 2026-12-03：表示されている物だけで大きさを測り、縦長の枠（スマホ・狭い画面）では横に長い物を小さめにして、はみ出さないようにする
-    const box = new THREE.Box3(); m.group.updateMatrixWorld(true); m.group.traverseVisible((o) => { const me = o as THREE.Mesh; if (me.isMesh) box.expandByObject(me); });
+    // シェイプキー（動き）でふくらんだ枠を使うと小さく映るので、元の頂点で測る
+    const box = new THREE.Box3(), tb = new THREE.Box3(); m.group.updateMatrixWorld(true); m.group.traverseVisible((o) => { const me = o as THREE.Mesh; if (me.isMesh) { tb.setFromBufferAttribute(me.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(me.matrixWorld); box.union(tb); } });
     const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3()), s = 2.1 / Math.max(sz.y, Math.max(sz.x, sz.z) / Math.min(1, r3.camera.aspect));
     const holder = new THREE.Group(); m.group.position.sub(c); holder.add(m.group); holder.scale.setScalar(s);
     if (!on) holder.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh) me.material = new THREE.MeshBasicMaterial({ color: 0x0b0907 }); });   // 出会う前は、黒い影だけ

@@ -27,6 +27,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       const nm = new THREE.Mesh(geo, me.material); nm.name = me.name; g.add(nm); me.visible = false;
     }
   };
+  // 形の向きをそろえる：いちばん長い軸を横（x）に、いちばん薄い軸をカメラ（z）に向ける。シェイプキーでふくらんだ枠ではなく、元の頂点で測る
+  const posBox = () => { const b = new THREE.Box3(), t = new THREE.Box3(); g.updateMatrixWorld(true); g.traverseVisible((o) => { const me = o as THREE.Mesh; if (!me.isMesh) return; t.setFromBufferAttribute(me.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(me.matrixWorld); b.union(t); }); return b; };
+  const faceUp = (tilt = 0.3) => {
+    const sz = posBox().getSize(new THREE.Vector3()), ax = [sz.x, sz.y, sz.z], long = ax.indexOf(Math.max(...ax)), thin = ax.indexOf(Math.min(...ax));
+    const e = (i: number) => new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0);
+    const xA = e(long), zA = e(thin), yA = new THREE.Vector3().crossVectors(zA, xA);
+    const m = new THREE.Matrix4().makeBasis(xA, yA, zA).invert(); g.quaternion.setFromRotationMatrix(m); g.rotateX(-tilt);
+  };
   const grain = (file: string, mat: THREE.Material) => glb(`models/grains/${file}.glb`, (n) => (n.endsWith('_LOD0') ? mat : null));
   if (id === 'sand') await grain('quartz_a', physical(0x9aa3b4, { roughness: 0.25, transmission: 0.35, thickness: 1.5, ior: 1.54, clearcoat: 0.6 }));
   else if (id === 'aggregate') await grain('aggregate_a', physical(0x5b4330, { roughness: 0.95 }));
@@ -59,10 +67,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const body = physical(0x9a9264, { roughness: 0.35, transmission: 0.45, thickness: 1.5, transparent: true, opacity: 0.8 });
     const vac = physical(0x6f6440, { roughness: 0.5 }), nuc = physical(0x8a8676, { roughness: 0.5 });
     await glb('models/creatures/colpoda.glb', (n) => (n === 'colpoda_body_LOD0' ? body : n === 'colpoda_vacuoles_LOD0' ? vac : n === 'colpoda_macronucleus' ? nuc : null));
+    // そら豆（腎臓）の形と口のくぼみが分かる向き（平たい面をカメラへ）
+    faceUp(0.15);
   } else if (id === 'paramacrobiotus-metropolitanus') {
     const body = physical(0xa5926c, { roughness: 0.45, transmission: 0.3, thickness: 3, transparent: true, opacity: 0.9 });
     const inner = physical(0x4d3f1c, { roughness: 0.6 });
     const ms = await glb('models/creatures/tardigrade.glb', (n) => (n.startsWith('tardigrade_body_LOD0') ? body : n.startsWith('tardigrade_inner_LOD0') ? inner : null));
+    // 正面からだと小さな丸にしか見えない。体の長い軸を横に、少し上から見下ろして、8 本の脚と爪が見える向き
+    { const sz = posBox().getSize(new THREE.Vector3()); if (sz.z > sz.x) g.rotation.y = Math.PI / 2; g.rotateX(0.45); }
     const KEYS = ['walk_a', 'walk_b', 'walk_c', 'walk_d'];
     return { group: g, animate: (t) => { const x = (t * 1.6) % 4, i = Math.floor(x), f = x - i; for (const m of ms) { const d = m.morphTargetDictionary!, inf = m.morphTargetInfluences!; inf.fill(0); inf[d[KEYS[i]]] = 1 - f; inf[d[KEYS[(i + 1) % 4]]] = f; } } };
   } else if (id === 'rhizophagus-irregularis') {
