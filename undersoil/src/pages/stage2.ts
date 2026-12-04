@@ -21,7 +21,7 @@ async function main() {
   const { renderer, isWebGPU } = await createRenderer(canvas, rendererPref());
   const tier = (Q.get('tier') as QualityTier | null) ?? (savedTier() as QualityTier | null) ?? pickTier(device, isWebGPU);
   const hud = makeHud($('hud'), { device, isWebGPU, tier });
-  const st = await createStage2(renderer, '../', tier); const { scene, camera, world } = st;
+  const st = await createStage2(renderer, '../', tier, Q.get('zone') === '2' ? 2 : 1); const { scene, camera, world } = st;
   const focus = uniform(14);
   const post = Q.has('nopost') || !st.q.post.length ? null : makePost(renderer, scene, camera, st.q.post, { distance: focus as never, range: 9, bokeh: 2.2 });
   const resize = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, st.q.maxDpr)); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
@@ -116,7 +116,7 @@ async function main() {
     const frozen = freeze > 0 && frames >= freeze; if (frozen) renderer.setAnimationLoop(null);
     W.__s2 = st;
     W.__redraw = () => { if (post) post.render(); else renderer.render(scene, camera); };
-    W.__state = { ready: frames > 3, frozen, frames, isWebGPU, tier, device, errors, stats: world.stats, hairs: st.root.hairCount, ink: st.root.inkCount, zone: +zoneT.toFixed(2), flows: { ...st.flows.counts, got: st.flows.got, sugars: st.flows.sugars, fed: st.flows.fed, placed: sugarN, level: +st.flows.level.toFixed(2) }, fixed: fixed ? [...fixed.pos.toArray(), ...fixed.look.toArray()].map((x) => +x.toFixed(2)) : null, dwellers: st.dwellers.counts, spots: st.dwellers.spots(), microbes2: st.microbes2.counts, spots2: st.microbes2.spots(), views: [0.55, 0.92].map((u) => { const v = st.root.viewFrom(u, u < 0.9 ? 70 : 55); return [...v.pos.toArray(), ...v.look.toArray()].map((x) => +x.toFixed(1)); }), rootA: st.root.curve.getPointAt(0).toArray(), rootB: st.root.curve.getPointAt(1).toArray(), rootR: st.root.radius };
+    W.__state = { ready: frames > 3, frozen, frames, isWebGPU, tier, device, errors, stats: world.stats, hairs: st.root.hairCount, ink: st.root.inkCount, zone: +zoneT.toFixed(2), area: st.zone, dry: st.dryCells, water: world.grid.cells.map((c) => +c.water.toFixed(2)), flows: { ...st.flows.counts, got: st.flows.got, sugars: st.flows.sugars, fed: st.flows.fed, placed: sugarN, level: +st.flows.level.toFixed(2) }, fixed: fixed ? [...fixed.pos.toArray(), ...fixed.look.toArray()].map((x) => +x.toFixed(2)) : null, dwellers: st.dwellers.counts, spots: st.dwellers.spots(), microbes2: st.microbes2.counts, spots2: st.microbes2.spots(), views: [0.55, 0.92].map((u) => { const v = st.root.viewFrom(u, u < 0.9 ? 70 : 55); return [...v.pos.toArray(), ...v.look.toArray()].map((x) => +x.toFixed(1)); }), rootA: st.root.curve.getPointAt(0).toArray(), rootB: st.root.curve.getPointAt(1).toArray(), rootR: st.root.radius };
   };
   renderer.setAnimationLoop(frame);
 }
