@@ -33,14 +33,14 @@ function innerMaterial(opacity: number, col: [number, number, number]) {
   const m = new THREE.MeshPhysicalNodeMaterial({ transparent: true, depthWrite: false });
   m.colorNode = vec3(...col); m.roughnessNode = float(0.5); m.opacityNode = float(opacity); return m;
 }
-function ciliaMaterial() {
+export function ciliaMaterial(k = 0.14) {
   // 繊毛の殻：輪郭から内側へ、繊毛の長さぶんの淡い帯。列ごとのすじに、後ろへ流れる波をかける。自分では光らない
   const m = new THREE.MeshStandardNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const edge = pow(smoothstep(0.75, 0.0, abs(dot(normalView, positionViewDirection))), 2.0);
   const u = uv(); const row = fract(u.x.mul(80.0)); const line = smoothstep(0.0, 0.35, row).mul(smoothstep(1.0, 0.65, row));
   const wave = sin(u.y.mul(42.0).sub(time.mul(26.0)).add(u.x.mul(240.0))).mul(0.5).add(0.5);
   m.colorNode = vec3(0.75, 0.74, 0.7); m.roughnessNode = float(0.6);
-  m.opacityNode = edge.mul(mix(float(0.25), float(1), line)).mul(mix(float(0.55), float(1), wave)).mul(0.14);   // 繊毛は細く、写真ではふちにかすかに見えるだけ
+  m.opacityNode = edge.mul(mix(float(0.25), float(1), line)).mul(mix(float(0.55), float(1), wave)).mul(k);   // 繊毛は細く、写真ではふちにかすかに見えるだけ
   return m;
 }
 

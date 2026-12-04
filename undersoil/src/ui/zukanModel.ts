@@ -2,6 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { loadGLB } from '../core/assets';
 import { buildSeed } from '../game/seed';
+import { ciliaMaterial } from '../game/creatures';
 
 const makeRngZ = (seed: number) => { let x = seed * 9301 + 49297; return () => ((x = (x * 9301 + 49297) % 233280) / 233280); };
 export type Model = { group: THREE.Object3D; animate?: (t: number) => void; cut?: (on: boolean) => void };
@@ -67,7 +68,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
   } else if (id === 'colpoda') {
     const body = physical(0x9a9264, { roughness: 0.35, transmission: 0.45, thickness: 1.5, transparent: true, opacity: 0.8 });
     const vac = physical(0x6f6440, { roughness: 0.5 }), nuc = physical(0x8a8676, { roughness: 0.5 });
-    await glb('models/creatures/colpoda.glb', (n) => (n === 'colpoda_body_LOD0' ? body : n === 'colpoda_vacuoles_LOD0' ? vac : n === 'colpoda_macronucleus' ? nuc : null));
+    // 繊毛虫の見分けどころ：体のふち全体に毛羽立つ短い繊毛。列に沿って波が伝わるように順に打つ（メタクロナル波）。図鑑ではゲームより少し濃く見せる
+    const cil = ciliaMaterial(0.4);
+    const cm = await glb('models/creatures/colpoda.glb', (n) => (n === 'colpoda_body_LOD0' ? body : n === 'colpoda_vacuoles_LOD0' ? vac : n === 'colpoda_macronucleus' ? nuc : n === 'colpoda_cilia_LOD0' ? cil : null));
+    for (const m of cm) if (m.name === 'colpoda_cilia_LOD0') m.renderOrder = 9;
     // そら豆（腎臓）の形と口のくぼみが分かる向き（平たい面をカメラへ）
     faceUp(0.15);
   } else if (id === 'paramacrobiotus-metropolitanus') {
