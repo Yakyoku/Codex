@@ -279,13 +279,16 @@ if STAGE >= 4:
     def skirt(t, a):
         j = int(round(a / (2 * math.pi) * 48)) % 48
         z = zTop + (zHem - zTop) * t
-        flare = 0.03 + 0.2 * t ** 1.6                          # 裾ほど広がる
-        fold = (0.006 + 0.03 * t) * math.sin(a * 13 + t * 2.5) + 0.012 * t * math.sin(a * 5 + 1.3)
+        # 風を受けて片側（阿形は左、吽形は右）へ大きく翻る裾：像の裳のように遠目でも形が立つ
+        wind = 1 if KIND == 'a' else -1
+        side = math.cos(a) * wind                               # 翻る側で +1
+        flare = 0.03 + 0.26 * t ** 1.5 + 0.2 * t ** 2.2 * max(0.0, side) ** 1.5
+        fold = (0.008 + 0.042 * t) * math.sin(a * 11 + t * 2.5) + 0.02 * t * math.sin(a * 4 + 1.3)
         r = rad0[j] * (1 + 0.15 * t) + flare + fold
-        sx = 1.18                                              # 横に広い
+        sx = 1.22                                              # 横に広い
         x = math.cos(a) * r * sx; y = yc + math.sin(a) * r
-        # 裾は外へ翻る
-        z += 0.05 * t ** 3 * math.sin(a * 2 + 0.6)
+        # 裾は外へ翻り、翻る側は持ち上がる
+        z += 0.05 * t ** 3 * math.sin(a * 2 + 0.6) + 0.16 * t ** 2.5 * max(0.0, side) ** 2
         return Vector((x, y, z))
     skirtOb = tube('skirt', 26, 96, skirt); skirtOb['col'] = (0.44, 0.54, 0.32); skirtOb['loose'] = 'skirt'; parts.append(skirtOb)
     # 腰の折り返し（縁）と帯
