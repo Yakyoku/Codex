@@ -119,7 +119,7 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
         for (const m of a.active) m.visible = !isCyst; for (const m of a.cyst) m.visible = isCyst; if (isCyst) a.bac.visible = false;
         // はう：毎秒約 0.8µm（0.08 単位。実際の速さの上のほう）で、粒の表面に沿って進む。仮足を流し出しては体が追いつく（周期 8 秒。△）
         if (!isCyst) {
-          a.n.addScaledVector(a.head, (0.08 * dt) / a.c.r).normalize(); a.head.addScaledVector(a.n, -a.head.dot(a.n)).normalize();
+          a.n.addScaledVector(a.head, (0.08 * dt) / (a.c.r * (1.08 / 0.9))).normalize(); a.head.addScaledVector(a.n, -a.head.dot(a.n)).normalize();
           a.head.applyAxisAngle(a.n, Math.sin(t * 0.13 + a.ph) * 0.02 * dt * 10);
           const f = 0.5 - 0.5 * Math.cos(t * ((2 * Math.PI) / 8) + a.ph);
           for (const m of a.morph) if (m.morphTargetInfluences) m.morphTargetInfluences[0] = f;
@@ -130,7 +130,8 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
           a.bac.rotation.y = 0.4 * Math.sin(a.ph + p * 2); a.bac.scale.setScalar(p < 0.6 ? 1 : 1 - 0.65 * sm((p - 0.6) / 0.4)); a.bac.visible = p < 0.96;
           if (a.cv) a.cv.scale.setScalar(0.5 + 0.5 * Math.abs(Math.sin(t * 0.12 + a.ph)));
         }
-        a.root.position.set(a.c.x, a.c.y, a.c.z).addScaledVector(a.n, a.c.r + (isCyst ? 0.8 : 0.1));
+        // 2026-12-04：当たり判定の球は見た目の粒の 9 割（world.ts）。見た目の表面（ゆがみ ±12% の上側）に置かないと、粒の中に埋まって見えない（microbes2.ts と同じ）
+        a.root.position.set(a.c.x, a.c.y, a.c.z).addScaledVector(a.n, a.c.r * (1.08 / 0.9) + (isCyst ? 0.8 : 0.1));
         // 体の上（+Y）を粒の外向き、前（−Z）を進む向きに
         zA.copy(a.head).negate(); xA.crossVectors(a.n, zA); basis.makeBasis(xA, a.n, zA); a.root.quaternion.setFromRotationMatrix(basis);
       }

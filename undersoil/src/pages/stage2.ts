@@ -42,6 +42,7 @@ async function main() {
   const setView = (f: typeof fixed) => { fog.density = f?.fog ?? fog0; if (f?.clear) world.hideAlong(f.pos, f.cutTo ?? f.look, f.clear); else world.hideAlong(null); };
   // 2026-12-04：生き物の紹介でも、カメラと生き物のあいだの粒を隠す。生き物が乗っている粒は隠さないよう、隠す線は生き物の手前（clear＋1.5）で止める
   const clearTo = (v: { pos: THREE.Vector3; look: THREE.Vector3 } | null, clear: number) => v && { ...v, clear, cutTo: v.look.clone().add(v.pos.clone().sub(v.look).normalize().multiplyScalar(clear + 1.5)) };
+  // アメーバは平たいので、up を大きくして真上寄りから見る（横からだと薄くて粒と見分けられない）。
   // 根が視線をさえぎらない向きを選ぶ：同じ種類の居場所すべてと、まわり 8 方向＋真上を試し、視線と根の中心線の距離（根の太さを引いた残り）が大きいものにする
   const rootPts = Array.from({ length: 60 }, (_, i) => st.root.curve.getPointAt(i / 59)), RR = st.root.radius;
   const rootGap = (a: THREE.Vector3, b: THREE.Vector3) => { let m = Infinity; const q = new THREE.Vector3(); for (let i = 0; i <= 12; i++) { q.lerpVectors(a, b, i / 12); for (const r of rootPts) m = Math.min(m, q.distanceTo(r) - RR); } return m; };
@@ -54,7 +55,7 @@ async function main() {
   const spotOf = (id: string) => {
     const d = st.dwellers.spots(), m = st.microbes2.spots(), nA = st.dwellers.counts.amoeba, nC = m.length - st.microbes2.counts.streptomyces;
     const at = (v: number[] | undefined, dist: number) => { if (!v) return null; const p = new THREE.Vector3(v[0], v[1], v[2]), n = new THREE.Vector3(v[3], v[4], v[5]); const side = new THREE.Vector3(1, 0, 0).cross(n).normalize(); return { pos: p.clone().addScaledVector(n, dist).addScaledVector(side, dist * 0.5), look: p }; };
-    if (id === 'acanthamoeba') return clearTo(bestView(d.slice(0, nA), 5), 1.2);
+    if (id === 'acanthamoeba') return clearTo(bestView(d.slice(0, nA), 5, 2.2), 1.2);
     if (id === 'acrobeloides') {
       // 線虫は通り道を往復して動くので、カメラが横からついていく（体長 40 単位が入る 30 単位の距離。根にさえぎられない側。隠す粒は 0.5 秒ごとに更新）
       const now = () => { const v = st.dwellers.spots()[st.dwellers.counts.amoeba]; if (!v) return null; const p = new THREE.Vector3(v[0], v[1], v[2]), h = new THREE.Vector3(v[3], v[4], v[5]); const sd = h.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(), a = p.clone().addScaledVector(sd, 30).add(new THREE.Vector3(0, 8, 0)), b = p.clone().addScaledVector(sd, -30).add(new THREE.Vector3(0, 8, 0)); return clearTo({ pos: rootGap(a, p) >= rootGap(b, p) ? a : b, look: p }, 7); };
@@ -75,8 +76,8 @@ async function main() {
   let inkT = Q.get('ink') !== null ? 1 : 0, inkV = 0, inkView: { pos: THREE.Vector3; look: THREE.Vector3 } | null = null; const inkBtn = $('ink'), inkNote = $('inkNote');
   const setInk = (on: boolean) => { inkT = on ? 1 : 0; inkBtn.textContent = on ? '墨汁をぬく' : '墨汁（ぼくじゅう）を入れる'; inkBtn.setAttribute('aria-pressed', String(on)); inkNote.hidden = !on; if (on) { hideCard(); scope.hide?.(); fixed = spotOf('root-mucilage'); inkView = fixed; setView(fixed); } };
   inkBtn.addEventListener('click', () => setInk(inkT === 0));
-  if (inkT) setTimeout(() => setInk(true), 600);
-  const cardQ = Q.get('card'); if (cardQ) setTimeout(() => meet(cardQ), 600);
+  // URL の ?ink・?card は、描画が始まって生き物の位置が決まってから開く（2026-12-04：最初の描画より前に開くと、動く生き物の位置がまだ原点で、カメラが原点を向いていた）
+  const cardQ = Q.get('card'); const startQ = () => { if (inkT) setInk(true); else if (cardQ) meet(cardQ); };
   await renderer.compileAsync(scene, camera);
   let last = 0, frames = 0, tu = 0.02;
   const frame = (now: number) => {
@@ -89,9 +90,9 @@ async function main() {
     else if (camT !== null) place(Number(camT)); else { tu = (tu + dt * 0.012) % 1; place(0.02 + 0.9 * (0.5 - 0.5 * Math.cos(tu * Math.PI * 2))); }
     st.update(dt);
     if (post) post.render(); else renderer.render(scene, camera);
-    hud.tick(now); frames++;
+    hud.tick(now); frames++; if (frames === 6) startQ();
     const frozen = freeze > 0 && frames >= freeze; if (frozen) renderer.setAnimationLoop(null);
-    W.__state = { ready: frames > 3, frozen, frames, isWebGPU, tier, device, errors, stats: world.stats, hairs: st.root.hairCount, ink: st.root.inkCount, dwellers: st.dwellers.counts, spots: st.dwellers.spots(), microbes2: st.microbes2.counts, spots2: st.microbes2.spots(), views: [0.55, 0.92].map((u) => { const v = st.root.viewFrom(u, u < 0.9 ? 70 : 55); return [...v.pos.toArray(), ...v.look.toArray()].map((x) => +x.toFixed(1)); }), rootA: st.root.curve.getPointAt(0).toArray(), rootB: st.root.curve.getPointAt(1).toArray(), rootR: st.root.radius };
+    W.__state = { ready: frames > 3, frozen, frames, isWebGPU, tier, device, errors, stats: world.stats, hairs: st.root.hairCount, ink: st.root.inkCount, fixed: fixed ? [...fixed.pos.toArray(), ...fixed.look.toArray()].map((x) => +x.toFixed(2)) : null, dwellers: st.dwellers.counts, spots: st.dwellers.spots(), microbes2: st.microbes2.counts, spots2: st.microbes2.spots(), views: [0.55, 0.92].map((u) => { const v = st.root.viewFrom(u, u < 0.9 ? 70 : 55); return [...v.pos.toArray(), ...v.look.toArray()].map((x) => +x.toFixed(1)); }), rootA: st.root.curve.getPointAt(0).toArray(), rootB: st.root.curve.getPointAt(1).toArray(), rootR: st.root.radius };
   };
   renderer.setAnimationLoop(frame);
 }
