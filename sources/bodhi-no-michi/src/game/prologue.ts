@@ -28,6 +28,7 @@ const DIFF: Record<Difficulty, { dmg: number; perfect: number; inka: number; ope
   standard: { dmg: 1, perfect: 0.26, inka: 1, open: 1.5, wind: 1 },
   ascetic: { dmg: 1.5, perfect: 0.16, inka: 0.8, open: 1.0, wind: 0.78 },
 };
+const _occA = new THREE.Vector3(), _occB = new THREE.Vector3();
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
 const angDiff = (a: number, b: number) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
@@ -369,6 +370,8 @@ export class Prologue {
     mk.pos.x = nx; mk.pos.z = nz;
   }
   private lungeV = 0;
+  private dodgeCam = 0; private trunkXZ: number[] | null = null;
+  private ray = new THREE.Raycaster(); private occluders: THREE.Object3D[] | null = null; private occN = 0; private occDist = 1e9;
   private dodgeDir = new THREE.Vector3(); private botDir: THREE.Vector3 | null = null;
   virtue = false;
 
@@ -765,6 +768,56 @@ export class Prologue {
     const cp = Math.cos(this.camPitch), sp = Math.sin(this.camPitch);
     _v2.set(mk.pos.x + Math.sin(this.camYaw) * cp * dist, mk.pos.y + 1.5 + sp * dist + (this.mode === 'trial' ? 0.6 : 0), mk.pos.z + Math.cos(this.camYaw) * cp * dist);
     _v2.y = Math.max(_v2.y, groundY(_v2.x, _v2.z) + 0.5);
+    // 柱や壁がカメラと蓮のあいだに入ったら、その手前までカメラを寄せる（画面が隠れないように）
+    if (++this.occN % 2 === 0 || this.occDist < 1e8) {
+      if (!this.occluders) { this.occluders = []; this.scene.group.traverse(o => { if (o.name === 'gate' || o.name === 'trunk') this.occluders!.push(o); }); }
+      // 中心と、カメラの左右・上下へも見通しの線を伸ばす（カメラの脇の柱も見つける）
+      const from = _occA.copy(mk.pos).setY(mk.pos.y + 1.4), base = _occB.copy(_v2).sub(from); const len = base.length();
+      const fwd = base.clone().normalize(), side = new THREE.Vector3(-fwd.z, 0, fwd.x).normalize();
+      let best = 1e9;
+      for (const [sx, sy] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.2], [0, -0.8]]) {
+        const tgt = _v2.clone().addScaledVector(side, sx); tgt.y += sy;
+        const dir = tgt.sub(from); const l = dir.length(); dir.normalize();
+        this.ray.set(from, dir); this.ray.far = l; this.ray.near = 0.2;
+        const hit = this.ray.intersectObjects(this.occluders, true)[0];
+        if (hit) best = Math.min(best, hit.distance / l * len);
+      }
+      this.occDist = best < 1e8 ? Math.max(1.6, best - 0.6) : 1e9;
+    }
+    if (this.occDist < 1e8) { const from = _occA.copy(mk.pos).setY(mk.pos.y + 1.4); _v2.sub(from).setLength(Math.min(_v2.length(), this.occDist)).add(from); }
+    // カメラのすぐそばに杉の幹があれば、蓮の方へ寄せる（画面の端を幹がふさがないように）
+    {
+      if (!this.trunkXZ) {
+        this.trunkXZ = []; const m = new THREE.Matrix4(), p = new THREE.Vector3();
+        this.scene.group.traverse(o => { const im = o as THREE.InstancedMesh; if (o.name === 'trunk' && im.isInstancedMesh) for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m); p.setFromMatrixPosition(m); this.trunkXZ!.push(p.x, p.z); } });
+      }
+      const A = _occA.copy(mk.pos).setY(mk.pos.y + 1.4);
+      for (let it = 0; it < 6; it++) {
+        let near = false;
+        for (let i = 0; i < this.trunkXZ.length; i += 2) if (Math.hypot(_v2.x - this.trunkXZ[i], _v2.z - this.trunkXZ[i + 1]) < 2.4) { near = true; break; }
+        if (!near) break;
+        _v2.lerp(A, 0.18);
+      }
+    }
+    // 尊格の体がカメラと蓮のあいだに入ったら、カメラを横と上へ逃がす
+    {
+      const A = _occA.copy(mk.pos).setY(mk.pos.y + 1.4);
+      let push = 0, side = 0;
+      for (const d of this.nio) {
+        if (!d.active) continue;
+        const ax = _v2.x - A.x, az = _v2.z - A.z, L2 = ax * ax + az * az || 1;
+        const t = ((d.h.pos.x - A.x) * ax + (d.h.pos.z - A.z) * az) / L2;
+        if (t < 0.05 || t > 1.1) continue;
+        const px = A.x + ax * t, pz = A.z + az * t, dd = Math.hypot(d.h.pos.x - px, d.h.pos.z - pz);
+        const need = 2.2;                                         // 尊格の体の太さ（像高 5m）
+        if (dd < need) { push = Math.max(push, (need - dd) / need); side = Math.sign((d.h.pos.x - px) * az - (d.h.pos.z - pz) * ax) || 1; }
+      }
+      this.dodgeCam = damp(this.dodgeCam, push * side, 3, dt);
+      if (Math.abs(this.dodgeCam) > 0.01) {
+        const ax = _v2.x - A.x, az = _v2.z - A.z, L = Math.hypot(ax, az) || 1;
+        _v2.x += (-az / L) * this.dodgeCam * -3.2; _v2.z += (ax / L) * this.dodgeCam * -3.2; _v2.y += Math.abs(this.dodgeCam) * 2.4;
+      }
+    }
     if (!this.camInit) { this.camPos.copy(_v2); this.camLook.copy(_v); this.camInit = true; }
     const k = 1 - Math.exp(-7 * dt);
     this.camPos.lerp(_v2, k); this.camLook.lerp(_v, k);

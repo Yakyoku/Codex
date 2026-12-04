@@ -203,6 +203,7 @@ export async function buildPrologue(): Promise<PrologueScene> {
     const list = spots.filter((sp, i) => i % 2 === v % 2 && nearOf(sp) === near);
     if (!list.length) continue;
     const im = new THREE.InstancedMesh(cedarGeo(31 + v * 17, 0, false), cedarMat, list.length);
+    im.name = 'trunk';
     list.forEach((sp, i) => {
       const k = 0.8 + sp[2] * 0.7;
       q.setFromEuler(new THREE.Euler((r() - 0.5) * 0.05, r() * 6.28, (r() - 0.5) * 0.05));
@@ -252,7 +253,7 @@ export async function buildPrologue(): Promise<PrologueScene> {
   }
 
   // 山門：素木（しらき）の八脚門。基壇の上、左右の間に二尊が立つ
-  const gate = new THREE.Group(); gate.position.set(0, 0, GATE_Z);
+  const gate = new THREE.Group(); gate.position.set(0, 0, GATE_Z); gate.name = 'gate';
   const wood = wcMaterial({ tint: 0xa98b74, worldAnchor: true, noiseScale: 0.8, bands: [0.42, 0.72], dens: [1.9, 1.15, 0.6], mottle: 1.1, grain: 0.3, dry: 0.16, rim: 0.5, line: 1 });
   const woodDark = wcMaterial({ tint: 0x75677a, worldAnchor: true, noiseScale: 0.8, dens: [2.0, 1.5, 1.1], mottle: 1.0, grain: 0.3, dry: 0.1, line: 0.7 });
   const plaster = wcMaterial({ tint: 0xf1ebdd, worldAnchor: true, noiseScale: 0.7, dens: [1.3, 0.7, 0.25], mottle: 0.8, grain: 0.4, dry: 0.2, line: 0.7 });
