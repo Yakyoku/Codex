@@ -2,6 +2,11 @@
 
 「続けて」と言われたら、まずこの文書と `ART_BIBLE.md` を読み、下の「次の一手」から再開する。
 
+## 評価と改善の仕組み（2026-12-05 から）
+- 進捗ページ：`public/progress.html`（データは `public/progress.json`）。公開後の URL は https://bodhi-no-michi-yakyoku.netlify.app/progress.html
+- 30 分ごとの自走：定期実行 2 本（毎時 07 分 `trig_01PZG9qvQxLBw6oeRFUJe9TA`、毎時 37 分 `trig_01P8KsSrc9j9pabkkiqV9rAb`）。全観点 10 点で両方を止める。
+- 公開は 1 日 1 回、日本時間 17 時台だけ（main へ push すると Netlify に公開される）。それ以外は作業ブランチへの push だけ。記録は `PUBLISH_LOG.txt`。
+
 ## いまの到達点（M0 完了、M1 は「遊べるが、絵は合格点に未達」）
 - 公開の経路：`games/bodhi-no-michi/` へ push → GitHub Actions → https://bodhi-no-michi-yakyoku.netlify.app/ （開通・200 確認済み）
 - 水彩の描画：案 A/B/C を比較し C（物体シェーダー＋軽い後処理）を採用。`ART_BIBLE.md` に理由。
