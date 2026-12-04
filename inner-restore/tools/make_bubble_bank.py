@@ -4,6 +4,7 @@
    やること：音の立ち上がり（スペクトルの増え方）を見つけ、前が静かで、はっきりした粒を選ぶ。
      粒ごとに 60〜220ms、出だし 10ms（立ち上がりの 8ms 前から）・終わり 25ms でなめらかに（プツッとならないように）、低いうなり（90Hz 以下）と 4kHz より上を削り、大きさをそろえる。
      明るさ（重心の周波数）の違う粒を混ぜて 14 個。
+   AAC は 4kHz で帯域を切って書き出す（切らないと、圧縮の雑音が 5kHz より上に出て、静かな区域で「プツッ」と数えられた）。
    出力：public/static/audio/sfx/bubbles.m4a と、各粒の位置 src/data/bubbles.json
    使い方：python3 tools/make_bubble_bank.py   （元の録音は無ければ archive.org から取ってくる） """
 import numpy as np, subprocess, os, json, urllib.request, tempfile
@@ -52,6 +53,6 @@ for c in pick:
 y = np.concatenate(out).astype(np.float32)
 os.makedirs(os.path.join(ROOT, "public/static/audio/sfx"), exist_ok=True)
 wav = os.path.join(tmp, "bubbles_bank.f32"); y.tofile(wav)
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", wav, "-c:a", "aac", "-b:a", "64k", os.path.join(ROOT, "public/static/audio/sfx/bubbles.m4a")], check=True)
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", wav, "-c:a", "aac", "-b:a", "64k", "-cutoff", "4000", os.path.join(ROOT, "public/static/audio/sfx/bubbles.m4a")], check=True)
 json.dump({"source": "Albert Murillo「Burbujas En La Piscina」CC0 1.0 https://archive.org/details/BurbujasEnLaPiscina", "grains": meta}, open(os.path.join(ROOT, "src/data/bubbles.json"), "w"), ensure_ascii=False)
 print(len(meta), "grains", round(len(y) / SR, 2), "s", [m[2] for m in meta])

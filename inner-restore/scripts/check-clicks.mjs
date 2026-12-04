@@ -17,7 +17,7 @@ for (const z of zones) {
     const mt = MediaRecorder.isTypeSupported('audio/webm;codecs=pcm') ? 'audio/webm;codecs=pcm' : 'audio/webm';
     await new Promise((r) => setTimeout(r, 0)); const rec = new MediaRecorder(window.__audioTap, { mimeType: mt }); const chunks = []; rec.ondataavailable = (e) => chunks.push(e.data); rec.start();
     const t0 = performance.now(); const events = []; const mark = (n) => events.push([n, (performance.now() - t0) / 1000]);
-    const run = async (sec, f, name) => { if (name) mark(name); window.__force = { pitch: 0.3, ...f }; const s = performance.now(); while (performance.now() - s < sec * 1000) { window.__advance(1); await new Promise((r) => setTimeout(r, 30)); } };
+    const run = async (sec, f, name) => { if (name) mark(name); window.__force = { x: 0, y: 0, pitch: 0.3, ...f }; const s = performance.now(); while (performance.now() - s < sec * 1000) { window.__advance(1); await new Promise((r) => setTimeout(r, 30)); } };
     await run(1.5, { x: 0, y: 0 }, '静か');
     for (let i = 0; i < 6; i++) { await run(0.3, { fire: true, pitch: 0.35 }, '光を出す'); await run(0.3, {}, '光を止める'); }
     for (let i = 0; i < 3; i++) { await run(0.6, { scan: true }, 'スキャン'); await run(0.3, {}); }

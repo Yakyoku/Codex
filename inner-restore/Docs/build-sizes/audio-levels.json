@@ -1,32 +1,18 @@
 {
- "at": "2026-12-03T20:27:19.852Z",
+ "at": "2026-12-04T02:12:34.882Z",
  "zones": {
   "villi": {
    "all": {
-    "LUFS": -21.3,
-    "peak_dBTP": -3.2
+    "LUFS": -21.9,
+    "peak_dBTP": -3
    },
    "music": {
-    "LUFS": -22.6,
-    "peak_dBTP": -10.5
+    "LUFS": -23.4,
+    "peak_dBTP": -12.3
    },
    "sfx": {
-    "LUFS": -26.6,
-    "peak_dBTP": -3.2
-   }
-  },
-  "myo": {
-   "all": {
-    "LUFS": -22.3,
-    "peak_dBTP": -3.2
-   },
-   "music": {
-    "LUFS": -24.2,
-    "peak_dBTP": -10.6
-   },
-   "sfx": {
-    "LUFS": -26.8,
-    "peak_dBTP": -3.2
+    "LUFS": -26,
+    "peak_dBTP": -3
    }
   }
  },

@@ -2,6 +2,7 @@
 // ユーザーの操作のあとで start() を呼ぶこと。
 import { verbOf, makeImpulse } from './verb';
 import BUB from '../data/bubbles.json';
+import STEP from '../data/steps.json';
 export class GameAudio {
   ctx: AudioContext | null = null;
   private master!: GainNode; private muffle!: BiquadFilterNode;
@@ -29,6 +30,7 @@ export class GameAudio {
     this.music = c.createGain(); this.sfx = c.createGain();
     // 本物の水の泡の録音から切り出した粒（tools/make_bubble_bank.py、CC0）。読めなければ、合成した泡だけで鳴らす
     void fetch('/static/audio/sfx/bubbles.m4a').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? c.decodeAudioData(b) : null)).then((buf) => { if (buf) this.bubBank = buf; }).catch(() => {});
+    void fetch('/static/audio/sfx/steps.m4a').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? c.decodeAudioData(b) : null)).then((buf) => { if (buf) this.stepBank = buf; }).catch(() => {});
     // 音楽の低音を少し抑え（150Hz 以下を -5dB）、スマホでも聞こえる 300〜600Hz をわずかに持ち上げる。大きなスピーカーでは重みが少し減るが、小さなスピーカーで消えにくくなる
     const ls = c.createBiquadFilter(); ls.type = 'lowshelf'; ls.frequency.value = 150; ls.gain.value = -5 + (({ heart: -4, vessel: -3, lung: -1 } as Record<string, number>)[this.theme] ?? 0);   // 低音の多い器官（心臓・血管）は、さらに抑える
     const pk = c.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 450; pk.Q.value = 0.8; pk.gain.value = 3;
@@ -250,6 +252,9 @@ export class GameAudio {
   /** 足音：濡れた膜を踏む、やわらかく短い音。床の柔らかさ（音の高さ）は器官ごと */
   step(strength: number) {
     const c = this.ctx; if (!c || this.sfxVol <= 0) return; const t = c.currentTime;
+    // 録音の1歩があれば、本物の「ちゃぷ」を主にして、合成の音はやわらかい芯として小さく重ねる（音の第2ラウンド㉙）
+    const real = !!this.stepBank; if (real) this.realStep(t, strength);
+    if (real) strength *= 0.45;
     const src = c.createBufferSource(); src.buffer = this.noiseBuf ?? (this.noiseBuf = this.noise(1)); src.playbackRate.value = 0.8 + Math.random() * 0.4;
     const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = ({ heart: 260, vessel: 320, gut: 380, lung: 520, nose: 600, eye: 700, brain: 480 } as Record<string, number>)[this.theme] ?? 450; bp.Q.value = 1.4;
     // 立ち上がり 20ms・2kHz より上を落とす（心臓の区域で、足音の頭が「プツッ」と数えられていた。scripts/check-clicks.mjs）
@@ -257,6 +262,21 @@ export class GameAudio {
     const e = c.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.12 * strength, t + 0.02); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
     const pan = c.createStereoPanner(); this.foot = -this.foot; pan.pan.value = this.mono ? 0 : 0.18 * this.foot;   // 左右の足で、わずかに左右に振る
     src.connect(bp); bp.connect(lpf); lpf.connect(e); e.connect(pan); pan.connect(this.sfx); src.start(t, Math.random() * 0.5); src.stop(t + 0.2);
+  }
+  private stepBank?: AudioBuffer; private stepLast = -1;
+  /** 録音した水の中の1歩を鳴らす。床の柔らかい器官（心臓・血管）ほど低く・こもらせ、肺や目は明るく */
+  private realStep(t: number, strength: number) {
+    const c = this.ctx!; const G = STEP.grains as [number, number, number][];
+    let i = Math.floor(Math.random() * G.length); if (i === this.stepLast) i = (i + 1 + Math.floor(Math.random() * (G.length - 1))) % G.length;
+    this.stepLast = i; const [at, len] = G[i];
+    const soft = ({ heart: 0.0, vessel: 0.15, gut: 0.3, brain: 0.5, lung: 0.7, nose: 0.8, eye: 0.9 } as Record<string, number>)[this.theme] ?? 0.5;
+    const s = c.createBufferSource(); s.buffer = this.stepBank!; s.playbackRate.value = (0.72 + 0.2 * soft) * (0.94 + Math.random() * 0.1);   // 元より速くはしない
+    // 2段でこもらせる（1段では、水しぶきの鋭い出だしの高い成分が、静かな区域で「プツッ」と数えられた。scripts/check-clicks.mjs）
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 800 + 1100 * soft; lp.Q.value = 0.5;
+    const lp2 = c.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = lp.frequency.value * 1.3; lp2.Q.value = 0.5;
+    const e = c.createGain(); e.gain.value = 0.07 * strength;   // 0.13 では網膜・小腸の静かな所で、走る⇄止まるの間に小さなプツッが増えた（4〜6 か所）。半分ほどで合成だけの時と同じ数になる
+    const pan = c.createStereoPanner(); pan.pan.value = this.mono ? 0 : -0.18 * this.foot;   // 合成の音と同じ足の側（このあと foot が入れかわる）
+    s.connect(lp); lp.connect(lp2); lp2.connect(e); e.connect(pan); pan.connect(this.sfx); s.start(t, at, len);   // 響きには送らない（足もとの近い音。網膜の明るい響きに送ると、しぶきの高い成分が「プツッ」と数えられた）
   }
   /** 泳ぎ：速さに応じて、水をかく音の大きさと明るさを変える */
   swim(speed: number) { const c = this.ctx; if (!c || !this.swimG) return; const k = Math.min(1, speed / 3); this.swimG.gain.setTargetAtTime(0.14 * k, c.currentTime, 0.2); this.swimLP.frequency.setTargetAtTime(220 + 900 * k, c.currentTime, 0.2); }
