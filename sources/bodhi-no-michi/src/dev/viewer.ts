@@ -53,7 +53,7 @@ export async function runViewer(canvas: HTMLCanvasElement, q: URLSearchParams): 
   }
   st.scene.add(rig.root);
   // 腕を下ろした仮の構え
-  rig.b('armL').rotation.z = -1.0; rig.b('armR').rotation.z = 1.0; rig.b('foreR').rotation.z = 0.6;
+  if (!q.get('tpose')) { rig.b('armL').rotation.z = -1.0; rig.b('armR').rotation.z = 1.0; rig.b('foreR').rotation.z = 0.6; }
   const ground = new THREE.Mesh(new THREE.CircleGeometry(6, 48).rotateX(-Math.PI / 2), wcMaterial({ tint: 0xb8c0b4, worldAnchor: true, flat: 1, dens: [1, 1, 1], line: 0, noiseScale: 0.4 }));
   st.scene.add(ground);
   const tgt = new THREE.Vector3(0, +(q.get('ty') ?? 1.1), 0);

@@ -313,7 +313,7 @@ if STAGE >= 4:
             bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=32, radius1=r, radius2=r, depth=0.04)
             for v in bm.verts: v.co = Vector((sg * xx + v.co.z, shL.y + v.co.y, shL.z + v.co.x - 0.01))
             # 腕の太さに合わせて半径を測り直す
-            ob = new_obj('ring', bm); ob['col'] = (0.84, 0.66, 0.3); ob['fit'] = (sg * xx,); ob['bone'] = ('arm' if xx < 0.66 else 'fore') + ('L' if sg > 0 else 'R'); parts.append(ob)
+            ob = new_obj('ring', bm); ob['col'] = (0.84, 0.66, 0.3); ob['fit'] = (sg * xx,); parts.append(ob)   # 重みは肌から写す（腕を下ろしても肌と一緒に動き、埋まらない）
     # 天衣の輪（頭の後ろ）
     bm = bmesh.new(); bmesh.ops.create_circle(bm, segments=1, radius=0.01)
     bm.free()
@@ -335,18 +335,26 @@ if STAGE >= 4:
     bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=32, radius1=0.036, radius2=0.036, depth=0.014)
     for v in bm.verts: v.co = Vector((v.co.x, eC.y + 0.03 + v.co.y * 0.9, top + 0.0 + v.co.z))
     hb = new_obj('hairband', bm); hb['col'] = (0.84, 0.66, 0.3); hb['bone'] = 'head'; parts.append(hb)
+    hb.data.update()
+    if sum(pl.normal.x * pl.center.x + pl.normal.y * (pl.center.y - eC.y - 0.03) for pl in hb.data.polygons) < 0:
+        bm_ = bmesh.new(); bm_.from_mesh(hb.data); bmesh.ops.reverse_faces(bm_, faces=bm_.faces); bm_.to_mesh(hb.data); bm_.free()
     # 腕輪を腕の太さへ合わせる
     for ob in parts:
         if 'fit' not in ob.keys(): continue
         xx = ob['fit'][0]
         sl = [v.co for v in V if abs(v.co.x - xx) < 0.01 and abs(v.co.z - shL.z) < 0.15]
         cy_ = sum(p.y for p in sl) / len(sl); cz_ = sum(p.z for p in sl) / len(sl)
-        rr = max(math.hypot(p.y - cy_, p.z - cz_) for p in sl) + 0.004
+        rr = max(math.hypot(p.y - cy_, p.z - cz_) for p in sl) + 0.009
         oy = sum(v.co.y for v in ob.data.vertices) / len(ob.data.vertices); oz = sum(v.co.z for v in ob.data.vertices) / len(ob.data.vertices)
         for v in ob.data.vertices:
             d = Vector((0, v.co.y - oy, v.co.z - oz))
             if d.length > 0: d = d.normalized() * rr
             v.co = Vector((v.co.x, cy_ + d.y, cz_ + d.z))
+        # 面を外向きにそろえる（内向きだと外から見て裏面になり、描かれない）
+        me_ = ob.data; me_.update()
+        out_ = sum((pl.normal.y * (pl.center.y - cy_) + pl.normal.z * (pl.center.z - cz_)) for pl in me_.polygons)
+        if out_ < 0:
+            bm_ = bmesh.new(); bm_.from_mesh(me_); bmesh.ops.reverse_faces(bm_, faces=bm_.faces); bm_.to_mesh(me_); bm_.free(); me_.update()
 
 # ── 7. 色（頂点色）と、凹みの重ね塗り ──
 SKIN = (0.8, 0.52, 0.4); HAIR = (0.3, 0.26, 0.26); LIP = (0.66, 0.34, 0.3)
