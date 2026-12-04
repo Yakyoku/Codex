@@ -187,10 +187,11 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
     `<g class="bd-enso-mud"><path d="${ENSO_D}" stroke-width="5.2" stroke-dasharray="15 6 3 8 24 5 2 9"/>` +
     `<path d="${ENSO_D}" stroke-width="1.4" opacity=".5" stroke-dasharray="6 11 19 7" transform="translate(-1.6 1.8)"/></g></svg>` +
     '<span class="bd-enso-k">心</span></div>' +
-    '<div class="bd-body"><span>体</span><i class="bd-body-track"><b class="bd-body-fill"></b></i></div></div>' +
+    '<div class="bd-body"><span>体</span><i class="bd-body-track"><b class="bd-body-fill"></b></i></div>' +
+    '<div class="bd-cap bd-cap-tl"><b>心</b> 焦ると濁る／<b>息</b>で澄む<br><b>体</b> 尽きると座り直し</div></div>' +
     '<div class="bd-hud-tc is-off"><div class="bd-petals">' + PETAL.repeat(5) + '</div>' +
     '<div class="bd-inka-line"><div class="bd-inka-fill"><div class="bd-inka-gold"></div></div></div>' +
-    '<div class="bd-phase"></div></div>' +
+    '<div class="bd-phase"></div><div class="bd-cap bd-cap-tc"><b>印可</b>（認められた度合い）― 満ちると次の段へ</div></div>' +
     '<div class="bd-hud-bc"><div class="bd-breath">' +
     '<svg viewBox="0 0 70 70" aria-hidden="true"><path d="M35 2 C54 1.6 68.4 16 68 35 C67.6 54 54 68.4 35 68 C16 67.6 1.6 54 2 35 C2.4 16 16 2.4 35 2Z"/></svg>' +
     '<div class="bd-breath-in"></div><div class="bd-breath-label"></div></div><div class="bd-hint"></div></div>';
@@ -220,6 +221,7 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
   const hintEl = q<HTMLElement>('.bd-hint');
 
   // 前回の値（変わったときだけ DOM に触る）
+  let capShown = false;
   const last = { visible: false, mind: -1, body: -1, inka: -1, petals: -1, phaseOn: false, phaseName: '', breath: -1, label: '', hint: '', showBreath: true };
 
   function setHud(s: HudState) {
@@ -229,6 +231,7 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
       root.classList.toggle('bd-hud-on', s.visible);
     }
     if (!s.visible) return;
+    if (s.phase === 1 && !capShown) { capShown = true; hud.classList.add('is-intro'); setTimeout(() => hud.classList.remove('is-intro'), 14000); }
 
     const mind = Math.round(clamp01(s.mind) * 40);
     if (mind !== last.mind) {

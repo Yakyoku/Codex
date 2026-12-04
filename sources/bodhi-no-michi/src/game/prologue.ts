@@ -650,9 +650,14 @@ export class Prologue {
     const mk = this.monk, df = DIFF[this.hooks.difficulty()];
     this.audio.sfx('hurt', { pos: this.p3(mk.pos) }); this.stats.hurt++; this.chain = 0;
     this.body = Math.max(0, this.body - 0.22 * df.dmg); this.mind = Math.max(0, this.mind - 0.2);
+    // 崩された理由を毎回示す（状態を変える前に判定）
+    const why = this.ps === 'light' || this.ps === 'heavy' ? '攻めている最中は受けられない ― 構えを観てから'
+      : this.ps === 'breathe' ? '息を整えるのは、尊格から離れてから'
+      : d.move === 'sweep' ? '薙ぎ払いは「躱」で見切る'
+      : '遅すぎた ― 輪が朱になった瞬間に「受」';
     this.ps = 'hurt'; this.pt = 0; this.shake = 0.5;
     const kx = mk.pos.x - d.h.pos.x, kz = mk.pos.z - d.h.pos.z, kl = Math.hypot(kx, kz) || 1; this.dodgeDir.set(kx / kl, 0, kz / kl);
-    this.judge('崩れ', '', 'bad');
+    this.judge('崩れ', why, 'bad');
   }
 
   /** 波が足もとに届いた */
