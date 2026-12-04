@@ -77,7 +77,7 @@ function merge(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
 }
 
 /** 杉：まっすぐな幹と、垂れ下がる枝葉の層。一本を作って多数に写す */
-function cedarGeo(seed: number, detail = 1): THREE.BufferGeometry {
+function cedarGeo(seed: number, detail = 1, foliage = true): THREE.BufferGeometry {
   const r = rng(seed); const parts: THREE.BufferGeometry[] = [];
   const H = 26;
   const trunk = new THREE.CylinderGeometry(0.2, 0.75, H, 8, 6, true).translate(0, H / 2, 0);
@@ -85,7 +85,7 @@ function cedarGeo(seed: number, detail = 1): THREE.BufferGeometry {
   colorize(trunk, (_x, y) => { const t = y / H; return [0.34 - t * 0.06, 0.29 - t * 0.03, 0.35, 0]; });
   parts.push(trunk);
   // 枝葉は、筆で置いた染みのような丸いかたまりを段に重ねる
-  const tiers = 8;
+  const tiers = foliage ? 8 : 0;
   for (let i = 0; i < tiers; i++) {
     const t = i / (tiers - 1);
     const y = 9 + t * (H - 9.5), rad = 4.6 * (1 - t * 0.76) * (0.85 + r() * 0.3);
@@ -202,7 +202,7 @@ export async function buildPrologue(): Promise<PrologueScene> {
     const near = v >= 2;
     const list = spots.filter((sp, i) => i % 2 === v % 2 && nearOf(sp) === near);
     if (!list.length) continue;
-    const im = new THREE.InstancedMesh(cedarGeo(31 + v * 17, near ? 1 : 0), cedarMat, list.length);
+    const im = new THREE.InstancedMesh(cedarGeo(31 + v * 17, 0, false), cedarMat, list.length);
     list.forEach((sp, i) => {
       const k = 0.8 + sp[2] * 0.7;
       q.setFromEuler(new THREE.Euler((r() - 0.5) * 0.05, r() * 6.28, (r() - 0.5) * 0.05));
@@ -210,6 +210,30 @@ export async function buildPrologue(): Promise<PrologueScene> {
     });
     im.frustumCulled = false;
     group.add(im);
+  }
+  // 杉の葉：にじんだ緑の染みを段に重ねる（輪郭に溜まり、染みごとに明暗。上ほど明るく、下と奥は暗い）
+  {
+    const leafMat = blotMaterial({ color: 0x7c9a88, soft: 0.42, edge: 0.55, billboard: true, cutout: true, drift: 0.15 });
+    const per: number[][] = [];
+    for (const sp of spots) {
+      const k = 0.8 + sp[2] * 0.7, base = groundY(sp[0], sp[1]) - 0.4;
+      const tiers = 8, ry = r() * 6.28;
+      for (let i = 0; i < tiers; i++) {
+        const t = i / (tiers - 1);
+        const y = base + (9 + t * 16.5) * k * (0.95 + r() * 0.1), rad = 4.6 * (1 - t * 0.76) * k * (0.85 + r() * 0.3);
+        const n = t < 0.7 ? 4 : 2;
+        for (let j = 0; j <= n; j++) {
+          const a = ry + j * (6.28 / n) + i * 0.7, off = j === n ? 0 : rad * 0.5;
+          const shade = Math.min(1, 0.3 + t * 0.55 + (j === n ? 0.15 : 0) + (r() - 0.5) * 0.25);
+          per.push([sp[0] + Math.cos(a) * off, y + (j === n ? rad * 0.12 : -rad * 0.08), sp[1] + Math.sin(a) * off, rad * (j === n ? 1.0 : 0.85), rad * 0.5, shade]);
+        }
+      }
+    }
+    const leaves = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), leafMat, per.length);
+    const seeds = new Float32Array(per.length * 4);
+    per.forEach((p, i) => { leaves.setMatrixAt(i, m4.compose(tr.set(p[0], p[1], p[2]), q.identity(), sc.set(p[3], p[4], 1))); seeds.set([r(), p[5], r(), 0.5], i * 4); });
+    leaves.geometry.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 4));
+    leaves.frustumCulled = false; group.add(leaves);
   }
 
   // 遠くの山並み：淡い色面を重ねる（遠いほど淡く青く、裾は紙の白へ）

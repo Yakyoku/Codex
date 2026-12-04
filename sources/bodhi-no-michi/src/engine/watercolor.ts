@@ -334,7 +334,7 @@ void main(){
 
 // ───────── 染み（霧・光・花びら・しぶき）：空間に置いた筆の跡 ─────────
 // 板を「にじんだ染みの形」で抜く。加算で光らせず、紙の白か顔料の色で塗る。
-export interface BlotOpts { color: THREE.ColorRepresentation; opacity?: number; soft?: number; edge?: number; streak?: number; billboard?: boolean; drift?: number; white?: number }
+export interface BlotOpts { color: THREE.ColorRepresentation; opacity?: number; soft?: number; edge?: number; streak?: number; billboard?: boolean; drift?: number; white?: number; cutout?: boolean }
 export function blotMaterial(o: BlotOpts): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
@@ -342,7 +342,7 @@ export function blotMaterial(o: BlotOpts): THREE.ShaderMaterial {
       ...G, uColor: { value: new THREE.Color(o.color) }, uOpacity: { value: o.opacity ?? 0.6 }, uSoftB: { value: o.soft ?? 0.5 },
       uEdge: { value: o.edge ?? 0.3 }, uStreak: { value: o.streak ?? 0 }, uDrift: { value: o.drift ?? 0 }, uWhite: { value: o.white ?? 0 },
     },
-    defines: o.billboard ? { BILLBOARD: '' } : {},
+    defines: { ...(o.billboard ? { BILLBOARD: '' } : {}), ...(o.cutout ? { CUTOUT: '' } : {}) },
     vertexShader: /* glsl */`
 uniform float uTime, uDrift; uniform vec3 uWind;
 attribute vec4 aSeed; // インスタンスごとの乱数
@@ -370,7 +370,7 @@ void main(){
 precision highp float;
 layout(location = 0) out highp vec4 oCol;
 layout(location = 1) out highp vec4 gBuf;
-uniform vec3 uColor, uPaper; uniform float uOpacity, uSoftB, uEdge, uStreak, uTime, uWhite, uClarity; uniform vec4 uArt;
+uniform vec3 uColor, uPaper, uAerial; uniform float uOpacity, uSoftB, uEdge, uStreak, uTime, uWhite, uClarity, uAerialK; uniform vec4 uArt;
 varying vec2 vUv; varying vec3 vWorld; varying vec4 vSeed;
 ${NOISE_GLSL}
 void main(){
@@ -387,9 +387,24 @@ void main(){
   body *= 1.0 + (0.5 - tooth) * 0.35 * uArt.z;
   vec3 col = mix(uColor, vec3(1.0), uWhite) * uPaper;
   col *= 1.0 - edge * uEdge * uArt.y;
+  #ifdef CUTOUT
+    // 不透明の染み（木の葉など）：輪郭で切り抜いて奥行きを書く。濃淡は染みごとの明暗（vSeed.y）と空気遠近で
+    if (a < 0.5) discard;
+    float dist = length(cameraPosition - vWorld);
+    col = mix(uColor * mix(0.62, 1.12, vSeed.y), vec3(1.0), uWhite);
+    col = pow(clamp(col, 0.002, 1.0), vec3(mix(1.15, 0.85, body)));     // 染みの中のむら（重ね塗り）
+    col *= 1.0 - edge * uEdge * uArt.y;                                // 縁の溜まり
+    col *= 1.0 + (0.5 - tooth) * 0.12 * uArt.z;
+    col = mix(col, uAerial, clamp((1.0 - exp(-dist * uAerialK)) * 1.0, 0.0, 1.0));
+    float lum = dot(col, vec3(0.299, 0.587, 0.114));
+    col = mix(col, mix(vec3(lum), col, 0.45) * vec3(0.93, 0.88, 0.8), (1.0 - uClarity) * 0.8);
+    oCol = vec4(col * uPaper, 1.0);
+    gBuf = vec4(0.5, 0.5, 1.0, 0.0);
+  #else
   oCol = vec4(col, clamp(body * uOpacity * vSeed.w * 2.0, 0.0, 1.0));
   gBuf = vec4(0.0);
+  #endif
 }`,
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    transparent: !o.cutout, depthWrite: !!o.cutout, side: THREE.DoubleSide,
   });
 }
