@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
 
-export interface Flows { mesh: THREE.InstancedMesh; group: THREE.Group; /** 糖のしずくを置く。そこの細菌が糖からグルコン酸を作り、リンを溶かすので、しばらくリン酸の流れが強まる */ sugar(p: THREE.Vector3): void; readonly sugars: number; update(dt: number): void; set(on: boolean): void; readonly level: number; /** 流れの出どころの中心（カメラを向けるため） */ center(): THREE.Vector3 | null; counts: { phosphate: number; ammonium: number } }
+export interface Flows { mesh: THREE.InstancedMesh; group: THREE.Group; /** 糖のしずくを置く。そこの細菌が糖からグルコン酸を作り、リンを溶かすので、しばらくリン酸の流れが強まる */ sugar(p: THREE.Vector3): void; readonly sugars: number; update(dt: number): void; set(on: boolean): void; readonly level: number; /** 流れの出どころの中心（カメラを向けるため） */ center(): THREE.Vector3 | null; counts: { phosphate: number; ammonium: number }; /** 根毛にとどいた養分（0〜1）。両方が 1 になると、根が伸びる養分がそろう */ readonly got: { phosphate: number; ammonium: number } }
 
 export const FLOW_COLORS = { phosphate: new THREE.Color(1.0, 0.68, 0.25), ammonium: new THREE.Color(0.35, 0.95, 0.75) };
 
@@ -48,9 +48,9 @@ export function buildFlows(opts: {
     mesh.setColorAt(i, FLOW_COLORS[s.kind]);
   };
   const m4 = new THREE.Matrix4(), q = new THREE.Vector3(), one = new THREE.Quaternion();
-  let level = 0, want = 0;
+  let level = 0, want = 0; const got = { phosphate: 0, ammonium: 0 };
   return {
-    mesh, group, get level() { return level; }, get sugars() { return boosts.length; },
+    mesh, group, get level() { return level; }, get got() { return { ...got }; }, get sugars() { return boosts.length; },
     sugar(p) { boosts.push({ p: p.clone(), age: 0 }); if (boosts.length > MAXS) boosts.shift(); },
     center() { if (!srcs.length) refresh(); if (!srcs.length) return null; const c = new THREE.Vector3(); for (const x of srcs) c.add(x.p); return c.divideScalar(srcs.length); },
     get counts() { let p = 0, a = 0; for (const x of pa) if (x) { if (x.kind === 'phosphate') p++; else a++; } return { phosphate: p, ammonium: a }; },
@@ -67,7 +67,7 @@ export function buildFlows(opts: {
       let recolor = false;
       for (let i = 0; i < N; i++) {
         const f = pa[i]; if (!f) continue;
-        f.t += dt * f.sp; if (f.t >= 1) { spawn(i, 0); recolor = true; continue; }
+        f.t += dt * f.sp; if (f.t >= 1) { if (want > 0) got[f.kind] = Math.min(1, got[f.kind] + 1 / (N * (f.kind === 'phosphate' ? 10 : 1.8))); spawn(i, 0); recolor = true; continue; }
         const u = f.t, w = 1 - u;
         q.set(0, 0, 0).addScaledVector(f.a, w * w).addScaledVector(f.c, 2 * w * u).addScaledVector(f.b, u * u);
         const s = Math.sin(Math.PI * u) * 0.8 + 0.2;
