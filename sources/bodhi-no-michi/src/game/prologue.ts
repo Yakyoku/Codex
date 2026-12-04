@@ -18,7 +18,7 @@ type Mode = 'explore' | 'cutscene' | 'trial' | 'done';
 interface Deity {
   h: Nio; st: DState; t: number; active: boolean; home: THREE.Vector3; homeYaw: number;
   move: 'smash' | 'palm' | 'stomp' | 'sweep'; impactIn: number; struck: boolean; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; lastCycle: number;
-  big: boolean; bigOpen: boolean; chargeT: number;
+  big: boolean; bigOpen: boolean; chargeT: number; pincer: boolean;
   wind: number; cool: number; combo: number; feint: number; grace: number; waveR: number; waveHit: boolean; pat: number; spam: number; push: number;
 }
 type Judge = { text: string; sub: string; kind: 'great' | 'good' | 'bad' | 'counter' };
@@ -106,7 +106,7 @@ export class Prologue {
       const ringMat = blotMaterial({ color: 0x3f4a66, opacity: 0, soft: 0.25, edge: 0.9 });
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2), ringMat); ring.renderOrder = 3; ring.visible = false; root.add(ring);
       const home = this.scene.nioHome[i];
-      const d: Deity = { h, st: 'rest', t: 0, active: false, home, homeYaw: i === 0 ? -0.12 : 0.12, move: 'smash', impactIn: 0, struck: false, ring, ringMat, lastCycle: -1, big: false, bigOpen: false, chargeT: 0, wind: 1, cool: 2, combo: 1, feint: 0, grace: 0, waveR: 0, waveHit: false, pat: 0, spam: 0, push: 0 };
+      const d: Deity = { h, st: 'rest', t: 0, active: false, home, homeYaw: i === 0 ? -0.12 : 0.12, move: 'smash', impactIn: 0, struck: false, ring, ringMat, lastCycle: -1, big: false, bigOpen: false, chargeT: 0, pincer: false, wind: 1, cool: 2, combo: 1, feint: 0, grace: 0, waveR: 0, waveHit: false, pat: 0, spam: 0, push: 0 };
       h.place(home.x, home.z, d.homeYaw); h.target = i === 0 ? NIO_A_STAND : NIO_UN_STAND; h.rate = 5;
       h.onStep = () => { if (d.st === 'approach') this.audio.sfx('stomp', { pos: this.p3(h.pos), gain: 0.35 }); };
       this.nio.push(d);
@@ -388,7 +388,8 @@ export class Prologue {
   }
 
   /** 蓮の一手が届いたか。尊格は傷つかず、金剛杵や腕で受け止める（印可が進む） */
-  private judge(text: string, sub: string, kind: Judge['kind']): void { this.judgeQ.push({ text, sub, kind }); }
+  judgeLog: string[] = [];
+  private judge(text: string, sub: string, kind: Judge['kind']): void { this.judgeQ.push({ text, sub, kind }); this.judgeLog.push(text + (sub ? '（' + sub + '）' : '')); if (this.judgeLog.length > 80) this.judgeLog.shift(); }
 
   /** 墨しぶき：受け（藍）・返し（朱）・見事（金） */
   private splash(kind: 0 | 1 | 2, at: THREE.Vector3, n: number, speed: number): void {
@@ -430,11 +431,14 @@ export class Prologue {
     this.stats.hits++;
     if (d.st === 'open') {
       // 返し：大きな一手。尊格は傷つかず、金剛杵で受け止めて半歩下がる
-      this.inka = Math.min(1, this.inka + (heavy ? 0.34 : 0.26) * (d.bigOpen ? 1.5 : 1) * df.inka); this.stats.counter++; d.bigOpen = false;
+      // 息が続くほど返しは深くなる（見事の連続：2連 ×1.25、3連以上 ×1.5）。二尊同時の隙なら ×1.3
+      const chainMul = this.chain >= 3 ? 1.5 : this.chain >= 2 ? 1.25 : 1;
+      const twin = this.nio.filter(x => x.st === 'open').length >= 2 ? 1.3 : 1;
+      this.inka = Math.min(1, this.inka + (heavy ? 0.34 : 0.26) * (d.bigOpen ? 1.5 : 1) * chainMul * twin * df.inka); this.stats.counter++; d.bigOpen = false;
       this.hitstop = 0.16; this.shake = 0.55; this.punch = 1;
       this.audio.sfx('hit', { pos: [_v.x, _v.y, _v.z], gain: 1.2 }); this.audio.sfx('bell', { gain: 0.5 });
       this.splash(1, _v, 22, 7); this.splash(2, _v, 8, 4);
-      this.judge(heavy ? '大返し' : '返し', this.chain > 1 ? `見事 ${this.chain} 連` : '', 'counter');
+      this.judge(heavy ? '大返し' : '返し', (twin > 1 ? '二尊の隙 ' : '') + (this.chain > 1 ? `見事 ${this.chain} 連 ― 返し ×${chainMul}` : ''), 'counter');
       this.flash.position.copy(_v); this.flashT = 0;
       d.st = 'receive'; d.t = -0.35; d.push = 2.6; d.cool = 1.5;
       return;
@@ -508,8 +512,8 @@ export class Prologue {
           const un = this.nio[1];
           if (this.phase === 3 && isA && un.active && un.st === 'approach' && (this.pincerN++ % 3 === 1)) {
             this.startAttack(d, false, 'smash');
-            this.startAttack(un, false, 'stomp');
-            un.wind = un.impactIn = Math.max(0.4, d.wind - 0.35);   // 波は振り下ろしの少し後に足もとへ
+            this.startAttack(un, false, 'stomp'); un.pincer = true;
+            un.wind = un.impactIn = d.wind + 0.1;   // 吽形は阿形の打ち込みの直後に地を踏み、波は受けた後に足もとへ届く
             if (!this.tutPincer) { this.tutPincer = true; this.setHint('挟み撃ち ― 阿形を受けて、すぐ吽形の波を「躱」で跳ぶ。越えたら隙に返す', 7); }
           } else this.startAttack(d);
         }
@@ -680,7 +684,12 @@ export class Prologue {
       this.stats.evade++; this.chain++; this.inka = Math.min(1, this.inka + 0.1 * df.inka); this.mind = Math.min(1, this.mind + 0.1);
       this.audio.sfx('perfectGuard', { pos: this.p3(this.monk.pos), gain: 0.7, pitch: 1.2 }); this.slow = 0.3;
       _v.copy(this.monk.pos).setY(this.monk.pos.y + 0.3); this.splash(2, _v, 8, 3);
-      this.judge('見切り', '波を跳んだ', 'great');
+      if (d.pincer && this.nio.some(x => x !== d && x.st === 'open')) {
+        // 挟み撃ちを「受けて、躱す」で越えた：踏み込んだ吽形にも隙が生まれ、二尊同時の隙になる
+        d.st = 'open'; d.t = -0.4; this.slow = 0.6;
+        this.judge('二尊の隙', '受けて躱した ― どちらへ返しても深く届く', 'great');
+      } else this.judge('見切り', '波を跳んだ', 'great');
+      d.pincer = false;
     } else if (this.ps === 'guard') this.parried(d, false);
     else this.struckBy(d);
   }
