@@ -10,6 +10,7 @@ const HOWTO_HTML = `<div class="bd-howto-in">
   <div class="bd-howto-step"><div class="bd-howto-key shu">受</div><div><b>① 受ける</b>：尊格が構えると、蓮のまわりに<b>墨の輪</b>が現れて縮む。<b>輪が重なって朱に変わった瞬間</b>に「受」。決まれば「<b>見事</b>」。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key shu">攻</div><div><b>② 返す</b>：見事に受けると、尊格の構えが開く（<b>隙</b>）。すぐに「攻」で<b>返し</b>。これがいちばん大きく認められる。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key">躱</div><div><b>③ 躱す</b>：尊格が地を踏むと、<b>墨の波</b>が地面を広がる。届く寸前に「躱」で跳ぶ。</div></div>
+  <div class="bd-howto-step"><div class="bd-howto-key">薙</div><div><b>薙ぎ払い</b>：阿形が金剛杵を背中へ大きく引いたら、受けでは止まらない。<b>「躱」で見切る</b>と、払い抜けた尊格に隙が生まれる。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key">待</div><div><b>間外し</b>：吽形は、輪を途中で止めて間を外す。<b>輪が朱になるまで</b>押さない。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key">息</div><div><b>息を整える</b>：崩されたら、離れて「息」を長押し。左上の「心」と「体」が戻る。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key">心</div><div><b>連打は戒められる</b>：むやみに「攻」を押すと、尊格が素早い一手で戒めてくる。</div></div>

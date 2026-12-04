@@ -17,7 +17,7 @@ type Mode = 'explore' | 'cutscene' | 'trial' | 'done';
 
 interface Deity {
   h: Nio; st: DState; t: number; active: boolean; home: THREE.Vector3; homeYaw: number;
-  move: 'smash' | 'palm' | 'stomp'; impactIn: number; struck: boolean; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; lastCycle: number;
+  move: 'smash' | 'palm' | 'stomp' | 'sweep'; impactIn: number; struck: boolean; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; lastCycle: number;
   wind: number; cool: number; combo: number; feint: number; grace: number; waveR: number; waveHit: boolean; pat: number; spam: number; push: number;
 }
 type Judge = { text: string; sub: string; kind: 'great' | 'good' | 'bad' | 'counter' };
@@ -55,6 +55,9 @@ const N_SMASH = (w: number, s: number): Pose => ({ hips: [0, 0.2 - 0.5 * s, 0], 
   armR: [-0.9 * w + 0.5 * s, 0.3 + 0.9 * s, -0.75 * w + 0.5 * s], foreR: [0, 0.2 + 0.3 * s, -1.5 + 1.3 * s], armL: [0.3, -0.6 + 0.5 * s, -0.7 - 0.3 * s], foreL: [0, -0.8, 0], handL: [0, 0, 0.5] });
 const N_PALM = (w: number, s: number): Pose => ({ hips: [0, -0.5 * w + 0.6 * s, 0], spine: [0.1 * s, -0.3 * w + 0.3 * s, 0], chest: [0.15 * s, -0.4 * w + 0.5 * s, 0], head: [0.2, 0.5 * w - 0.4 * s, 0],
   armL: [0, 0.6 * w - 1.5 * s, -1.0 * w - 0.05 * s], foreL: [0, -1.6 * w + 1.5 * s, 0], handL: [0, 0, 1.2], armR: [0.3, 0.5, 1.0], foreR: [0, 1.0, 0] });
+/** 薙ぎ払い：腰をひねって金剛杵を背中側へ大きく引き、水平に払う（受けでは止まらない。躱して見切る） */
+const N_SWEEP = (w: number, s: number): Pose => ({ hips: [0, -0.5 * w + 0.9 * s, 0], spine: [0.05, -0.4 * w + 0.5 * s, 0], chest: [0.08, -0.6 * w + 0.9 * s, 0], head: [0.2, 0.7 * w - 0.6 * s, 0],
+  armR: [0.1, -1.1 * w + 1.9 * s, 0.25 - 0.1 * s], foreR: [0, -0.4 * w + 0.2 * s, -0.3], armL: [0.2, -0.3, -0.7], foreL: [0, -0.9, 0], handL: [0, 0, 0.5] });
 const N_STOMP = (w: number, s: number): Pose => ({ spine: [-0.2 * w + 0.4 * s, 0, 0], chest: [-0.3 * w + 0.45 * s, 0, 0], head: [0.3, 0, 0],
   armL: [0, -0.2, 0.9 * w - 1.6 * s], foreL: [0, 0, 1.2 * w - 0.9 * s], armR: [0, 0.2, -0.9 * w + 1.6 * s], foreR: [0, 0, -1.2 * w + 0.9 * s] });
 
@@ -78,7 +81,7 @@ export class Prologue {
   // 手応え：時間の止め・遅回し・揺れ・判定の文字・墨しぶき
   hitstop = 0; slow = 0; shake = 0; punch = 0; chain = 0; judgeQ: Judge[] = [];
   /** 最初の一回だけ時間を止めて教える */
-  tut: null | 'parry' | 'counter' = null; tutParry = false; tutCounter = false; tutWave = false; tutFeint = false;
+  tut: null | 'parry' | 'counter' = null; tutParry = false; tutCounter = false; tutWave = false; tutFeint = false; tutSweep = false;
   private burst!: { mesh: THREE.InstancedMesh; mat: THREE.ShaderMaterial; p: Float32Array; seed: Float32Array; n: number }[];
 
   constructor(private stage: Stage, private ui: UI, private audio: GameAudio, private hooks: PrologueHooks) {
@@ -446,7 +449,7 @@ export class Prologue {
   /** 構えに入る。段と尊格ごとに、攻めの型を順に変える */
   private startAttack(d: Deity, rebuke = false): void {
     const df = DIFF[this.hooks.difficulty()], isA = d.h.kind === 'a';
-    const patA: [Deity['move'], number, number][] = [['smash', 1, 0], ['smash', 1, 0], ['smash', 2, 0]];
+    const patA: [Deity['move'], number, number][] = [['smash', 1, 0], ['smash', 1, 0], ['sweep', 1, 0], ['smash', 2, 0], ['sweep', 1, 0], ['smash', 1, 0]];
     const patU: [Deity['move'], number, number][] = [['palm', 1, 0], ['palm', 1, 0.7], ['stomp', 1, 0], ['palm', 2, 0], ['palm', 1, 0.9], ['stomp', 1, 0]];
     let [move, combo, feint] = (isA ? patA : patU)[d.pat % (isA ? patA.length : patU.length)];
     if (this.phase === 1 && d.pat < 2) combo = 1;
@@ -460,6 +463,7 @@ export class Prologue {
     d.h.kick(0, 2.5, 0);
     if (rebuke) this.setHint('連打すると、戒めの一手が来る。構えを観てから', 4);
     else if (feint > 0 && !this.tutFeint) { this.tutFeint = true; this.setHint('間を外してくる ― 輪が止まっても、まだ押さない', 5); }
+    else if (move === 'sweep' && !this.tutSweep) { this.tutSweep = true; this.setHint('薙ぎ払い ― 受けでは止まらない。「躱」で見切れば隙が生まれる', 6); }
     else if (move === 'stomp' && !this.tutWave) { this.tutWave = true; this.setHint('地を這う波 ― 届く寸前に「躱」で跳ぶ', 5); }
   }
 
@@ -470,7 +474,7 @@ export class Prologue {
     const turn = (yaw: number, k: number) => { h.yaw += angDiff(h.yaw, yaw) * (1 - Math.exp(-k * dt)); };
     h.vel.set(0, 0, 0); d.ring.visible = false; h.hipLean = 0;
     const stand = isA ? NIO_A_STAND : NIO_UN_STAND;
-    const pose = (w: number, s2: number) => d.move === 'smash' ? N_SMASH(w, s2) : d.move === 'palm' ? N_PALM(w, s2) : N_STOMP(w, s2);
+    const pose = (w: number, s2: number) => d.move === 'smash' ? N_SMASH(w, s2) : d.move === 'palm' ? N_PALM(w, s2) : d.move === 'sweep' ? N_SWEEP(w, s2) : N_STOMP(w, s2);
     switch (d.st) {
       case 'rest': case 'calm': {
         const hx = d.home.x - h.pos.x, hz = d.home.z - h.pos.z, hd = Math.hypot(hx, hz);
@@ -510,7 +514,8 @@ export class Prologue {
         // 遅れの猶予：打ち込みの直後に受けても「見事」
         if (d.grace > 0) {
           d.grace -= dt;
-          if (this.ps === 'guard' && this.time - this.guardPressT < 0.12) { d.grace = 0; this.parried(d, true); }
+          if (d.move === 'sweep') { if (this.ps === 'dodge' && this.pt < 0.15) { d.grace = 0; d.impactIn = 0; this.resolveStrike(d, dist); } else if (d.grace - dt <= 0) { d.grace = 0; this.struckBy(d); } }
+          else if (this.ps === 'guard' && this.time - this.guardPressT < 0.12) { d.grace = 0; this.parried(d, true); }
           else if (d.grace <= 0) this.struckBy(d);
         }
         if (d.t > 0.45 && d.grace <= 0 && d.st === 'strike') this.afterStrike(d);
@@ -570,6 +575,24 @@ export class Prologue {
     this.audio.sfx('stomp', { pos: this.p3(d.h.pos), gain: d.move === 'stomp' ? 1 : 0.6 });
     if (d.move === 'stomp') { d.st = 'wave'; d.t = 0; d.waveR = 1; d.waveHit = false; this.shake = 0.3; return; }
     if (dist > 7.8 || this.ps === 'sit') return;                       // 間合いの外
+    if (d.move === 'sweep') {
+      // 薙ぎ払い：躱して見切れば、払い抜けた尊格に隙が生まれる。受けでは止めきれない
+      if (this.ps === 'dodge' && this.pt < 0.45) {
+        this.stats.evade++; this.chain++; this.mind = Math.min(1, this.mind + 0.1); this.inka = Math.min(1, this.inka + 0.06 * df.inka);
+        this.audio.sfx('perfectGuard', { pos: this.p3(mk.pos), gain: 0.8, pitch: 1.15 }); this.slow = 0.35; this.hitstop = 0.08;
+        _v.copy(mk.pos).setY(mk.pos.y + 1.2); this.splash(2, _v, 10, 3);
+        this.judge('見切り', '払い抜けた ― 隙あり「攻」', 'great');
+        d.st = 'open'; d.t = 0.4; return;
+      }
+      if (this.ps === 'guard') {
+        this.audio.sfx('guard', { pos: this.p3(mk.pos) }); this.chain = 0;
+        this.body = Math.max(0, this.body - 0.1 * df.dmg); this.mind = Math.max(0, this.mind - 0.1); this.shake = 0.35;
+        this.ps = 'hurt'; this.pt = 0.25;
+        const kx = mk.pos.x - d.h.pos.x, kz = mk.pos.z - d.h.pos.z, kl = Math.hypot(kx, kz) || 1; this.dodgeDir.set(kx / kl, 0, kz / kl);
+        this.judge('受けきれない', '薙ぎ払いは「躱」で見切る', 'bad'); return;
+      }
+      d.grace = 0.1; return;
+    }
     if (this.ps === 'dodge' && this.pt < 0.4) { this.mind = Math.min(1, this.mind + 0.04); this.stats.evade++; this.judge('見切り', '', 'good'); return; }
     if (this.ps === 'guard') { this.parried(d, this.time - this.guardPressT <= df.perfect); return; }
     d.grace = 0.12;                                                   // まだ間に合う
@@ -719,7 +742,7 @@ export class Prologue {
     if (this.mode !== 'trial') return null;
     const df = DIFF[this.hooks.difficulty()];
     for (const d of this.nio) {
-      if ((d.st === 'windup' || d.st === 'strike') && !d.struck && d.move !== 'stomp' && d.h.pos.distanceTo(this.monk.pos) < 8.5) {
+      if ((d.st === 'windup' || d.st === 'strike') && !d.struck && d.move !== 'stomp' && d.move !== 'sweep' && d.h.pos.distanceTo(this.monk.pos) < 8.5) {
         const k = Math.min(1, Math.max(0, 1 - d.impactIn / d.wind));
         return { pos: _v2.copy(this.monk.pos).setY(this.monk.pos.y + 1.0), k, hot: d.impactIn <= df.perfect || !!this.tut };
       }
@@ -740,6 +763,9 @@ export class Prologue {
         return arrive < 0.35 ? { text: '躱す！', sub: '今「躱」で跳ぶ', action: 'dodge', urgent: true } : { text: '波が来る', sub: '届く寸前に「躱」', action: 'dodge', urgent: false };
       }
       if (d.st === 'windup' && d.move === 'stomp') return { text: '地を踏む', sub: '波が来る ―「躱」の用意', action: 'dodge', urgent: false };
+      if ((d.st === 'windup' || d.st === 'strike') && !d.struck && d.move === 'sweep' && d.h.pos.distanceTo(mk.pos) < 8.5) {
+        return d.impactIn <= 0.3 ? { text: '躱す！', sub: '薙ぎ払い ― 今「躱」', action: 'dodge', urgent: true } : { text: '薙ぎ払い', sub: '受けでは止まらない ―「躱」の用意', action: 'dodge', urgent: false };
+      }
       if ((d.st === 'windup' || d.st === 'strike') && !d.struck && d.h.pos.distanceTo(mk.pos) < 8.5) {
         if (d.impactIn <= df.perfect) return { text: '受ける！', sub: '', action: 'guard', urgent: true };
         if (d.feint > 0 && d.impactIn < d.wind * 0.5) return { text: '待て', sub: '輪が止まった ― まだ押さない', action: null, urgent: false };
@@ -784,7 +810,9 @@ export class Prologue {
       if (this.nio.some(x => x.st === 'open') && this.ps === 'free') { o.pressed.light = true; return o; }
       const wave = this.nio.find(x => x.st === 'wave' && !x.waveHit);
       if (wave && (wave.h.pos.distanceTo(mk.pos) - wave.waveR) / 8.5 < 0.18) { o.pressed.dodge = true; return o; }
-      const threat = this.nio.filter(x => (x.st === 'windup' || x.st === 'strike') && !x.struck && x.move !== 'stomp').sort((a, b) => a.impactIn - b.impactIn)[0];
+      const sw = this.nio.find(x => (x.st === 'windup' || x.st === 'strike') && !x.struck && x.move === 'sweep');
+      if (sw && sw.impactIn < 0.2 && this.ps === 'free') { o.pressed.dodge = true; return o; }
+      const threat = this.nio.filter(x => (x.st === 'windup' || x.st === 'strike') && !x.struck && x.move !== 'stomp' && x.move !== 'sweep').sort((a, b) => a.impactIn - b.impactIn)[0];
       if (threat && threat.impactIn < Math.min(0.14, df.perfect * 0.6) && !(threat.feint > 0)) { o.held.guard = true; return o; }
       if (this.ps === 'guard' && threat && threat.impactIn < 0.3) { o.held.guard = true; return o; }
       if (!d) return o;
