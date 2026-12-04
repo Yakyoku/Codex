@@ -44,17 +44,34 @@ SN = vn[tris[ti, 0]] * w0[:, None] + vn[tris[ti, 1]] * w1[:, None] + vn[tris[ti,
 SN /= np.linalg.norm(SN, axis=1, keepdims=True) + 1e-9
 TREE = cKDTree(SP)
 def sdf(P):
-    d, i = TREE.query(P, k=1, workers=-1)
-    s = np.sign(((P - SP[i]) * SN[i]).sum(1)); s[s == 0] = 1
-    return (d * s).astype(np.float32)
+    """第8版：近い 8 点の「面までの距離」を、近さで重み付けして平均する（1点だけだと面がでこぼこし、板のふちがギザギザになった）"""
+    P = np.asarray(P, np.float32); out = np.empty(len(P), np.float32)
+    for k0 in range(0, len(P), 300000):
+        Q = P[k0:k0 + 300000]; d, i = TREE.query(Q, k=8, workers=-1)
+        pl = ((Q[:, None, :] - SP[i]) * SN[i]).sum(2); w = 1.0 / (d + 0.0015) ** 2
+        out[k0:k0 + 300000] = (pl * w).sum(1) / w.sum(1)
+    return out
 print("SAMPLES", len(SP), round(time.time() - T0, 1))
 
 # ---------------- 体の寸法を測る（胴の断面、くびれ・腰・胸の高さ） ----------------
+# 第8版：腕の頂点を除いてから測る（これまでは腰の高さで腕・手が混ざり、胴の幅がでこぼこして板のふちがギザギザになっていた）
+def _segd(P, a, b):
+    a = np.asarray(a); b = np.asarray(b); ab = b - a; t = np.clip(((P - a) @ ab) / (ab @ ab), 0, 1); return np.linalg.norm(P - (a + t[:, None] * ab), axis=1)
+_arm = np.zeros(len(BV), bool)
+for pre in ("l-", "r-"):
+    da = np.minimum(_segd(BV, J[pre + "shoulder"], J[pre + "elbow"]), np.minimum(_segd(BV, J[pre + "elbow"], J[pre + "hand"]), _segd(BV, J[pre + "hand"], J[pre + "finger-3-4"])))
+    dt = _segd(BV, J["pelvis"], J["neck"])
+    _arm |= (da < dt - 0.05) & (np.abs(BV[:, 0]) > np.abs(J[pre + "shoulder"][0]) * 0.55)
 zs = np.arange(0.9, 1.6, 0.01); TA, TB, TY = [], [], []
 for z in zs:
     lim = 0.2 if z < 1.42 else 0.17
-    m = (np.abs(BV[:, 2] - z) < 0.007) & (np.abs(BV[:, 0]) < lim)
+    m = (np.abs(BV[:, 2] - z) < 0.007) & (np.abs(BV[:, 0]) < lim) & ~_arm
     p = BV[m]; TA.append(np.abs(p[:, 0]).max()); TB.append((p[:, 1].max() - p[:, 1].min()) / 2); TY.append((p[:, 1].max() + p[:, 1].min()) / 2)
+# 第8版：1cm ごとの測定値は、頂点の並びの具合で交互にばらつく（板のふちが波打つ原因）。5点のなめらかな平均にしてから曲線にする
+def _sm(a, n=2):
+    a = np.asarray(a, float); k = np.exp(-0.5 * (np.arange(-n * 2, n * 2 + 1) / n) ** 2); k /= k.sum()
+    return np.convolve(np.pad(a, n * 2, mode="edge"), k, mode="valid")
+TA, TB, TY = _sm(TA), _sm(TB), _sm(TY)
 fa, fb, fy = PchipInterpolator(zs, TA), PchipInterpolator(zs, TB), PchipInterpolator(zs, TY)
 def prof(z):
     zc = np.clip(z, zs[0], zs[-1]); return fa(zc).astype(np.float32), fb(zc).astype(np.float32), fy(zc).astype(np.float32)
@@ -133,11 +150,27 @@ for side, sx in (("L", 1), ("R", -1)):
         t, phi = limb_frame(P, Sj["an"], Sj["kn"]); r = limb_frame.r
         return smax(smax(window(phi, -np.pi / 2, 0.45 + 0.5 * t, 0.06), np.maximum(0.25 - t, t - 0.84) * 0.4, 0.008), r - 0.085, 0.004)
     plate("shin" + side, shin, 0.0038, 0.0036, tris=900)
-    plate("boot" + side, lambda P, Sj=Sj: smax(sph(P, (Sj["an"][0], Sj["an"][1] - 0.05, 0.07), 0.2), P[:, 2] - (Sj["an"][2] + 0.12 - 0.45 * np.maximum(0, P[:, 1] - Sj["an"][1])), 0.01), 0.0045, 0.0055, tris=1600)
     def glove(P, Sj=Sj):
         t, phi = limb_frame(P, Sj["wr"], Sj["hd"]); r = limb_frame.r
         return smax(smax(-(t + 0.08) * 0.2, (t - 1.15) * 0.2, 0.006), r - 0.06, 0.004)
     plate("glove" + side, glove, 0.0026, 0.003, tris=1200)
+
+# 第8版：腰まわり。横の木の葉形の板（hipp）、後ろの濃い紫の腰当て（おしりの上半分をおおい、つやの強い面を減らす）、低い位置のベルト
+for side, sx in (("L", 1), ("R", -1)):
+    def hipp2(P, sx=sx):
+        a, b, y0 = prof(P[:, 2]); x, y, z = P[:, 0], P[:, 1], P[:, 2]
+        hz = 0.062 * np.clip(1 - ((y - y0) / (b * 0.62)) ** 2, 0, 1)
+        return smax(smax(a * 0.74 - x * sx, np.abs(z - (Z_HIP + 0.012)) - hz, 0.01), np.abs(y - y0) - b * 0.62, 0.01)
+    plate("hip" + side, hipp2, 0.0045, 0.0045, tris=900)
+def seat(P):
+    a, b, y0 = prof(P[:, 2]); x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    low = Z_HIP - 0.055 + 0.9 * x * x                      # 下のふちは、まん中が低い弧
+    return smax(smax(smax(low - z, z - (Z_HIP + 0.045), 0.008), np.abs(x) - a * 0.78, 0.01), -(y - y0) + 0.01, 0.01)
+plate("seat", seat, 0.0042, 0.004, mat="accent", tris=1400)
+def belt(P):
+    a, b, y0 = prof(P[:, 2]); z = P[:, 2]; zc = Z_HIP + 0.062 + 0.012 * (P[:, 1] - y0) / np.maximum(b, 1e-3)   # 前が少し下がる
+    return np.abs(z - zc) - 0.013
+plate("belt", belt, 0.0062, 0.006, mat="accent", tris=1400)
 
 def grid_field(fn, lo, hi, vox):
     lo = np.asarray(lo, np.float32); hi = np.asarray(hi, np.float32)
@@ -146,20 +179,20 @@ def grid_field(fn, lo, hi, vox):
     X, Y, Z = np.meshgrid(xs, ys, zz, indexing="ij")
     P = np.stack([X.ravel(), Y.ravel(), Z.ravel()], 1)
     return fn(P).reshape(tuple(n)), lo
-def build_plate(name, region, off, th, tris, vox=0.0026):
+def build_plate(name, region, off, th, tris, vox=0.002):
     Q = SP + SN * off                                  # 表面から off だけ浮いた点で、板のある範囲を探す
     ins = region(Q) < 0.004
     if not ins.any(): return None
     q = Q[ins]; blo = q.min(0) - 0.012; bhi = q.max(0) + 0.012
-    f = lambda P: smax(np.abs(sdf(P) - off) - th / 2, region(P), 0.0035)
+    f = lambda P: smax(np.abs(sdf(P) - off) - th / 2, region(P), 0.006)   # 第8版：ふちを丸める（面取り）。角が立つと面を減らす処理でギザギザになった
     pv, plo = grid_field(f, blo, bhi, vox)
     if pv.min() >= 0: return None
     v, fc, _, _ = marching_cubes(pv, 0.0, spacing=(vox,) * 3); v += plo
     ob = L.mesh_object(name, v, [tuple(x[::-1]) for x in fc], smooth=True)
     L.select_only(ob)
     bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.remove_doubles(threshold=1e-5); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode="OBJECT")
-    md = ob.modifiers.new("sm", "SMOOTH"); md.factor = 0.6; md.iterations = 8
-    md = ob.modifiers.new("dec", "DECIMATE"); md.ratio = min(1.0, tris / max(1, len(fc)))
+    md = ob.modifiers.new("sm", "SMOOTH"); md.factor = 0.7; md.iterations = 10
+    md = ob.modifiers.new("dec", "DECIMATE"); md.ratio = min(1.0, tris * 1.25 / max(1, len(fc)))
     for m in list(ob.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
     return ob
 
@@ -178,6 +211,7 @@ mat("suit", (0.15, 0.09, 0.4), 0.36, 0.15, 0.4)
 mat("accent", (0.07, 0.04, 0.2), 0.35, 0.2, 0.3)
 mat("visor", (0.004, 0.003, 0.008), 0.04, 0.0, 1.0)
 mat("glow", (0.55, 0.25, 1.0), 0.4, emit=((0.58, 0.26, 1.0), 3.2))
+mat("lamp", (1.0, 0.7, 0.42), 0.4, emit=((1.0, 0.66, 0.36), 2.6))   # 第8版：研究室のしるし（灯の炎）。字幕の話し手のしるしと同じ色
 
 faces = [tuple(i for i in f if i >= 0) for f in BF]
 body = L.mesh_object("body", BV, faces, smooth=True)
@@ -199,6 +233,32 @@ for (nm, reg, off, th, mt, tr) in PL:
             if p.center.z < 0.02: p.material_index = 1
     plates.append(ob)
 print("PLATES", len(plates), round(time.time() - T0, 1))
+
+# 第8版：ブーツ。はだしの足の形を写した殻ではなく、足をすっぽり包む丸いブーツを、
+#   「足の形を包むだ円体」と「足首から上の筒（体から 9mm 浮かせた面）」をなめらかにつないだ固い形として作る。底は平ら、靴底は濃い紫
+for side, sx in (("L", 1), ("R", -1)):
+    Sj = S[side]; an = np.asarray(Sj["an"], np.float32)
+    fv = BV[(BV[:, 2] < an[2] + 0.015) & (BV[:, 0] * sx > 0.01)]
+    flo, fhi = fv.min(0), fv.max(0); fc_ = (flo + fhi) / 2; fr = (fhi - flo) / 2
+    def boot_f(P, an=an, fc_=fc_, fr=fr):
+        toe = ellipsoid(P, (fc_[0], fc_[1] - fr[1] * 0.08, fc_[2] + 0.002), (fr[0] * 1.12 + 0.004, fr[1] * 1.0 + 0.005, fr[2] * 1.18 + 0.008))
+        heel = ellipsoid(P, (an[0], an[1] + 0.01, an[2] - 0.02), (0.036, 0.044, 0.055))
+        shaft = sdf(P) - 0.009
+        f = smin(smin(toe, heel, 0.03), smax(shaft, P[:, 2] - (an[2] + 0.13), 0.012), 0.025)
+        return smax(f, -P[:, 2] + 0.0005, 0.004)
+    lo = np.array([fc_[0] - 0.11, flo[1] - 0.05, -0.01], np.float32); hi = np.array([fc_[0] + 0.11, fhi[1] + 0.05, an[2] + 0.16], np.float32)
+    pv, plo = grid_field(boot_f, lo, hi, 0.0022)
+    v, fcs, _, _ = marching_cubes(pv, 0.0, spacing=(0.0022,) * 3); v += plo
+    ob = L.mesh_object("boot" + side, v, [tuple(x[::-1]) for x in fcs], smooth=True)
+    L.select_only(ob); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.remove_doubles(threshold=1e-5); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode="OBJECT")
+    md = ob.modifiers.new("sm", "SMOOTH"); md.factor = 0.5; md.iterations = 4
+    md = ob.modifiers.new("dec", "DECIMATE"); md.ratio = min(1.0, 2600 / max(1, len(fcs)))
+    for m in list(ob.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
+    ob.data.materials.append(M["armor"]); ob.data.materials.append(M["accent"])
+    for p in ob.data.polygons:
+        if p.center.z < 0.016 or (p.center.z < an[2] + 0.135 and p.center.z > an[2] + 0.112): p.material_index = 1   # 靴底と、はき口のふち
+    plates.append(ob)
+print("BOOTS", round(time.time() - T0, 1))
 
 # ---------------- ボーンと重み ----------------
 arm_d = bpy.data.armatures.new("rig"); rig = bpy.data.objects.new("rig", arm_d); bpy.context.scene.collection.objects.link(rig)
@@ -291,11 +351,22 @@ helmet = join("helmet", [
     torus("neckRing", "armor", (0, float(prof(np.array([NZ]))[2][0]) if False else float(J["neck"][1]) + 0.004, NZ + 0.012), 0.058, 0.013, (1.06, 1.0, 1)),
 ])
 a_, b_, y_ = prof(np.array([1.45], np.float32)); BACKY = float(y_[0] + b_[0])
+# 第8版：背中のユニットを、潜行のための道具に見える大きさ・作りに（本体＋左右の推進筒＋光る芯＋上の通気口＋しるし）
 pack = join("pack", [
-    usph("pk", "armor", 0.058, (0, BACKY + 0.026, 1.45), (0.85, 0.5, 1.55), 32),
-    usph("pkS", "accent", 0.02, (0, BACKY + 0.054, 1.45), (0.6, 0.35, 3.2), 20),
-    usph("pkL", "armor", 0.023, (0.056, BACKY + 0.022, 1.41), (0.7, 0.7, 2.6), 20), usph("pkR", "armor", 0.023, (-0.056, BACKY + 0.022, 1.41), (0.7, 0.7, 2.6), 20),
+    usph("pk", "armor", 0.07, (0, BACKY + 0.034, 1.43), (0.95, 0.52, 1.5), 36),
+    usph("pkS", "accent", 0.024, (0, BACKY + 0.068, 1.43), (0.75, 0.32, 3.0), 24),
+    usph("pkC", "glow", 0.011, (0, BACKY + 0.078, 1.43), (0.7, 0.3, 4.4), 16),
+    cyl("pkL", "armor", 0.024, 0.15, (0.072, BACKY + 0.03, 1.40), (0, 0, 1), r2=0.02), cyl("pkR", "armor", 0.024, 0.15, (-0.072, BACKY + 0.03, 1.40), (0, 0, 1), r2=0.02),
+    cyl("pkLn", "accent", 0.019, 0.02, (0.072, BACKY + 0.03, 1.317), (0, 0, 1), r2=0.016), cyl("pkRn", "accent", 0.019, 0.02, (-0.072, BACKY + 0.03, 1.317), (0, 0, 1), r2=0.016),
+    cyl("pkV", "accent", 0.03, 0.012, (0, BACKY + 0.036, 1.535), (0, 0.25, 1), r2=0.024),
 ])
+# 胸のしるし：研究室のしるし（灯の炎を丸で囲む）。胸の板の表面に貼る
+ys = np.linspace(-0.3, 0.0, 1200, dtype=np.float32); ZE = Z_BUST + 0.07
+pts = np.stack([np.zeros_like(ys), ys, np.full_like(ys, ZE)], 1); hit = ys[np.argmax(sdf(pts) < 0.0068)]
+EMB = np.array([0.0, float(hit) - 0.007, ZE], np.float32)
+emR = torus("emR", "lamp", EMB, 0.026, 0.0028, (1, 1, 1)); emR.rotation_euler = (math.pi / 2, 0, 0); L.select_only(emR); bpy.ops.object.transform_apply(rotation=True)
+emD = cyl("emD", "accent", 0.026, 0.004, EMB + np.array([0, 0.002, 0], np.float32), (0, 1, 0))
+emblem = join("emblem", [emR, emD, usph("emF", "lamp", 0.014, EMB + np.array([0, -0.001, 0.002], np.float32), (0.78, 0.4, 1.3), 16)])
 WR, HD = np.array(S["R"]["wr"]), np.array(S["R"]["hd"])
 axis = (HD - WR) / np.linalg.norm(HD - WR)
 grip = lerp(WR, HD, 0.38)
@@ -306,14 +377,14 @@ tool = join("tool", [
 ])
 def attach(ob, bone_name):
     mw = ob.matrix_world.copy(); ob.parent = rig; ob.parent_type = "BONE"; ob.parent_bone = bone_name; ob.matrix_world = mw
-attach(helmet, "head"); attach(pack, "chest"); attach(tool, "handR")
+attach(helmet, "head"); attach(pack, "chest"); attach(tool, "handR"); attach(emblem, "chest")
 def empty(name, loc, bone_name):
     e = bpy.data.objects.new(name, None); e.location = tuple(loc); bpy.context.scene.collection.objects.link(e); bpy.context.view_layer.update(); attach(e, bone_name); return e
 empty("emitterTip", grip + axis * 0.4, "handR")
 empty("lampMount", (HC[0] + HR * 0.6, HC[1] - HR * 0.75, HC[2] + HR * 0.55), "head")
 
 # ---------------- AO を頂点の色に焼き込み、材質の色と掛け合わせる ----------------
-meshes = [body, helmet, pack, tool]
+meshes = [body, helmet, pack, tool, emblem]
 for ob in meshes:
     ca = ob.data.color_attributes.new("ao", "FLOAT_COLOR", "POINT"); ob.data.color_attributes.active_color = ca
 sc = bpy.context.scene; sc.render.bake.target = "VERTEX_COLORS"; sc.cycles.samples = 64
@@ -333,7 +404,7 @@ for ob in meshes:
     ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT"); ca.data.foreach_set("color", np.concatenate([col, np.ones((n, 1), np.float32)], 1).ravel())
     me.color_attributes.remove(me.color_attributes["ao"]); me.color_attributes.active_color = me.color_attributes["Col"]
 for kk, m in M.items():
-    if kk == "glow": continue
+    if kk in ("glow", "lamp"): continue
     nt = m.node_tree; b = nt.nodes["Principled BSDF"]; ca = nt.nodes.new("ShaderNodeVertexColor"); ca.layer_name = "Col"
     nt.links.new(ca.outputs["Color"], b.inputs["Base Color"])
 print("TRIS", sum(len(p.vertices) - 2 for o in meshes for p in o.data.polygons), "AO_s", round(time.time() - t1, 1), "total_s", round(time.time() - T0, 1))

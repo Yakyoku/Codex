@@ -79,6 +79,7 @@ export class Diver {
   private static restyle(src: THREE.MeshPhysicalMaterial, rich: boolean, mesh = ''): THREE.Material {
     const name = src.name;
     if (name === 'glow') { src.emissiveIntensity = 1.8; return src; }
+    if (name === 'lamp') { src.emissiveIntensity = 1.6; return src; }   // 胸の研究室のしるし（灯の炎）
     const m = new THREE.MeshPhysicalNodeMaterial(); m.name = name;
     const facing = saturate(dot(normalView, positionViewDirection));
     const rim = pow(float(1).sub(facing), float(2.4));
@@ -91,7 +92,7 @@ export class Diver {
       m.emissiveNode = mix(color(0xb994ff), color(0xffffff), rim).mul(rim.mul(0.55).add(0.04));
     } else if (name === 'suit') {
       m.colorNode = mix(vc.mul(color(0xe4d8ff)).mul(1.5), color(0x9c86e0), float(0.25));
-      m.roughness = 0.24; m.metalness = 0.0; m.clearcoat = 0.85; m.clearcoatRoughness = 0.08;
+      m.roughness = 0.4; m.metalness = 0.0; m.clearcoat = 0.4; m.clearcoatRoughness = 0.22;   // キャラクター③：ゴムのようなてかりを抑え、しっとりした布の光に
       m.sheen = 0.7; m.sheenColor = new THREE.Color(0xc8b0ff); m.sheenRoughness = 0.35;
       m.emissiveNode = mix(color(0x9a6cff), color(0xe8dcff), rim).mul(rim.mul(0.6).add(0.04));
     } else if (name === 'visor') {
