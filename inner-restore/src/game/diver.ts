@@ -167,6 +167,12 @@ export class Diver {
   /** 泳ぎの状態。on: 体液の中か、pitch: 体の前への倒れ（0＝立ち、1.4＝ほぼ水平）、roll: 曲がるときの体の傾き */
   setSwim(on: boolean, pitch: number, roll: number) { this.swimWant = on ? 1 : 0; this.pitchWant = on ? pitch : 0; this.rollWant = on ? roll : 0; }
   get swimming() { return this.swimOn > 0.5; }
+  // 泳ぎ始めのけり出しと、着地のひざの曲げ（操作の第2ラウンド㉘）。しゃがむ動きを短く重ねて、床をけって離れる・床に降りて受け止める感じを出す
+  private pulseT = 1; private pulseLen = 0.3; private pulseAmp = 0;
+  /** 床をけって泳ぎ始めた瞬間に呼ぶ（入力は遅らせない。体が浮き始めるのと同時に、ひざを曲げてのばす） */
+  kick() { this.pulseT = 0; this.pulseLen = 0.32; this.pulseAmp = 0.65; }
+  /** 泳ぎから床に降りた瞬間に呼ぶ。v：降りる速さ（速いほど深く受け止める） */
+  landHit(v: number) { this.pulseT = 0; this.pulseLen = 0.28 + 0.12 * Math.min(1, v); this.pulseAmp = Math.min(0.9, 0.3 + 0.45 * v); }
   private qa2 = new THREE.Quaternion(); private qt = new THREE.Quaternion();
   /** speed: 進む速さ（µm/s）, aiming: 道具を構えているか, pitch: 視点の上下, turn: 向きの変わる速さ（rad/s）, scanning: スキャン中か */
   update(dt: number, speed: number, aiming: boolean, pitch: number, turn = 0, scanning = false, aimTwist = 0) {
@@ -193,9 +199,11 @@ export class Diver {
     this.pivot.rotation.set(this.swimPitch, 0, this.swimRoll);
     // かく速さは進む速さに合わせる（速いほど、こまめにかく）
     if (this.act.swim) this.act.swim.timeScale = 0.55 + 0.45 * Math.min(1.6, sp / 1.6);
+    // けり出し・着地：しゃがむ重みを山なりに一瞬だけ重ね、ほかの動きをその分だけ弱める
+    this.pulseT += dt; const pu = this.pulseT < this.pulseLen ? this.pulseAmp * Math.sin(Math.PI * this.pulseT / this.pulseLen) : 0;
     for (const n of Object.keys(target) as (keyof typeof target)[]) {
       this.w[n] += (target[n] - this.w[n]) * Math.min(1, dt * (n === 'crouch' || n === 'squat' ? 3.5 : n === 'swim' || n === 'float' ? 3 : 7));
-      this.act[n]?.setEffectiveWeight(this.w[n]);
+      this.act[n]?.setEffectiveWeight(n === 'squat' ? Math.max(this.w[n], pu) : this.w[n] * (1 - pu));
     }
     // 歩きと走りの足運びをそろえる：進んだ距離から「歩の位相」を進め、両方の動きを同じ位相で再生する
     //（別々の速さで再生すると、混ざる間に足がもつれて見える）

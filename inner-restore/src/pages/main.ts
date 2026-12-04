@@ -522,7 +522,7 @@ async function main() {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     let turnRate = 0;
     // 床から上へ泳ぎ出す（上へボタン）。床に向かって泳いで着くと、歩きに戻る
-    if (!swimming && input.swimUp && !finished) { swimming = true; swimVel.set(vel.x, P.swimLift, vel.z); audio.swimOff(); }
+    if (!swimming && input.swimUp && !finished) { swimming = true; swimVel.set(vel.x, P.swimLift, vel.z); audio.swimOff(); diver.kick(); }
     if (swimming) {
       // 体液の中：視点の向き（上下も含む）へ進む。上へ／下へボタンで浮き沈み。水の抵抗で、ゆっくり加速しゆっくり止まる
       const S = P.swimSpeed * (input.dash ? P.swimDash : 1) * (input.fire ? 0.5 : 1) * (input.scan ? 0.5 : 1);
@@ -535,14 +535,15 @@ async function main() {
       pos.addScaledVector(swimVel, dt);
       const fy = stage.floorHeight(pos.x, pos.z);
       if (pos.y > fy + (M.swimCeil ?? P.swimCeil)) { pos.y = fy + (M.swimCeil ?? P.swimCeil); swimVel.y = Math.min(0, swimVel.y); }
-      if (pos.y <= fy + 0.02 && swimVel.y <= 0.05 && !input.swimUp) { pos.y = fy; swimming = false; audio.land(Math.min(1, 0.4 + Math.abs(swimVel.y))); curSpeed = Math.hypot(swimVel.x, swimVel.z); if (!arrived) { arrived = true; writeSave({ arrived: true }); if (started) say(M.arrive, 10); } }
+      if (pos.y <= fy + 0.02 && swimVel.y <= 0.05 && !input.swimUp) { pos.y = fy; swimming = false; audio.land(Math.min(1, 0.4 + Math.abs(swimVel.y))); diver.landHit(Math.abs(swimVel.y) / 2); curSpeed = Math.hypot(swimVel.x, swimVel.z); if (!arrived) { arrived = true; writeSave({ arrived: true }); if (started) say(M.arrive, 10); } }
       else pos.y = Math.max(pos.y, fy);
       const hs = Math.hypot(swimVel.x, swimVel.z), vs = swimVel.length();
       const wantFace = hs > 0.35 ? Math.atan2(swimVel.x, swimVel.z) : input.fire ? yaw : facing;
       let df = wantFace - facing; df = Math.atan2(Math.sin(df), Math.cos(df));
       const dFace = df * Math.min(1, dt * 3.2); facing += dFace; turnRate = dt > 0 ? dFace / dt : 0;
       // 体は進む向きに沿わせる（水平に進むときは水平、まっすぐ上なら立つ）。ただよう間は、ほぼ立ち姿
-      const along = Math.min(2.3, Math.atan2(hs, swimVel.y));
+      // 下へ進むときは、頭から逆さまに潜らず、足から沈む（まっすぐ下なら立ち姿のまま。横へも進むほど前へ倒れる）
+      const along = swimVel.y >= 0 ? Math.min(2.3, Math.atan2(hs, swimVel.y)) : Math.min(1.5, Math.atan2(hs, -swimVel.y) * 1.15);
       const k = Math.min(1, Math.max(0, (vs - 0.3) / 1.2));
       diver.setSwim(true, (input.fire ? 0.15 : along) * k + 0.08 * (1 - k), Math.max(-0.5, Math.min(0.5, -turnRate * 0.18)) * k);
       curSpeed = vs; walked += vs * dt;
