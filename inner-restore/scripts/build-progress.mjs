@@ -28,6 +28,11 @@ if (data.overview) {
     return `<tr><td>${x.no}</td><td>${esc(x.name)}<div class="desc">${esc(x.desc)}</div></td><td class="st"><span class="mini"><i style="width:${Math.round(x.done * 100)}%"></i></span>${st}</td><td>${x.weight}</td></tr>`; }).join('')}</table>
   <p class="note" style="margin-top:10px">${esc(ov.note)}</p></section>`;
 }
+// 採点の表（全体の進み具合のすぐ下）
+if (data.scores) {
+  const sc = data.scores;
+  html += `<section class="ov"><h2>${esc(sc.title)}</h2><table><tr><th>項目</th><th>点</th><th>足りないもの</th></tr>${sc.rows.map((r) => `<tr><td>${esc(r.name)}</td><td class="st"><span class="mini"><i style="width:${r.score * 10}%"></i></span><span class="${r.score >= 10 ? 'ok' : 'wip'}">${r.score}</span></td><td class="desc">${esc(r.gaps)}</td></tr>`).join('')}</table><p class="note" style="margin-top:10px">${esc(sc.note)}</p></section>`;
+}
 for (const s of data.sections) {
   html += `<h2>${esc(s.title)}</h2>${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}<div class="grid">`;
   for (const it of s.items) {
