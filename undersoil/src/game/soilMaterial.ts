@@ -118,10 +118,10 @@ export function makeSoilMaterial(kind: GrainKind, na: THREE.Texture, detail: THR
     const prev = m.emissiveNode as ReturnType<typeof vec3> | null; m.emissiveNode = prev ? prev.add(sc) : sc;
   }
   // 光のむら（2026-12-02、自己評価「見た目」）：上のすき間から漏れてくる光で、場所ごとに明るさが大きくちがう。
-  // 一様に照らされていると CG らしく見えるので、とても大きな模様（約 0.2 mm ごと）で明るさを 0.7〜1.25 倍にゆらし、上を向いた面を少し明るくする
-  { const patch = smoothstep(float(-0.35), float(0.55), mx_noise_float(positionWorld.mul(0.045)));
+  // 一様に照らされていると CG らしく見えるので、とても大きな模様（約 0.2 mm ごと。2026-12-05 に少し小さな模様を重ね、幅を広げた）で明るさを 0.55〜1.4 倍にゆらし、上を向いた面を少し明るくする
+  { const patch = smoothstep(float(-0.3), float(0.5), mx_noise_float(positionWorld.mul(0.045)).add(mx_noise_float(positionWorld.mul(0.11)).mul(0.25)));
     const lift = saturate(normalWorld.y.mul(0.5).add(0.5)).mul(0.15).add(0.92);
-    m.colorNode = (m.colorNode as ReturnType<typeof vec3>).mul(mix(float(0.7), float(1.25), patch)).mul(lift); }
+    m.colorNode = (m.colorNode as ReturnType<typeof vec3>).mul(mix(float(0.55), float(1.4), patch)).mul(lift); }
   // けば立ち（2026-12-02、自己評価「見た目」）：乾いた団粒と腐植は、表面から細い粘土の薄片や菌糸のけばが立ち、
   // 顕微鏡写真では輪郭がふわっと明るく縁どられる。布の光沢（シーン）で近似する。濡れると、けばは水に寝てつやに変わるので消す
   if (kind === 'aggregate' || kind === 'humus') {
