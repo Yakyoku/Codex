@@ -787,8 +787,11 @@ export class Prologue {
     await this.ui.subtitle('……門は、はじめから開いている。', '吽形', 3800);
     // ③ 印可の鐘：合掌する蓮から高く引いて、二尊と山門を一枚の絵に
     // 最後は山門の屋根と杉の梢まで入る高さへ。蓮は石畳の上の小さな点になる
-    const c3a = mk.clone().addScaledVector(toM, 2.6).setY(1.8), c3b = mk.clone().addScaledVector(toM, 19).setY(12.5);
-    void this.cineTo(P(c3a), P(c3b), P(mk.clone().setY(1.3)), [mid.x * 0.4, 6.8, (mid.z + GATE_Z) * 0.5 - 1], 11);
+    // （参道の杉の葉の中に入らないよう、引いた先は前庭の縁の内側に収める）
+    const c3a = mk.clone().addScaledVector(toM, 2.6).setY(1.8), c3b = mk.clone().addScaledVector(toM, 10).setY(0);
+    if (c3b.length() > COURT_R - 1) c3b.setLength(COURT_R - 1);
+    c3b.setY(11);
+    void this.cineTo(P(c3a), P(c3b), P(mk.clone().setY(1.3)), [mid.x * 0.4, 6.5, (mid.z + GATE_Z) * 0.5], 11);
     this.audio.sfx('inka');
     this.virtue = true;
     await this.hooks.onInka();
