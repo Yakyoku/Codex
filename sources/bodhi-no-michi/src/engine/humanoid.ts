@@ -55,6 +55,9 @@ export class Humanoid {
     return out;
   }
   wide = 0; // 足幅の広げ（構え）
+  /** 目で追う先（世界座標）。null なら正面。首と胸が分けて向き、ばねで遅れて付く */
+  look: THREE.Vector3 | null = null;
+  private lookY = 0; private lookP = 0;
 
   update(dt: number): void {
     const sc = this.scale;
@@ -87,6 +90,17 @@ export class Humanoid {
     // 姿勢はばねで追う：溜めから振り抜くと少し行き過ぎて戻り、末端（前腕・手・頭）は胴より遅れて付いてくる
     this.breathT += dt;
     const sub = Math.max(1, Math.ceil(dt / 0.008)), h = dt / sub;
+    {
+      let wy = 0, wp = 0;
+      if (this.look) {
+        const dx = this.look.x - this.pos.x, dz = this.look.z - this.pos.z, dist = Math.hypot(dx, dz);
+        if (dist > 0.3 * this.scale) {
+          let a = Math.atan2(dx, dz) - this.yaw; a = Math.atan2(Math.sin(a), Math.cos(a));
+          if (Math.abs(a) < 1.9) { wy = Math.max(-0.95, Math.min(0.95, a)); wp = Math.max(-0.35, Math.min(0.4, Math.atan2(this.look.y - (this.pos.y + 1.6 * this.scale), dist))); }
+        }
+      }
+      const k = 1 - Math.exp(-5 * dt); this.lookY += (wy - this.lookY) * k; this.lookP += (wp - this.lookP) * k;
+    }
     for (const n of BONES) {
       if (n === 'thighL' || n === 'thighR' || n === 'shinL' || n === 'shinR' || n === 'footL' || n === 'footR') continue;
       const t = this.target[n];
@@ -95,7 +109,8 @@ export class Humanoid {
       const lag = LAG[n] ?? 1;
       const w = this.rate * lag, zeta = this.rate > 14 ? 0.62 : 0.85;   // 速い動きほど余韻（行き過ぎ）を残す
       const tx = (t ? t[0] : 0) + (n === 'chest' ? Math.sin(this.breathT * 1.6) * 0.018 : 0) + (n === 'head' ? Math.sin(this.breathT * 1.6 - 0.6) * 0.008 : 0);
-      const tgt = [tx, t ? t[1] : 0, t ? t[2] : 0];
+      const lookX = n === 'head' ? -this.lookP * 0.7 : n === 'chest' ? -this.lookP * 0.2 : 0, lookYw = n === 'head' ? this.lookY * 0.6 : n === 'chest' ? this.lookY * 0.3 : n === 'spine' ? this.lookY * 0.1 : 0;
+      const tgt = [tx + lookX, (t ? t[1] : 0) + lookYw, t ? t[2] : 0];
       for (let s2 = 0; s2 < sub; s2++) for (let i = 0; i < 3; i++) {
         const acc = w * w * (tgt[i] - cur[i]) - 2 * zeta * w * vel![i];
         vel![i] += acc * h; cur[i] += vel![i] * h;

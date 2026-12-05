@@ -280,7 +280,16 @@ export class Prologue {
   phaseName = '';
 
   // ───────── 蓮 ─────────
+  private lookM = new THREE.Vector3(); private lookD = new THREE.Vector3();
+  /** 目で追う：試練の間、修行者はいちばん近い師の顔を、師は修行者を見る */
+  protected updateGaze(): void {
+    const mk = this.monk, t = this.mode === 'trial' ? this.nearestActive() : null;
+    if (t) { t.h.boneWorld('head', this.lookD); mk.look = this.lookD; } else mk.look = null;
+    mk.boneWorld('head', this.lookM);
+    for (const d of this.nio) d.h.look = this.mode === 'trial' && d.active ? this.lookM : null;
+  }
   protected updatePlayer(dt: number, inp: InputState): void {
+    this.updateGaze();
     const mk = this.monk, tgt = this.mode === 'trial' ? this.nearestActive() : null;
     this.pt += dt;
     const baseYaw = this.vrYaw ?? this.camYaw;
