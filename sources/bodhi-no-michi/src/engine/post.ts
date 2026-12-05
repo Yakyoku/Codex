@@ -77,7 +77,9 @@ void main(){
   col = mix(col, mix(blur, far4, 0.6), wet * 0.75 * uArt.x * fx);
 
   // 墨の線：深度・法線の段差と、塗り分けの境（目・眉・筋）。筆圧で太さと濃さが揺れ、所々でかすれる。
-  float w = (0.75 + wn.b * 0.9) * uScale;
+  // 線の太さは距離で変える：近い主役はやや太く、遠景は細く淡く（遠近の筆圧）
+  float near = 1.0 - smoothstep(0.02, 0.12, g0.z);
+  float w = (0.6 + wn.b * 0.7 + near * 0.5) * uScale;
   vec4 gL = texture(tG, uv - vec2(w, 0.0) * uPx), gR = texture(tG, uv + vec2(w, 0.0) * uPx);
   vec4 gD = texture(tG, uv - vec2(0.0, w) * uPx), gU = texture(tG, uv + vec2(0.0, w) * uPx);
   float zc = g0.z;
@@ -93,7 +95,7 @@ void main(){
   float lit = smoothstep(0.3, 0.9, dot(vn, uLightV));
   vec4 bn = nz(wp * 0.23 + 0.5);
   float breakup = smoothstep(0.14, 0.42, bn.r * 0.6 + wn.a * 0.4);        // かすれ・途切れ
-  float lineA = e * lineMask * breakup * (1.0 - lit * 0.45) * (0.72 + bn.g * 0.5) * uArt2.x;
+  float lineA = e * lineMask * breakup * (1.0 - lit * 0.45) * (0.72 + bn.g * 0.5) * uArt2.x * mix(0.6, 1.0, near);
   vec3 ink = mix(col * uLineCol, vec3(0.27, 0.22, 0.24), 0.62);          // 黒ではなく、藍を含んだ墨
   col = mix(col, ink, clamp(lineA, 0.0, 0.86));
 

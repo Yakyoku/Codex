@@ -28,7 +28,7 @@ export async function createNio(kind: NioKind): Promise<Humanoid & { vajra?: THR
   const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
   const h = new Humanoid(J, NIO_SCALE) as Humanoid & { vajra?: THREE.Mesh; kind: NioKind };
   h.kind = kind;
-  h.add(body, wcMaterial({ vertexColors: true, noiseScale: 1.9, bands: [0.36, 0.66], soft: 0.06, dens: [1.6, 1.05, 0.5], mottle: 0.5, grain: 0.3, dry: 0.12, rim: 0.8, sway: 1, wind: 0.22, emph: 1 }));
+  h.add(body, wcMaterial({ vertexColors: true, noiseScale: 1.9, bands: [0.36, 0.66], soft: 0.06, dens: [1.6, 1.05, 0.5], mottle: 0.4, grain: 0.1, dry: 0.06, rim: 0.8, sway: 1, wind: 0.22, emph: 1 }));
   if (kind === 'a') {
     h.vajra = new THREE.Mesh(vj, wcMaterial({ vertexColors: true, noiseScale: 4, dens: [1.7, 1.0, 0.3], mottle: 0.5, grain: 0.4, dry: 0.2, emph: 1 }));
     h.vajra.scale.set(1.35, 0.72, 1.35); h.vajra.position.set(-0.08, -0.02, 0); h.vajra.rotation.set(Math.PI / 2, 0, 0);
