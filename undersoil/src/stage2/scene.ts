@@ -52,7 +52,7 @@ export async function createStage2(renderer: THREE.WebGPURenderer, base: string,
     update(dt: number) {
       acc += Math.min(dt, 0.1); while (acc >= 0.1) { world.grid.step(0.1); acc -= 0.1; }
       syncT += dt; if (syncT > 0.1) { syncT = 0; syncAll(); }
-      clock += dt; dwellers.update(dt, clock); flows.update(dt);
+      clock += dt; dwellers.update(dt, clock); flows.update(dt); microbes2.update(dt, flows.level);
       grow += (world.grid.mean() - grow) * (1 - Math.exp(-dt * 0.4)); root.setGrow(grow);   // 土の活力が上がると、根毛が伸び、根がしっとりする
     },
     setWetAll(v: number) { for (const [i, c] of world.grid.cells.entries()) { c.water = dry.has(i) ? v * 0.12 : v; c.structure = 0.15 + 0.85 * v; c.microbes = v; c.carbon = v; } for (let i = 0; i < 6; i++) syncAll(); grow = v; root.setGrow(v); },

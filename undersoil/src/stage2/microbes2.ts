@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { World } from '../game/world';
 import { clearMat } from './dwellers';
 
-export interface Microbes2 { group: THREE.Group; counts: { nitrosospira: number; streptomyces: number; spores: number }; spots(): number[][] }
+export interface Microbes2 { group: THREE.Group; counts: { nitrosospira: number; streptomyces: number; spores: number }; spots(): number[][]; /** スキャン表示の濃さ（0〜1）。胞子の数珠のまわりに、土の匂い（ゲオスミン）の粒を出す */ update(dt: number, scan: number): void; readonly smell: number }
 
 /** ばね形：太さ 0.3µm の帯を、外径 0.8µm・ピッチ 0.25µm で 5 回巻いた長さ約 1.3µm（仕様書の推奨値 △） */
 function springGeo() {
@@ -101,5 +101,23 @@ export function buildMicrobes2(world: World, opts: { colonies: number; nets: num
     hyphae.forEach((g) => g.dispose());
   }
   const sMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), clearMat([0.78, 0.78, 0.75], 0.65, 0.9), Math.max(1, spores.length)); spores.forEach((m, i) => sMesh.setMatrixAt(i, m)); sMesh.count = spores.length; sMesh.renderOrder = 7; sMesh.frustumCulled = false; group.add(sMesh);
-  return { group, counts: { nitrosospira: cells.length, streptomyces: nets, spores: spores.length }, spots: () => spots };
+  // 土の匂い（ゲオスミン。2026-12-05、自己評価「キャラクター」）：胞子を作っている集まりが出す（Becher et al. 2020）。本物は色のない気体で見えないので、
+  // 仕様書の「必要な状態 4」のとおり、スキャン表示としてだけ、胞子の数珠のまわりから、うすい緑がかった灰色の粒がゆっくり漂い出て消える形で見せる（体が光るのではない）
+  const N = 140, src: THREE.Vector3[] = []; const tmpM = new THREE.Matrix4(), tp = new THREE.Vector3(), tq = new THREE.Quaternion(), ts = new THREE.Vector3();
+  for (let i = 0; i < spores.length && src.length < 40; i += Math.max(1, Math.floor(spores.length / 40))) { spores[i].decompose(tp, tq, ts); src.push(tp.clone()); }
+  const smellMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }); smellMat.color = new THREE.Color(0.36, 0.5, 0.38);
+  const smellMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), smellMat, N); smellMesh.frustumCulled = false; smellMesh.renderOrder = 10; smellMesh.count = 0; group.add(smellMesh);
+  const parts = Array.from({ length: N }, () => ({ o: src[Math.floor(rnd() * Math.max(1, src.length))] ?? new THREE.Vector3(), d: new THREE.Vector3(rnd() - 0.5, rnd() * 0.6 + 0.2, rnd() - 0.5).normalize(), age: rnd() * 8, life: 6 + rnd() * 4 }));
+  let smell = 0;
+  const update = (dt: number, scan: number) => {
+    smell += Math.sign(scan - smell) * Math.min(Math.abs(scan - smell), dt * 1.5);
+    smellMesh.visible = smell > 0.01 && src.length > 0; if (!smellMesh.visible) return;
+    smellMat.opacity = 0.6 * smell; smellMesh.count = N;
+    for (let i = 0; i < N; i++) { const p = parts[i]; p.age += dt; if (p.age > p.life) { p.age = 0; p.o = src[Math.floor(rnd() * src.length)]; p.d.set(rnd() - 0.5, rnd() * 0.6 + 0.2, rnd() - 0.5).normalize(); }
+      const k = p.age / p.life, r = 0.05 + 0.12 * k, fade = Math.sin(Math.PI * Math.min(1, k));
+      tp.copy(p.o).addScaledVector(p.d, 0.2 + k * 2.5); tp.x += Math.sin(p.age * 0.9 + i) * 0.2; tp.z += Math.cos(p.age * 0.7 + i) * 0.2;
+      ts.setScalar(r * fade); smellMesh.setMatrixAt(i, tmpM.compose(tp, tq.identity(), ts)); }
+    smellMesh.instanceMatrix.needsUpdate = true;
+  };
+  return { group, counts: { nitrosospira: cells.length, streptomyces: nets, spores: spores.length }, spots: () => spots, update, get smell() { return smell; } };
 }
