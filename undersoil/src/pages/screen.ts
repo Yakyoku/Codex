@@ -317,6 +317,8 @@ async function main() {
   const goalTick = (dt: number) => {
     if (mode !== 'soil' || !started) { goal.classList.remove('on'); return; }
     if (!touring && quest.index < 7) return;   // 自分で動くときは、山場「乾きの風」を乗りきるまで、種のゴールは働かない（道しるべの順番どおり）
+    // 2026-12-05：生き物に寄って見ている間（紹介・見比べ）は、カメラが道のりの位置にいないので、種のゴールを判定しない（図鑑から見比べたときに、クマムシのそばの種で、ゴールが早く出ていた）
+    if (visit) return;
     const d = nearSeed();
     if (goalState === 'away' && d < 22) {
       goalState = 'shown'; goalT = 0;
@@ -365,7 +367,10 @@ async function main() {
     if (!t || !touring) return; const first = t(); if (!first) return;
     const dist = VIEW[id] ?? 6, pos = viewFor(first.p, dist, first.view);
     // 手前の細かい粒で見えなくならないよう、見ている間だけ、カメラのすぐ前（距離の半分まで）は描かない
-    camera.near = Math.max(0.08, dist * (dist < 4 ? 0.8 : 0.5)); camera.updateProjectionMatrix();
+    // 2026-12-05：生き物が自分で見る位置（view）を持つとき（クマムシ）は、その距離で手前の面を決める。前は VIEW の 70 から 35 にしていて、48 先のクマムシ（半径 約 28）の手前半分が切れていた。
+    // 手前の面は、生き物の体（半径 r）より手前で止める
+    const dView = first.view ? first.view.distanceTo(first.p) : dist;
+    camera.near = Math.max(0.08, Math.min(dView * (dView < 4 ? 0.8 : 0.5), dView - first.r * 1.3)); camera.updateProjectionMatrix();
     if (id === 'bacillus-subtilis') game.swarm.highlight(first.p); if (id === 'pseudomonas-fluorescens') game.swarm2.highlight(first.p);
     game.lights.fill.intensity = 7 + Math.min(60, dist * 0.9) * (dist < 20 ? 0.6 : 2);   // 近い生き物は、照らしすぎると白く飛ぶ
     // 2026-12-05：細菌の集まりの探し方（find）はカメラの位置から選び直すので、寄っていく途中で別の集まりに移り、カメラが空の所を見ることがあった。

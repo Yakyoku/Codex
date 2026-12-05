@@ -60,7 +60,8 @@ export async function buildTardigrade(base: string, world: World, lod: 0 | 1): P
     // 2026-11-26：前は空洞の端から見下ろしていたので、お尻と腹ばかりが見えていた。本物の写真と同じく、横から（少し上から）見る
     target: () => { const head = new THREE.Vector3(0, 0, -1).applyQuaternion(group.quaternion).setY(0).normalize(); const side = new THREE.Vector3(-head.z, 0, head.x);
       const toPath = world.path.getPointAt(0.5).sub(C).setY(0).normalize(); if (side.dot(toPath) < 0) side.negate();   // 道の側の横から
-      return { p: group.position.clone().add(new THREE.Vector3(0, 7, 0)), r: 24, view: group.position.clone().addScaledVector(side, 48).add(new THREE.Vector3(0, 13, 0)) }; },
+      // 2026-12-05：48 先からだと、体長 56 の体が画面の幅いっぱいになり、紹介の板に頭が隠れていた。78 先（少し上）から、体全体が左半分に入るように見る
+      return { p: group.position.clone().add(new THREE.Vector3(0, 7, 0)), r: 24, view: group.position.clone().addScaledVector(side, 78).add(new THREE.Vector3(0, 20, 0)) }; },
     update(dt) {
       const c = world.grid.cells[cellIdx];
       // 水が戻ると、乾眠の樽から元の姿に戻る（実際は数十分〜数時間。ゲームでは早回し）
