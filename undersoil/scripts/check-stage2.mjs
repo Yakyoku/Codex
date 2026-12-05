@@ -43,9 +43,14 @@ ok('満ちると新しい根毛が生える', z.zone >= 1 && z.done, JSON.string
 await page.goto(ORIGIN + '/stage2/?zone=2&wet=1&nopost&renderer=webgl2&water=1'); await waitReady(page, 'ready', 400000); await page.waitForTimeout(6000);
 let w0 = await ev(() => ({ area: window.__state.area, dry: window.__state.dry, marks: window.__state.marks }));
 ok('区域 2 が開き、乾いた所が 3 つ', w0.area === 2 && w0.dry.length === 3 && w0.marks > 0, JSON.stringify(w0));
+// 線虫は水の膜の中しか泳げない（GDD 10.3.1 の 4）：水をまく前は、動いている線虫が乾いた所に入らない
+const wc0 = []; for (let i = 0; i < 8; i++) { const v = await ev(() => ({ cells: window.__state.wormCells, st: window.__state.dwellers.stalled, dry: window.__state.dry })); wc0.push(v); await page.waitForTimeout(700); }
+const intoDry = wc0.filter((v) => v.st === 0 && v.cells.some((c) => v.dry.includes(c))).length;
+ok('水をまく前、動く線虫は乾いた所に入らない', intoDry === 0, JSON.stringify({ intoDry, cells: [...new Set(wc0.flatMap((v) => v.cells))], dry: wc0[0].dry, stalled: wc0.map((v) => v.st) }));
 await ev(() => document.querySelectorAll('.s2-dry:not([hidden])').forEach((b) => b.click())); await page.waitForTimeout(3000);
-let w1 = await ev(() => ({ dry: window.__state.dry, wet: window.__state.wet, water: window.__state.water }));
+let w1 = await ev(() => ({ dry: window.__state.dry, wet: window.__state.wet, water: window.__state.water, stalled: window.__state.dwellers.stalled }));
 ok('乾いた所に水をまくと、水の膜がつながる', w1.wet >= 1 && w1.dry.length < 3 && w1.dry.every((c) => w1.water[c] < 0.3), JSON.stringify(w1));
+ok('水がつながると、止まっていた線虫も動き出す', w1.dry.length > 0 || w1.stalled === 0, JSON.stringify({ stalled: w1.stalled, dry: w1.dry }));
 s = await ev(() => window.__state);
 ok('エラー 0', !s.errors.length && !logs.errors.length, JSON.stringify([...s.errors, ...logs.errors].slice(0, 3)));
 await browser.close();
