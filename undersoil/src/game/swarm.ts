@@ -81,7 +81,11 @@ export function buildSwarm(colliders: Collider[], cellOf: (p: THREE.Vector3) => 
   const rotated = bx.mul(lps.x.add(wig.mul(aSwim))).add(heading.mul(lps.y)).add(bz.mul(lps.z));
   // 走化性：糖のしずくが置かれると、近く（半径 約 80µm）の細菌が、しずくのまわりへ寄ってくる（しずくの表面で止まり、重ならない）
   const pullOf = (p: V) => { const to = uSug.sub(p), dist = to.length(); return to.mul(smoothstep(8.0, 1.5, dist).mul(saturate(dist.sub(0.45).div(dist.max(0.001)))).mul(uSugK).mul(0.82)); };
-  m.positionNode = aPos.add(drift).add(pullOf(aPos)).add(rotated.mul(live));
+  // 2026-12-05：紹介で寄って見ている間は、見ているあたりの細菌の泳ぎを 4 分の 1 にする。泳ぐ幅（最大 約 12µm）が見ている範囲より広く、
+  // シュードモナスがほとんど画面から外れていたため（本物の観察では、顕微鏡の台を動かして追いかける。その代わりの見せ方）
+  const uHi = uniform(new THREE.Vector3()), uHiOn = uniform(0);
+  const calm = oneMinus(smoothstep(2.6, 1.0, aPos.distance(uHi)).mul(uHiOn).mul(0.75));
+  m.positionNode = aPos.add(drift.mul(calm)).add(pullOf(aPos)).add(rotated.mul(live));
   // 見た目（持ち主の資料と顕微鏡写真）：両端の丸い棒。細い暗い輪郭線、中は淡い灰色で細かい粒々。
   //   枯草菌：多くは細胞の中に楕円の芽胞（くすんだ灰緑色で、縁がくっきり）。まわりに細く波打つ鞭毛が数本
   //   シュードモナス：枯草菌とほぼ同じ長さで少し太く、わずかに黄緑がかる。片方の端から長く波打つ鞭毛が数本の束（P. fluorescens は 1 本より多い極鞭毛。電子顕微鏡の写真で確認）
@@ -99,7 +103,6 @@ export function buildSwarm(colliders: Collider[], cellOf: (p: THREE.Vector3) => 
   col = mix(col, vec3(0.08, 0.08, 0.07), sporeRim.mul(0.7));
   col = mix(col, vec3(0.07, 0.07, 0.065), smoothstep(0.35, 0.8, rim).mul(0.85));   // 細い暗い輪郭線（明視野では縁が暗く見える）
   m.colorNode = col;
-  const uHi = uniform(new THREE.Vector3()), uHiOn = uniform(0);
   const near = smoothstep(2.2, 0.8, aPos.distance(uHi)).mul(uHiOn);
   m.emissiveNode = col.mul(0.06).add(vec3(0.55, 0.38, 0.16).mul(rim.mul(0.7).add(0.3)).mul(near));
   m.opacityNode = mix(float(0.62), float(0.95), rim).max(near.mul(0.9));

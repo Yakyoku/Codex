@@ -70,8 +70,8 @@ export async function buildMicroscope(base: string) {
   $('.scope-real').addEventListener('click', (e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); next((e as MouseEvent).clientX < r.left + r.width / 2 ? -1 : 1); });
   frame.querySelectorAll('.scope-btn').forEach((b) => b.addEventListener('click', (e) => {
     e.stopPropagation(); const a = (b as HTMLElement).dataset.a;
-    if (a === 'cmp') { const on = !document.body.classList.contains('compare'); document.body.classList.toggle('compare', on); b.classList.toggle('on', on); holdT = -60; return; }
-    if (a === 'close') { document.body.classList.remove('compare'); frame.classList.remove('on'); vid.pause(); cgv.pause(); cur = null; return; }
+    if (a === 'cmp') { const on = !document.body.classList.contains('compare'); document.body.classList.toggle('compare', on); b.classList.toggle('on', on); holdT = -60; window.dispatchEvent(new CustomEvent('scope-compare', { detail: { id: cur, on } })); return; }
+    if (a === 'close') { if (document.body.classList.contains('compare')) window.dispatchEvent(new CustomEvent('scope-compare', { detail: { id: cur, on: false } })); document.body.classList.remove('compare'); frame.classList.remove('on'); vid.pause(); cgv.pause(); cur = null; return; }
     if (a === 'meet') { const on = !frame.classList.contains('meet-on'); frame.classList.toggle('meet-on', on); b.classList.toggle('on', on); holdT = -30; }
     else if (a === 'parts') { showParts = !showParts; frame.classList.toggle('parts-on', showParts); b.classList.toggle('on', showParts); holdT = -20; }
     else { showCg = !showCg; frame.classList.toggle('cg-on', showCg); b.classList.toggle('on', showCg); if (showCg && cur && MICRO[cur]) void cgv.play().catch(() => {}); else cgv.pause(); }
@@ -92,7 +92,7 @@ export async function buildMicroscope(base: string) {
       $('.scope-name').textContent = name; $('.scope-scale').textContent = SCALE[id] ?? '';
       setMedia(0); frame.classList.add('on');
     },
-    hide() { document.body.classList.remove('compare'); frame.querySelectorAll('.scope-btn[data-a="cmp"]').forEach((x) => x.classList.remove('on')); cur = null; list = []; frame.classList.remove('on'); vid.pause(); cgv.pause(); },
+    hide() { if (document.body.classList.contains('compare')) window.dispatchEvent(new CustomEvent('scope-compare', { detail: { id: cur, on: false } })); document.body.classList.remove('compare'); frame.querySelectorAll('.scope-btn[data-a="cmp"]').forEach((x) => x.classList.remove('on')); cur = null; list = []; frame.classList.remove('on'); vid.pause(); cgv.pause(); },
     /** 写真は 8 秒ごとに次へ（動画は 10 秒か、1 回流し終えたら次へ）。「部分の名前」を押した直後は、しばらく止める */
     tick(dt: number) {
       if (!cur || list.length < 2) return; holdT += dt;

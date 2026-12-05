@@ -261,7 +261,7 @@ async function main() {
   W.__askPrep = () => askPrep(true);   // 確認用
   const quest = makeQuest(world, { stats: tools.stats, wind: () => tools.wind, windOk: () => tools.stats.windSurvived, startWind: () => askPrep(), retryWind: () => tools.retryWind(), wake: () => game.wake, scanned: () => tools.scans });
   $('scanBtn').addEventListener('click', () => tools.scan()); $('sugarBtn').addEventListener('click', () => tools.sugar());
-  const scope = await buildMicroscope('./');
+  const scope = await buildMicroscope('./'); W.__scope = scope;
   const sizes = makeSizes('./');
   const notebook = makeNotebook('./', (id) => scope.show(id, SPECIES[id]?.title ?? SPECIES[id]?.nameJa ?? ''), (z) => { audio.start(); audio.playSong(z); });
   $('sizes').addEventListener('click', () => sizes.open());
@@ -368,7 +368,10 @@ async function main() {
     camera.near = Math.max(0.08, dist * (dist < 4 ? 0.8 : 0.5)); camera.updateProjectionMatrix();
     if (id === 'bacillus-subtilis') game.swarm.highlight(first.p); if (id === 'pseudomonas-fluorescens') game.swarm2.highlight(first.p);
     game.lights.fill.intensity = 7 + Math.min(60, dist * 0.9) * (dist < 20 ? 0.6 : 2);   // 近い生き物は、照らしすぎると白く飛ぶ
-    visit = { get: t, dist, pos, anchor: first.p.clone(), ret: camera.position.clone(), retQ: camera.quaternion.clone() };
+    // 2026-12-05：細菌の集まりの探し方（find）はカメラの位置から選び直すので、寄っていく途中で別の集まりに移り、カメラが空の所を見ることがあった。
+    // 細菌の集まりは動かないので、最初に見つけた所に固定する
+    const get = id === 'bacillus-subtilis' || id === 'pseudomonas-fluorescens' ? ((): Target => ({ ...first, p: first.p.clone() })) : t;
+    visit = { get, dist, pos, anchor: first.p.clone(), ret: camera.position.clone(), retQ: camera.quaternion.clone() };
     if (id === 'colpoda' || id === 'paramacrobiotus-metropolitanus') { bfDist = dist; bfWant = 1; }
     underFocus.value = Math.min(underFocus.value, Math.max(1.2, dist * 0.25));   // ピント送りの始まり：いったん手前に
     if (camera.position.distanceTo(pos) > 12) { fade.classList.add('on'); setTimeout(() => { if (visit) { camera.position.copy(visit.pos); const f = visit.get(); if (f) camera.lookAt(f.p); } fade.classList.remove('on'); }, 700); }
@@ -388,6 +391,15 @@ async function main() {
     { id: 'clover-seed', when: () => mode === 'soil' && nearSeed() < 70, target: seedT },
     { id: 'trifolium-repens', when: () => mode === 'surface' && surface.growth > 0.75, target: seedling },
   ], { gapSec: 4, onShow: (id, t) => { audio.chime(); pointer.show(t, SPECIES[id]?.nameJa ?? ''); if (ORGANISMS.includes(id) || id === 'water-film') beginVisit(id, t); game.creatures.present(id === 'colpoda' ? camera : null); scope.show(id, SPECIES[id]?.title ?? SPECIES[id]?.nameJa ?? ''); notebook.meet(id); zukan.meet(id); }, onHide: () => { pointer.hide(); focusT = null; endVisit(); scope.hide(); } });
+  // 2026-12-05：「ゲームの中と見比べる」は、いまの画面をそのまま見せるだけだったので、図鑑から開いたときや出会いが終わったあとは、その生き物が画面にいないことがあった。
+  // 見比べを押したときに、その生き物のところへ寄っていなければ寄り、見比べを閉じたら元の場所へもどる
+  const cmpT: Record<string, () => Target> = { 'bacillus-subtilis': bacteria, 'pseudomonas-fluorescens': pseudo, colpoda, 'paramacrobiotus-metropolitanus': tardi, 'rhizophagus-irregularis': hyphaT };
+  let cmpVisit = false;
+  window.addEventListener('scope-compare', (e) => {
+    const { id, on } = (e as CustomEvent<{ id: string | null; on: boolean }>).detail;
+    if (on && id && !visit && mode === 'soil' && !controls.riding && cmpT[id]) { beginVisit(id, cmpT[id]); cmpVisit = !!visit; }
+    else if (!on && cmpVisit) { cmpVisit = false; endVisit(); }
+  });
   $('meet').addEventListener('click', () => { enc.replay(ORGANISMS); if (!touring) $('tour').click(); });
   $('water').addEventListener('click', () => demo.start());
   $('dry').addEventListener('click', () => demo.dry());
