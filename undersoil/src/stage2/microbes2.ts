@@ -55,7 +55,7 @@ export function buildMicrobes2(world: World, opts: { colonies: number; nets: num
     films.push(m4.compose(center, q, new THREE.Vector3(rad * 1.35, rad * 0.9, rad * 1.35)).clone());
   }
   const nMat = clearMat([0.84, 0.86, 0.83], 0.45, 0.85);
-  const nMesh = new THREE.InstancedMesh(spring, nMat, Math.max(1, cells.length)); cells.forEach((m, i) => nMesh.setMatrixAt(i, m)); nMesh.count = cells.length; nMesh.renderOrder = 7; nMesh.frustumCulled = false;
+  const nMesh = new THREE.InstancedMesh(spring, nMat, Math.max(1, cells.length)); cells.forEach((m, i) => nMesh.setMatrixAt(i, m)); nMesh.count = cells.length; nMesh.name = 'nitrosospira_cells'; nMesh.renderOrder = 7; nMesh.frustumCulled = false;
   const fMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 10), clearMat([0.8, 0.8, 0.78], 0.06, 0.18), Math.max(1, films.length)); films.forEach((m, i) => fMesh.setMatrixAt(i, m)); fMesh.count = films.length; fMesh.renderOrder = 8; fMesh.frustumCulled = false;
   group.add(nMesh, fMesh);
   // ---- ストレプトマイセス：1 個の胞子から放射状にのびる、枝分かれした糸（太さ 0.7µm）。粒の表面に沿ってはう ----
