@@ -15,6 +15,8 @@ await page.goto('http://game.local/' + query);
 await page.waitForFunction(new Function('const c = window.__ch7 || window.__ch6 || window.__ch5 || window.__ch4 || window.__ch3 || window.__ch2 || window.__ch1; if (!c) return false; if (' + cond + ') { c.hitstop = 999; return true; } return false;'), null, { timeout: 600000, polling: 30 });
 if (process.env.EVAL) console.log(await page.evaluate(new Function('const c = window.__ch7 || window.__ch6 || window.__ch5 || window.__ch4 || window.__ch3 || window.__ch2 || window.__ch1; return JSON.stringify(' + process.env.EVAL + ')')));
 await page.waitForTimeout(1500);
+if (process.env.DELAY) await page.waitForTimeout(+process.env.DELAY);
+if (process.env.SHOWJUDGE) await page.evaluate(() => { const j = document.querySelector('.bd-judge'); if (j) { j.style.animation = 'none'; j.style.opacity = '1'; } });
 await page.screenshot({ path: out });
 if (errs.size) console.log('ERRORS', [...errs].join('\n'));
 await browser.close();

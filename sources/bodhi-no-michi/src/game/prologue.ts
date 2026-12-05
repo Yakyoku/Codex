@@ -662,13 +662,15 @@ export class Prologue {
       }
       d.grace = 0.1; return;
     }
-    if (this.ps === 'dodge' && this.pt < 0.4) { this.mind = Math.min(1, this.mind + 0.04); this.stats.evade++; this.judge('見切り', '', 'good'); return; }
+    if (this.ps === 'dodge' && this.pt < 0.4) { this.mind = Math.min(1, this.mind + 0.04); this.stats.evade++; this.judge('見切り', '跳ぶ間合いがよかった', 'good'); return; }
     if (this.ps === 'guard') { this.parried(d, this.time - this.guardPressT <= df.perfect); return; }
     d.grace = 0.12;                                                   // まだ間に合う
     void mk;
   }
 
   /** 受けた。見事なら尊格に隙が生まれる */
+  /** 受けを押してから当たるまでの秒数（判定の一言に使う） */
+  protected lead(): string { return Math.max(0, this.time - this.guardPressT).toFixed(2); }
   protected parried(d: Deity, perfect: boolean): void {
     const mk = this.monk, df = DIFF[this.hooks.difficulty()];
     _v.copy(mk.pos).lerp(d.h.pos, 0.25).setY(mk.pos.y + 1.6);
@@ -679,8 +681,10 @@ export class Prologue {
       this.mind = Math.min(1, this.mind + (this.has('fuse') ? 0.22 : 0.15)); this.inka = Math.min(1, this.inka + 0.1 * df.inka);   // 徳「布施」：見事のたびに心が澄む
       this.hitstop = 0.12; this.slow = 0.35; this.shake = 0.3;
       this.splash(0, _v, 14, 5); this.splash(2, _v, 10, 3);
-      if (d.combo > 1) { this.judge('見事', this.chain > 1 ? `${this.chain} 連` : 'もう一打来る', 'great'); return; }
-      this.judge('見事', this.chain > 1 ? `${this.chain} 連 ― 隙あり` : '隙あり ―「攻」で返す', 'great');
+      // 何が良かったかを一言：はじめの数回は、当たる何秒前に受けたかを示す
+      const why = this.stats.perfect <= 3 ? `ぴったり ― 当たる ${this.lead()} 秒前に受けた。` : '';
+      if (d.combo > 1) { this.judge('見事', why + (this.chain > 1 ? `${this.chain} 連` : 'もう一打来る'), 'great'); return; }
+      this.judge('見事', why + (this.chain > 1 ? `${this.chain} 連 ― 隙あり` : '隙あり ―「攻」で返す'), 'great');
       d.st = 'open'; d.t = 0; d.bigOpen = d.big;
       if (d.big) { d.t = -1.0; this.slow = 0.6; this.judge('大見事', '大きな隙 ―「重」で大返し', 'great'); }
     } else if (d.big) {
@@ -696,7 +700,7 @@ export class Prologue {
       const kj = this.has('jikai') ? 0.5 : 1;   // 徳「持戒」：受けの構えが崩れにくい
       this.mind = Math.max(0, this.mind - 0.04 * kj); this.body = Math.max(0, this.body - 0.03 * df.dmg * kj); this.inka = Math.min(1, this.inka + 0.025 * df.inka);
       this.shake = 0.15; this.splash(0, _v, 5, 3);
-      this.judge('受け', '早すぎた ― 輪が重なる瞬間に', 'good');
+      this.judge('受け', `早すぎた ― 当たる ${this.lead()} 秒前から構えていた。輪が朱になるまで待つ`, 'good');
     }
   }
 
