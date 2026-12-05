@@ -406,7 +406,7 @@ def paint(ob, fn):
     for i, v in enumerate(me.vertices): ca.data[i].color = fn(v.co, i)
 def body_col(p, i):
     c = [0.84, 0.56, 0.44]                                   # 赤みを帯びた肌（乾漆の像の色を手本に）
-    if p.z > 0.86 * H and abs(p.x) < 0.16:
+    if 0.86 * H < p.z < eC.z + 0.16 and abs(p.x) < 0.16:
         # 頭頂の髪（低い髻のように墨色）
         hz = (eC.z + 0.055) - max(0.0, p.y - eC.y - 0.02) * 0.5
         k = sm((p.z - hz) / 0.012)

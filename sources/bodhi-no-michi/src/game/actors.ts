@@ -48,3 +48,21 @@ export const NIO_A_STAND: Pose = { hips: [0, 0.3, 0.07], spine: [0.03, -0.12, -0
 /** 吽形：左の掌を開いて前へ向け、右の拳を腰の脇に押し下げる */
 export const NIO_UN_STAND: Pose = { hips: [0, -0.3, -0.07], spine: [0.03, 0.12, 0.1], chest: [-0.08, 0.22, 0.05], head: [0.16, -0.2, -0.05],
   armR: [0.15, -0.15, 1.1], foreR: [0, 0.55, 0], handR: [0, 0, 0.2], armL: [0, -0.5, -0.5], foreL: [0, 0, 1.9], handL: [0, 0, 0.9] };
+
+// ───────── 第1章：阿修羅 ─────────
+export const ASHURA_SCALE = 1.6; // 2m の造形 × 1.6 ＝ 像高 約3.2m（少年の姿。仁王より小さく、蓮より大きい）
+/** 阿修羅：三面六臂。正面の合掌の一対だけが腕の骨に結ばれ、中・上の二対は胸に固定（tools/blender/build_ashura.py） */
+export async function createAshura(): Promise<Humanoid> {
+  const body = await loadMesh('ashura-bl');
+  const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
+  const h = new Humanoid(J, ASHURA_SCALE);
+  h.add(body, wcMaterial({ vertexColors: true, noiseScale: 2.0, bands: [0.36, 0.66], soft: 0.07, dens: [1.45, 1.0, 0.5], mottle: 0.4, grain: 0.1, dry: 0.06, rim: 0.7, sway: 1, wind: 0.12, emph: 1 }));
+  h.stride = 0.45; h.stepTime = 0.32; h.wide = 0.3; h.hipDrop = 0.02;
+  return h;
+}
+/** 阿修羅の構え：合掌のまま静かに立つ（安静形がすでに合掌なので、ほぼ骨を回さない）。息で胸だけがわずかに動く */
+export const ASHURA_STAND = (s: number): Pose => ({ spine: [Math.sin(s * 1.1) * 0.012, 0, 0], chest: [-Math.sin(s * 1.1) * 0.022, 0, 0],
+  head: [0.04 + Math.sin(s * 0.5) * 0.015, Math.sin(s * 0.23) * 0.18, 0], foreL: [Math.sin(s * 1.1 + 0.6) * 0.03, 0, 0], foreR: [Math.sin(s * 1.1 + 0.6) * 0.03, 0, 0] });
+/** 憤り（怒りに傾いた相）：合掌がほどけ、胸を張り、顔を上げる。w=0..1 */
+export const ASHURA_WRATH = (w: number): Pose => ({ spine: [-0.08 * w, 0, 0], chest: [-0.15 * w, 0, 0], head: [-0.12 * w, 0, 0],
+  armL: [0, 0.2 * w, 0.5 * w], foreL: [0, 0.6 * w, 0], armR: [0, -0.2 * w, -0.5 * w], foreR: [0, -0.6 * w, 0] });

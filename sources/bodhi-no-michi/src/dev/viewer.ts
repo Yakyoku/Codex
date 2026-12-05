@@ -43,20 +43,18 @@ export async function runViewer(canvas: HTMLCanvasElement, q: URLSearchParams): 
     st.scene.children.length = 0;
     const { buildAshura } = await import('../scenes/ashura');
     const sc = await buildAshura(); st.scene.add(sc.group);
-    const ab = await loadMesh('ashura-bl');
-    const arig = new Rig((ab.userData.joints as Joints) ?? NIO_J); arig.root.scale.setScalar(1.6); arig.root.position.copy(sc.deityHome);
-    arig.add(ab, wcMaterial({ vertexColors: true, skinned: true, noiseScale: 2.0, bands: [0.36, 0.66], soft: 0.07, dens: [1.45, 1.0, 0.5], mottle: 0.4, grain: 0.1, dry: 0.06, rim: 0.7, emph: 1 }));
-    st.scene.add(arig.root);
-    // 六臂は Blender で構えを組んだ姿が安静形（正面の合掌の一対だけが腕の骨に結ばれ、中・上の二対は胸に固定）
+    // ゲームと同じ作り（createAshura：Humanoid）で立たせる。?wrath=0..1 で憤りの相
+    const { createAshura, ASHURA_STAND, ASHURA_WRATH } = await import('../game/actors');
+    const { ashuraGroundY } = await import('../scenes/ashura');
+    const ash = await createAshura(); ash.groundY = ashuraGroundY; ash.place(sc.deityHome.x, sc.deityHome.z, 0); st.scene.add(ash.root, ash.shadow);
+    const wrath = +(q.get('wrath') ?? 0);
+    const breathe = (s: number): void => {
+      const a = ASHURA_STAND(s), w = ASHURA_WRATH(wrath), o: Record<string, [number, number, number]> = {};
+      for (const k of new Set([...Object.keys(a), ...Object.keys(w)])) { const x = (a as Record<string, number[]>)[k] ?? [0, 0, 0], y = (w as Record<string, number[]>)[k] ?? [0, 0, 0]; o[k] = [x[0] + y[0], x[1] + y[1], x[2] + y[2]]; }
+      ash.target = o; ash.update(0.016);
+    };
     const c = (q.get('cam') || '0,2.4,16,0,4,-10').split(',').map(Number);
     st.camera.fov = 50; st.camera.updateProjectionMatrix(); G.uFocus.value.set(0, 2, -4, 14);
-    // 静かな呼吸：胸がゆっくりふくらみ、六臂がそれにつれて上下し、合掌の手がわずかに揺れる。三面はときどき左右へ向きを移す
-    const breathe = (s: number): void => {
-      const b = Math.sin(s * 1.1);
-      arig.b('spine').rotation.x = b * 0.012; arig.b('chest').rotation.x = -b * 0.022; arig.b('chest').position.y = arig.rest.chest[1] - arig.rest.spine[1] + b * 0.006;
-      arig.b('head').rotation.y = Math.sin(s * 0.23) * 0.18; arig.b('head').rotation.x = 0.04 + Math.sin(s * 0.5) * 0.015;
-      arig.b('foreL').rotation.x = arig.b('foreR').rotation.x = Math.sin(s * 1.1 + 0.6) * 0.03;
-    };
     let last = 0;
     st.renderer.setAnimationLoop(t => { const dt = Math.min(0.05, (t - last) / 1000) || 0.016; last = t; G.uTime.value = t / 1000; sc.update(dt, t / 1000); breathe(t / 1000); st.camera.position.set(c[0], c[1], c[2]); st.camera.lookAt(c[3], c[4], c[5]); st.render(); (window as unknown as { __info: unknown }).__info = st.info(); });
     return;
