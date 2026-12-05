@@ -13,7 +13,7 @@ interface BurstOpts {
 }
 interface Bar { t: number; dur: number; bpm: number }
 interface Scene {
-  id: 'title' | 'prologue' | 'ashura' | 'shitenno' | 'fudo' | 'senju' | 'monju';
+  id: 'title' | 'prologue' | 'ashura' | 'shitenno' | 'fudo' | 'senju' | 'monju' | 'miroku';
   mus: Dest; amb: Dest;
   fades: GainNode[]; nodes: AudioNode[]; srcs: AudioScheduledSourceNode[]; cost: number;
   droneLevel: GainNode; ambLevel: GainNode;
@@ -389,7 +389,7 @@ function buildCore(ctx: AudioContext) {
     active -= s.cost;
   };
 
-  const startScene = (id: 'title' | 'prologue' | 'ashura' | 'shitenno' | 'fudo' | 'senju' | 'monju'): Scene => {
+  const startScene = (id: 'title' | 'prologue' | 'ashura' | 'shitenno' | 'fudo' | 'senju' | 'monju' | 'miroku'): Scene => {
     const play = id !== 'title';   // 章（試練のある場）
     const now = ctx.currentTime;
     const nodes: AudioNode[] = [], srcs: AudioScheduledSourceNode[] = [];
@@ -486,6 +486,15 @@ function buildCore(ctx: AudioContext) {
       const s = run(noise(pink, 1), Math.random() * 3);
       const fl = biq('bandpass', 900, 0.5), fl2 = gain(0.5), g = gain(0.16), p = panner(0.2);
       lfoTo(0.21, 0.35, fl2.gain); lfoTo(0.13, 300, fl.frequency);
+      s.connect(fl); fl.connect(fl2); fl2.connect(g);
+      if (p) { g.connect(p); p.connect(ambLevel); nodes.push(p); } else g.connect(ambLevel);
+      nodes.push(fl, fl2, g); cost += 2;
+    }
+    if (id === 'miroku') {
+      // 雲の上：とても低く遠い風の息（ゆっくり満ち引きする）
+      const s = run(noise(pink, 1), Math.random() * 3);
+      const fl = biq('lowpass', 380, 0.5), fl2 = gain(0.5), g = gain(0.12), p = panner(0.1);
+      lfoTo(0.045, 0.45, fl2.gain);
       s.connect(fl); fl.connect(fl2); fl2.connect(g);
       if (p) { g.connect(p); p.connect(ambLevel); nodes.push(p); } else g.connect(ambLevel);
       nodes.push(fl, fl2, g); cost += 2;
@@ -640,6 +649,18 @@ function buildCore(ctx: AudioContext) {
           const t = Math.max(s.nextCreak, now + 0.05);
           if (room(2, true)) { const o = strip(s.amb, 0.05, 0.45, { end: t + 6, pan: rnd(-0.5, 0.5) }); const f0 = rnd(620, 760); tone(o, t, f0, 0.12, 0.002, 4.5, 'sine'); tone(o, t, f0 * 2.71, 0.04, 0.002, 2.2, 'sine'); }
           s.nextCreak = t + rnd(9, 18);
+        }
+      } else if (s.id === 'miroku') {
+        // 天の楽：遠くで鳴る澄んだ鈴と、ゆっくり降りる三つの音
+        if (s.nextBird < hz) {
+          const t = Math.max(s.nextBird, now + 0.05);
+          if (room(2, true)) { const o = strip(s.amb, 0.05, 0.4, { end: t + 7, pan: rnd(-0.6, 0.6) }); const f0 = pick([880, 990, 1175, 1320]); for (let k = 0; k < 3; k++) tone(o, t + k * 1.1, f0 * [1, 0.89, 0.75][k], 0.05, 0.004, 3.5, 'sine'); }
+          s.nextBird = t + rnd(10, 18);
+        }
+        if (s.nextCreak < hz) {
+          const t = Math.max(s.nextCreak, now + 0.05);
+          if (room(2, true)) { const o = strip(s.amb, 0.05, 0.45, { end: t + 6, pan: rnd(-0.4, 0.4) }); const f0 = rnd(560, 640); tone(o, t, f0, 0.1, 0.002, 5, 'sine'); tone(o, t, f0 * 2.76, 0.03, 0.002, 2.4, 'sine'); }
+          s.nextCreak = t + rnd(14, 24);
         }
       } else if (s.id === 'monju') {
         // 月夜の庭：鈴虫の細い声と、経堂の遠い木魚

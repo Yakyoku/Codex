@@ -60,12 +60,13 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
   const showHowto = async () => { const was = scr; if (was === 'play') { audio.setDucked(true); input.setEnabled(false); } await howto.show(); if (scr === 'play') { audio.setDucked(false); input.setEnabled(true); } };
   addEventListener('bodhi-howto', () => { void showHowto(); });
   // ?ch=1：第1章（阿修羅）を試す入口（まだ題字からは入れない）
-  const Ch = q.get('ch') === '1' ? (await import('./ashura')).AshuraChapter : q.get('ch') === '2' ? (await import('./shitenno')).ShitennoChapter : q.get('ch') === '3' ? (await import('./fudo')).FudoChapter : q.get('ch') === '4' ? (await import('./senju')).SenjuChapter : q.get('ch') === '5' ? (await import('./monju')).MonjuChapter : Prologue;
+  const Ch = q.get('ch') === '1' ? (await import('./ashura')).AshuraChapter : q.get('ch') === '2' ? (await import('./shitenno')).ShitennoChapter : q.get('ch') === '3' ? (await import('./fudo')).FudoChapter : q.get('ch') === '4' ? (await import('./senju')).SenjuChapter : q.get('ch') === '5' ? (await import('./monju')).MonjuChapter : q.get('ch') === '6' ? (await import('./miroku')).MirokuChapter : Prologue;
   const game = new Ch(stage, ui, audio, {
     onHowto: showHowto,
     onCheckpoint: id => { save.checkpoint = { chapter: 0, id }; writeSave(save); },
     onZukan: async id => { if (!save.zukan.includes(id)) { save.zukan.push(id); writeSave(save); ctx(); } audio.sfx('page'); if (!game.bot) await ui.showZukanCard(id); },
     onInka: async () => {
+      if (q.get('ch') === '6') { if (!save.virtues.includes('zenjo')) save.virtues.push('zenjo'); if (!save.cleared.includes(6)) save.cleared.push(6); save.chapter = Math.max(save.chapter, 7); writeSave(save); ctx(); if (!game.bot) await ui.showInka('禅定', 'ぜんじょう', '動きたい心を観て、動かずにいる。静かな心は、最後の一瞬に間に合う。<br>― 早く動いてしまっても、心が乱れにくくなる'); return; }
       if (q.get('ch') === '5') { if (!save.virtues.includes('chie')) save.virtues.push('chie'); if (!save.cleared.includes(5)) save.cleared.push(5); save.chapter = Math.max(save.chapter, 6); writeSave(save); ctx(); if (!game.bot) await ui.showInka('智慧', 'ちえ', '真と幻を見分け、見分けたら迷わず動く。<br>― 同時に来る二つの技の、真の方が見えやすくなる'); return; }
       if (q.get('ch') === '4') { if (!save.virtues.includes('fuse')) save.virtues.push('fuse'); if (!save.cleared.includes(4)) save.cleared.push(4); save.chapter = Math.max(save.chapter, 5); writeSave(save); ctx(); if (!game.bot) await ui.showInka('布施', 'ふせ', '惜しまずに与える。受け取ったものを抱えこまず、手放して渡す。<br>― 見事のたびに、心が澄みやすくなる'); return; }
       if (q.get('ch') === '3') { if (!save.virtues.includes('shojin')) save.virtues.push('shojin'); if (!save.cleared.includes(3)) save.cleared.push(3); save.chapter = Math.max(save.chapter, 4); writeSave(save); ctx(); if (!game.bot) await ui.showInka('精進', 'しょうじん', 'たゆまず続ける。うまくいかなくても、また次の一手に向かう。<br>― 崩されても、すぐに構え直せる'); return; }
@@ -119,7 +120,8 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
   }
   async function ending(): Promise<void> {
     const chN = +(q.get('ch') ?? 0) || 0, ch1 = chN === 1;
-    if (chN === 5) await ui.chapterCard('第五章　了', '第六章「弥勒 ― 禅定」は、ただいま制作中です', 5200);
+    if (chN === 6) await ui.chapterCard('第六章　了', '第七章「阿弥陀 ― 委ねる」は、ただいま制作中です', 5200);
+    else if (chN === 5) await ui.chapterCard('第五章　了', '題字の「章を選ぶ」から、第六章「弥勒 ― 禅定」へ進めます', 5200);
     else if (chN === 4) await ui.chapterCard('第四章　了', '題字の「章を選ぶ」から、第五章「文殊・普賢 ― 智慧」へ進めます', 5200);
     else if (chN === 3) await ui.chapterCard('第三章　了', '題字の「章を選ぶ」から、第四章「千手観音 ― 布施」へ進めます', 5200);
     else if (chN === 2) await ui.chapterCard('第二章　了', '題字の「章を選ぶ」から、第三章「不動明王 ― 精進」へ進めます', 5200);
@@ -127,7 +129,7 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
     else await ui.chapterCard('序章　了', '題字の「章を選ぶ」から、第一章「阿修羅 ― 忍辱」へ進めます', 5200);
     // 旅の道筋：いまどこにいて、どこへ向かうのか
     const hl = (w: string, on: boolean) => on ? `<b style="color:var(--shu)">${w}</b>` : w;
-    await ui.subtitle(`${hl('山門', chN === 0)} ― ${hl('阿修羅', ch1)} ― ${hl('四天王', chN === 2)} ― ${hl('不動明王', chN === 3)}<br>${hl('千手観音', chN === 4)} ― ${hl('文殊・普賢', chN === 5)} ― 弥勒<br>阿弥陀 ― 大日 ― 菩提樹の下`, '旅の道', 6500);
+    await ui.subtitle(`${hl('山門', chN === 0)} ― ${hl('阿修羅', ch1)} ― ${hl('四天王', chN === 2)} ― ${hl('不動明王', chN === 3)}<br>${hl('千手観音', chN === 4)} ― ${hl('文殊・普賢', chN === 5)} ― ${hl('弥勒', chN === 6)}<br>阿弥陀 ― 大日 ― 菩提樹の下`, '旅の道', 6500);
     await ui.wash(true, 1200);
     location.href = location.pathname + (chN ? '' : location.search.replace(/[?&](auto|bot)=[^&]*/g, ''));
   }

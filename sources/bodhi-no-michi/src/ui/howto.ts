@@ -47,6 +47,11 @@ const HOWTO_HTML = `<div class="bd-howto-in">
   <div class="bd-howto-step"><div class="bd-howto-key">二</div><div><b>二人の師</b>：<ruby>文殊<rt>もんじゅ</rt></ruby>の剣は「受」、<ruby>普賢<rt>ふげん</rt></ruby>の地を踏む波と払いは「躱」。二人は交互に来る。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key shu">影</div><div><b><ruby>幻<rt>まぼろし</rt></ruby></b>（第二段から）：二人が同時に構えたら、どちらか一方は幻。<b>月は真の姿にだけ影を落とす</b>。足もとに影のある方の技に合わせる（剣なら「受」、払いなら「躱」）。見極めるたびに印可が大きく進む。</div></div>
 </div>
+<h3 class="bd-howto-sub">第六章　<ruby>弥勒<rt>みろく</rt></ruby> ― <ruby>禅定<rt>ぜんじょう</rt></ruby></h3>
+<div class="bd-howto-grid">
+  <div class="bd-howto-step"><div class="bd-howto-key shu">空</div><div><b><ruby>空<rt>くう</rt></ruby>の手</b>：師の構えの中には、最後の一瞬で止まる手が交じる。<b>早く「受」「躱」を押すと「心が動いた」</b>。輪が朱になるまで待てば、止まる手は見送れて（不動）、本物の手には間に合う。</div></div>
+  <div class="bd-howto-step"><div class="bd-howto-key">定</div><div><b>定の珠</b>（左上）：動かずに見送れた数。第二段は三度見送るまで終わらない。</div></div>
+</div>
 <p class="bd-howto-pc">最初の一回は、時間が止まって教えてくれます。倒れても罰はなく、その段からやり直せます。<br>キーボード：移動 WASD／攻 J／重 K／受 L・Shift／躱 Space／息 E／一時停止 Esc。ゲームパッドにも対応。</p>
 <button class="bd-howto-go" type="button">はじめる</button>
 </div>`;

@@ -10,7 +10,7 @@ import type { PrologueScene } from '../scenes/prologue';
 import type { InputState, HudState } from './contracts';
 
 type Deity = Prologue['nio'][number];
-const NAME: Record<BodhiKind, string> = { monju: '文殊菩薩', fugen: '普賢菩薩' };
+const NAME: Record<BodhiKind, string> = { monju: '文殊菩薩', fugen: '普賢菩薩', miroku: '弥勒菩薩' };
 const GOAL = 4;
 
 export class MonjuChapter extends Prologue {
@@ -213,6 +213,7 @@ export class MonjuChapter extends Prologue {
   }
 
   protected override async phaseCleared(): Promise<void> {
+    if (this.phase === 2 && this.discern - this.discern0 < 2) { this.inka = 0.85; return; }   // 第二段は、幻を二度見極めるまで終わらない
     this.busy = true; this.tut = null; this.endIllusion();
     for (const d of this.nio) { if (d.st === 'windup' || d.st === 'strike' || d.st === 'wave' || d.st === 'open') d.st = 'recover'; d.t = 0; d.grace = 0; d.active = false; d.st = 'acknowledge'; }
     this.audio.sfx('bell');

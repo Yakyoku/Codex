@@ -236,7 +236,7 @@ export const SENJU_STAND = (s: number): Pose => ({ spine: [Math.sin(s * 0.8) * 0
   head: [0.08 + Math.sin(s * 0.4) * 0.012, 0, 0], foreL: [Math.sin(s * 0.8 + 0.6) * 0.03, 0, 0], foreR: [Math.sin(s * 0.8 + 0.6) * 0.03, 0, 0] });
 
 // ───────── 第5章：文殊・普賢 ─────────
-export type BodhiKind = 'monju' | 'fugen';
+export type BodhiKind = 'monju' | 'fugen' | 'miroku';
 export const BODHI_SCALE = 1.95; // 2m の造形 × 1.95 ＝ 像高 約3.9m
 /** 文殊：右手に智慧の剣、左手に経巻。普賢：左手に蓮華（茎の長い一輪） */
 function bodhiProps(kind: BodhiKind): { r?: THREE.Object3D; l?: THREE.Object3D } {
@@ -244,6 +244,7 @@ function bodhiProps(kind: BodhiKind): { r?: THREE.Object3D; l?: THREE.Object3D }
   const gold = wcMaterial({ tint: 0xd8a848, noiseScale: 3, dens: [1.6, 1.0, 0.35], mottle: 0.4, grain: 0.3, dry: 0.15, rim: 0.8, emph: 1 });
   const paper = wcMaterial({ tint: 0xefe6d2, noiseScale: 3, dens: [1.3, 0.95, 0.5], mottle: 0.3, grain: 0.2, dry: 0.1, rim: 0.4, emph: 1 });
   const M = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
+  if (kind === 'miroku') return {};   // 弥勒：持物なし（右手を頬に寄せる思惟の手）
   if (kind === 'monju') {
     const s = new THREE.Group();
     s.add(M(new THREE.BoxGeometry(0.075, 1.0, 0.018), metal, 0, 0.66, 0), M(new THREE.ConeGeometry(0.053, 0.13, 4).scale(1, 1, 0.3), metal, 0, 1.22, 0));
@@ -282,11 +283,17 @@ export async function createBodhi(kind: BodhiKind): Promise<Bodhi> {
   };
   return h;
 }
+/** 弥勒の思惟の手：右の指先をそっと頬に寄せ、左手は下ろして膝の上のように前へ。首をわずかに傾ける */
+export const MIROKU_THINK = (s: number): Pose => {
+  const b = Math.sin(s * 0.6);
+  return { head: [0.24 + b * 0.02, 0.12, -0.22], chest: [0.04, 0, 0], armR: [-0.9, 0.75, 0.85], foreR: [0, 2.5, 0], handR: [0.4, 0, 0.6], armL: [-0.35, -0.2, -1.25], foreL: [0, -0.7, 0], handL: [0, 0, 0] };
+};
 /** 文殊は剣を立てて経巻を胸に、普賢は蓮華を胸の前に、右手は施無畏（手のひらを前に） */
 export const BODHI_STAND = (kind: BodhiKind, s: number): Pose => {
   const b = Math.sin(s * 0.9);
   const base: Pose = { spine: [b * 0.01, 0, 0], chest: [-0.03 - b * 0.016, 0, 0], head: [0.12, 0, 0],
     armR: [0.1, 0.35, 1.05], foreR: [0, 1.35, 0], handR: [0, 0, 0], armL: [0.2, -0.6, -1.0], foreL: [0, -1.6, 0], handL: [0, 0, 0] };
+  if (kind === 'miroku') Object.assign(base, MIROKU_THINK(s));
   if (kind === 'fugen') Object.assign(base, { armR: [0.1, 0.5, 1.1], foreR: [0, 1.2, 0], handR: [0, 0, -0.4], armL: [0.2, -0.55, -1.05], foreL: [0, -1.5, 0] });
   return base;
 };

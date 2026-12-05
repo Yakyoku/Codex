@@ -4,10 +4,11 @@ from mathutils import Vector, Matrix, kdtree
 
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 KIND = ARGS[0] if ARGS else 'senju'
-BODHI = KIND in ('monju', 'fugen')   # 文殊・普賢：T 字のまま（腕はゲームの骨で動かす）、脇手と千手なし
+BODHI = KIND in ('monju', 'fugen', 'miroku')   # 文殊・普賢：T 字のまま（腕はゲームの骨で動かす）、脇手と千手なし
 COL = {'senju': dict(skin=(0.86, 0.68, 0.4), skirt=(0.66, 0.34, 0.3), sash=(0.36, 0.52, 0.5)),
        'monju': dict(skin=(0.86, 0.7, 0.46), skirt=(0.34, 0.48, 0.62), sash=(0.82, 0.62, 0.36)),
-       'fugen': dict(skin=(0.92, 0.82, 0.66), skirt=(0.74, 0.46, 0.52), sash=(0.5, 0.62, 0.52))}[KIND]
+       'fugen': dict(skin=(0.92, 0.82, 0.66), skirt=(0.74, 0.46, 0.52), sash=(0.5, 0.62, 0.52)),
+       'miroku': dict(skin=(0.86, 0.7, 0.52), skirt=(0.52, 0.5, 0.62), sash=(0.78, 0.4, 0.3))}[KIND]   # 弥勒：木彫りの温かい肌（広隆寺の像を手本に）
 OUT = ARGS[1] if len(ARGS) > 1 else '/tmp/nio.bin'
 PREVIEW = ARGS[2] if len(ARGS) > 2 else ''
 STAGE = int(ARGS[3]) if len(ARGS) > 3 else 99
