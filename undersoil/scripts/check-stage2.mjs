@@ -51,6 +51,13 @@ await ev(() => document.querySelectorAll('.s2-dry:not([hidden])').forEach((b) =>
 let w1 = await ev(() => ({ dry: window.__state.dry, wet: window.__state.wet, water: window.__state.water, stalled: window.__state.dwellers.stalled }));
 ok('乾いた所に水をまくと、水の膜がつながる', w1.wet >= 1 && w1.dry.length < 3 && w1.dry.every((c) => w1.water[c] < 0.3), JSON.stringify(w1));
 ok('水がつながると、止まっていた線虫も動き出す', w1.dry.length > 0 || w1.stalled === 0, JSON.stringify({ stalled: w1.stalled, dry: w1.dry }));
+// 自分で動く（区域 2 の 3 の後半）：?free で始め、W を押し続けると前へ進み、粒にめりこまない
+await page.goto(ORIGIN + '/stage2/?zone=2&wet=1&nopost&renderer=webgl2&free=1'); await waitReady(page, 'ready', 400000); await page.waitForTimeout(3000);
+const f0 = await ev(() => ({ free: window.__state.free, cam: window.__state.cam }));
+await page.keyboard.down('KeyW'); await page.waitForTimeout(5000); await page.keyboard.up('KeyW'); await page.waitForTimeout(500);
+const f1 = await ev(() => ({ free: window.__state.free, cam: window.__state.cam, inside: window.__s2.world.colliders.filter((c) => Math.hypot(c.x - window.__state.cam[0], c.y - window.__state.cam[1], c.z - window.__state.cam[2]) < c.r * 0.9).length }));
+const moved = Math.hypot(f1.cam[0] - f0.cam[0], f1.cam[1] - f0.cam[1], f1.cam[2] - f0.cam[2]);
+ok('自分で動く：W で前へ進み、粒にめりこまない', f0.free && f1.free && moved > 0.5 && f1.inside === 0, JSON.stringify({ moved: +moved.toFixed(2), f0, f1 }));
 s = await ev(() => window.__state);
 ok('エラー 0', !s.errors.length && !logs.errors.length, JSON.stringify([...s.errors, ...logs.errors].slice(0, 3)));
 await browser.close();

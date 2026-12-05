@@ -13,6 +13,7 @@ import { SPECIES } from '../game/species';
 import { showCard, hideCard } from '../ui/card';
 import { makeZukan } from '../ui/zukan';
 import { buildMicroscope } from '../game/microscope';
+import { makeFreeControls } from '../game/controls';
 
 const errors: string[] = []; addEventListener('error', (e) => errors.push(e.message)); addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
 const W = window as unknown as Record<string, unknown>; const $ = (id: string) => document.getElementById(id)!;
@@ -110,7 +111,14 @@ async function main() {
     st.sugarAt(p); sugarN++;
   });
   // URL の ?ink・?card は、描画が始まって生き物の位置が決まってから開く（2026-12-04：最初の描画より前に開くと、動く生き物の位置がまだ原点で、カメラが原点を向いていた）
-  const cardQ = Q.get('card'); const startQ = () => { if (Q.get('water') !== null && st.zone === 2) setWater(true); else if (inkT) setInk(true); else if (Q.get('scan') !== null) setScan(true); else if (cardQ) meet(cardQ); };
+  const cardQ = Q.get('card'); const startQ = () => { if (Q.get('free') !== null) setFree(true); if (Q.get('water') !== null && st.zone === 2) setWater(true); else if (inkT) setInk(true); else if (Q.get('scan') !== null) setScan(true); else if (cardQ) meet(cardQ); };
+  // 自分で動く（GDD 10.3.1 の 3 の後半、2026-12-05）：ステージ1 と同じ操作（WASD・矢印・ドラッグで見回し・左下のスティック・ゲームパッド）。
+  // 「出会う」「スキャン」「水をまく」で寄った視点が優先し、道にもどると、その場所から続けて動ける。?free で最初から
+  const controls = makeFreeControls(camera, canvas, world.colliders, $('stick')); controls.enabled = false; W.__controls = controls;
+  let free = false, wasFixed = false; const freeBtn = $('free');
+  const syncLook = () => { const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); controls.yaw = e.y; controls.pitch = e.x; };
+  const setFree = (on: boolean) => { free = on; controls.enabled = on; freeBtn.textContent = on ? '自動で巡る' : '自分で動く'; freeBtn.setAttribute('aria-pressed', String(on)); if (on) { if (inkT) setInk(false); if (scanOn) setScan(false); if (waterOn) setWater(false); fixed = null; setView(null); hideCard(); scope.hide?.(); syncLook(); } };
+  freeBtn.addEventListener('click', () => setFree(!free));
   await renderer.compileAsync(scene, camera);
   let last = 0, frames = 0, tu = 0.02;
   const frame = (now: number) => {
@@ -120,7 +128,9 @@ async function main() {
     if (fixed?.track) { const t = fixed.track(); if (t) { fixed.pos.copy(t.pos); fixed.look.copy(t.look); trackT += dt; if (trackT > 0.5 && t.clear) { trackT = 0; hide(t.pos, t.cutTo ?? t.look, t.clear); } } }
     if (fixed && !dbg) { camera.position.lerp(fixed.pos, Math.min(1, dt * 2.5 + (frames < 4 ? 1 : 0))); camera.lookAt(fixed.look); }
     else if (dbg) { const v = dbg.split(',').map(Number); camera.position.set(v[0], v[1], v[2]); camera.lookAt(v[3], v[4], v[5]); }
+    else if (free) { if (wasFixed) syncLook(); controls.enabled = true; controls.water = world.grid.cells[world.cellAt(camera.position)]?.water ?? 0; controls.update(dt); }
     else if (camT !== null) place(Number(camT)); else { tu = (tu + dt * 0.012) % 1; place(0.02 + 0.9 * (0.5 - 0.5 * Math.cos(tu * Math.PI * 2))); }
+    wasFixed = !!fixed; if (fixed) controls.enabled = false;
     st.update(dt); if (waterOn) placeMarks();
     if (scanOn) { const g = st.flows.got; mP.style.width = `${Math.round(g.phosphate * 100)}%`; mN.style.width = `${Math.round(g.ammonium * 100)}%`; mDone.hidden = !(g.phosphate >= 1 && g.ammonium >= 1); if (!mDone.hidden && zoneT === 0) { zoneT = 0.001; fixed = { ...st.root.viewFrom(st.root.zoneU(0.6), 60), fog: 0.006, clear: 14 }; setView(fixed); } }
     if (zoneT > 0 && zoneT < 1) { zoneT = Math.min(1, zoneT + dt / 6); st.root.setZone(zoneT); }
@@ -129,7 +139,7 @@ async function main() {
     const frozen = freeze > 0 && frames >= freeze; if (frozen) renderer.setAnimationLoop(null);
     W.__s2 = st;
     W.__redraw = () => { if (post) post.render(); else renderer.render(scene, camera); };
-    W.__state = { ready: frames > 3, frozen, frames, isWebGPU, tier, device, errors, stats: world.stats, hairs: st.root.hairCount, ink: st.root.inkCount, zone: +zoneT.toFixed(2), area: st.zone, dry: st.dryCells, wet: wetN, marks: dryMarks.filter((m) => !m.el.hidden).length, water: world.grid.cells.map((c) => +c.water.toFixed(2)), flows: { ...st.flows.counts, got: st.flows.got, sugars: st.flows.sugars, fed: st.flows.fed, placed: sugarN, level: +st.flows.level.toFixed(2) }, fixed: fixed ? [...fixed.pos.toArray(), ...fixed.look.toArray()].map((x) => +x.toFixed(2)) : null, dwellers: st.dwellers.counts, wormCells: st.dwellers.spots().slice(st.dwellers.counts.amoeba).map((v) => world.cellAt(new THREE.Vector3(v[0], v[1], v[2]))), spots: st.dwellers.spots(), microbes2: st.microbes2.counts, spots2: st.microbes2.spots(), views: [0.55, 0.92].map((u) => { const v = st.root.viewFrom(u, u < 0.9 ? 70 : 55); return [...v.pos.toArray(), ...v.look.toArray()].map((x) => +x.toFixed(1)); }), rootA: st.root.curve.getPointAt(0).toArray(), rootB: st.root.curve.getPointAt(1).toArray(), rootR: st.root.radius };
+    W.__state = { ready: frames > 3, frozen, free, cam: camera.position.toArray().map((x) => +x.toFixed(2)), frames, isWebGPU, tier, device, errors, stats: world.stats, hairs: st.root.hairCount, ink: st.root.inkCount, zone: +zoneT.toFixed(2), area: st.zone, dry: st.dryCells, wet: wetN, marks: dryMarks.filter((m) => !m.el.hidden).length, water: world.grid.cells.map((c) => +c.water.toFixed(2)), flows: { ...st.flows.counts, got: st.flows.got, sugars: st.flows.sugars, fed: st.flows.fed, placed: sugarN, level: +st.flows.level.toFixed(2) }, fixed: fixed ? [...fixed.pos.toArray(), ...fixed.look.toArray()].map((x) => +x.toFixed(2)) : null, dwellers: st.dwellers.counts, wormCells: st.dwellers.spots().slice(st.dwellers.counts.amoeba).map((v) => world.cellAt(new THREE.Vector3(v[0], v[1], v[2]))), spots: st.dwellers.spots(), microbes2: st.microbes2.counts, spots2: st.microbes2.spots(), views: [0.55, 0.92].map((u) => { const v = st.root.viewFrom(u, u < 0.9 ? 70 : 55); return [...v.pos.toArray(), ...v.look.toArray()].map((x) => +x.toFixed(1)); }), rootA: st.root.curve.getPointAt(0).toArray(), rootB: st.root.curve.getPointAt(1).toArray(), rootR: st.root.radius };
   };
   renderer.setAnimationLoop(frame);
 }
