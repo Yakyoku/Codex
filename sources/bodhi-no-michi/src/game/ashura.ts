@@ -80,6 +80,16 @@ export class AshuraChapter extends Prologue {
     return o;
   }
 
+  /** 三面：第三段の払いでは、左右どちらかの顔が蓮を見る（その顔を向けるために頭を回す）。正面の顔のときは打ちおろし */
+  faceSide = 0; private tutFace = false;
+  protected override startAttack(d: Deity, rebuke = false, force?: Deity['move']): void {
+    super.startAttack(d, rebuke, force);
+    this.faceSide = this.phase === 3 && d.move === 'sweep' ? (Math.random() < 0.5 ? -1 : 1) : 0;
+    // 横の顔が向いた合図：頭のあたりに紙の白が閃き、朱のしぶきが散る（遠くからでも分かるように）
+    if (this.faceSide) { d.h.rig.b('head').getWorldPosition(this.flash.position); this.flashT = 0; this.splash(1, this.flash.position.clone(), 10, 3); this.judge('横の顔', '払いが来る ―「躱」', 'good'); }
+    if (this.faceSide && !this.tutFace) { this.tutFace = true; this.setHint('横の顔がこちらを見たら、払いが来る ― 受けずに「躱」。正面の顔なら「受」', 7); }
+  }
+
   /** 阿修羅の型：第一段は六臂の連打（雨）、第二段は間外しで誘う（挑発）、第三段は払いも交える */
   protected override attackPattern(): [Deity['move'], number, number][] {
     if (this.phase === 2) return [['smash', 1, 0.8], ['palm', 1, 0], ['smash', 2, 0.9], ['palm', 1, 0.7]];
@@ -93,7 +103,12 @@ export class AshuraChapter extends Prologue {
     const receive: Pose = { spine: [-0.12, 0, 0], chest: [-0.2, 0.25, 0], head: [0.1, -0.2, 0] };
     const attack = (w: number, s: number): Pose => {
       if (d.move === 'palm') return { hips: [0, -0.35 * w + 0.45 * s, 0], spine: [0.1 * s, -0.3 * w + 0.35 * s, 0], chest: [-0.12 * w + 0.32 * s, -0.45 * w + 0.55 * s, 0], head: [0.1, 0.4 * w - 0.4 * s, 0] };
-      if (d.move === 'sweep') return { hips: [0, -0.5 * w + 0.8 * s, 0], spine: [0.05, -0.45 * w + 0.6 * s, 0], chest: [0.05, -0.75 * w + 1.15 * s, 0], head: [0.15, 0.6 * w - 0.6 * s, 0] };
+      if (d.move === 'sweep') {
+        // 横の顔を蓮へ向ける：体のひねりを打ち消したうえで、頭を約78°回す（左右の顔は正面から78°の向き）
+        const f = this.faceSide * 1.36 * Math.min(1, w * 1.6) * (1 - s * 0.6), k = this.faceSide ? 0.4 : 1;
+        const tw = k * (-1.7 * w + 2.55 * s);     // 体のひねりの合計（頭はこれを打ち消して、選んだ顔だけを向ける）
+        return { hips: [0, k * (-0.5 * w + 0.8 * s), 0], spine: [0.05, k * (-0.45 * w + 0.6 * s), 0], chest: [0.05, k * (-0.75 * w + 1.15 * s), 0], head: [0.15, (this.faceSide ? -tw : 0.6 * w - 0.6 * s) - f, 0] };
+      }
       // 雨：大きく反って六臂を天へ、そこから前へ打ちおろす
       return { spine: [-0.18 * w + 0.32 * s, 0, 0], chest: [-0.32 * w + 0.6 * s, 0.12 * w - 0.12 * s, 0], head: [-0.2 * w + 0.35 * s, 0, 0] };
     };
@@ -141,6 +156,7 @@ export class AshuraChapter extends Prologue {
       return { mesh, mat, p: new Float32Array(n * 8), seed, n };
     });
     this.monk.place(0, 8, Math.PI); this.monk.target = MONK_IDLE;
+    (globalThis as unknown as { __ch1: unknown }).__ch1 = this;   // 確認用（自動の撮影で状態を読む）
     progress(1, '筆を執ります');
   }
 

@@ -12,7 +12,7 @@ await page.route('http://game.local/**', r => { let p = new URL(r.request().url(
 await page.goto('http://game.local/?ch=1&auto=begin&bot=1&speed=3&ui=0');
 // 構えに入るまで待つ
 await page.waitForFunction(() => window.__game && window.__game.state().mode === 'trial', null, { timeout: 120000, polling: 200 });
-await page.waitForFunction(() => { const g = window.__ch1; return true; }, null, { timeout: 1000 });
+if (process.env.FACE) await page.waitForFunction(() => { const c = window.__ch1; return c && c.phase === 3 && c.faceSide !== 0 && c.nio[0].st === 'windup' && c.nio[0].impactIn < c.nio[0].wind * 0.6; }, null, { timeout: 300000, polling: 30 });
 const bufs = [];
 for (let i = 0; i < +n; i++) { bufs.push((await page.screenshot()).toString('base64')); await page.waitForTimeout(+gap); }
 const html = '<body style="margin:0;display:grid;grid-template-columns:repeat(4,640px)">' + bufs.map(b => `<img src="data:image/png;base64,${b}">`).join('') + '</body>';
