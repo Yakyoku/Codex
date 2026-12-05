@@ -70,6 +70,7 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
   const cInner = clearMat([0.37, 0.37, 0.35], 0.12, 0.95);
   const cCell = clearMat([0.72, 0.72, 0.69], 0.45, 0.85, { speck: 0.2 });
   const bacGeo = new THREE.CapsuleGeometry(0.045, 0.22, 3, 8).rotateX(Math.PI / 2); const bacMat = clearMat([0.58, 0.52, 0.40], 0.6, 0.95);
+  const fvGeo = new THREE.SphereGeometry(1, 16, 12); const fvMat = clearMat([0.92, 0.92, 0.9], 0.04, 0.7);
   const near = world.colliders.filter((c) => c.r > 3 && world.distToPath(new THREE.Vector3(c.x, c.y, c.z)) < 14);
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   type Amoeba = { root: THREE.Object3D; active: THREE.Mesh[]; cyst: THREE.Object3D[]; morph: THREE.Mesh[]; cv: THREE.Object3D | null; c: { x: number; y: number; z: number; r: number }; n: THREE.Vector3; head: THREE.Vector3; ph: number; enc: number; cell: number; bac: THREE.Mesh };
@@ -101,6 +102,8 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
     });
     // 食べる細菌（棒の形、太さ約 0.9µm × 長さ約 3µm）。進む先にいる細菌に仮足をかぶせ、包みこんで食胞にし、体の奥で消化する（仕様書）
     const bac = new THREE.Mesh(bacGeo, bacMat); bac.renderOrder = 8; bac.frustumCulled = false; root.add(bac);
+    // 食胞：包みこまれた細菌のまわりにできる、水を含んだ透明な袋（食作用。Khan 2006）。包みはじめにふくらみ、奥へ運ばれながら小さくなる
+    const fv = new THREE.Mesh(fvGeo, fvMat); fv.renderOrder = 8; fv.frustumCulled = false; fv.visible = false; bac.add(fv);
     group.add(root);
     amoebae.push({ bac, root, active, cyst, morph, cv, c, n, head, ph: rnd() * 10, enc: 0, cell: world.cellAt(new THREE.Vector3(c.x, c.y, c.z).addScaledVector(n, c.r)) });
   }
@@ -155,6 +158,7 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
           const z = p < 0.45 ? -2.15 : p < 0.6 ? -2.15 + 0.75 * sm((p - 0.45) / 0.15) : -1.4 + 1.0 * sm((p - 0.6) / 0.4);
           a.bac.position.set(p < 0.6 ? 0.05 * Math.sin(t * 3 + a.ph) : 0.25 * sm((p - 0.6) / 0.4), 0.05, z);
           a.bac.rotation.y = 0.4 * Math.sin(a.ph + p * 2); a.bac.scale.setScalar(p < 0.6 ? 1 : 1 - 0.65 * sm((p - 0.6) / 0.4)); a.bac.visible = p < 0.96;
+          { const fvK = p < 0.5 ? 0 : p < 0.6 ? sm((p - 0.5) / 0.1) : 1; const fv = a.bac.children[0]; fv.visible = fvK > 0.02; fv.scale.set(0.11, 0.11, 0.2).multiplyScalar(fvK); }
           if (a.cv) a.cv.scale.setScalar(0.5 + 0.5 * Math.abs(Math.sin(t * 0.12 + a.ph)));
         }
         // 2026-12-04：当たり判定の球は見た目の粒の 9 割（world.ts）。見た目の表面（ゆがみ ±12% の上側）に置かないと、粒の中に埋まって見えない（microbes2.ts と同じ）
