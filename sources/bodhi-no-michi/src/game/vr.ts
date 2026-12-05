@@ -82,7 +82,7 @@ export async function enterVR(stage: Stage, game: Prologue, _audio: GameAudio, s
       const s = settings(), mk = game.monk;
       // 体を蓮の位置へ。頭の向きを移動の基準にする
       stage.camera.getWorldQuaternion(hq); e.setFromQuaternion(hq, 'YXZ');
-      game.vrYaw = e.y + Math.PI;
+      game.vrYaw = e.y;   // 頭の向き＝移動の前（カメラの yaw 0 が -z を向くのと同じ決まり）
       rig.rotation.y = yaw - Math.PI;
       const lift = (s.vrSeated ? 0.45 : 0) + s.vrHeightOffset;
       // 頭の水平位置が蓮の位置に来るよう、体をずらす
