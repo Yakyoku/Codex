@@ -36,6 +36,8 @@ export type Song = { d: string; z: number[] };
 export const loadSongs = (): Song[] => { try { const a = JSON.parse(localStorage.getItem(KSONG) ?? '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
 export const saveSong = (z: number[]) => { const a = loadSongs(); a.unshift({ d: new Date().toISOString(), z }); try { localStorage.setItem(KSONG, JSON.stringify(a.slice(0, 12))); return true; } catch { return false; } };
 export const songDots = (z: number[]) => `<span class="song-dots">${z.map((k) => `<i class="z${k}"></i>`).join('')}</span>`;
+/** 土の歌の点の色の見方。点と同じ色の印をつける（2026-12-05。以前は印が文字色の●だけで、どの色がどの区域か分からなかった） */
+export const songKey = () => `<span class="song-key"><span class="z0">● 区域 A（ピアノ）</span><span class="z1">● 区域 B（木琴）</span><span class="z2">● 区域 C（鐘）</span></span>`;
 export function makeNotebook(base: string, open: (id: string) => void, play?: (z: number[]) => void) {
   let met = new Set<string>(); try { met = new Set(JSON.parse(localStorage.getItem(KEY) ?? '[]')); } catch { /* 使えないときは、その場かぎり */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...met])); } catch { /* noop */ } };
@@ -55,7 +57,7 @@ export function makeNotebook(base: string, open: (id: string) => void, play?: (z
         : `<div class="nb-card nb-off"><i>？</i><b>まだ会っていない</b></div>`).join('')}</div>
       ${recTable()}
       <div class="nb-tasks"><h3>観察の課題 <small>${tasksDone().size} / ${TASKS.length}</small></h3>${TASKS.map((t) => `<div class="${tasksDone().has(t.key) ? 'ok' : ''}"><i>${tasksDone().has(t.key) ? '✓' : ''}</i>${t.text}</div>`).join('')}</div>
-      ${loadSongs().length ? `<div class="nb-songs"><h3>土の歌 <small>つないだ水の橋の順でできた旋律。● 区域 A（ピアノ）● 区域 B（木琴）● 区域 C（鐘）</small></h3>${loadSongs().map((sg, i) => `<button type="button" class="btn nb-song" data-song="${i}">▶ ${new Date(sg.d).toLocaleDateString('ja-JP', { month: 'long', day: 'numeric' })}　${sg.z.length} 音 ${songDots(sg.z)}</button>`).join('')}</div>` : ''}
+      ${loadSongs().length ? `<div class="nb-songs"><h3>土の歌 <small>つないだ水の橋の順でできた旋律。${songKey()}</small></h3>${loadSongs().map((sg, i) => `<button type="button" class="btn nb-song" data-song="${i}">▶ ${new Date(sg.d).toLocaleDateString('ja-JP', { month: 'long', day: 'numeric' })}　${sg.z.length} 音 ${songDots(sg.z)}</button>`).join('')}</div>` : ''}
       ${(() => { let b = NaN; try { b = Number(localStorage.getItem('undersoil.rideBest') ?? NaN); } catch { /* noop */ } return Number.isFinite(b) ? `<div class="nb-ride"><h3>菌糸の滑走の記録</h3><p>胞子のそばから種の近くまで（約 0.7 mm）<b>${b} 秒</b>。本物の菌糸が同じ長さを伸びるには、およそ 3〜6 時間かかります（約 ${Math.round(3 * 3600 / b).toLocaleString()}〜${Math.round(6 * 3600 / b).toLocaleString()} 倍）。</p></div>` : ''; })()}
       <div class="nb-actions"><button type="button" class="btn" data-notes>自分の観察を書く</button><button type="button" class="btn primary" data-quiz ${quizItems().length < 2 ? 'disabled' : ''}>部分の名前クイズ</button><button type="button" class="btn" data-quiz2 ${quizItems().length < 2 ? 'disabled' : ''}>2人で交代クイズ</button><button type="button" class="btn" data-close>とじる</button></div>
       ${quizItems().length < 2 ? '<p class="nb-hint">クイズは、生き物に 2 種類以上会うとできます。</p>' : ''}`;

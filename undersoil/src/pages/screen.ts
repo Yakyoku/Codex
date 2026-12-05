@@ -17,7 +17,7 @@ import { buildColloids } from '../game/colloids';
 import { makeTools } from '../game/tools';
 import { makeQuest } from '../game/quest';
 import { makeSizes } from '../ui/sizes';
-import { makeNotebook, saveSong, songDots, TASKS, markTask, tasksDone, saveRec } from '../ui/notebook';
+import { makeNotebook, saveSong, songDots, songKey, TASKS, markTask, tasksDone, saveRec } from '../ui/notebook';
 import { foundSet, markFound } from '../ui/card';
 import { makeZukan } from '../ui/zukan';
 import { makeEncounters } from '../game/encounters';
@@ -286,7 +286,7 @@ async function main() {
     result.innerHTML = `<h2>今回（こんかい）の記録（きろく）</h2><p class="nb-lead">種が目を覚まし、地上で芽が開きました。</p>
       <div class="res-grid"><div><b>${st.pours}</b><span>水をまいた回数</span></div><div><b>${st.links}</b><span>つないだ水の橋</span></div><div><b>${st.awakened}</b><span>目覚めた区画（12 のうち）</span></div><div><b>${st.sugars}</b><span>置いた糖のしずく</span></div><div><b>${carried}</b><span>菌糸で運ばれた細菌</span></div><div><b>${n}</b><span>出会った生き物（7 のうち）</span></div><div><b>${tools.wind === 'done' ? (st.windSurvived ? '○' : '△') : '—'}</b><span>乾きの風</span></div></div>
       ${goalsHtml}
-      ${bsong.song.length ? `<div class="res-song"><b>自分の土の歌</b><span>つないだ水の橋の順に、音が並んでいます ${songDots(bsong.song)}</span><div><button type="button" class="btn primary" data-play>▶ 聞く</button><button type="button" class="btn" data-keep>観察ノートに残す</button></div></div>` : ''}
+      ${bsong.song.length ? `<div class="res-song"><b>自分の土の歌</b><span>つないだ水の橋の順に、音が並んでいます ${songDots(bsong.song)}</span>${songKey()}<div><button type="button" class="btn primary" data-play>▶ 聞く</button><button type="button" class="btn" data-keep>観察ノートに残す</button></div></div>` : ''}
       <div class="res-card"><button type="button" class="btn" data-card>記録カードを画像で保存</button></div>
       <div class="res-again"><b>ちがう条件で、もう一度</b><div><button type="button" class="btn" data-cond="summer">夏の乾き（むずかしい）</button><button type="button" class="btn" data-cond="rain">雨のあと（じっくり観察）</button>${COND ? '<button type="button" class="btn" data-cond="">ふつうの春</button>' : ''}</div></div>
       <div class="nb-actions"><button type="button" class="btn primary" data-nb>観察ノートを見る</button><button type="button" class="btn" data-close>とじる</button></div>`;
@@ -300,7 +300,7 @@ async function main() {
       items.forEach(([v, k], i) => { const x = 60 + (i % 4) * 275, y = 215 + Math.floor(i / 4) * 120; g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x, y, 255, 100); g.fillStyle = '#ffd27a'; g.font = 'bold 40px sans-serif'; g.fillText(v, x + 18, y + 52); g.fillStyle = '#bfb3a0'; g.font = '22px sans-serif'; g.fillText(k, x + 18, y + 84); });
       const metNames = Object.keys(SPECIES).filter((id) => zukan.has(id)).map((id) => SPECIES[id].nameJa); g.fillStyle = '#efe6d8'; g.font = '24px sans-serif'; g.fillText(`出会った生き物・土のしくみ（${metNames.length}）`, 60, 498);
       g.fillStyle = '#d8cdbb'; g.font = '21px sans-serif'; let line = '', y2 = 532; for (const n of metNames) { if (g.measureText(line + n + '、').width > W2 - 130) { g.fillText(line, 60, y2); y2 += 30; line = ''; } line += n + '、'; } if (line) g.fillText(line.replace(/、$/, ''), 60, y2);
-      const song = bsong.song; g.fillStyle = '#efe6d8'; g.font = '22px sans-serif'; g.fillText('土の歌', 60, 630); song.forEach((z, i) => { g.fillStyle = z === 1 ? '#e6b46a' : z === 2 ? '#c9a8ff' : '#8fd0ff'; g.beginPath(); g.arc(150 + i * 26, 622, 9, 0, Math.PI * 2); g.fill(); });
+      const song = bsong.song; const zc = ['--zone-a', '--zone-b', '--zone-c'].map((v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim()); g.fillStyle = '#efe6d8'; g.font = '22px sans-serif'; g.fillText('土の歌', 60, 630); song.forEach((z, i) => { g.fillStyle = zc[z] || '#8fd0ff'; g.beginPath(); g.arc(150 + i * 26, 622, 9, 0, Math.PI * 2); g.fill(); });
       const a2 = document.createElement('a'); a2.href = cv.toDataURL('image/png'); a2.download = `undersoil-record-${new Date().toISOString().slice(0, 10)}.png`; a2.click(); W.__cardMade = true; });
     result.querySelectorAll<HTMLButtonElement>('[data-cond]').forEach((b) => b.addEventListener('click', () => { const u = new URL(location.href); if (b.dataset.cond) u.searchParams.set('cond', b.dataset.cond); else u.searchParams.delete('cond'); location.href = u.toString(); }));
     result.querySelector('[data-play]')?.addEventListener('click', () => { audio.start(); audio.playSong(bsong.song); });

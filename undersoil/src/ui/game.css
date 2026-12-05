@@ -243,7 +243,8 @@ dialog.zukan::backdrop { background: rgba(0,0,0,.7); }
 .zk-ask summary span { display: inline-block; margin-left: .6em; padding: 1px 10px; border-radius: 999px; font-size: max(10px, .85em); background: rgba(255, 214, 120, .18); color: #ffe7b0; }
 .zk-ask[open] summary span { display: none; } .zk-ask p { margin: 8px 0 0; line-height: 1.75; color: rgba(239, 230, 216, .95); }
 .song-dots { display: inline-flex; gap: 3px; vertical-align: middle; margin-left: .4em; flex-wrap: wrap; }
-.song-dots i { width: 8px; height: 8px; border-radius: 50%; background: #8fd0ff; } .song-dots i.z1 { background: var(--amber); } .song-dots i.z2 { background: #c9a8ff; }
+.song-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--zone-a); } .song-dots i.z1 { background: var(--zone-b); } .song-dots i.z2 { background: var(--zone-c); }
+.song-key { display: inline-flex; flex-wrap: wrap; gap: 2px 10px; font-size: .9em; } .song-key .z0 { color: var(--zone-a); } .song-key .z1 { color: var(--zone-b); } .song-key .z2 { color: var(--zone-c); }
 .res-song { margin: 14px 0 4px; padding: 12px 14px; border-radius: var(--r-l); background: rgba(143, 208, 255, .07); border: 1px solid rgba(143, 208, 255, .2); display: grid; gap: 6px; }
 .res-song b { color: #bfe6ff; letter-spacing: .08em; } .res-song span { color: var(--dim); font-size: max(10px, .85em); line-height: 1.7; } .res-song div { display: flex; gap: 8px; flex-wrap: wrap; }
 .nb-songs { margin: 14px 0 0; display: grid; gap: 6px; } .nb-songs h3 { margin: 0 0 4px; font-size: 1em; font-weight: 600; } .nb-songs h3 small { display: block; font-weight: 400; color: var(--dim); font-size: max(10px, .85em); margin-top: 2px; }
