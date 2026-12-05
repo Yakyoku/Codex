@@ -118,12 +118,16 @@ async function main() {
     const sw = s.id === 'bacillus-subtilis' ? game.swarm : s.id === 'pseudomonas-fluorescens' ? game.swarm2 : null;
     // 前に見つからなければ、横・上下・後ろも探す（画面版の anyDir と同じ考え）
     const findAny = (o: NonNullable<typeof sw>) => { const fw = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())); const dirs = [fw, ...[[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0], [1, 0, 1], [-1, 0, 1], [1, 0, -1], [-1, 0, -1]].map((v) => new THREE.Vector3(...v).normalize())]; for (const d of dirs) { const f = o.find(headPos(), d); if (f) return f; } return null; };
-    let where2 = '';
-    if (sw) { const f = findAny(sw); sw.highlight(f ? f.p : null);
-      if (f) { const fw = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize(), to = f.p.clone().sub(headPos()).setY(0).normalize(); const a2 = Math.atan2(fw.clone().cross(to).y, fw.dot(to)); where2 = Math.abs(a2) < 0.6 ? '前' : Math.abs(a2) > 2.4 ? 'うしろ' : a2 > 0 ? '左' : '右'; } const d0 = done; done = () => { sw.highlight(null); d0(); }; }
+    let where2 = '', tp: THREE.Vector3 | null = null;
+    if (sw) { const f = findAny(sw); sw.highlight(f ? f.p : null); tp = f ? f.p : null; const d0 = done; done = () => { sw.highlight(null); d0(); }; }
+    // コルポダ・クマムシ・菌根菌も、どちらの向きにいるかを板に出す（VR では頭を回さないと見えないことがあるため）
+    else if (s.id === 'colpoda') tp = game.creatures.nearest(headPos())?.clone() ?? null;
+    else if (s.id === 'paramacrobiotus-metropolitanus') tp = game.tardigrade.target()?.p ?? null;
+    else if (s.id === 'rhizophagus-irregularis') tp = game.hypha.curve.getPointAt(game.hypha.near(headPos()).u);
+    if (tp) { const fw = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize(), to = tp.clone().sub(headPos()).setY(0).normalize(); const a2 = Math.atan2(fw.clone().cross(to).y, fw.dot(to)); where2 = Math.abs(a2) < 0.6 ? '前' : Math.abs(a2) > 2.4 ? 'うしろ' : a2 > 0 ? '左' : '右'; }
     const mode = introMode(); if (mode === 'off') { done(); return; }
     const ask = mode === 'all' ? askOf(s.id)?.q : undefined;
-    panel.show({ tag: s.kind === 'organism' ? 'はじめての出会い' : '土のしくみ', title: s.title ?? s.nameJa, sub: s.sci, size: `${s.size}　${s.sizeCompare}`, body: mode === 'all' ? s.intro : '', ask, ...((p) => ({ img: p.img, credit: p.credit }))(photoOf(s.id)), foot: where2 ? `金色に光る所（${where2}）にいます　右手の B ボタンで閉じる` : '右手の B ボタンで閉じる' }, mode === 'all' ? 14 : 5, done);
+    panel.show({ tag: s.kind === 'organism' ? 'はじめての出会い' : '土のしくみ', title: s.title ?? s.nameJa, sub: s.sci, size: `${s.size}　${s.sizeCompare}`, body: mode === 'all' ? s.intro : '', ask, ...((p) => ({ img: p.img, credit: p.credit }))(photoOf(s.id)), foot: where2 ? `${sw ? `金色に光る所（${where2}）` : `${where2}の方`}にいます　右手の B ボタンで閉じる` : '右手の B ボタンで閉じる' }, mode === 'all' ? 14 : 5, done);
     let say = true; try { say = localStorage.getItem('undersoil.say') !== 'off'; } catch { /* noop */ }
     if (mode === 'all' && say) narrate(`${s.nameJa}。${s.intro}${ask ? '　考えてみよう。' + ask : ''}`, s.id);
   } });
