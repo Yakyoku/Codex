@@ -18,7 +18,7 @@ const MICRO: Record<string, { file: string; how: string }> = {
   'bacillus-subtilis': { file: 'bacillus', how: '位相差顕微鏡のしくみで描いた' },
   'pseudomonas-fluorescens': { file: 'pseudomonas', how: '位相差顕微鏡のしくみで描いた' },
 };
-const SCALE: Record<string, string> = { 'bacillus-subtilis': '長さ 約 3 µm', 'pseudomonas-fluorescens': '長さ 約 2 µm', colpoda: '長さ 約 60 µm', 'paramacrobiotus-metropolitanus': '体長 約 0.5 mm', 'trifolium-repens': '子葉の長さ 約 4 mm' };
+const SCALE: Record<string, string> = { 'bacillus-subtilis': '長さ 約 3 µm', 'pseudomonas-fluorescens': '長さ 約 3 µm', colpoda: '長さ 約 60 µm', 'paramacrobiotus-metropolitanus': '体長 約 0.5 mm', 'trifolium-repens': '子葉の長さ 約 4 mm' };
 
 export async function buildMicroscope(base: string) {
   const frame = document.createElement('div'); frame.className = 'scope';

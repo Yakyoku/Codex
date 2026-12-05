@@ -3,8 +3,8 @@
 // 大きさの値は、紹介カード・台帳（Docs/SPECIES.md）と同じものを使う。
 type Item = { name: string; size: number; label: string; img?: string; color: string };
 const ITEMS: Item[] = [
-  { name: 'シュードモナスの仲間（なかま）', size: 2, label: '約 2 µm', img: 'photos/pseudomonas-1.webp', color: '#9fb2a0' },
   { name: '枯草菌（こそうきん）', size: 3, label: '約 3 µm', img: 'photos/bacillus-2.webp', color: '#a9a9a0' },
+  { name: 'シュードモナスの仲間（なかま）', size: 3.1, label: '約 3 µm', img: 'photos/pseudomonas-1.webp', color: '#9fb2a0' },
   { name: 'コルポダ', size: 60, label: '約 60 µm', img: 'photos/colpoda-1.webp', color: '#c8b48a' },
   { name: '髪（かみ）の毛の太さ', size: 80, label: '約 80 µm', color: '#6d5a44' },
   { name: '細かい砂粒（すなつぶ）', size: 200, label: '約 0.2 mm', color: '#b9b0a2' },
