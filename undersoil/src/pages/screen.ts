@@ -436,6 +436,9 @@ async function main() {
     if (hidden || zukanOpen) return;
     const t = fixedT !== null ? Number(fixedT) : now / 1000; const dt = (last ? Math.min(0.1, (now - last) / 1000) : 0) * FAST; last = now; const dtv = hitStop > 0 ? dt * 0.25 : dt; gameT += dt; W.__gameT = gameT; hitStop = Math.max(0, hitStop - dt / FAST);   // ?fast=N：通しの自動確認用の早回し
     brightStep(dt);
+    // 大きなすき間（クマムシのいる空洞。さしわたし約 1 mm）の中では、もやを薄くする（2026-12-05、自己評価「見た目」）。
+    // ふつうの濃さだと奥の壁（60〜120 単位先）が真っ黒に沈み、画面の半分が空っぽの穴に見えた。壁の粒がうっすら見えて、広い空間だと分かるようにする
+    if (bfK === 0 && mode === 'soil') { const dc = camera.position.distanceTo(world.cavern.center), R = world.cavern.radius, k = Math.min(1, Math.max(0, (R + 25 - dc) / 35)); bfFog.density = bfD0 + (0.011 - bfD0) * k * k * (3 - 2 * k); }
     camera.quaternion.multiply(driftQ.invert()); driftQ.identity();   // 前のコマの手持ちの揺れを戻す
     if (dbg) { const v = (W.__pos as number[] | undefined) ?? dbg.split(',').map(Number);   // 確認用：W.__pos で、あとから置き直せる
     camera.position.set(v[0], v[1], v[2]); camera.lookAt(v[3], v[4], v[5]); }
