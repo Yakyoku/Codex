@@ -87,6 +87,21 @@ export async function buildWorld(base: string, opts: { grainLod: 0 | 1; density:
     const n = nearest(p); if (n.d < layout.shell + r * 0.5 || n.d > layout.shell + 45 || inSeed(p, r * 0.5) || inCavern(p, r * 0.8)) continue;
     placements.push({ variant: rng.pick(rng.next() < 0.3 ? VARIANTS.aggregate : VARIANTS.quartz), lod: 2, pos: p, quat: rq(), scale: new THREE.Vector3(r, r * 0.9, r), cell: cellOfSample(n.i), seed: rng.next() });
   }
+  // 1d) 空洞の奥の壁（2026-12-05、自己評価「見た目」）：奥の壁の粒（1c）は道から一定の距離までしか置かないので、クマムシのいる大きな空洞の向こう側には粒がなく、
+  // 空洞をのぞくと、何もない真っ黒な穴に見えていた。空洞のまわりに、軽い形（LOD2）の粒を殻のように並べて、閉じた空間にする（当たり判定なし。道に近い側は 1c と重なるので置かない）
+  // ほかの粒の配置を変えないよう、この殻だけ別の乱数を使う
+  if (cav.radius > 10) {
+    let cs = 777; const cr = () => ((cs = (cs * 16807) % 2147483647) / 2147483647), crange = (lo: number, hi: number) => lo + (hi - lo) * cr();
+    const cq = () => new THREE.Quaternion().setFromEuler(new THREE.Euler(cr() * 6.283, cr() * 6.283, cr() * 6.283));
+    for (let k = 0, placed = 0; k < 1400 && placed < 260; k++) {
+      const r = crange(layout.bigRadius[0], layout.bigRadius[1]) * 0.75;
+      const d = new THREE.Vector3(crange(-1, 1), crange(-1, 1), crange(-1, 1)); if (d.lengthSq() < 0.05 || d.lengthSq() > 1) continue; d.normalize();
+      const p = cavC.clone().addScaledVector(d, cav.radius + r * crange(0.7, 1.3));
+      const n = nearest(p); if (n.d < layout.shell + r * 0.5 || inSeed(p, r * 0.5)) continue;
+      const vs = cr() < 0.3 ? VARIANTS.aggregate : VARIANTS.quartz;
+      placements.push({ variant: vs[Math.floor(cr() * vs.length)], lod: 2, pos: p, quat: cq(), scale: new THREE.Vector3(r, r * 0.9, r), cell: cellOfSample(n.i), seed: cr() }); placed++;
+    }
+  }
   // 根のまわり（根圏）では、根の粘液と菌糸が細かい粒をまとめるので、すき間の多い団粒が多い（Docs/REFERENCE/rhizosphere.md の最後）
   const pickVar = (kind: GrainKind, pos: THREE.Vector3) => { const x = rng.next(), v = VARIANTS[kind];
     if (kind === 'aggregate') { const nearRoot = segD(pos) < rootR + 26; const pPorous = nearRoot ? 0.55 : 0.1; return x < pPorous ? 'aggregate_d' : v[Math.floor(((x - pPorous) / (1 - pPorous)) * 3) % 3]; }

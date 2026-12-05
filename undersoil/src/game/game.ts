@@ -53,6 +53,11 @@ export async function createGame(renderer: THREE.WebGPURenderer, base: string, t
   scene.environment = makeEnvironment(renderer);
   scene.environmentIntensity = 0.55;
   const lights = addLights(scene, camera, { shadows: q.shadows });
+  // クマムシの空洞の奥の壁に、上のすき間から漏れるほのかな光（2026-12-05、自己評価「見た目」）。手元の明かりだけでは、60〜120 単位先の壁が真っ暗に沈むため。
+  // 影は落とさない。互換・VR は光を増やさない（描画の重さ）
+  if (tier !== 'vr' && tier !== 'compat' && !(typeof location !== 'undefined' && location.search.includes('nocave'))) {
+    const cave = new THREE.PointLight(0xd6dbe4, 55, world.cavern.radius * 2.6, 1.0); cave.position.copy(world.cavern.center).add(new THREE.Vector3(0, world.cavern.radius * 0.85, 0)); scene.add(cave);
+  }
   let acc = 0, syncT = 0;
   return {
     scene, camera, world, lights, bridges, swarm, swarm2, creatures, tardigrade, tier, q, focus: { value: 12 }, seed, seedLife, hypha,
