@@ -50,8 +50,15 @@ export async function runViewer(canvas: HTMLCanvasElement, q: URLSearchParams): 
     // 六臂は Blender で構えを組んだ姿が安静形（正面の合掌の一対だけが腕の骨に結ばれ、中・上の二対は胸に固定）
     const c = (q.get('cam') || '0,2.4,16,0,4,-10').split(',').map(Number);
     st.camera.fov = 50; st.camera.updateProjectionMatrix(); G.uFocus.value.set(0, 2, -4, 14);
+    // 静かな呼吸：胸がゆっくりふくらみ、六臂がそれにつれて上下し、合掌の手がわずかに揺れる。三面はときどき左右へ向きを移す
+    const breathe = (s: number): void => {
+      const b = Math.sin(s * 1.1);
+      arig.b('spine').rotation.x = b * 0.012; arig.b('chest').rotation.x = -b * 0.022; arig.b('chest').position.y = arig.rest.chest[1] - arig.rest.spine[1] + b * 0.006;
+      arig.b('head').rotation.y = Math.sin(s * 0.23) * 0.18; arig.b('head').rotation.x = 0.04 + Math.sin(s * 0.5) * 0.015;
+      arig.b('foreL').rotation.x = arig.b('foreR').rotation.x = Math.sin(s * 1.1 + 0.6) * 0.03;
+    };
     let last = 0;
-    st.renderer.setAnimationLoop(t => { const dt = Math.min(0.05, (t - last) / 1000) || 0.016; last = t; G.uTime.value = t / 1000; sc.update(dt, t / 1000); st.camera.position.set(c[0], c[1], c[2]); st.camera.lookAt(c[3], c[4], c[5]); st.render(); (window as unknown as { __info: unknown }).__info = st.info(); });
+    st.renderer.setAnimationLoop(t => { const dt = Math.min(0.05, (t - last) / 1000) || 0.016; last = t; G.uTime.value = t / 1000; sc.update(dt, t / 1000); breathe(t / 1000); st.camera.position.set(c[0], c[1], c[2]); st.camera.lookAt(c[3], c[4], c[5]); st.render(); (window as unknown as { __info: unknown }).__info = st.info(); });
     return;
   }
   const monk = what === 'monk', un = what === 'un';

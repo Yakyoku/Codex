@@ -296,6 +296,14 @@ if STAGE >= 3:
             res = bmesh.ops.duplicate(bm, geom=faces)
             vs = [g for g in res['geom'] if isinstance(g, bmesh.types.BMVert)]
             for v in vs: v[dk] = 2
+            # 切り口（開いた縁）を肩の奥へ絞り込み、胴の中に沈める（付け根が板のようにめくれて見えないように）
+            ring = [v for v in vs if v.is_boundary]
+            if ring:
+                rc = sum((v.co for v in ring), Vector()) / len(ring)
+                tuck = rc + Vector((-sg * 0.05, 0, 0))
+                for v in ring: v.co = v.co.lerp(tuck, 0.75)
+                near = [v for v in vs if not v.is_boundary and (v.co - rc).length < 0.05]
+                for v in near: v.co = v.co.lerp(rc + Vector((-sg * 0.02, 0, 0)), 0.3)
             Ms, Me = arm_mats(sg, down, fwd, bend, bup)
             pose(vs, sg, sh, Ms, Me, off)
         # 正面の一対（骨に結ぶ本来の腕）：合掌
