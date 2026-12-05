@@ -5,7 +5,7 @@ import { tsl } from '../core/tsl';
 import { loadGLB, makeEnvironment } from '../core/assets';
 import { stageZones, stageProgress } from '../stages/zone';
 import type { Save } from '../core/save';
-const { uniform, color, float, mix, pow, saturate, dot, normalView, positionViewDirection, sin, positionWorld, uv, length, smoothstep, vertexColor, positionLocal, step, vec3, cos, vec2, abs, fract } = tsl;
+const { uniform, color, float, mix, pow, saturate, dot, normalView, positionViewDirection, sin, positionWorld, uv, length, smoothstep, vertexColor, positionLocal, step, vec3, cos, vec2, abs, fract, attribute } = tsl;
 
 /** 模型と同じ時刻の表情（眠り・反応・目覚め、まばたき、まぶたが少し開く一瞬）。画面版と VR 版の顔の窓で共通 */
 export function faceState(m: { t: { value: unknown }; awake: unknown; react: unknown }) {
@@ -83,9 +83,12 @@ export async function buildHubModel(save: Save) {
   //   脳の治療が進むと、ときどきまぶたがかすかに開く（呼びかけへの反応）。脳を治しきると目を開け、ときどきまばたきし、口もとがほほえむ。
   //   眼鏡の丸の中に、体と同じ光の線で描く（顔の正面だけ。模型の目の位置は hub.json の l-eye／r-eye）
   const brain = stageProgress(save.done, 'brain'), awake = brain >= 1 ? 1 : 0, react = brain > 0 && brain < 1 ? 1 : 0;
+  //   第2版（キャラクター㉑）：顔の位置は、姿勢で曲げる前の元の座標（頂点の属性）で測る。positionLocal は positionNode で曲げた後の座標になり、
+  //   うつむいている間は口の線が額に、まぶたが髪の中に出ていた
+  const F0 = attribute('position', 'vec3');
   const eyeJ = j.joints['l-eye'] ?? [0.0296, 1.5881, 0.1349];
-  const front = smoothstep(eyeJ[2] - 0.022, eyeJ[2] - 0.008, P0.z);
-  const q = vec2(abs(P0.x).sub(Math.abs(eyeJ[0])), P0.y.sub(eyeJ[1] + 0.0005));
+  const front = smoothstep(eyeJ[2] - 0.022, eyeJ[2] - 0.008, F0.z);
+  const q = vec2(abs(F0.x).sub(Math.abs(eyeJ[0])), F0.y.sub(eyeJ[1] + 0.0005));
   const lid = smoothstep(0.0017, 0.0006, abs(length(q.sub(vec2(0, 0.0045))).sub(0.0078))).mul(step(q.y, 0.0022)).mul(step(abs(q.x), 0.0072));   // 閉じたまぶた（∪ の弧）
   const eyeLen = length(vec2(q.x.div(0.0056), q.y.div(0.0046)));
   const openEye = smoothstep(1.0, 0.82, eyeLen).mul(0.55).add(smoothstep(0.42, 0.25, eyeLen).mul(0.9)).add(smoothstep(0.12, 0.25, abs(eyeLen.sub(1.0))).oneMinus().mul(0.5));   // ひとみ・きらめき・ふち
@@ -93,12 +96,18 @@ export async function buildHubModel(save: Save) {
   const peek = smoothstep(0.0, 0.03, fract(t.mul(0.13))).mul(smoothstep(0.12, 0.08, fract(t.mul(0.13))));   // 反応：ときどき少しだけ開く
   const open = float(awake).mul(float(1).sub(blink)).add(float(react).mul(peek).mul(0.6));
   const eyes = mix(lid, openEye, open);
-  const mq = vec2(P0.x, P0.y.sub(eyeJ[1] - 0.073));
+  const mq = vec2(F0.x, F0.y.sub(eyeJ[1] - 0.073));
   const line = smoothstep(0.0013, 0.0005, abs(mq.y)).mul(step(abs(mq.x), 0.0085));
   const smile = smoothstep(0.0014, 0.0005, abs(length(mq.sub(vec2(0, 0.017))).sub(0.017))).mul(step(mq.y, 0.004)).mul(step(abs(mq.x), 0.011));
-  const face = eyes.add(mix(line.mul(0.7), smile, float(awake))).mul(front).mul(float(1).sub(isGown).mul(float(1).sub(isHair)).mul(float(1).sub(isGlass)));
+  // 第2版（キャラクター㉑）：記号の線だけでなく、年を重ねた顔の手がかり。銀のまゆ（眠りは下がって平ら、目覚めると少し上がる）・
+  //   目じりの小じわ（かすかに）・目覚めると頬に灯の色の赤み
+  const bq = q.sub(vec2(0.001, 0.0235 + 0.0025 * awake)), brow = smoothstep(0.0016, 0.0007, abs(length(bq.sub(vec2(0, -0.016))).sub(0.016))).mul(step(-0.0005, bq.y)).mul(step(abs(bq.x), 0.0105));
+  const cx = q.x.sub(0.0205), crow = smoothstep(0.0007, 0.0002, abs(q.y.sub(cx.mul(0.55)))).add(smoothstep(0.0007, 0.0002, abs(q.y.add(cx.mul(0.6))))).mul(step(0.0, cx)).mul(step(cx, 0.0045));
+  const cheek = smoothstep(0.013, 0.0, length(q.sub(vec2(0.006, -0.024)))).mul(float(0.08 + 0.55 * awake));
+  const face = eyes.add(mix(line.mul(0.7), smile, float(awake))).add(brow.mul(0.75)).add(crow.mul(0.35)).mul(front).mul(float(1).sub(isGown).mul(float(1).sub(isHair)).mul(float(1).sub(isGlass)));
+  const blush = cheek.mul(front).mul(float(1).sub(isGown).mul(float(1).sub(isHair)).mul(float(1).sub(isGlass)));
   bm.positionNode = posed;
-  bm.colorNode = tint.mul(glow).add(color(0x9fe8ff).mul(scan.mul(0.25))).add(mix(color(0xa8d8ff), color(0xffe2bf), float(0.3 + 0.7 * awake)).mul(face.mul(1.2)));
+  bm.colorNode = tint.mul(glow).add(color(0x9fe8ff).mul(scan.mul(0.25))).add(mix(color(0xa8d8ff), color(0xffe2bf), float(0.3 + 0.7 * awake)).mul(face.mul(1.2))).add(color(0xff9a70).mul(blush.mul(0.45)));
   const bodyDepth = new THREE.Mesh(geo!, pre); bodyDepth.renderOrder = 4; grp.add(bodyDepth);
   const body = new THREE.Mesh(geo!, bm); body.renderOrder = 5; grp.add(body);
   const list = organs(j.joints);
