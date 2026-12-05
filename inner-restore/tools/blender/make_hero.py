@@ -185,6 +185,15 @@ def seat(P):
     low = Z_HIP - 0.055 + 0.9 * x * x                      # 下のふちは、まん中が低い弧
     return smax(smax(smax(low - z, z - (Z_HIP + 0.045), 0.008), np.abs(x) - a * 0.78, 0.01), -(y - y0) + 0.01, 0.01)
 plate("seat", seat, 0.0042, 0.004, mat="accent", tris=1400)
+# 第12版：腰の後ろの板（キャラクター⑮）。背中の板とベルトのあいだの、つやのある紫の広い面を、淡い装甲でおおう。
+#   背骨の溝で左右に分け、上のふちは外へ行くほど上がる（背中の筋に沿う形）。背中の板とは 4mm のすき間をあけ、紫の継ぎ目を残す
+def lumbar(P):
+    a, b, y0 = prof(P[:, 2]); x, y, z = P[:, 0], P[:, 1], P[:, 2]; ax = np.abs(x)
+    d = smax(smax((Z_HIP + 0.09) - z, z - (Z_WAIST + 0.015 + 0.55 * ax), 0.008), ax - a * 0.7, 0.01)
+    d = smax(d, 0.0065 - ax, 0.002)                                  # 背骨の溝
+    d = smax(d, -backp(P) - 0.004, 0.003)                            # 背中の板とのすき間
+    return smax(d, -(y - y0) + 0.012, 0.01)
+plate("lumbar", lumbar, 0.0034, 0.0034, tris=1200)
 def belt(P):
     a, b, y0 = prof(P[:, 2]); z = P[:, 2]; zc = Z_HIP + 0.062 + 0.012 * (P[:, 1] - y0) / np.maximum(b, 1e-3)   # 前が少し下がる
     return np.abs(z - zc) - 0.013
