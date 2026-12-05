@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { blotMaterial } from '../engine/watercolor';
 import { Prologue, N_CALM, N_RECEIVE_U, N_SMASH, N_PALM, N_SWEEP, N_STOMP } from './prologue';
 import { buildShitenno, shitennoGroundY } from '../scenes/shitenno';
-import { createMonk, createTenno, TENNO_STAND, TENNO_INFO, MONK_IDLE, type Tenno, type TennoKind } from './actors';
+import { createMonk, createTenno, TENNO_STAND, TENNO_ARM, TENNO_INFO, MONK_IDLE, type Tenno, type TennoKind } from './actors';
 import type { Pose } from '../engine/humanoid';
 import type { PrologueScene } from '../scenes/prologue';
 import type { InputState, HudState } from './contracts';
@@ -121,7 +121,12 @@ export class ShitennoChapter extends Prologue {
   protected override deityPoses(d: Deity): ReturnType<Prologue['deityPoses']> {
     const k = (d.h as unknown as Tenno).kind;
     const stand = TENNO_STAND(k, this.time);
-    const attack = (w: number, s: number): Pose => d.move === 'smash' ? N_SMASH(w, s) : d.move === 'palm' ? N_PALM(w, s) : d.move === 'sweep' ? N_SWEEP(w, s) : N_STOMP(w, s);
+    const body = (w: number, s: number): Pose => d.move === 'smash' ? N_SMASH(w, s) : d.move === 'palm' ? N_PALM(w, s) : d.move === 'sweep' ? N_SWEEP(w, s) : N_STOMP(w, s);
+    // 胴は仁王の技、右腕は持物の技。左腕は構えのまま（宝塔・巻物を持ち続ける）
+    const attack = (w: number, s: number): Pose => {
+      const b = body(w, s), arm = TENNO_ARM(k, d.move, w, s);
+      return { ...b, armL: stand.armL, foreL: stand.foreL, handL: stand.handL, ...arm };
+    };
     return { stand, calm: N_CALM, receive: N_RECEIVE_U, attack };
   }
 

@@ -140,3 +140,22 @@ export const TENNO_STAND = (kind: TennoKind, s: number): Pose => {
   if (kind === 'tamon') Object.assign(base, { armL: [0.1, -0.4, -0.5], foreL: [0, 0, 1.5], handL: [0, 0, 0] });                              // 宝塔を高く掲げる
   return base;
 };
+
+/** 持物を使う技の腕（右腕だけ。胴の溜めと振り抜きは仁王の技の姿勢を使う）。w=溜め 0..1、s=振り抜き 0..1 */
+export const TENNO_ARM = (kind: TennoKind, move: string, w: number, s: number): Pose => {
+  const L = (a: number[], b: number[], c: number[]): [number, number, number] => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * w + (c[i] - b[i]) * s) as [number, number, number];
+  const rest = { armR: [0.1, 0.35, 1.05], foreR: [0, 1.35, 0] };
+  if (move === 'smash') {
+    // 振りかぶって、斜めに斬りおろす（剣・戟・槍・筆とも同じ骨の動き。持物の長さで見え方が変わる）
+    return { armR: L(rest.armR, [0.2, 0.2, -0.75], [0.1, 1.2, 1.0]), foreR: L(rest.foreR, [0, 1.6, 0], [0, 0.15, 0]), handR: L([0, 0, 0], [0, 0, -0.5], [0, 0, 0.6]) };
+  }
+  if (move === 'palm') {
+    // 突き：腕を引き絞り、まっすぐ前へ突き出す（増長天の戟・多聞天の槍は長く届く）
+    return { armR: L(rest.armR, [0.1, -0.5, 0.75], [0.0, 1.45, 0.15]), foreR: L(rest.foreR, [0, 2.1, 0], [0, 0.05, 0]), handR: L([0, 0, 0], [0, 0, 0], [0, 0, kind === 'komoku' ? 0.9 : 1.4]) };
+  }
+  if (move === 'sweep') {
+    // 薙ぎ：腕を横へ大きく開いてから、水平に払い抜く
+    return { armR: L(rest.armR, [0.1, -0.9, 0.2], [0.1, 1.5, 0.25]), foreR: L(rest.foreR, [0, 0.4, 0], [0, 0.1, 0]), handR: L([0, 0, 0], [0, 0, 1.2], [0, 0, 1.2]) };
+  }
+  return {};
+};
