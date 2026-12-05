@@ -121,18 +121,21 @@ export class AshuraChapter extends Prologue {
   private updateHalo(): void {
     const d = this.nio[0];
     if (!this.halo) {
-      this.halo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blotMaterial({ color: 0xfffaf0, opacity: 0.0, soft: 0.55, edge: 0.6, billboard: true, white: 0.7 }));
+      this.halo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blotMaterial({ color: 0xfffaf0, opacity: 0.0, soft: 0.42, edge: 0.5, billboard: true, white: 0.85 }));
       this.halo.renderOrder = 4; this.halo.frustumCulled = false; this.stage.scene.add(this.halo);
     }
     const on = this.faceSide !== 0 && (d.st === 'windup' || d.st === 'strike') && !d.struck;
     const m = (this.halo.material as THREE.ShaderMaterial).uniforms.uOpacity;
-    m.value += ((on ? 0.85 : 0) - m.value) * 0.2;
+    m.value += ((on ? 0.95 : 0) - m.value) * 0.2;
     this.halo.visible = m.value > 0.01;
     if (this.halo.visible) {
       d.h.rig.b('head').getWorldPosition(this.halo.position);
-      // 横の顔の後ろ側（蓮から見て頭の奥）に置き、顔を縁取る
-      const cam = this.stage.camera.position, dir = this.halo.position.clone().sub(cam).normalize();
-      this.halo.position.addScaledVector(dir, 0.35); this.halo.scale.setScalar(0.62);
+      // 頭の骨は首の付け根にあるので、顔の高さへ上げる。頭の少し奥に置き、向いた顔の側へずらして縁取る
+      const cam = this.stage.camera.position, dir = this.halo.position.clone().sub(cam).setY(0).normalize();
+      const right = new THREE.Vector3(-dir.z, 0, dir.x);
+      this.halo.position.y += 0.32;
+      this.halo.position.addScaledVector(dir, 0.3).addScaledVector(right, -this.faceSide * 0.18);
+      this.halo.scale.setScalar(1.25);
     }
   }
 
