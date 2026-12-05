@@ -913,7 +913,7 @@ export class Prologue {
       const d = this.nearestActive();
       const wave = this.nio.find(x => x.st === 'wave' && !x.waveHit);
       if (wave && (wave.h.pos.distanceTo(mk.pos) - wave.waveR) / 8.5 < 0.18) { o.pressed.dodge = true; return o; }
-      const waveSoon = this.nio.some(x => (x.st === 'wave' && !x.waveHit) || ((x.st === 'windup' || x.st === 'strike') && x.move === 'stomp' && !x.struck));
+      const waveSoon = this.nio.some(x => x.pincer || (x.st === 'wave' && !x.waveHit) || ((x.st === 'windup' || x.st === 'strike') && x.move === 'stomp' && !x.struck));
       { const op = this.nio.find(x => x.st === 'open' && x.t > 0); if (op && this.ps === 'free' && !waveSoon) { if (op.bigOpen) o.pressed.heavy = true; else o.pressed.light = true; return o; } }
       const sw = this.nio.find(x => (x.st === 'windup' || x.st === 'strike') && !x.struck && x.move === 'sweep');
       if (sw && sw.impactIn < 0.2 && this.ps === 'free') { o.pressed.dodge = true; return o; }
@@ -924,7 +924,7 @@ export class Prologue {
       const dx = d.h.pos.x - mk.pos.x, dz = d.h.pos.z - mk.pos.z, dist = Math.hypot(dx, dz);
       if (this.mind < 0.4 && !threat) { o.held.breathe = true; return o; }
       if (dist > 5.5) this.botDir = new THREE.Vector3(dx, 0, dz);
-      else if (!threat && this.ps === 'free' && this.time - this.botAtk > 2.4) { o.pressed.light = true; this.botAtk = this.time; }
+      else if (!threat && !waveSoon && this.ps === 'free' && this.time - this.botAtk > 2.4) { o.pressed.light = true; this.botAtk = this.time; }
     }
     return o;
   }
