@@ -6,7 +6,7 @@ import { vec3, float, mix, pow, oneMinus, saturate, dot, normalView, positionVie
 import { loadGLB } from '../core/assets';
 import type { World } from '../game/world';
 
-export interface Dwellers { group: THREE.Group; update(dt: number, t: number): void; spots(): number[][]; counts: { amoeba: number; nematode: number; cysts: number; stalled: number } }
+export interface Dwellers { group: THREE.Group; update(dt: number, t: number): void; spots(): number[][]; counts: { amoeba: number; nematode: number; cysts: number; stalled: number }; /** 線虫の行き先（道の上の位置 0〜1）。null なら持ち場を往復 */ goal: number | null; /** 線虫の道の上の位置 */ wormU(): number[] }
 
 const rimOf = () => pow(oneMinus(saturate(dot(normalView, positionViewDirection).abs())), 1.6);
 
@@ -108,7 +108,7 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
     amoebae.push({ bac, root, active, cyst, morph, cv, c, n, head, ph: rnd() * 10, enc: 0, cell: world.cellAt(new THREE.Vector3(c.x, c.y, c.z).addScaledVector(n, c.r)) });
   }
   // ---- アクロベロイデス ----
-  type Worm = { root: THREE.Object3D; bend: ReturnType<typeof makeBend>; u0: number; span: number; s: number; dir: number; ph: number; wt: number; stalled: boolean; off: THREE.Vector3 };
+  type Worm = { root: THREE.Object3D; bend: ReturnType<typeof makeBend>; u0: number; span: number; u: number; dir: number; ph: number; wt: number; stalled: boolean; off: THREE.Vector3 };
   const worms: Worm[] = [];
   for (let k = 0; k < opts.nematodes; k++) {
     const bend = makeBend();
@@ -132,13 +132,14 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
       else me.material = egg;
     });
     const u0 = 0.2 + 0.55 * (k + 0.5) / Math.max(1, opts.nematodes);
-    group.add(root); worms.push({ root, bend, u0, span: 0.12, s: rnd(), dir: 1, ph: rnd() * 5, wt: 0, stalled: false, off: new THREE.Vector3(rnd() - 0.5, -1.2, rnd() - 0.5).multiplyScalar(1.5) });
+    group.add(root); worms.push({ root, bend, u0, span: 0.12, u: u0 + 0.12 * (rnd() - 0.5), dir: 1, ph: rnd() * 5, wt: 0, stalled: false, off: new THREE.Vector3(rnd() - 0.5, -1.2, rnd() - 0.5).multiplyScalar(1.5) });
   }
   const counts = { amoeba: amoebae.length, nematode: worms.length, cysts: 0, stalled: 0 };
-  const probe = new THREE.Vector3(), DRY = 0.3;
+  const probe = new THREE.Vector3(), DRY = 0.3; let goal: number | null = null;
   const fwd = new THREE.Vector3(0, 0, -1), xA = new THREE.Vector3(), zA = new THREE.Vector3(), basis = new THREE.Matrix4();
   return {
     group, counts,
+    get goal() { return goal; }, set goal(v: number | null) { goal = v; }, wormU: () => worms.map((w) => +w.u.toFixed(3)),
     spots: () => [...amoebae.map((a) => [...a.root.position.toArray(), ...a.n.toArray()]), ...worms.map((w) => [...w.root.position.toArray(), ...new THREE.Vector3(0, 0, -1).applyQuaternion(w.root.quaternion).toArray()])],
     update(dt, t) {
       let cysts = 0;
@@ -176,16 +177,19 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
         // 進む：毎秒約 5 単位（50µm。仮の値 △）で、ひらけた通り道（水の膜のつながる所）に沿って進み、端で向きを変える
         // 区域 2（GDD 10.3.1 の 4）：線虫は水の膜の中しか泳げない。いる所が乾いていれば止まり（くねりも止める）、
         // 先が乾いていれば引き返す。水をまいて道がつながると、その先へ進める
-        const uOf = (s: number) => Math.min(0.99, Math.max(0.01, w.u0 + w.span * (s - 0.5)));
-        const wetHere = (s: number) => world.grid.cells[world.cellAt(world.path.getPointAt(uOf(s), probe).add(w.off))].water >= DRY;
-        if (!wetHere(w.s)) {
-          w.stalled = true; const u = uOf(w.s); world.path.getPointAt(u, w.root.position).add(w.off); w.root.quaternion.setFromUnitVectors(fwd, world.path.getTangentAt(u).multiplyScalar(w.dir)); continue;
+        // 区域 2（GDD 10.3.1 の 2）：goal があると、細菌の集まりのある所（道の上の位置 goal）へ向かう（細菌を食べる線虫は、細菌の出す物質に寄っていく）。
+        // 乾いた所にぶつかったら、その手前で待つ。着いたら、そのまわりを往復する
+        const wetAt = (u: number) => world.grid.cells[world.cellAt(world.path.getPointAt(Math.min(0.99, Math.max(0.01, u)), probe).add(w.off))].water >= DRY;
+        if (!wetAt(w.u)) {
+          w.stalled = true; world.path.getPointAt(w.u, w.root.position).add(w.off); w.root.quaternion.setFromUnitVectors(fwd, world.path.getTangentAt(w.u).multiplyScalar(w.dir)); continue;
         }
         w.stalled = false; w.wt += dt; w.bend.t.value = w.wt + w.ph;
-        const len = world.path.getLength() * w.span, s1 = w.s + (dt * 5 * w.dir) / len;
-        if (!wetHere(Math.min(1, Math.max(0, s1)))) w.dir = -w.dir; else w.s = s1;
-        if (w.s > 1) { w.s = 1; w.dir = -1; } else if (w.s < 0) { w.s = 0; w.dir = 1; }
-        const u = uOf(w.s);
+        const lo = goal !== null ? goal - 0.03 : w.u0 - w.span / 2, hi = goal !== null ? goal + 0.03 : w.u0 + w.span / 2, inside = w.u >= lo && w.u <= hi;
+        if (w.u < lo) w.dir = 1; else if (w.u > hi) w.dir = -1;
+        const u1 = Math.min(0.99, Math.max(0.01, w.u + (dt * 5 * w.dir) / world.path.getLength()));
+        if (!wetAt(u1)) { if (inside) w.dir = -w.dir; } else w.u = u1;
+        if (inside) { if (w.u > hi) { w.u = hi; w.dir = -1; } else if (w.u < lo) { w.u = lo; w.dir = 1; } }
+        const u = w.u;
         world.path.getPointAt(u, w.root.position).add(w.off);
         const hd = world.path.getTangentAt(u).multiplyScalar(w.dir);
         w.root.quaternion.setFromUnitVectors(fwd, hd);

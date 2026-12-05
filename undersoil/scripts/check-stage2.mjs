@@ -50,6 +50,9 @@ ok('水をまく前、動く線虫は乾いた所に入らない', intoDry === 0
 await ev(() => document.querySelectorAll('.s2-dry:not([hidden])').forEach((b) => b.click())); await page.waitForTimeout(3000);
 let w1 = await ev(() => ({ dry: window.__state.dry, wet: window.__state.wet, water: window.__state.water, stalled: window.__state.dwellers.stalled }));
 ok('乾いた所に水をまくと、水の膜がつながる', w1.wet >= 1 && w1.dry.length < 3 && w1.dry.every((c) => w1.water[c] < 0.3), JSON.stringify(w1));
+{ const g0 = await ev(() => ({ u: window.__state.wormU, g: window.__state.goal })); await page.waitForTimeout(6000); const g1 = await ev(() => ({ u: window.__state.wormU, g: window.__state.goal }));
+  const d = (x) => Math.min(...x.u.map((u) => Math.abs(u - x.g)));
+  ok('水がつながると、線虫が細菌の集まりへ向かう', g0.g !== null && (d(g1) < d(g0) - 0.01 || d(g1) <= 0.03), JSON.stringify({ goal: g0.g, before: g0.u, after: g1.u })); }
 ok('水がつながると、止まっていた線虫も動き出す', w1.dry.length > 0 || w1.stalled === 0, JSON.stringify({ stalled: w1.stalled, dry: w1.dry }));
 // 自分で動く（区域 2 の 3 の後半）：?free で始め、W を押し続けると前へ進み、粒にめりこまない
 await page.goto(ORIGIN + '/stage2/?zone=2&wet=1&nopost&renderer=webgl2&free=1'); await waitReady(page, 'ready', 400000); await page.waitForTimeout(3000);

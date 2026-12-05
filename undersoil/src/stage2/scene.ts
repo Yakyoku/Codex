@@ -40,6 +40,9 @@ export async function createStage2(renderer: THREE.WebGPURenderer, base: string,
   const flows = buildFlows({ hairs: root.hairSegs(), phosphate: pSrc, ammonium: () => dwellers.spots().map((s) => new THREE.Vector3(s[0], s[1], s[2])), count: lite ? 160 : 320 }); scene.add(flows.group);
   scene.environment = makeEnvironment(renderer); scene.environmentIntensity = 0.55;
   const lights = addLights(scene, camera, { shadows: q.shadows });
+  // 区域 2：線虫の行き先＝根のまわりのシュードモナスの集まりに、道がいちばん近づく所（GDD 10.3.1 の 2）
+  if (zone === 2 && pSrc.length) { const c = pSrc.reduce((a, v) => a.add(v), new THREE.Vector3()).divideScalar(pSrc.length), q = new THREE.Vector3(); let bu = 0.5, bd = 1e9;
+    for (let k = 0; k <= 200; k++) { const d = world.path.getPointAt(k / 200, q).distanceTo(c); if (d < bd) { bd = d; bu = k / 200; } } dwellers.goal = Math.min(0.95, Math.max(0.05, bu)); }
   const syncAll = () => { world.syncWetness(); bridges.sync((c) => world.grid.cells[c].water); swarm.sync((c) => world.grid.cells[c].microbes); swarm2.sync((c) => world.grid.cells[c].microbes); };
   let acc = 0, syncT = 0, grow = 0, clock = 0;
   return { zone, get dryCells() { return [...dry]; },
