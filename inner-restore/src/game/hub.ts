@@ -110,7 +110,7 @@ export async function buildHubModel(save: Save) {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(o.r * 2.6, o.r * 2.6), m); mesh.position.copy(o.at); mesh.renderOrder = 10; mesh.userData.organ = o.id;
     grp.add(mesh); marks.push({ o, mesh, state });
   }
-  return { group: grp, marks, t, list };
+  return { group: grp, marks, t, list, head: new THREE.Vector3(0, eyeJ[1] + 0.02, eyeJ[2]), awake, react };
 }
 
 export class HubView {
@@ -147,7 +147,15 @@ export class HubView {
     for (const m of this.model.marks) { const d = this.ray.ray.distanceToPoint(m.o.at) / Math.max(0.04, m.o.r); if (d < 2.2 && d < bd) { bd = d; best = m.o.id; } }
     if (best) this.onPick(best);
   }
-  private cur = new THREE.Vector3(0, 0.95, 0);
+  private cur = new THREE.Vector3(0, 0.95, 0); private hv = new THREE.Vector3();
+  /** 顔の窓（キャラクター⑯）のための、頭の画面上の位置と、模型と同じ時刻のまばたき・まぶたの動き */
+  face() {
+    const m = this.model; if (!m) return null; const r = this.el.getBoundingClientRect();
+    this.hv.copy(m.head).project(this.camera); const t = m.t.value as number, fr = (x: number) => x - Math.floor(x);
+    const b = fr(t * 0.21), p = fr(t * 0.13);
+    return { x: r.left + (this.hv.x * 0.5 + 0.5) * r.width, y: r.top + (0.5 - this.hv.y * 0.5) * r.height, front: this.hv.z < 1,
+      st: m.awake ? 'awake' : m.react ? 'peek' : 'sleep', blink: !!m.awake && b < 0.06, peek: !!m.react && p > 0.02 && p < 0.11 };
+  }
   render(renderer: THREE.WebGPURenderer, dt: number) {
     if (this.model) { this.model.t.value += dt; for (const m of this.model.marks) m.mesh.quaternion.copy(this.camera.quaternion); }
     this.yaw += dt * 0.08;

@@ -16,7 +16,7 @@ import { GameAudio, speak } from '../core/audio';
 import { ZONES, STAGES, stageZones, stageProgress } from '../stages/zone';
 import { loadSave, writeSave , setValidZones } from '../core/save';
 import { Diver } from '../game/diver';
-import { AKARI_SVG } from '../game/portraits';
+import { AKARI_SVG, AKARI_FACE_SVG } from '../game/portraits';
 import { PurifyBeam } from '../game/beam';
 import { HealFX } from '../game/healfx';
 import { creditsHTML } from '../game/credits';
@@ -387,6 +387,19 @@ async function main() {
   // ---- 全身マップ（ハブ）----
   const hub = new HubView(renderer, canvas); let hubWasPaused = false;
   const hubEl = $('hubui'), orgEl = hubEl.querySelector('.org') as HTMLElement;
+  // 灯先生の顔の窓（キャラクター⑯）：模型の顔はふだんの距離では小さいので、頭の横に大きな顔を出す。眠っている・ときどきまぶたが動く・目を覚ました、を
+  //   模型と同じ時刻でまばたき・まぶたの動きまでそろえて見せる
+  const akf = document.createElement('div'); akf.id = 'akf'; akf.innerHTML = `<span class="av">${AKARI_FACE_SVG}</span><span class="tx"><b>${tr('灯先生')}</b><small></small></span>`; hubEl.appendChild(akf);
+  const AKF_TX: Record<string, string> = { sleep: '眠っています。脳を治すと、表情が戻ってきます', peek: 'ときどき、まぶたが動きます', awake: '目を覚ましました' };
+  let akfSt = '';
+  const tickFace = () => {
+    const f = hub.face(); if (!f || !f.front) { akf.style.opacity = '0'; return; }
+    if (f.st !== akfSt) { akfSt = f.st; akf.dataset.st = f.st; (akf.querySelector('small') as HTMLElement).textContent = tr(AKF_TX[f.st]); }
+    akf.classList.toggle('bl', f.blink); akf.classList.toggle('pk', f.peek); akf.style.opacity = '1';
+    const w = akf.offsetWidth, h = akf.offsetHeight, x = Math.min(innerWidth - w - 12, Math.max(12, f.x - w - 78)), y = Math.min(innerHeight - h - 90, Math.max(innerHeight * 0.2, f.y - h / 2));
+    akf.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`;
+    const lx = f.x - x - w, ly = f.y - y - h / 2; (akf.style as CSSStyleDeclaration).setProperty('--lw', `${Math.max(0, Math.hypot(lx, ly) - 8).toFixed(0)}px`); akf.style.setProperty('--la', `${Math.atan2(ly, lx).toFixed(3)}rad`);   // 顔への細い線
+  };
   const openHub = async () => {
     hubWasPaused = paused; paused = true; input.blocked = true; document.exitPointerLock?.();
     document.body.classList.add('hubbing'); hubEl.classList.remove('hide'); orgEl.classList.add('hide'); $('done').classList.add('hide');
@@ -891,7 +904,7 @@ async function main() {
     const live = !debugCam && sim === null && !Q.has('frames') && !Q.has('still') && !view.calm;
     const tt = now / 1000;
     if (live) { sway.set(Math.sin(tt * 0.73) + 0.5 * Math.sin(tt * 1.91 + 1), Math.sin(tt * 0.61 + 2) + 0.4 * Math.sin(tt * 1.37), Math.sin(tt * 0.53 + 4)).multiplyScalar(0.012 * camera.position.distanceTo(diver.root.position)); camera.position.add(sway); }
-    if (hub.active) { hub.render(renderer, dt); } else if (viewer.active) { viewer.render(renderer, dt); } else if (post) {
+    if (hub.active) { hub.render(renderer, dt); tickFace(); } else if (viewer.active) { viewer.render(renderer, dt); } else if (post) {
       if (post.useDof) post.focus.value += (camera.position.distanceTo(debugCam ? dbgTarget : diver.root.position) + 0.3 + (live ? 0.35 * Math.sin(tt * 0.45) : 0) - post.focus.value) * (debugCam ? 1 : 0.2);
       gradeH += (Math.min(1, stage.progress() * 1.1) - gradeH) * Math.min(1, dt * 0.8); post.health.value = Q.has('grade') ? Number(Q.get('grade')) : gradeH; post.pulse.value = glow; post.vig.value = focusAmt; glow = Math.max(0, glow - dt * 1.4);
       // 区域ごとの明るさのばらつきをそろえる係数（scripts/measure-exposure.mjs で測った値。?expo で切る）

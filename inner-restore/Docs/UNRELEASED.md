@@ -12,6 +12,7 @@ INNER RESTORE の定期実行は、本番の公開・下書きの昇格・本番
 - いま本番に出ているもの：進捗ページの最新の節が「第2ラウンド⑮ 操作 8.5→9.0（入力の先行受付）」＝ コミット `0403d1f`（2026-12-03 11:40 UTC の公開。2026-12-04 04:45 UTC に本番の /progress/ を読んで確認）。
 
 ## 差分（`0403d1f` より後、新しい順）
+- （2026-12-05 02:49 UTC）キャラクター⑯：全身マップに灯先生の顔の窓（眠り・反応・目覚めの表情、まばたきを模型とそろえる、英語も）。対象：`src/game/portraits.ts`・`src/game/hub.ts`・`src/pages/main.ts`・`src/ui/ui.css`・`tools/en_akari.py`（新規）・`src/data/en.json`。確認：全身マップの画面写真（3つの状態・日本語・英語、エラー 0）、訳し漏れ 0、VR の自動確認（エラー 0）、npm run check 合格
 - （2026-12-05 01:49 UTC）キャラクター⑮：主人公の腰の後ろに淡い装甲の板（背骨の溝・背中の板との V 字の継ぎ目）。対象：`tools/blender/make_hero.py`・`public/static/models/diver.glb`（670→681KB）・`assets/models/diver.raw.glb`・確認画像。確認：Blender の後ろ姿と4方向、ゲームの画面写真（エラー 0）、VR の自動確認（エラー 0）、npm run check 合格
 - （2026-12-05）キャラクター⑭：住人のお祝いに、数あてクイズ（3択・図鑑にスタンプ）、本物の動き方、潜行士とくらべた大きさ、住人ごとの音と集めた音の旋律、VR の手のひらの住人。対象：`src/game/parade.ts`・`src/pages/main.ts`・`src/pages/vr.ts`・`src/core/audio.ts`・`src/core/input.ts`・`src/game/ui.ts`・`src/game/loadquiz.ts`・`src/ui/ui.css`・`tools/en_parade.py`（新規）・`src/data/en.json`。確認：クイズ・動き方・図鑑・VR 確認画面の画面写真（エラー 0）、訳し漏れ 0、VR の自動確認（エラー 0）、npm run check 合格。実機 VR・音の聞き取りは未確認
 - （2026-12-05 00:49 UTC）キャラクター⑬：閉塞点をほぐすと、話した住人の仲間の模型が集まってはね回るお祝い。対象：`src/game/parade.ts`（新規）・`src/game/viewer.ts`・`src/pages/main.ts`。確認：大腸・肺胞ほかの画面写真（エラー 0）、訳し漏れ 0、VR の自動確認（エラー 0）、npm run check 合格

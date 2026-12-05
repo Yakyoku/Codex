@@ -16,6 +16,12 @@ ${BADGE(33, 41)}
 <path class="sweat" d="M32.2 17.2c.9 1.3 1.4 2.1 1.4 2.8a1.4 1.4 0 0 1-2.8 0c0-.7.5-1.5 1.4-2.8z" fill="#9fe3ff"/>
 <path class="smile" d="M21.4 26.9q2.6 2.3 5.2 0" fill="none" stroke="#9a4a3e" stroke-width="1.2" stroke-linecap="round"/>
 <path d="M12.6 22a11.4 11.4 0 0 1 22.8 0" fill="none" stroke="#7fe0d2" stroke-width="1.7"/><rect x="11" y="19.5" width="3.6" height="6.6" rx="1.8" fill="#7fe0d2"/><path d="M13.2 26q.8 4.6 6 4.8" fill="none" stroke="#7fe0d2" stroke-width="1.3"/><circle cx="19.6" cy="30.8" r="1.1" fill="#7fe0d2"/></svg>`;
+// 灯先生の顔の窓（キャラクター⑯）：全身マップの模型の顔は小さいので、横に大きな顔を出す。AKARI_SVG に、開いた目（.eo）・閉じたまぶた（.ez）・
+//   結んだ口（.mf）・眠りの「z」（.zz）を足したもの。どれを見せるかは #akf[data-st]（sleep／peek／awake）と .bl（まばたき）・.pk（まぶたが少し開く）で CSS が決める
+const AK_FACE = `<g class="eo"><ellipse cx="20.2" cy="23.2" rx="1.35" ry="1.6" fill="#3a2a22"/><ellipse cx="27.8" cy="23.2" rx="1.35" ry="1.6" fill="#3a2a22"/><circle cx="20.7" cy="22.6" r=".45" fill="#fff"/><circle cx="28.3" cy="22.6" r=".45" fill="#fff"/></g>
+<g class="ez" fill="none" stroke="#3a2a22" stroke-width="1.2" stroke-linecap="round"><path d="M18.6 23.6q1.6 1.2 3.2 0M26.2 23.6q1.6 1.2 3.2 0"/></g>
+<path class="mf" d="M22.2 28.6h3.6" stroke="#9a5a48" stroke-width="1.1" stroke-linecap="round"/>
+<g class="zz" fill="#bfe3ea" font-family="sans-serif" font-weight="700"><text x="35" y="15" font-size="5">z</text><text x="39" y="10" font-size="3.6">z</text></g>`;
 export const AKARI_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#2b2418"/>
 <path d="M5 48c2-9 9-13.5 19-13.5S41 39 43 48z" fill="#bfe3ea"/><path d="M19.5 34.5l4.5 5.5 4.5-5.5" fill="none" stroke="#86b9c4" stroke-width="1.2"/><path d="M20.5 30h7v5l-3.5 2.5-3.5-2.5z" fill="#e2b48e"/>
 <circle cx="24" cy="10.6" r="3.4" fill="#e6e8ef"/>
@@ -26,3 +32,5 @@ export const AKARI_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx
 <path d="M17.6 27.6l1.4-.4M30.4 27.6l-1.4-.4" stroke="#c99a7c" stroke-width=".7"/>
 <path class="mouth" d="M21.6 28.4q2.4 1.8 4.8 0" fill="none" stroke="#9a5a48" stroke-width="1.1" stroke-linecap="round"/>
 ${BADGE(32.5, 41)}</svg>`;
+
+export const AKARI_FACE_SVG = AKARI_SVG.replace('</svg>', `${AK_FACE}</svg>`);

@@ -370,3 +370,19 @@ body.calm #patient { transition-duration:.25s; }
 @keyframes pqShake { 25% { translate:-4px 0; } 75% { translate:4px 0; } }
 @media (prefers-reduced-motion: reduce) { #pquiz.on, #pquiz .ch button.no, #pquiz .msg .st { animation:none; } }
 #atlas .it .stamp { position:absolute; right:.6em; top:.6em; font-size:.72em; padding:.15em .55em; border-radius:1em; background:#f2b36b; color:#2a1606; font-weight:600; transform:rotate(6deg); }
+
+/* 灯先生の顔の窓（キャラクター⑯）：全身マップで、模型の頭の横に大きな顔。data-st＝sleep（閉じたまぶた・結んだ口・z）／peek（ときどきまぶたが少し開く）／awake（開いた目・にっこり・まばたき） */
+#akf { position:fixed; left:0; top:0; display:flex; align-items:center; gap:.6em; padding:.45em .9em .45em .45em; border-radius:3em; background:rgba(8,14,18,.78);
+  border:1px solid #ffffff22; color:#e9eef2; font-size:clamp(12px,1.3vw,15px); pointer-events:none; transition:opacity .4s; opacity:0; }
+#akf::after { content:""; position:absolute; left:100%; top:50%; width:var(--lw, 0); height:1px; background:linear-gradient(90deg, #ffc89088, #ffc89000); transform-origin:0 0; transform:rotate(var(--la, 0)); }
+#akf .av { width:clamp(64px,8vw,96px); height:clamp(64px,8vw,96px); flex:none; border-radius:50%; overflow:hidden; box-shadow:0 0 0 2px #ffc89066; }
+#akf .av svg { width:100%; height:100%; display:block; }
+#akf .tx b { display:block; color:#ffc890; font-weight:500; letter-spacing:.06em; } #akf .tx small { display:block; color:#b7c6cc; max-width:11em; line-height:1.5; }
+#akf .eyes, #akf .mouth, #akf .eo, #akf .ez, #akf .mf, #akf .zz { display:none; }
+#akf[data-st="sleep"] .ez, #akf[data-st="sleep"] .mf, #akf[data-st="sleep"] .zz, #akf[data-st="peek"] .ez, #akf[data-st="peek"] .mf { display:inline; }
+#akf[data-st="peek"].pk .ez { display:none; } #akf[data-st="peek"].pk .eo { display:inline; transform:scaleY(.45); transform-box:fill-box; transform-origin:center; }
+#akf[data-st="awake"] .eo, #akf[data-st="awake"] .mouth { display:inline; }
+#akf[data-st="awake"].bl .eo { display:none; } #akf[data-st="awake"].bl .ez { display:inline; }
+#akf[data-st="sleep"] .zz { animation:akZ 3s ease-in-out infinite; }
+@keyframes akZ { 0%,100% { opacity:.3; translate:0 0; } 50% { opacity:1; translate:0 -1px; } }
+@media (prefers-reduced-motion: reduce) { #akf .zz { animation:none; } }
