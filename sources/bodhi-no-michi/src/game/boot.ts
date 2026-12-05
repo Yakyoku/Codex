@@ -58,11 +58,14 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
   const howto = createHowto(uiRoot);
   const showHowto = async () => { const was = scr; if (was === 'play') { audio.setDucked(true); input.setEnabled(false); } await howto.show(); if (scr === 'play') { audio.setDucked(false); input.setEnabled(true); } };
   addEventListener('bodhi-howto', () => { void showHowto(); });
-  const game = new Prologue(stage, ui, audio, {
+  // ?ch=1：第1章（阿修羅）を試す入口（まだ題字からは入れない）
+  const Ch = q.get('ch') === '1' ? (await import('./ashura')).AshuraChapter : Prologue;
+  const game = new Ch(stage, ui, audio, {
     onHowto: showHowto,
     onCheckpoint: id => { save.checkpoint = { chapter: 0, id }; writeSave(save); },
     onZukan: async id => { if (!save.zukan.includes(id)) { save.zukan.push(id); writeSave(save); ctx(); } audio.sfx('page'); if (!game.bot) await ui.showZukanCard(id); },
     onInka: async () => {
+      if (q.get('ch') === '1') { if (!game.bot) await ui.showInka('忍辱', 'にんにく', '怒りに流されず、受けとめて耐える。<br>― 怒りの火が上がりにくくなる'); return; }
       if (!save.virtues.includes('kokyu')) save.virtues.push('kokyu');
       if (!save.cleared.includes(0)) save.cleared.push(0);
       save.chapter = Math.max(save.chapter, 0); save.checkpoint = undefined; writeSave(save); ctx();

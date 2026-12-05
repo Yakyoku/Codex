@@ -76,17 +76,17 @@ export class Prologue {
   time = 0; cycleT = 2.2; beatPhase = 0; cycleN = 0; lastPhase = 0;
   checkpointDone = false; hintT = 0; hint = ''; guardPressT = -9; breathHold = 0; busy = false; photo = false;
   flash: THREE.Mesh; flashMat: THREE.ShaderMaterial; flashT = 9;
-  bot = false; private botAtk = 0;
+  bot = false; protected botAtk = 0;
   /** VR：頭の向き（移動の基準）と外部入力 */
   vrYaw: number | null = null;
   stats = { perfect: 0, guard: 0, hits: 0, hurt: 0, sat: 0, counter: 0, evade: 0 };
   // 手応え：時間の止め・遅回し・揺れ・判定の文字・墨しぶき
   hitstop = 0; slow = 0; shake = 0; punch = 0; chain = 0; judgeQ: Judge[] = [];
   /** 最初の一回だけ時間を止めて教える */
-  tut: null | 'parry' | 'counter' | 'dodge' | 'bigparry' = null; tutDodgeSw = false; tutDodgeWv = false; tutBigP = false; tutWhy = ''; tutParry = false; tutCounter = false; tutWave = false; tutFeint = false; tutSweep = false; tutBig = false; tutPincer = false; private pincerN = 0;
-  private burst!: { mesh: THREE.InstancedMesh; mat: THREE.ShaderMaterial; p: Float32Array; seed: Float32Array; n: number }[];
+  tut: null | 'parry' | 'counter' | 'dodge' | 'bigparry' = null; tutDodgeSw = false; tutDodgeWv = false; tutBigP = false; tutWhy = ''; tutParry = false; tutCounter = false; tutWave = false; tutFeint = false; tutSweep = false; tutBig = false; tutPincer = false; protected pincerN = 0;
+  protected burst!: { mesh: THREE.InstancedMesh; mat: THREE.ShaderMaterial; p: Float32Array; seed: Float32Array; n: number }[];
 
-  constructor(private stage: Stage, private ui: UI, private audio: GameAudio, private hooks: PrologueHooks) {
+  constructor(protected stage: Stage, protected ui: UI, protected audio: GameAudio, protected hooks: PrologueHooks) {
     this.flashMat = blotMaterial({ color: 0xfffaf0, opacity: 0, soft: 0.7, edge: 0.6, billboard: true, white: 0.7 });
     this.flash = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.flashMat); this.flash.renderOrder = 20; this.flash.frustumCulled = false;
   }
@@ -123,7 +123,7 @@ export class Prologue {
     progress(1, '筆を執ります');
   }
 
-  private p3(v: THREE.Vector3): Vec3 { return [v.x, v.y + 1, v.z]; }
+  protected p3(v: THREE.Vector3): Vec3 { return [v.x, v.y + 1, v.z]; }
 
   start(from: 'begin' | 'jizo' | 'court'): void {
     this.mode = 'explore'; this.phase = 0; this.mind = 1; this.body = 1; this.inka = 0; this.ps = 'free'; this.camInit = false;
@@ -134,7 +134,7 @@ export class Prologue {
     this.audio.playChapter('prologue'); this.audio.setPhase(0);
     this.setHint(from === 'begin' ? '石段を上り、山門へ' : '');
   }
-  private setHint(h: string, sec = 7): void { this.hint = h; this.hintT = sec; }
+  protected setHint(h: string, sec = 7): void { this.hint = h; this.hintT = sec; }
 
   // ───────── 毎フレーム ─────────
   update(rdt: number, inp: InputState): void {
@@ -192,21 +192,21 @@ export class Prologue {
     this.scene.update(dt, this.time, this.stage.camera);
   }
 
-  private focusPoint(out: THREE.Vector3): THREE.Vector3 {
+  protected focusPoint(out: THREE.Vector3): THREE.Vector3 {
     const act = this.nio.filter(d => d.active);
     if (!act.length) return out.copy(this.monk.pos).setY(this.monk.pos.y + 1.2);
     out.set(0, 0, 0); for (const d of act) out.add(d.h.pos); out.multiplyScalar(1 / act.length);
     return out.lerp(this.monk.pos, 0.45).setY(2.4);
   }
 
-  private nearestActive(): Deity | null {
+  protected nearestActive(): Deity | null {
     let best: Deity | null = null, bd = 1e9;
     for (const d of this.nio) { if (!d.active) continue; const dist = d.h.pos.distanceTo(this.monk.pos); if (dist < bd) { bd = dist; best = d; } }
     return best;
   }
 
   // ───────── 探索 ─────────
-  private updateExplore(_dt: number, inp: InputState): void {
+  protected updateExplore(_dt: number, inp: InputState): void {
     const m = this.monk.pos;
     const dj = Math.hypot(m.x - this.scene.jizoPos.x, m.z - this.scene.jizoPos.z);
     this.nearJizo = dj < 3.4 && !this.busy;
@@ -216,7 +216,7 @@ export class Prologue {
   }
   nearJizo = false;
 
-  private async prayAtJizo(): Promise<void> {
+  protected async prayAtJizo(): Promise<void> {
     this.busy = true; this.ps = 'pray'; this.pt = 0;
     this.monk.yaw = Math.atan2(this.scene.jizoPos.x - this.monk.pos.x, this.scene.jizoPos.z - this.monk.pos.z);
     this.audio.sfx('rin', { pos: this.p3(this.scene.jizoPos) });
@@ -228,14 +228,14 @@ export class Prologue {
     this.ps = 'free'; this.busy = false;
   }
 
-  private wait(sec: number): Promise<void> { const end = this.time + sec; return new Promise(res => { const tick = () => (this.time >= end ? res() : requestAnimationFrame(tick)); tick(); }); }
+  protected wait(sec: number): Promise<void> { const end = this.time + sec; return new Promise(res => { const tick = () => (this.time >= end ? res() : requestAnimationFrame(tick)); tick(); }); }
 
-  private cineTo(from: [number, number, number], to: [number, number, number], lf: [number, number, number], lt: [number, number, number], dur: number): Promise<void> {
+  protected cineTo(from: [number, number, number], to: [number, number, number], lf: [number, number, number], lt: [number, number, number], dur: number): Promise<void> {
     this.cine = { from: new THREE.Vector3(...from), to: new THREE.Vector3(...to), lf: new THREE.Vector3(...lf), lt: new THREE.Vector3(...lt), t: 0, dur };
     return this.wait(dur);
   }
 
-  private async introCutscene(): Promise<void> {
+  protected async introCutscene(): Promise<void> {
     this.busy = true; this.mode = 'cutscene'; this.setHint('');
     this.audio.sfx('bell');
     // 見せ場の構図：山門と二尊を見上げる
@@ -251,7 +251,7 @@ export class Prologue {
     this.busy = false;
   }
 
-  private async beginPhase(n: number): Promise<void> {
+  protected async beginPhase(n: number): Promise<void> {
     this.phase = n; this.mode = 'trial'; this.inka = 0;
     this.audio.setPhase(n); this.scene.setPhaseLook(n);
     const [a, u] = this.nio;
@@ -266,7 +266,7 @@ export class Prologue {
   phaseName = '';
 
   // ───────── 蓮 ─────────
-  private updatePlayer(dt: number, inp: InputState): void {
+  protected updatePlayer(dt: number, inp: InputState): void {
     const mk = this.monk, tgt = this.mode === 'trial' ? this.nearestActive() : null;
     this.pt += dt;
     const baseYaw = this.vrYaw ?? this.camYaw;
@@ -370,13 +370,13 @@ export class Prologue {
     for (const d of this.nio) { const dx = nx - d.h.pos.x, dz = nz - d.h.pos.z, dd = Math.hypot(dx, dz), R = 1.9; if (dd < R && dd > 0.001) { nx = d.h.pos.x + (dx / dd) * R; nz = d.h.pos.z + (dz / dd) * R; } }
     mk.pos.x = nx; mk.pos.z = nz;
   }
-  private lungeV = 0;
-  private dodgeCam = 0; private trunkXZ: number[] | null = null;
-  private ray = new THREE.Raycaster(); private occluders: THREE.Object3D[] | null = null; private occN = 0; private occDist = 1e9;
-  private dodgeDir = new THREE.Vector3(); private botDir: THREE.Vector3 | null = null;
+  protected lungeV = 0;
+  protected dodgeCam = 0; protected trunkXZ: number[] | null = null;
+  protected ray = new THREE.Raycaster(); protected occluders: THREE.Object3D[] | null = null; protected occN = 0; protected occDist = 1e9;
+  protected dodgeDir = new THREE.Vector3(); protected botDir: THREE.Vector3 | null = null;
   virtue = false;
 
-  private updateStaff(dt: number): void {
+  protected updateStaff(dt: number): void {
     // 錫杖の向きは体（根）の空間で決め、手は位置だけを運ぶ
     const mk = this.monk, hand = mk.rig.b('handR');
     this.staffQ.slerp(_q.setFromEuler(this.staffEuler), 1 - Math.exp(-(this.ps === 'light' || this.ps === 'heavy' ? 30 : 10) * dt));
@@ -390,10 +390,10 @@ export class Prologue {
 
   /** 蓮の一手が届いたか。尊格は傷つかず、金剛杵や腕で受け止める（印可が進む） */
   judgeLog: string[] = [];
-  private judge(text: string, sub: string, kind: Judge['kind']): void { this.judgeQ.push({ text, sub, kind }); this.judgeLog.push(text + (sub ? '（' + sub + '）' : '')); if (this.judgeLog.length > 80) this.judgeLog.shift(); }
+  protected judge(text: string, sub: string, kind: Judge['kind']): void { this.judgeQ.push({ text, sub, kind }); this.judgeLog.push(text + (sub ? '（' + sub + '）' : '')); if (this.judgeLog.length > 80) this.judgeLog.shift(); }
 
   /** 墨しぶき：受け（藍）・返し（朱）・見事（金） */
-  private splash(kind: 0 | 1 | 2, at: THREE.Vector3, n: number, speed: number): void {
+  protected splash(kind: 0 | 1 | 2, at: THREE.Vector3, n: number, speed: number): void {
     const b = this.burst[kind];
     for (let k = 0; k < n; k++) {
       let i = 0; let best = 9;
@@ -402,7 +402,7 @@ export class Prologue {
       b.p.set([at.x, at.y, at.z, Math.cos(a) * Math.cos(e) * sp, Math.sin(e) * sp + 1.5, Math.sin(a) * Math.cos(e) * sp, 1, 0.12 + Math.random() * 0.3], i * 8);
     }
   }
-  private updateBursts(dt: number): void {
+  protected updateBursts(dt: number): void {
     if (!this.burst) return;
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), tr = new THREE.Vector3();
     for (const b of this.burst) {
@@ -423,7 +423,7 @@ export class Prologue {
   }
 
   /** 蓮の一手。隙のある尊格には「返し」となり、そうでなければ尊格が受け止める */
-  private tryHit(heavy: boolean): void {
+  protected tryHit(heavy: boolean): void {
     const mk = this.monk, d = this.nearestActive(); if (!d) return;
     const dx = d.h.pos.x - mk.pos.x, dz = d.h.pos.z - mk.pos.z, dist = Math.hypot(dx, dz);
     if (dist > 5.2 || Math.abs(angDiff(mk.yaw, Math.atan2(dx, dz))) > 1.4) return;
@@ -453,14 +453,14 @@ export class Prologue {
   }
 
   // ───────── 金剛力士 ─────────
-  private updateTrial(_dt: number): void {
+  protected updateTrial(_dt: number): void {
     if (this.busy) return;
     if (this.inka >= 1) void this.phaseCleared();
     else if (this.body <= 0) void this.sitAgain();
   }
 
   /** 構えに入る。段と尊格ごとに、攻めの型を順に変える */
-  private startAttack(d: Deity, rebuke = false, force?: Deity['move']): void {
+  protected startAttack(d: Deity, rebuke = false, force?: Deity['move']): void {
     const df = DIFF[this.hooks.difficulty()], isA = d.h.kind === 'a';
     const patA: [Deity['move'], number, number][] = [['smash', 1, 0], ['smash', 1, 0], ['sweep', 1, 0], ['smash', 2, 0], ['sweep', 1, 0], ['smash', 1, 0]];
     const patU: [Deity['move'], number, number][] = [['palm', 1, 0], ['palm', 1, 0.7], ['stomp', 1, 0], ['palm', 2, 0], ['palm', 1, 0.9], ['stomp', 1, 0]];
@@ -484,7 +484,7 @@ export class Prologue {
     else if (move === 'stomp' && !this.tutWave) { this.tutWave = true; this.setHint('地を這う波 ― 届く寸前に「躱」で跳ぶ', 5); }
   }
 
-  private updateDeity(d: Deity, dt: number): void {
+  protected updateDeity(d: Deity, dt: number): void {
     const h = d.h, mk = this.monk, isA = h.kind === 'a';
     d.t += dt; d.spam = Math.max(0, d.spam - dt * 0.7);
     const dx = mk.pos.x - h.pos.x, dz = mk.pos.z - h.pos.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz);
@@ -597,12 +597,12 @@ export class Prologue {
   }
 
   /** 地を這う波（墨の輪が広がる） */
-  private showWave(d: Deity, r: number, op: number): void {
+  protected showWave(d: Deity, r: number, op: number): void {
     d.ring.visible = true; d.ring.position.set(d.h.pos.x, d.h.pos.y + 0.06, d.h.pos.z); d.ring.rotation.y = 0;
     d.ring.scale.set(r, 1, r); d.ringMat.uniforms.uOpacity.value = op;
   }
 
-  private afterStrike(d: Deity): void {
+  protected afterStrike(d: Deity): void {
     if (d.st === 'open') return;
     if (d.combo > 1 && d.active && !this.busy) {
       d.combo--; d.wind = 0.8 * DIFF[this.hooks.difficulty()].wind; d.impactIn = d.wind; d.st = 'windup'; d.t = 0; d.struck = false; d.feint = 0; d.grace = 0;
@@ -613,7 +613,7 @@ export class Prologue {
   }
 
   /** 打ち込みの瞬間 */
-  private resolveStrike(d: Deity, dist: number): void {
+  protected resolveStrike(d: Deity, dist: number): void {
     const mk = this.monk, df = DIFF[this.hooks.difficulty()];
     this.audio.sfx('stomp', { pos: this.p3(d.h.pos), gain: d.move === 'stomp' ? 1 : 0.6 });
     if (d.move === 'stomp') { d.st = 'wave'; d.t = 0; d.waveR = 1; d.waveHit = false; this.shake = 0.3; return; }
@@ -643,7 +643,7 @@ export class Prologue {
   }
 
   /** 受けた。見事なら尊格に隙が生まれる */
-  private parried(d: Deity, perfect: boolean): void {
+  protected parried(d: Deity, perfect: boolean): void {
     const mk = this.monk, df = DIFF[this.hooks.difficulty()];
     _v.copy(mk.pos).lerp(d.h.pos, 0.25).setY(mk.pos.y + 1.6);
     this.flash.position.copy(_v); this.flashT = 0;
@@ -674,7 +674,7 @@ export class Prologue {
   }
 
   /** 受け損ねた：傷や血は描かない。体勢が崩れ、心が乱れる */
-  private struckBy(d: Deity): void {
+  protected struckBy(d: Deity): void {
     const mk = this.monk, df = DIFF[this.hooks.difficulty()];
     this.audio.sfx('hurt', { pos: this.p3(mk.pos) }); this.stats.hurt++; this.chain = 0;
     this.body = Math.max(0, this.body - 0.22 * df.dmg); this.mind = Math.max(0, this.mind - 0.2);
@@ -689,7 +689,7 @@ export class Prologue {
   }
 
   /** 波が足もとに届いた */
-  private waveReach(d: Deity): void {
+  protected waveReach(d: Deity): void {
     const df = DIFF[this.hooks.difficulty()];
     if (this.ps === 'dodge' && this.pt < 0.45) {
       this.stats.evade++; this.chain++; this.inka = Math.min(1, this.inka + 0.1 * df.inka); this.mind = Math.min(1, this.mind + 0.1);
@@ -705,7 +705,7 @@ export class Prologue {
     else this.struckBy(d);
   }
 
-  private async phaseCleared(): Promise<void> {
+  protected async phaseCleared(): Promise<void> {
     this.busy = true;
     this.tut = null;
     for (const d of this.nio) { if (d.st === 'windup' || d.st === 'strike' || d.st === 'wave' || d.st === 'open') d.st = 'recover'; d.t = 0; d.grace = 0; }
@@ -724,7 +724,7 @@ export class Prologue {
   }
 
   /** 印可：二尊は静かに構えを解き、徳を授ける */
-  private async inkaScene(): Promise<void> {
+  protected async inkaScene(): Promise<void> {
     this.mode = 'cutscene'; this.ps = 'free'; this.phaseName = '';
     this.audio.setPhase(0); this.scene.setPhaseLook(4);
     // 二尊はその場で構えを解き、蓮に向き直る（門へ戻るのはあと）
@@ -758,7 +758,7 @@ export class Prologue {
   }
 
   /** 倒れても罰は軽く：「もう一度、座り直す」。その段の始めから */
-  private async sitAgain(): Promise<void> {
+  protected async sitAgain(): Promise<void> {
     this.busy = true; this.ps = 'sit'; this.stats.sat++;
     this.tut = null;
     for (const d of this.nio) { if (d.active) { d.st = 'recover'; d.t = -2.5; d.grace = 0; } }
@@ -773,7 +773,7 @@ export class Prologue {
   }
 
   // ───────── カメラ（2D） ─────────
-  private updateCamera(dt: number, inp: InputState): void {
+  protected updateCamera(dt: number, inp: InputState): void {
     const cam = this.stage.camera, mk = this.monk;
     if (this.cine) {
       const c = this.cine; c.t = Math.min(c.dur, c.t + dt); const k = sm(c.t / c.dur);
@@ -863,7 +863,7 @@ export class Prologue {
   }
 
   /** 教える一時停止を出してよいか（自動操作・修行の難しさでは出さない） */
-  private canTeach(): boolean { return !this.bot && !this.tut && this.hooks.difficulty() !== 'ascetic'; }
+  protected canTeach(): boolean { return !this.bot && !this.tut && this.hooks.difficulty() !== 'ascetic'; }
 
   /** 構えの合図：蓮のまわりに縮む輪（画面上に描く）。k=0→1 で縮み、hot は「今」 */
   telegraph(): { pos: THREE.Vector3; k: number; hot: boolean } | null {
@@ -928,7 +928,7 @@ export class Prologue {
   }
 
   // ───────── 自動操作（通し確認用） ─────────
-  private botInput(inp: InputState): InputState {
+  protected botInput(inp: InputState): InputState {
     const o: InputState = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, usingTouch: false, held: { ...inp.held }, pressed: { ...inp.pressed } };
     (Object.keys(o.held) as (keyof typeof o.held)[]).forEach(k => { o.held[k] = false; o.pressed[k] = false; });
     const mk = this.monk; this.botDir = null;
