@@ -26,6 +26,7 @@ import { startI18n, tr } from '../core/i18n';
 import { RESIDENTS } from '../data/residents';
 import { residentGeo, sizeInfo, motionOf } from '../game/parade';
 import { modelSrc } from '../game/viewer';
+import { portraitSVG } from '../game/portraits';
 
 const W = window as unknown as Record<string, unknown>;
 const errors: string[] = (W.__irErrors = []) as string[];
@@ -104,7 +105,7 @@ async function main() {
   const vig = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.64, 48), vigMat); vig.position.z = -0.42; vig.renderOrder = 89; camera.add(vig);
 
   // 世界に置くパネル：紹介カード（対象の横）、字幕（視線の少し下に、ゆるやかについてくる）、患者の視界の窓
-  const cardP = new Panel(1024, 560, 1.5 * K), subP = new Panel(1024, 200, 1.5 * K), patP = new Panel(640, 360, 1.0 * K);
+  const cardP = new Panel(1024, 560, 1.5 * K), subP = new Panel(1024, 300, 1.5 * K), patP = new Panel(640, 360, 1.0 * K);
   stage.scene.add(cardP.mesh, subP.mesh, patP.mesh);
   const pImg = new Image(); pImg.onerror = () => { if (pImg.src.endsWith('.webp')) pImg.src = pImg.src.replace(/\.webp$/, '.jpg'); };   // WebP が読めなければ JPEG に
   pImg.src = M.patient && !['sight', 'conscious'].includes(M.patient) ? `/static/img/patient_${M.patient}.webp` : '/static/img/patient_view.webp';
@@ -146,9 +147,21 @@ async function main() {
     if (at) { const side = new THREE.Vector3(fwd.z, 0, -fwd.x); p.addScaledVector(side, -1.0 * K); p.y = head.y + 0.05 * K; const d = p.clone().sub(head); d.y = 0; if (d.length() < 1.5 * K || d.length() > 4 * K) p.copy(head).addScaledVector(d.normalize(), 2.0 * K); }
     cardP.mesh.position.copy(p); cardP.mesh.lookAt(head); cardP.mesh.visible = true; cardT = 8; cardOn = true;
   }
-  function say(text: string, dur = 7, who = '● オペレーター') {
+  // 字幕の板の頭に、話し手の似顔絵（キャラクター⑰：画面版と同じ絵。オペレーターは知らせの中身で表情が変わり、4 秒あまりごとにまばたき）
+  const faceImg = new Map<string, HTMLImageElement>();
+  const faceOf = (key: string, svg: string) => { let im = faceImg.get(key); if (!im) { im = new Image(); im.onload = () => drawSub(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); faceImg.set(key, im); } return im; };
+  let subCur = { text: '', who: '', mood: 'normal' as 'normal' | 'worry' | 'joy' }, subBlink = false;
+  function drawSub() {
+    if (!subCur.text) return; const c = subP.ctx; subP.clear('rgba(4,7,9,0.72)');
+    const ak = subCur.who.includes('灯'), key = ak ? 'akari' : `op-${subCur.mood}-${subBlink ? 1 : 0}`, im = faceOf(key, ak ? portraitSVG('akari') : portraitSVG('op', subCur.mood, subBlink));
+    c.save(); c.beginPath(); c.arc(92, 96, 64, 0, Math.PI * 2); c.closePath(); c.fillStyle = '#123039'; c.fill(); c.clip(); if (im.complete && im.naturalWidth) c.drawImage(im, 28, 32, 128, 128); c.restore();
+    c.strokeStyle = subCur.mood === 'joy' ? '#ffc890' : '#7fe0d2aa'; c.lineWidth = 3; c.beginPath(); c.arc(92, 96, 65, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = '#ffc890'; c.font = `26px ${FONT}`; c.textAlign = 'center'; c.fillText(tr(subCur.who.replace('● ', '')), 92, 196); c.textAlign = 'left';
+    c.fillStyle = '#eef3f5'; c.font = `38px ${FONT}`; subP.wrap(tr(subCur.text), 186, 58, 810, 52); subP.tex.needsUpdate = true;
+  }
+  function say(text: string, dur = 7, who = '● オペレーター', mood: 'normal' | 'worry' | 'joy' = 'normal') {
     speak(text);   // 読み上げ（声・速さは画面版の「設定」で選んだもの）
-    subP.mesh.userData.off = !voiceSettings.subs; const c = subP.ctx; subP.clear('rgba(4,7,9,0.72)'); c.fillStyle = '#ffc890'; c.font = `24px ${FONT}`; c.fillText(tr(who), 36, 30); c.fillStyle = '#eef3f5'; c.font = `40px ${FONT}`; subP.wrap(tr(text), 36, 70, 950, 56); subP.tex.needsUpdate = true; subP.mesh.visible = voiceSettings.subs; subT = dur; }
+    subP.mesh.userData.off = !voiceSettings.subs; subCur = { text, who, mood }; subBlink = false; drawSub(); subP.mesh.visible = voiceSettings.subs; subT = dur; }
   function drawWrist(prog: number, scan: boolean) {
     const c = wrist.ctx; wrist.clear('rgba(4,9,11,0.94)'); c.fillStyle = '#8fa3ad'; c.font = `30px ${FONT}`; c.fillText(M.hud.slice(0, 16), 28, 56);
     c.fillStyle = '#e9eef2'; c.font = `300 120px ${FONT}`; c.fillText(`${Math.round(prog * 100)}%`, 28, 190); c.fillStyle = '#ffffff22'; c.fillRect(28, 222, 456, 10);
@@ -176,7 +189,7 @@ async function main() {
       session.addEventListener('end', () => { session = null; btn.textContent = 'VR で遊ぶ'; W.__irXR = false; });
       await renderer.xr.setSession(session);
       btn.textContent = 'VR を終了'; W.__irXR = true; audio.start(); void audio.bed(`/static/audio/${M.id}.m4a`);
-      if (!started) { started = true; say(M.arrive, 12); }
+      if (!started) { started = true; say(M.arrive, 12, undefined, 'worry'); }
     } catch (e) { msg.textContent = 'VR を開始できませんでした：' + String(e); errors.push(String(e)); }
   });
   // 右手・左手は、つながったコントローラーの種類（handedness）で決める
@@ -240,7 +253,7 @@ async function main() {
   stage.setOnPlug((i, kind) => {
     if (kind === 'hit' || kind === 'pulse') { if (kind === 'pulse') haptic(srcOf(left), 0.4, 200); return; }
     const rest = stage.plugs.filter((p) => !p.cleared).length; audio.resolve(); purify.burst(); healAt(i); haptic(srcOf(right), 1, 300); haptic(srcOf(left), 0.6, 300);
-    say(rest ? `塊がほぐれ、血が流れはじめました。残りの閉塞点は ${rest} か所です。` : 'すべての閉塞点がほぐれました。', 7);
+    say(rest ? `塊がほぐれ、血が流れはじめました。残りの閉塞点は ${rest} か所です。` : 'すべての閉塞点がほぐれました。', 7, undefined, 'joy');
     void showPalm(stage.plugs.length - rest - 1);
   });
   let last = performance.now();
@@ -319,6 +332,7 @@ async function main() {
     }
     camera.getWorldPosition(v); camera.getWorldDirection(d);
     tickPalm(dt);
+    if (subT > 0 && !subCur.who.includes('灯')) { const b = (t % 4.3) < 0.15; if (b !== subBlink) { subBlink = b; drawSub(); } }   // まばたき
     if (subT > 0) { subT -= dt; hit.copy(v).addScaledVector(d, 1.7 * K); hit.y -= 0.55 * K; subP.mesh.position.lerp(hit, Math.min(1, dt * 2)); subP.mesh.lookAt(v); if (subT <= 0) subP.mesh.visible = false; }
     { const SZ2 = stageZones(ZONES[zi].stage), si2 = SZ2.indexOf(ZONES[zi]), m = (si2 + prog) / SZ2.length; if (!M.patient || M.patient === 'sight') drawPatient(m); else drawGauge(m); }
     if (!finished && prog >= 1) {
@@ -326,8 +340,8 @@ async function main() {
       const SZS = stageZones(ZONES[zi].stage), next = SZS[SZS.indexOf(ZONES[zi]) + 1]; writeSave({ done: [...new Set([...(loadSave().done ?? []), M.id])], zone: next ? next.id : M.id });
       const st = STAGES.find((x) => x.id === ZONES[zi].stage), finale = !next && st === STAGES[STAGES.length - 1];
       // 最後の器官（脳）を治しきったら、灯先生の言葉（画面版の締めくくりの、最初と最後）
-      if (finale) { say(`${M.done}${LINES.wakeLast}`, 10); setTimeout(() => say(LINES.end1, 10, '● 灯先生'), 11000); setTimeout(() => say(LINES.end8, 12, '● 灯先生'), 22000); }
-      else say(M.done + (next ? `次は ${next.name}。VR を終えて「次の区域へ」を押してください。` : `「${st?.ja}」の治療が終わりました。目の前の全身マップで、治した器官が脈打ちます。`), 14);
+      if (finale) { say(`${M.done}${LINES.wakeLast}`, 10, undefined, 'joy'); setTimeout(() => say(LINES.end1, 10, '● 灯先生'), 11000); setTimeout(() => say(LINES.end8, 12, '● 灯先生'), 22000); }
+      else say(M.done + (next ? `次は ${next.name}。VR を終えて「次の区域へ」を押してください。` : `「${st?.ja}」の治療が終わりました。目の前の全身マップで、治した器官が脈打ちます。`), 14, undefined, 'joy');
       // 全身マップ：目の前に、立体の人体を浮かべる（治した器官が脈打つ）。のぞき込める大きさで
       void buildHubModel(loadSave()).then((hm) => {
         const side = new THREE.Vector3(d.z, 0, -d.x);
@@ -343,7 +357,7 @@ async function main() {
     renderer.render(stage.scene, camera);
     hud.tick(); W.__irFrames = ((W.__irFrames as number) || 0) + 1;
   });
-  W.__stage = stage; W.__rig = rig; W.__palm = showPalm;
+  W.__stage = stage; W.__rig = rig; W.__palm = showPalm; W.__say = say; W.__subCanvas = subP.canvas;
   W.__irReady = { backend: backendLabel, supported };
 }
 main().catch((e) => { errors.push(String(e)); console.error(e); });

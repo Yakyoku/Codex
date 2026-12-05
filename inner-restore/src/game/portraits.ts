@@ -34,3 +34,19 @@ export const AKARI_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx
 ${BADGE(32.5, 41)}</svg>`;
 
 export const AKARI_FACE_SVG = AKARI_SVG.replace('</svg>', `${AK_FACE}</svg>`);
+
+// VR の字幕の板に描く似顔絵（キャラクター⑰）。VR は板（canvas）に描くので CSS が効かない。表情ごとに、見せない部品を取りのぞいた
+//   独立した SVG を作る（mood：normal／worry／joy、blink：目を閉じた一瞬）。灯先生はいつもの にっこり顔
+const rm = (s: string, cls: string) => s.replace(new RegExp(`<g class="${cls}"[\\s\\S]*?</g>`), '').replace(new RegExp(`<(path|ellipse)[^>]*class="${cls}"[^>]*/>`), '');
+export function portraitSVG(who: 'op' | 'akari', mood: 'normal' | 'worry' | 'joy' = 'normal', blink = false) {
+  let s = who === 'akari' ? AKARI_SVG : OP_SVG;
+  if (who === 'op') {
+    if (mood === 'joy') { s = rm(rm(rm(s, 'eyes'), 'mouth'), 'sweat'); }
+    else {
+      s = rm(rm(s, 'ej'), 'smile'); if (mood !== 'worry') s = rm(s, 'sweat');
+      if (mood === 'worry') s = s.replace('class="brL"', 'class="brL" transform="rotate(-22 20.2 19.5)"').replace('class="brR"', 'class="brR" transform="rotate(22 27.8 19.5)"').replace('rx="2.1" ry=".9"', 'rx="1.3" ry=".8"');
+      if (blink) s = rm(s, 'eyes').replace('</svg>', '<path d="M19 22.8h2.4M26.6 22.8h2.4" stroke="#2a1d18" stroke-width="1.1" stroke-linecap="round"/></svg>');
+    }
+  }
+  return s.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" ');
+}
