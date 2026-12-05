@@ -1,6 +1,5 @@
 // 見本帳：各章の見せ場、尊格を回して見る表示、章のパレット、採点結果を 1 ページに。
-import '@fontsource/shippori-mincho/400.css';
-import '@fontsource/shippori-mincho/600.css';
+import './ui/fonts.css';
 import { PALETTE } from './scenes/palette';
 import { SCORES, CRITERIA } from './data/scores';
 

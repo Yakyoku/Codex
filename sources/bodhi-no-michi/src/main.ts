@@ -1,5 +1,4 @@
-import '@fontsource/shippori-mincho/400.css';
-import '@fontsource/shippori-mincho/600.css';
+import './ui/fonts.css';
 const q = new URLSearchParams(location.search);
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
 document.body.style.cssText = 'margin:0;background:#f4efe4;overflow:hidden';
