@@ -53,6 +53,10 @@ ok('乾いた所に水をまくと、水の膜がつながる', w1.wet >= 1 && w
 { const g0 = await ev(() => ({ u: window.__state.wormU, g: window.__state.goal })); await page.waitForTimeout(6000); const g1 = await ev(() => ({ u: window.__state.wormU, g: window.__state.goal }));
   const d = (x) => Math.min(...x.u.map((u) => Math.abs(u - x.g)));
   ok('水がつながると、線虫が細菌の集まりへ向かう', g0.g !== null && (d(g1) < d(g0) - 0.01 || d(g1) <= 0.03), JSON.stringify({ goal: g0.g, before: g0.u, after: g1.u })); }
+// 区域 2 の通し（GDD 10.3.1 の 5）：時間を 40 秒進めると線虫が集まりに着き、そこに糖のしずくを置くと「食べている」に数えられる
+{ const r = await ev(() => { const st = window.__s2; st.flows.set(true); for (let i = 0; i < 400; i++) st.update(0.1); const g = st.dwellers.goal, u = st.dwellers.wormU(); const sp = st.dwellers.spots()[st.dwellers.counts.amoeba]; const fed0 = st.flows.fed;
+    const V = st.camera.position.constructor; st.sugarAt(new V(sp[0], sp[1], sp[2])); for (let i = 0; i < 60; i++) st.update(0.1); return { g, u, fed0, fed1: st.flows.fed }; });
+  ok('区域 2 の通し：線虫が集まりに着き、そばの糖で食べ始める', r.u.some((u) => Math.abs(u - r.g) <= 0.035) && r.fed1 > r.fed0, JSON.stringify(r)); }
 ok('水がつながると、止まっていた線虫も動き出す', w1.dry.length > 0 || w1.stalled === 0, JSON.stringify({ stalled: w1.stalled, dry: w1.dry }));
 // 自分で動く（区域 2 の 3 の後半）：?free で始め、W を押し続けると前へ進み、粒にめりこまない
 await page.goto(ORIGIN + '/stage2/?zone=2&wet=1&nopost&renderer=webgl2&free=1'); await waitReady(page, 'ready', 400000); await page.waitForTimeout(3000);
