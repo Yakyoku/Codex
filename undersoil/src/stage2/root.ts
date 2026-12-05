@@ -7,7 +7,7 @@
 //     本物は根冠 約 0.5mm、根毛のない部分 2mm 以上（ダイズ・コムギ）だが、画面に入る長さに縮めている（根毛のない部分 約 0.8mm）
 //   ・根の先は粘液（厚さ 2〜30µm、土の中のコムギ。ここでは 30µm）に包まれ、はがれたボーダー細胞（丸い型 25〜30µm・中間の型 60〜100µm・細長い型 150µm 以上、ダイズ）が散る
 import * as THREE from 'three/webgpu';
-import { attribute, dot, normalLocal, float, fract, instancedBufferAttribute, mix, mx_noise_float, normalView, oneMinus, positionLocal, positionViewDirection, pow, saturate, smoothstep, uniform, uv, vec3 } from 'three/tsl';
+import { abs, attribute, cameraPosition, dot, normalLocal, float, fract, instancedBufferAttribute, mix, mx_noise_float, normalView, oneMinus, positionLocal, positionViewDirection, pow, saturate, smoothstep, uniform, uv, vec3 } from 'three/tsl';
 import { makeRng } from '../game/rng';
 import type { Collider } from '../game/world';
 
@@ -43,7 +43,9 @@ export function buildRoot(spec: { a: number[]; b: number[]; radius: number }, co
     const wall = smoothstep(0.035, 0.0, cx.min(oneMinus(cx))).max(smoothstep(0.08, 0.0, cy.min(oneMinus(cy))));
     const tone = mx_noise_float(vec3(u.x.mul(40.0), u.y.mul(9.0), 0)).mul(0.5).add(0.5);
     const base = mix(vec3(0.62, 0.59, 0.47), vec3(0.72, 0.70, 0.60), tone);      // 白〜ごく淡い黄（土の中の若い根）
-    m.colorNode = base.mul(mix(float(1.0), float(0.84), wall));
+    // 2026-12-05：細胞ごとに明るさを少し変える（写真でも 1 個ずつ透け方がちがう）。同じ色の線だけだと、れんがの壁のように見えていた
+    const cellTone = mx_noise_float(vec3(cl.floor().mul(1.7), rid.mul(2.3), 3)).mul(0.14).add(1.0);
+    m.colorNode = base.mul(mix(float(1.0), float(0.88), wall)).mul(cellTone);
     m.roughnessNode = mix(float(0.55), float(0.4), uGrow); m.metalnessNode = float(0);
     const rim = pow(oneMinus(saturate(dot(normalView, positionViewDirection))), 2.0);
     m.emissiveNode = vec3(0.30, 0.28, 0.20).mul(rim).mul(0.25);                   // 若い根は少し透ける：縁がほんのり明るい
@@ -100,7 +102,11 @@ export function buildRoot(spec: { a: number[]; b: number[]; radius: number }, co
     const gran = smoothstep(0.55, 0.85, mx_noise_float(vec3(positionLocal.x.mul(3.0), y.mul(lenNow).mul(1.2), positionLocal.z.mul(3.0)).add(aPh.mul(50.0))).add(0.5));
     hm.colorNode = mix(vec3(0.60, 0.59, 0.52), vec3(0.42, 0.40, 0.32), gran.mul(0.6)); hm.roughnessNode = float(0.35);
     hm.emissiveNode = vec3(0.30, 0.29, 0.24).mul(rim).mul(0.25);
-    hm.opacityNode = mix(float(0.42), float(0.95), smoothstep(0.25, 0.85, rim)).max(gran.mul(0.5));
+    // 2026-12-05：カメラの方へまっすぐ伸びる根毛は、端から見ると短い切れ端（破片）に見えていた。
+    // 顕微鏡の写真はピントの合う薄い面だけが写り、こちらへ伸びる根毛はぼけて消える。それにならって、カメラを向く根毛ほど薄くする
+    const facing = abs(dot(aD, cameraPosition.sub(aP).normalize()));
+    const inFocus = oneMinus(smoothstep(0.55, 0.85, facing).mul(0.9));
+    hm.opacityNode = mix(float(0.42), float(0.95), smoothstep(0.25, 0.85, rim)).max(gran.mul(0.5)).mul(inFocus);
     void attribute;
   }
   const hairs = new THREE.InstancedMesh(hg, hm, k); hairs.name = 'root_hairs'; hairs.frustumCulled = false; hairs.renderOrder = 4; group.add(hairs);
