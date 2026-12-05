@@ -360,6 +360,8 @@ export class Prologue {
         mk.lift = Math.sin(Math.PI * Math.min(1, this.pt / 0.4)) * 0.2;
         mk.target = { chest: [0.45, 0, 0], spine: [0.25, 0, 0], armL: [0.6, 0, -1.2], armR: [0.6, 0.2, 1.1], foreR: [0, 1.0, 0] }; mk.hipDrop = 0.22; mk.rate = 20;
         this.staffEuler.set(0.9, 0, 0);
+        // 着地：衣は跳んだ向きへ流れ、ふわりと沈む
+        if (this.pt >= 0.4 && this.pt - dt < 0.4) mk.kick(this.dodgeDir.x * 2.4, -2.2, this.dodgeDir.z * 2.4);
         if (this.pt > 0.45) this.ps = 'free';
         break;
       }
@@ -680,6 +682,8 @@ export class Prologue {
   protected lead(): string { return Math.max(0, this.time - this.guardPressT).toFixed(2); }
   protected parried(d: Deity, perfect: boolean): void {
     const mk = this.monk, df = DIFF[this.hooks.difficulty()];
+    // 受けた衝撃で、衣は打たれた向きへ一度はためく
+    { const kx = mk.pos.x - d.h.pos.x, kz = mk.pos.z - d.h.pos.z, kl = Math.hypot(kx, kz) || 1; mk.kick(kx / kl * (perfect ? 2.6 : 1.8), 0.8, kz / kl * (perfect ? 2.6 : 1.8)); }
     _v.copy(mk.pos).lerp(d.h.pos, 0.25).setY(mk.pos.y + 1.6);
     this.flash.position.copy(_v); this.flashT = 0;
     if (perfect) {
@@ -725,6 +729,7 @@ export class Prologue {
     this.lateFrom = this.ps !== 'light' && this.ps !== 'heavy' && this.ps !== 'breathe' && d.move !== 'sweep' && d.move !== 'stomp' && this.stats.hurt <= 4 ? this.lastImpactT : 0;
     this.ps = 'hurt'; this.pt = 0; this.shake = 0.5;
     const kx = mk.pos.x - d.h.pos.x, kz = mk.pos.z - d.h.pos.z, kl = Math.hypot(kx, kz) || 1; this.dodgeDir.set(kx / kl, 0, kz / kl);
+    mk.kick(kx / kl * 3.4, 1.4, kz / kl * 3.4);   // 崩されると、衣は大きく煽られる
     this.judge('崩れ', why, 'bad');
   }
 
