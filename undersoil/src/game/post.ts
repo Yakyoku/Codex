@@ -15,6 +15,9 @@ import { chromaticAberration } from 'three/addons/tsl/display/ChromaticAberratio
 
 type N = ReturnType<typeof float>;
 export function makePost(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera, effects: string[], focus?: { distance: N; range: number | N; bokeh: number | N }, haze = 0) {
+  // 確認用：?nofx=ao,dof のように書くと、その効果だけを外す（どの効果が見た目を崩しているかを切り分ける）
+  const nofx = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('nofx') ?? '').split(',').filter(Boolean) : [];
+  if (nofx.length) effects = effects.filter((e) => !nofx.includes(e.split('-')[0]));
   const pipe = new THREE.RenderPipeline(renderer);
   const scenePass = pass(scene, camera);
   const useAO = effects.includes('ao') || effects.includes('ao-half');
@@ -29,11 +32,13 @@ export function makePost(renderer: THREE.WebGPURenderer, scene: THREE.Scene, cam
     const aoPass = ao(scenePass.getTextureNode('depth'), sceneNormal, camera);
     aoPass.resolutionScale = effects.includes('ao-half') ? 0.5 : 1;
     // 土の粒は半径が数単位〜数十単位。遮りを見る範囲は、細かい粒のすき間がちょうど暗くなる大きさ
-    (aoPass as unknown as { radius: { value: number }; thickness: { value: number }; scale: { value: number }; samples: { value: number } }).radius.value = 1.6;
-    (aoPass as unknown as { thickness: { value: number } }).thickness.value = 1.2;
+    (aoPass as unknown as { radius: { value: number }; thickness: { value: number }; scale: { value: number }; samples: { value: number } }).radius.value = 0.7;
+    // 2026-12-05：厚み 1.2 だと、手前にある団粒のかげが、ずっと奥の石英の面まで暗く落ち、ぎざぎざに割れた紙のような黒い形に見えた（PLAYTEST 1 回目の 7）。
+    // 遮る物の厚みを 0.35 にして、本当に接している所・くぼみだけが暗くなるようにする
+    (aoPass as unknown as { thickness: { value: number } }).thickness.value = 0.35;
     (aoPass as unknown as { samples: { value: number } }).samples.value = effects.includes('ao-half') ? 8 : 16;
     const occ = aoPass.getTextureNode().r;
-    base = vec4(color.rgb.mul(mix(float(1), occ, 0.85)), color.a) as unknown as typeof color;
+    base = vec4(color.rgb.mul(mix(float(1), occ, 0.6)), color.a) as unknown as typeof color;
   }
   // 被写界深度：接写のように、ピントの合った所だけがくっきりし、手前と奥がぼける
   if (focus && effects.some((e) => e.startsWith('dof'))) {

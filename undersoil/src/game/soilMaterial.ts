@@ -86,7 +86,7 @@ export function makeSoilMaterial(kind: GrainKind, na: THREE.Texture, detail: THR
     const glass = mix(float(1.0), float(0.38), smoothstep(0.35, 0.95, face));
     // 粘土の膜（薄片の写真）：一部の粒の表面を、黄褐色の薄い膜がおおう。くぼみほど厚い
     const coatOn = smoothstep(0.55, 0.75, seed).mul(saturate(oneMinus(ao).mul(1.4).add(d.g.sub(0.4)))).mul(0.55);
-    m.colorNode = mix(mix(colF.mul(glass), vec3(0.32, 0.20, 0.07), stain.mul(0.6)), vec3(0.26, 0.15, 0.05), coatOn);   // くぼみの鉄のしみ、粘土の膜
+    m.colorNode = DBG.has('nostain') ? colF.mul(glass) : mix(mix(colF.mul(glass), vec3(0.32, 0.20, 0.07), stain.mul(0.6)), vec3(0.26, 0.15, 0.05), coatOn);   // くぼみの鉄のしみ、粘土の膜
     m.transmission = 0; m.thickness = 0;
     m.ior = 1.54;
   }

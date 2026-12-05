@@ -60,7 +60,7 @@ async function main() {
   const hud = makeHud($('hud'), { device, isWebGPU, tier, note: fallbackReason });
   const game = await createGame(renderer, './', tier); W.__game = game;   // 確認用
   const { scene, camera, world } = game;
-  renderer.shadowMap.enabled = game.q.shadows > 0;
+  renderer.shadowMap.enabled = game.q.shadows > 0; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const underFocus = uniform(12);
   // ピントの深さとぼけの強さ：生き物を紹介している間は、ピントを浅く、まわりを強くぼかして、その生き物に目が行くようにする
   const underRange = uniform(8), underBokeh = uniform(2.2);

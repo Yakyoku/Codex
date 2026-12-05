@@ -23,7 +23,9 @@ export function addLights(scene: THREE.Scene, camera: THREE.Camera, opts: { shad
   const lamp = new THREE.SpotLight(0xfff1e2, 95, 160, 1.0, 0.8, 1.15);
   lamp.position.set(3.2, 2.6, 0.5); lamp.target.position.set(-0.6, -1.2, -14);
   camera.add(lamp); camera.add(lamp.target);
-  if (opts.shadows > 0) { lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.camera.near = 1; lamp.shadow.camera.far = 90; lamp.shadow.bias = -0.0015; lamp.shadow.normalBias = 0.25; }
+  // 2026-12-05：影の地図が 1024 だと、広いスポットの中で 1 画素が大きく、団粒の影のふちが石英の上でぎざぎざに割れた紙のように見えた（PLAYTEST 1 回目の 7）。
+  // 高画質（shadows 2）は 2048 にし、ふちを少しぼかす（顕微鏡の照明は広い光源なので、影のふちはやわらかい）
+  if (opts.shadows > 0) { const ms = opts.shadows > 1 ? 2048 : 1024; lamp.castShadow = true; lamp.shadow.mapSize.set(ms, ms); lamp.shadow.radius = opts.shadows > 1 ? 4 : 2; lamp.shadow.camera.near = 1; lamp.shadow.camera.far = 90; lamp.shadow.bias = -0.0015; lamp.shadow.normalBias = 0.25; }
   // ライトのこぼれ光（影なし）：近くの粒の裏側が真っ黒につぶれないように
   const fill = new THREE.PointLight(0xffe6cc, 7, 40, 1.3); fill.position.set(-0.8, 0.4, 1.0); camera.add(fill);
   // 地表から粒のすき間を通って届く、わずかな昼の光
