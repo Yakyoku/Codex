@@ -202,7 +202,7 @@ export class AshuraChapter extends Prologue {
   override start(): void {
     this.mode = 'explore'; this.phase = 0; this.mind = 1; this.body = 1; this.inka = 0; this.ps = 'free'; this.camInit = false; this.started = false;
     this.monk.place(0, 9, Math.PI); this.camYaw = 0; this.camPitch = 0.16; this.checkpointDone = true;
-    this.audio.playChapter('prologue'); this.audio.setPhase(0);
+    this.audio.playChapter('ashura'); this.audio.setPhase(0);
     this.setHint('荒れた都の奥へ。阿修羅が待っている');
   }
 

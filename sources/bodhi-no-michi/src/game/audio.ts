@@ -13,7 +13,7 @@ interface BurstOpts {
 }
 interface Bar { t: number; dur: number; bpm: number }
 interface Scene {
-  id: 'title' | 'prologue';
+  id: 'title' | 'prologue' | 'ashura';
   mus: Dest; amb: Dest;
   fades: GainNode[]; nodes: AudioNode[]; srcs: AudioScheduledSourceNode[]; cost: number;
   droneLevel: GainNode; ambLevel: GainNode;
@@ -389,7 +389,8 @@ function buildCore(ctx: AudioContext) {
     active -= s.cost;
   };
 
-  const startScene = (id: 'title' | 'prologue'): Scene => {
+  const startScene = (id: 'title' | 'prologue' | 'ashura'): Scene => {
+    const play = id !== 'title';   // 章（試練のある場）
     const now = ctx.currentTime;
     const nodes: AudioNode[] = [], srcs: AudioScheduledSourceNode[] = [];
     const fades = [gain(0), gain(0), gain(0), gain(0)];
@@ -438,7 +439,7 @@ function buildCore(ctx: AudioContext) {
 
     let pulse: GainNode | null = null, koto1: GainNode | null = null, koto2: GainNode | null = null;
     let fifth: GainNode | null = null, dis: GainNode | null = null;
-    if (id === 'prologue') {
+    if (play) {
       const layer = (dry: number, wet: number) => {
         const g = gain(0); g.connect(strip(mus, dry, wet, { bag: nodes })); nodes.push(g); return g;
       };
@@ -462,7 +463,7 @@ function buildCore(ctx: AudioContext) {
     const wind: Scene['wind'] = [];
     for (const side of [-0.75, 0.75]) {
       const s = run(noise(pink, rnd(0.8, 1.1)), Math.random() * 4);
-      const f = biq('bandpass', rnd(350, 600), 0.7), g = gain(0.5);
+      const f = biq('bandpass', id === 'ashura' ? rnd(700, 1100) : rnd(350, 600), 0.7), g = gain(id === 'ashura' ? 0.65 : 0.5);
       const p = panner(side);
       s.connect(f); f.connect(g);
       if (p) { g.connect(p); p.connect(ambLevel); nodes.push(p); } else g.connect(ambLevel);
@@ -493,7 +494,7 @@ function buildCore(ctx: AudioContext) {
   const applyPhase = () => {
     const s = scene; if (!s) return;
     const now = ctx.currentTime, tc = 0.6;
-    const ph = s.id === 'prologue' ? phase : 0;
+    const ph = s.id !== 'title' ? phase : 0;
     const set = (g: GainNode | null, v: number) => g?.gain.setTargetAtTime(v, now, tc);
     set(s.droneLevel, s.id === 'title' ? 0.5 : [0.3, 0.46, 0.5, 0.55][ph]);
     set(s.ambLevel, s.id === 'title' ? 0.55 : [1, 0.6, 0.55, 0.5][ph]);
@@ -558,7 +559,7 @@ function buildCore(ctx: AudioContext) {
     const s = scene;
     if (!s || document.hidden || ctx.state !== 'running') return;
     const hz = now + LOOKAHEAD;
-    const pro = s.id === 'prologue', ph = pro ? phase : 0;
+    const pro = s.id !== 'title', ph = pro ? phase : 0;
     // 風のゆらぎ
     if (now >= s.nextWind) {
       for (const w of s.wind) {
@@ -586,12 +587,24 @@ function buildCore(ctx: AudioContext) {
     if (pro) {
       if (s.nextBar < now - 0.05) s.nextBar = now + 0.1; // 復帰時に追いかけない
       scheduleBars(s, hz);
-      if (s.nextBird < hz) {
+      if (s.id === 'ashura') {
+        // 荒れた都：遠い太鼓（二つ打ち）と、砂を巻き上げる突風
+        if (s.nextBird < hz) {
+          const t = Math.max(s.nextBird, now + 0.05);
+          if (room(2, true)) { const o = strip(s.amb, 0.12, 0.35, { end: t + 3, pan: rnd(-0.6, 0.6) }); tone(o, t, 62, 0.5, 0.004, 0.5, 'sine', 44); burst(o, t, { type: 'lowpass', f: 180, peak: 0.25, attack: 0.003, decay: 0.2, buf: pink }); tone(o, t + 0.42, 58, 0.32, 0.004, 0.45, 'sine', 42); }
+          s.nextBird = t + rnd(7, 15) * (ph === 0 ? 1 : 1.6);
+        }
+        if (s.nextCreak < hz) {
+          const t = Math.max(s.nextCreak, now + 0.05);
+          if (room(1, true)) burst(strip(s.amb, 0.1, 0.12, { end: t + 4, pan: rnd(-0.9, 0.9) }), t, { f: 1400, f1: 2600, f2: 900, q: 0.6, peak: 0.12, attack: 0.6, decay: 2.2, buf: pink });
+          s.nextCreak = t + rnd(9, 20);
+        }
+      } else if (s.nextBird < hz) {
         const t = Math.max(s.nextBird, now + 0.05);
         if (room(1, true)) bird(strip(s.amb, 0.035, 0.07, { end: t + 3, pan: rnd(-0.9, 0.9) }), t);
         s.nextBird = t + rnd(9, 26) * (ph === 0 ? 1 : 2);
       }
-      if (s.nextCreak < hz) {
+      if (s.id === 'prologue' && s.nextCreak < hz) {
         const t = Math.max(s.nextCreak, now + 0.05);
         if (room(1, true)) creak(strip(s.amb, 0.05, 0.1, { end: t + 2, pan: rnd(-0.8, 0.8) }), t);
         s.nextCreak = t + rnd(25, 60);
@@ -820,7 +833,7 @@ function buildCore(ctx: AudioContext) {
     },
     getBeat(): BeatInfo {
       const s = scene;
-      if (!s || s.id !== 'prologue') return { bpm: 0, phase: 0 };
+      if (!s || s.id === 'title') return { bpm: 0, phase: 0 };
       const now = ctx.currentTime;
       for (let i = s.bars.length - 1; i >= 0; i--) {
         const b = s.bars[i];
