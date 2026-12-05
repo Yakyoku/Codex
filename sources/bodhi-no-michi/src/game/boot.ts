@@ -60,12 +60,13 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
   const showHowto = async () => { const was = scr; if (was === 'play') { audio.setDucked(true); input.setEnabled(false); } await howto.show(); if (scr === 'play') { audio.setDucked(false); input.setEnabled(true); } };
   addEventListener('bodhi-howto', () => { void showHowto(); });
   // ?ch=1：第1章（阿修羅）を試す入口（まだ題字からは入れない）
-  const Ch = q.get('ch') === '1' ? (await import('./ashura')).AshuraChapter : q.get('ch') === '2' ? (await import('./shitenno')).ShitennoChapter : q.get('ch') === '3' ? (await import('./fudo')).FudoChapter : Prologue;
+  const Ch = q.get('ch') === '1' ? (await import('./ashura')).AshuraChapter : q.get('ch') === '2' ? (await import('./shitenno')).ShitennoChapter : q.get('ch') === '3' ? (await import('./fudo')).FudoChapter : q.get('ch') === '4' ? (await import('./senju')).SenjuChapter : Prologue;
   const game = new Ch(stage, ui, audio, {
     onHowto: showHowto,
     onCheckpoint: id => { save.checkpoint = { chapter: 0, id }; writeSave(save); },
     onZukan: async id => { if (!save.zukan.includes(id)) { save.zukan.push(id); writeSave(save); ctx(); } audio.sfx('page'); if (!game.bot) await ui.showZukanCard(id); },
     onInka: async () => {
+      if (q.get('ch') === '4') { if (!save.virtues.includes('fuse')) save.virtues.push('fuse'); if (!save.cleared.includes(4)) save.cleared.push(4); save.chapter = Math.max(save.chapter, 5); writeSave(save); ctx(); if (!game.bot) await ui.showInka('布施', 'ふせ', '惜しまずに与える。受け取ったものを抱えこまず、手放して渡す。<br>― 見事のたびに、心が澄みやすくなる'); return; }
       if (q.get('ch') === '3') { if (!save.virtues.includes('shojin')) save.virtues.push('shojin'); if (!save.cleared.includes(3)) save.cleared.push(3); save.chapter = Math.max(save.chapter, 4); writeSave(save); ctx(); if (!game.bot) await ui.showInka('精進', 'しょうじん', 'たゆまず続ける。うまくいかなくても、また次の一手に向かう。<br>― 崩されても、すぐに構え直せる'); return; }
       if (q.get('ch') === '2') { if (!save.virtues.includes('jikai')) save.virtues.push('jikai'); if (!save.cleared.includes(2)) save.cleared.push(2); save.chapter = Math.max(save.chapter, 3); writeSave(save); ctx(); if (!game.bot) await ui.showInka('持戒', 'じかい', '決めた戒めを守りぬく。守ると決めた者は、迷わずに動ける。<br>― 受けの構えが崩れにくくなる'); return; }
       if (q.get('ch') === '1') { if (!save.virtues.includes('ninniku')) save.virtues.push('ninniku'); if (!save.cleared.includes(1)) save.cleared.push(1); save.chapter = Math.max(save.chapter, 2); writeSave(save); ctx(); if (!game.bot) await ui.showInka('忍辱', 'にんにく', '怒りに流されず、受けとめて耐える。<br>― 怒りの火が上がりにくくなる'); return; }
@@ -117,13 +118,14 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
   }
   async function ending(): Promise<void> {
     const chN = +(q.get('ch') ?? 0) || 0, ch1 = chN === 1;
-    if (chN === 3) await ui.chapterCard('第三章　了', '第四章「千手観音」は、ただいま制作中です', 5200);
+    if (chN === 4) await ui.chapterCard('第四章　了', '第五章「文殊・普賢」は、ただいま制作中です', 5200);
+    else if (chN === 3) await ui.chapterCard('第三章　了', '題字の「章を選ぶ」から、第四章「千手観音 ― 布施」へ進めます', 5200);
     else if (chN === 2) await ui.chapterCard('第二章　了', '題字の「章を選ぶ」から、第三章「不動明王 ― 精進」へ進めます', 5200);
     else if (ch1) await ui.chapterCard('第一章　了', '題字の「章を選ぶ」から、第二章「四天王 ― 持戒」へ進めます', 5200);
     else await ui.chapterCard('序章　了', '題字の「章を選ぶ」から、第一章「阿修羅 ― 忍辱」へ進めます', 5200);
     // 旅の道筋：いまどこにいて、どこへ向かうのか
     const hl = (w: string, on: boolean) => on ? `<b style="color:var(--shu)">${w}</b>` : w;
-    await ui.subtitle(`${hl('山門', chN === 0)} ― ${hl('阿修羅', ch1)} ― ${hl('四天王', chN === 2)} ― ${hl('不動明王', chN === 3)}<br>千手観音 ― 文殊・普賢 ― 弥勒<br>阿弥陀 ― 大日 ― 菩提樹の下`, '旅の道', 6500);
+    await ui.subtitle(`${hl('山門', chN === 0)} ― ${hl('阿修羅', ch1)} ― ${hl('四天王', chN === 2)} ― ${hl('不動明王', chN === 3)}<br>${hl('千手観音', chN === 4)} ― 文殊・普賢 ― 弥勒<br>阿弥陀 ― 大日 ― 菩提樹の下`, '旅の道', 6500);
     await ui.wash(true, 1200);
     location.href = location.pathname + (chN ? '' : location.search.replace(/[?&](auto|bot)=[^&]*/g, ''));
   }
@@ -203,7 +205,7 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
   // ── 確認用の窓口（自動操作・画面写真） ──
   const api = {
     game, stage, save: () => save, fps: () => fps, info: () => stage.info(),
-    state: () => ({ scr, mode: game.mode, phase: game.phase, inka: +game.inka.toFixed(2), mind: +game.mind.toFixed(2), body: +game.body.toFixed(2), pos: game.monk.pos.toArray().map(v => +v.toFixed(1)), stats: game.stats, time: +game.time.toFixed(1), ...('anger' in game ? { anger: +(game as unknown as { anger: number }).anger.toFixed(2), angerLog: (game as unknown as { angerLog: unknown }).angerLog } : {}), ...('lamp' in game ? { lamp: +(game as unknown as { lamp: number }).lamp.toFixed(2), lampLog: (game as unknown as { lampLog: unknown }).lampLog } : {}), ...('beads' in game ? { beads: (game as unknown as { beads: number }).beads, preceptLog: (game as unknown as { preceptLog: unknown }).preceptLog } : {}), fps: +fps.toFixed(0), ...stage.info() }),
+    state: () => ({ scr, mode: game.mode, phase: game.phase, inka: +game.inka.toFixed(2), mind: +game.mind.toFixed(2), body: +game.body.toFixed(2), pos: game.monk.pos.toArray().map(v => +v.toFixed(1)), stats: game.stats, time: +game.time.toFixed(1), ...('anger' in game ? { anger: +(game as unknown as { anger: number }).anger.toFixed(2), angerLog: (game as unknown as { angerLog: unknown }).angerLog } : {}), ...('petals' in game ? { petals: (game as unknown as { petals: number }).petals, given: (game as unknown as { given: number }).given, petalLog: (game as unknown as { petalLog: unknown }).petalLog } : {}), ...('lamp' in game ? { lamp: +(game as unknown as { lamp: number }).lamp.toFixed(2), lampLog: (game as unknown as { lampLog: unknown }).lampLog } : {}), ...('beads' in game ? { beads: (game as unknown as { beads: number }).beads, preceptLog: (game as unknown as { preceptLog: unknown }).preceptLog } : {}), fps: +fps.toFixed(0), ...stage.info() }),
     begin, pause,
   };
   (window as unknown as { __game: typeof api }).__game = api;

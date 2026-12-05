@@ -13,7 +13,7 @@ interface BurstOpts {
 }
 interface Bar { t: number; dur: number; bpm: number }
 interface Scene {
-  id: 'title' | 'prologue' | 'ashura' | 'shitenno' | 'fudo';
+  id: 'title' | 'prologue' | 'ashura' | 'shitenno' | 'fudo' | 'senju';
   mus: Dest; amb: Dest;
   fades: GainNode[]; nodes: AudioNode[]; srcs: AudioScheduledSourceNode[]; cost: number;
   droneLevel: GainNode; ambLevel: GainNode;
@@ -389,7 +389,7 @@ function buildCore(ctx: AudioContext) {
     active -= s.cost;
   };
 
-  const startScene = (id: 'title' | 'prologue' | 'ashura' | 'shitenno' | 'fudo'): Scene => {
+  const startScene = (id: 'title' | 'prologue' | 'ashura' | 'shitenno' | 'fudo' | 'senju'): Scene => {
     const play = id !== 'title';   // 章（試練のある場）
     const now = ctx.currentTime;
     const nodes: AudioNode[] = [], srcs: AudioScheduledSourceNode[] = [];
@@ -480,6 +480,15 @@ function buildCore(ctx: AudioContext) {
       if (p) { g.connect(p); p.connect(ambLevel); nodes.push(p); } else g.connect(ambLevel);
       nodes.push(bp, hp, fl, g);
       cost += 3;
+    }
+    if (id === 'senju') {
+      // 蓮池：岸に寄せるかすかな水音（ゆっくり揺れる低いさざ波）
+      const s = run(noise(pink, 1), Math.random() * 3);
+      const fl = biq('bandpass', 900, 0.5), fl2 = gain(0.5), g = gain(0.16), p = panner(0.2);
+      lfoTo(0.21, 0.35, fl2.gain); lfoTo(0.13, 300, fl.frequency);
+      s.connect(fl); fl.connect(fl2); fl2.connect(g);
+      if (p) { g.connect(p); p.connect(ambLevel); nodes.push(p); } else g.connect(ambLevel);
+      nodes.push(fl, fl2, g); cost += 2;
     }
     if (id === 'fudo') {
       // 滝の岩屋：途切れない滝の轟き（低い唸りと高い飛沫の二層）
@@ -610,6 +619,18 @@ function buildCore(ctx: AudioContext) {
           const t = Math.max(s.nextCreak, now + 0.05);
           if (room(1, true)) burst(strip(s.amb, 0.1, 0.12, { end: t + 4, pan: rnd(-0.9, 0.9) }), t, { f: 1400, f1: 2600, f2: 900, q: 0.6, peak: 0.12, attack: 0.6, decay: 2.2, buf: pink });
           s.nextCreak = t + rnd(9, 20);
+        }
+      } else if (s.id === 'senju') {
+        // 朝の蓮池：遠い鈴（りん）の余韻と、水鳥の短い声
+        if (s.nextBird < hz) {
+          const t = Math.max(s.nextBird, now + 0.05);
+          if (room(1, true)) bird(strip(s.amb, 0.03, 0.08, { end: t + 3, pan: rnd(-0.9, 0.9) }), t);
+          s.nextBird = t + rnd(8, 20);
+        }
+        if (s.nextCreak < hz) {
+          const t = Math.max(s.nextCreak, now + 0.05);
+          if (room(2, true)) { const o = strip(s.amb, 0.05, 0.45, { end: t + 6, pan: rnd(-0.5, 0.5) }); const f0 = rnd(620, 760); tone(o, t, f0, 0.12, 0.002, 4.5, 'sine'); tone(o, t, f0 * 2.71, 0.04, 0.002, 2.2, 'sine'); }
+          s.nextCreak = t + rnd(9, 18);
         }
       } else if (s.id === 'fudo') {
         // 火焔のはぜる音と、岩屋に響く低い太鼓（一つ打ち）

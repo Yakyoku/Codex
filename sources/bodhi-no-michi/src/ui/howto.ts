@@ -36,6 +36,12 @@ const HOWTO_HTML = `<div class="bd-howto-in">
   <div class="bd-howto-step"><div class="bd-howto-key">縄</div><div><b><ruby>羂索<rt>けんじゃく</rt></ruby></b>（第二段）：地を這う縄は「躱」。捕らわれたら、鈴の拍に合わせて「息」を三度。<b>連打ではなく、拍に合わせる</b>。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key">炎</div><div><b><ruby>火焔<rt>かえん</rt></ruby></b>（第三段）：背の炎が燃え上がると大技。灯が三段以上なら、大見事のあとの大返しが大きく届く。</div></div>
 </div>
+<h3 class="bd-howto-sub">第四章　<ruby>千手観音<rt>せんじゅかんのん</rt></ruby> ― <ruby>布施<rt>ふせ</rt></ruby></h3>
+<div class="bd-howto-grid">
+  <div class="bd-howto-step"><div class="bd-howto-key shu">施</div><div><b>施しの花びら</b>：見事に受ける・見切るたびに花びらを一枚授かる（左上、三枚まで）。間のあるときに「息」を押すと、池の<ruby>灯籠<rt>とうろう</rt></ruby>へ渡して火がともり、印可が進む。<b>三枚を抱えたままだと、新しい花びらは萎れる</b>。ともした灯籠が多いほど返しが深く届く。</div></div>
+  <div class="bd-howto-step"><div class="bd-howto-key">脇</div><div><b>千の手</b>：師が蓮の脇へ回り込んで打つことがある。輪の出る方へ向き直って「受」。</div></div>
+  <div class="bd-howto-step"><div class="bd-howto-key">金</div><div><b>差しのべる手</b>：金に光る手は打ち込みではなく、花を差し出している。<b>打たずに「息」</b>で受け取ると花びら二枚。打つと花は散る。</div></div>
+</div>
 <p class="bd-howto-pc">最初の一回は、時間が止まって教えてくれます。倒れても罰はなく、その段からやり直せます。<br>キーボード：移動 WASD／攻 J／重 K／受 L・Shift／躱 Space／息 E／一時停止 Esc。ゲームパッドにも対応。</p>
 <button class="bd-howto-go" type="button">はじめる</button>
 </div>`;

@@ -49,7 +49,7 @@ const CHAPTERS: { label: string; name: string }[] = [
   { label: '終章', name: r('菩提樹', 'ぼだいじゅ') + 'の' + r('下', 'もと') },
 ];
 /** いま遊べる章 */
-const IMPLEMENTED = new Set<number>([0, 1, 2, 3]);
+const IMPLEMENTED = new Set<number>([0, 1, 2, 3, 4]);
 
 /** 成長の木の節。SaveData.virtues には id（または name・別名）を入れる */
 export const VIRTUE_NODES: { id: string; chapter: string; name: string; html: string; alias: string[] }[] = [
@@ -224,6 +224,7 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
   let angerEl: HTMLElement | null = null, angerFill: HTMLElement | null = null, lastAnger = -1, lastLost = false;
   let preceptEl: HTMLElement | null = null, lastPrecept = '';
   let lampEl: HTMLElement | null = null, lastLamp = '';
+  let petalEl: HTMLElement | null = null, lastPetal = '';
   const lostVeil = el('div', 'bd-lost'); root.appendChild(lostVeil);
   // 前回の値（変わったときだけ DOM に触る）
   let capShown = false;
@@ -268,6 +269,23 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
           }
         }
         lastPrecept = key;
+      }
+    }
+    // 第4章：施しの花びら（手もと）と、ともした灯籠の数
+    {
+      const key = s.petals ? s.petals.held + '|' + s.petals.lit : '';
+      if (key !== lastPetal) {
+        if (s.petals && !petalEl) { petalEl = el('div', 'bd-petal'); hudTl.appendChild(petalEl); }
+        if (petalEl) {
+          petalEl.hidden = !s.petals;
+          if (s.petals) {
+            const P = s.petals, prevLit = lastPetal ? +lastPetal.split('|')[1] : P.lit;
+            petalEl.innerHTML = `<span class="bd-petal-k">施</span><span class="bd-petal-h">${Array.from({ length: P.max }, (_, i) => `<i class="${i < P.held ? 'on' : ''}"></i>`).join('')}</span><span class="bd-petal-l"><ruby>灯籠<rt>とうろう</rt></ruby> ${P.lit}<small>／${P.total}</small></span>`;
+            petalEl.classList.toggle('is-full', P.held >= P.max);
+            if (P.lit > prevLit) { petalEl.classList.remove('is-give'); void petalEl.offsetWidth; petalEl.classList.add('is-give'); }
+          }
+        }
+        lastPetal = key;
       }
     }
     // 第3章：精進の灯（五つの火の段。いまの段は揺らぐ炎、満ちていない分は小さな種火）
