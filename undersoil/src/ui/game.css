@@ -332,3 +332,12 @@ body:has(.s2-ink:not([hidden])) .s2-meet { display: none; }
 .s2-dry[hidden] { display: none; }
 .s2-dry.done { border-style: solid; border-color: #7fd6ff; color: #bfeaff; pointer-events: none; }
 .btn[hidden] { display: none !important; }
+
+/* 図鑑：はじめの予想をまちがえた問い（2026-12-05） */
+.zk-retry { padding: .6em .8em; border-radius: var(--r-m); background: rgba(255, 214, 120, .08); border: 1px solid rgba(255, 214, 120, .3); line-height: 1.6; }
+.zk-retry b { display: block; color: var(--gold); font-size: .85em; letter-spacing: .12em; }
+.zk-retry em { font-style: normal; font-size: .8em; color: var(--gold); border: 1px solid currentColor; border-radius: 999px; padding: 0 .5em; margin-right: .4em; }
+.zk-retry .ask-pick { display: flex; gap: 8px; flex-wrap: wrap; margin: .45em 0 .2em; }
+.zk-retry .ask-opt.no { opacity: .45; text-decoration: line-through; } .zk-retry .ask-opt.no::before { content: '✕ '; }
+.zk-retry small { display: block; color: var(--ink-soft); } .zk-retry .ask-ok { display: block; color: var(--leaf); font-weight: 700; }
+.zk-item .zk-miss { font-style: normal; display: inline-grid; place-items: center; width: 1.2em; height: 1.2em; margin-left: .35em; border-radius: 50%; background: var(--gold); color: #1a140c; font-size: .75em; font-weight: 700; vertical-align: .1em; }

@@ -4,7 +4,7 @@
 //   ・姿の特徴、動き方、土の中での働き、関係を、短い文章で読める（文章は台帳 SPECIES.md から scripts/zukan-text.py で写したもの）
 //   ・出会っていないものは、輪郭（黒い影）だけを表示する
 // 3D の表示には、図鑑を開いている間だけ小さな描画を 1 つ作り、閉じると捨てる（本体の描画は、その間止める）。
-import { askOf, foundSet } from './card';
+import { askOf, foundSet, missSet, mountPick } from './card';
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SPECIES, type Species } from '../game/species';
@@ -34,7 +34,7 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
 
   const item = (id: string) => {
     const s = SPECIES[id], on = met.has(id);
-    return `<button type="button" class="zk-item ${on ? '' : 'off'} ${id === cur ? 'cur' : ''}" data-id="${id}">${on ? (s.title ?? s.nameJa) : '？？？'}<small>${s.habitat === 'surface' ? '地上の生き物（声）' : s.kind === 'organism' ? '生き物' : '土のしくみ'}</small></button>`;
+    return `<button type="button" class="zk-item ${on ? '' : 'off'} ${id === cur ? 'cur' : ''}" data-id="${id}">${on ? (s.title ?? s.nameJa) : '？？？'}${on && askOf(id)?.pick && missSet().has(id) ? '<i class="zk-miss" title="もう一度考えてみよう">？</i>' : ''}<small>${s.habitat === 'surface' ? '地上の生き物（声）' : s.kind === 'organism' ? '生き物' : '土のしくみ'}</small></button>`;
   };
   const list = () => ORDER.filter((id) => SPECIES[id]).map(item).join('') + (ORDER2.some((id) => met.has(id)) ? `<p class="zk-sec">ステージ2（準備中）　${ORDER2.filter((id) => met.has(id)).length} / ${ORDER2.length}</p>` + ORDER2.filter((id) => SPECIES[id]).map(item).join('') : '');
   const sizeRow = (id: string) => {
@@ -52,7 +52,7 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
     const row = (k: string, v?: string) => (v ? `<dt>${k}</dt><dd>${v}</dd>` : '');
     return `<h3>${s.title ?? s.nameJa}</h3>${s.sci ? `<p class="zk-sci"><i>${s.sci}</i>　${s.taxon ?? ''}</p>` : ''}
       <p class="zk-size-t"><b>${s.size}</b>　${s.sizeCompare}</p>${sizeRow(s.id)}
-      ${!s.look && s.intro ? `<p class="zk-intro">${s.intro}</p>` : ''}<dl>${row('姿（すがた）', s.look)}${row('動き方', s.motion)}${row('土の中での働き', s.role)}${row('関係', s.relations)}</dl>${(() => { const k = askOf(s.id); return k ? [k, ...(k.more ?? []).filter((x) => !x.key || foundSet().has(x.key))].map((x) => `<details class="zk-ask"><summary><b>考えてみよう</b>${x.q}<span>答えを見る</span></summary><p>${x.a}</p></details>`).join('') : ''; })()}`;
+      ${!s.look && s.intro ? `<p class="zk-intro">${s.intro}</p>` : ''}<dl>${row('姿（すがた）', s.look)}${row('動き方', s.motion)}${row('土の中での働き', s.role)}${row('関係', s.relations)}</dl>${(() => { const k = askOf(s.id); return k ? (k.pick && missSet().has(s.id) ? `<div class="zk-ask zk-retry"><b>考えてみよう</b><em>もう一度</em>${k.q}</div>` : '') + [...(k.pick && missSet().has(s.id) ? [] : [k]), ...(k.more ?? []).filter((x) => !x.key || foundSet().has(x.key))].map((x) => `<details class="zk-ask"><summary><b>考えてみよう</b>${x.q}<span>答えを見る</span></summary><p>${x.a}</p></details>`).join('') : ''; })()}`;
   };
   let cutFn: ((on: boolean) => void) | undefined;
   const extras = (id: string) => id !== 'rhizophagus-irregularis' || !met.has(id) ? '' : `<div class="zk-extra">
@@ -65,6 +65,8 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
       <div class="zk-body"><nav class="zk-list">${list()}</nav>
       <section class="zk-main">${SPECIES[cur]?.spect ? `<div class="zk-3d zk-voice">${met.has(cur) ? `<img src="${base}${SPECIES[cur].spect}" alt=""><button type="button" class="btn primary" data-play>▶ 本物の声を聞く</button><span class="zk-hint">声の絵（横が時間、たてが音の高さ）。出典は「本物に会うには」と同じ一覧（Docs/LICENSES.md）</span>${recOf(cur)}` : '<span class="zk-hint">地上で声を聞くと、登録されます</span>'}</div>` : `<div class="zk-3d"><canvas></canvas><span class="zk-hint">${met.has(cur) ? '指やマウスで回せます' : '輪郭（りんかく）だけ表示しています'}</span></div>`}<div class="zk-text">${detail(SPECIES[cur])}${extras(cur)}</div></section></div>`;
     dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());
+    // 2026-12-05：紹介カードで、はじめの予想をまちがえた問いは、図鑑でもう一度選んで答え直せる（正解まで）
+    { const rt = dlg.querySelector('.zk-retry'), k = askOf(cur); if (rt && k) mountPick(rt, cur, k, () => {}, () => { rt.querySelector('em')?.remove(); dlg.querySelector(`.zk-item[data-id="${cur}"] .zk-miss`)?.remove(); }); }
     dlg.querySelector('[data-year]')?.addEventListener('click', () => { dlg.close(); window.dispatchEvent(new CustomEvent('undersoil:year')); });
     { const pb = dlg.querySelector<HTMLButtonElement>('[data-play]'); let au: HTMLAudioElement | null = null;
       pb?.addEventListener('click', () => { const sp = SPECIES[cur]; if (!sp?.sound) return; au?.pause(); au = new Audio(base + sp.sound); void au.play(); });
