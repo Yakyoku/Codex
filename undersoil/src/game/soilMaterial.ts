@@ -1,7 +1,7 @@
 // 土の粒のマテリアル（TSL）。WebGPU と WebGL 2 で同じ記述が動く。
 // 「濡れ」（0=乾いて粉をふいた状態、1=水の膜に覆われた状態）を粒ごとに持ち、色・粗さ・クリアコートを同時に動かす。
 import * as THREE from 'three/webgpu';
-import { mx_noise_float, texture, uv, vec3, float, mix, normalMap, positionWorld, positionLocal, normalWorld, triplanarTexture, instancedBufferAttribute, saturate, uniform, positionViewDirection, normalView, dot, pow, oneMinus, smoothstep, fract, floor, min, mx_worley_noise_float, time } from 'three/tsl';
+import { mx_noise_float, texture, uv, vec3, float, mix, normalMap, positionWorld, positionLocal, normalWorld, triplanarTexture, instancedBufferAttribute, saturate, uniform, positionViewDirection, normalView, dot, pow, oneMinus, smoothstep, fract, floor, min, mx_worley_noise_float, time, cameraPosition } from 'three/tsl';
 
 export type GrainKind = 'quartz' | 'aggregate' | 'humus' | 'clay';
 interface Look { dry: [number, number, number]; wet: [number, number, number]; roughDry: number; roughWet: number; coat: number; detail: number; bump: number; }
@@ -79,14 +79,24 @@ export function makeSoilMaterial(kind: GrainKind, na: THREE.Texture, detail: THR
   if (kind === 'quartz') {
     // 石英は半透明：縁で光が抜けて明るむ（厚みの代わりに視線と法線の角度で近似する）
     const rim = pow(oneMinus(saturate(dot(normalView, positionViewDirection))), 2.0);
-    m.emissiveNode = vec3(0.40, 0.36, 0.28).mul(rim).mul(0.35);                   // 縁の暖かい透け
+    // 縁の暖かい透け
+    m.emissiveNode = vec3(0.40, 0.36, 0.28).mul(rim).mul(0.35);
     const stain = saturate(oneMinus(ao).mul(2.2).sub(0.3)).mul(saturate(d.g.mul(1.5).sub(0.2)));
     // 2026-11-26：石英は透き通った鉱物なので、正面（光が奥へ抜ける所）は奥の暗さが透けて暗く、縁ほど反射で明るい（ガラス玉の見え方）
     const face = saturate(dot(normalView, positionViewDirection));
     const glass = mix(float(1.0), float(0.38), smoothstep(0.35, 0.95, face));
     // 粘土の膜（薄片の写真）：一部の粒の表面を、黄褐色の薄い膜がおおう。くぼみほど厚い
     const coatOn = smoothstep(0.55, 0.75, seed).mul(saturate(oneMinus(ao).mul(1.4).add(d.g.sub(0.4)))).mul(0.55);
-    m.colorNode = DBG.has('nostain') ? colF.mul(glass) : mix(mix(colF.mul(glass), vec3(0.32, 0.20, 0.07), stain.mul(0.6)), vec3(0.26, 0.15, 0.05), coatOn);   // くぼみの鉄のしみ、粘土の膜
+    // くぼみの鉄のしみ、粘土の膜
+    m.colorNode = DBG.has('nostain') ? colF.mul(glass) : mix(mix(colF.mul(glass), vec3(0.32, 0.20, 0.07), stain.mul(0.6)), vec3(0.26, 0.15, 0.05), coatOn);
+    // 2026-12-05（自己評価「見た目」）：石英の粒の中の、小さな液体の泡（流体包有物）と細い割れ目のきらめき。表面より少し奥にあるように、
+    // 視線の向きにずらした位置で模様を引く（見る向きを変えると表面とずれて動く＝視差）。正面の透けた所ほど見え、濡れると水の膜の反射に隠れて弱まる
+    if (!opts.cheap && !DBG.has('noflecks')) {
+      const inner = positionWorld.sub(cameraPosition.sub(positionWorld).normalize().mul(0.5)).mul(2.6);
+      const fleck = pow(saturate(oneMinus(mx_worley_noise_float(inner).mul(2.0))), 4.0).mul(smoothstep(0.3, 0.8, face)).mul(oneMinus(wet.mul(0.5)));
+      const crack = smoothstep(0.965, 1.0, oneMinus(mx_noise_float(inner.mul(0.45)).abs())).mul(smoothstep(0.55, 1.0, mx_noise_float(inner.mul(0.12)).add(0.5))).mul(smoothstep(0.3, 0.8, face)).mul(0.5);
+      m.emissiveNode = (m.emissiveNode as ReturnType<typeof vec3>).add(vec3(0.42, 0.42, 0.40).mul(fleck.add(crack)).mul(0.45));
+    }
     m.transmission = 0; m.thickness = 0;
     m.ior = 1.54;
   }
