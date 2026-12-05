@@ -17,6 +17,11 @@ const HOWTO_HTML = `<div class="bd-howto-in">
   <div class="bd-howto-step"><div class="bd-howto-key">息</div><div><b>息を整える</b>：崩されたら、離れて「息」を長押し。左上の「心」と「体」が戻る。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key">心</div><div><b>連打は戒められる</b>：むやみに「攻」を押すと、尊格が素早い一手で戒めてくる。</div></div>
 </div>
+<h3 class="bd-howto-sub">第一章　<ruby>阿修羅<rt>あしゅら</rt></ruby> ― <ruby>忍辱<rt>にんにく</rt></ruby></h3>
+<div class="bd-howto-grid">
+  <div class="bd-howto-step"><div class="bd-howto-key shu">瞋</div><div><b>怒りの火</b>：隙のない所を打つ・打ち急ぐと、左上の朱の線（<ruby>瞋<rt>しん</rt></ruby>）が伸びる。受ける・「息」・静かに立つと鎮まる。<b>火が高いときの返しは届かない</b>。満ちると数秒「我を失う」。</div></div>
+  <div class="bd-howto-step"><div class="bd-howto-key">面</div><div><b><ruby>三面<rt>さんめん</rt></ruby></b>（第三段）：横の顔がこちらを向き、頭の後ろが白く光ったら払いが来る。<b>受けずに「躱」</b>。正面の顔のときは打ちおろしなので「受」。</div></div>
+</div>
 <p class="bd-howto-pc">最初の一回は、時間が止まって教えてくれます。倒れても罰はなく、その段からやり直せます。<br>キーボード：移動 WASD／攻 J／重 K／受 L・Shift／躱 Space／息 E／一時停止 Esc。ゲームパッドにも対応。</p>
 <button class="bd-howto-go" type="button">はじめる</button>
 </div>`;

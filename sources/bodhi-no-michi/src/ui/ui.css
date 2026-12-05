@@ -1109,6 +1109,7 @@ html, body {
 .bd-howto h2 { margin: 0 0 0.4em; font-size: clamp(24px, 4.6vmin, 36px); font-weight: 600; letter-spacing: 0.4em; }
 .bd-howto-lead { margin: 0 0 1em; font-size: clamp(17px, 2.7vmin, 22px); line-height: 1.8; }
 .bd-howto-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 22px; }
+.bd-howto-sub { margin: 1.2em 0 0.6em; font-size: clamp(17px, 2.6vmin, 21px); color: var(--shu); font-weight: 600; letter-spacing: 0.1em; border-bottom: 1px solid rgba(181, 67, 46, 0.3); padding-bottom: 0.3em; }
 .bd-howto-step { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; font-size: clamp(16px, 2.5vmin, 21px); line-height: 1.6; }
 .bd-howto-key { width: 60px; height: 60px; border-radius: 50%; border: 2px solid rgba(var(--ink-rgb), 0.7); display: grid; place-items: center; font-size: 26px; font-weight: 600; background: rgba(var(--paper-rgb), 0.8); }
 .bd-howto-key.shu { border-color: var(--shu); color: var(--shu); }
