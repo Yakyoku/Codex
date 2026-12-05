@@ -57,7 +57,7 @@ export class MirokuChapter extends Prologue {
     if (first || Math.random() < p) {
       this.empty = d; this.moved = false; this.stillLog.empty++;
       d.feint = 0; d.combo = 1; d.wind = d.impactIn = Math.max(d.wind, 0.95);
-      if (first && !this.bot) this.setHint('師の手は、最後の一瞬で止まることがある。早く動かず、輪が朱になるまで待つ', 8);
+      if (first && !this.bot) this.setHint('止まる手がある ― 朱になるまで待つ', 8);
     }
   }
 
@@ -145,7 +145,7 @@ export class MirokuChapter extends Prologue {
     this.still = 0; this.empty = null; this.tutSweep = true;
     this.monk.place(0, 10.5, Math.PI); this.camYaw = 0; this.camPitch = 0.16; this.checkpointDone = true;
     this.audio.playChapter('miroku'); this.audio.setPhase(0);
-    this.setHint('雲の上の宮殿。思惟する師が、静かに待っている');
+    this.setHint('雲の上の宮殿。思惟の師が待つ');
   }
 
   protected override updateExplore(): void {

@@ -133,7 +133,7 @@ export class FudoChapter extends Prologue {
     super.startAttack(d, rebuke, force);
     if (this.phase === 3 && !rebuke && !force && !d.big && (d.move === 'smash' || d.move === 'palm') && d.pat % 3 === 2) {
       d.big = true; d.combo = 1; d.feint = 0; d.wind *= 1.9; d.impactIn = d.wind;
-      if (!this.tutBig) { this.tutBig = true; this.setHint('炎が燃え上がる大技 ― 見事に受ければ大きな隙。灯が三段あれば、大返しが深く届く', 6); }
+      if (!this.tutBig) { this.tutBig = true; this.setHint('炎の大技 ― 朱で受ければ大きな隙', 6); }
     }
   }
 
@@ -270,7 +270,7 @@ export class FudoChapter extends Prologue {
     this.lamp = 1; this.bound = 0; this.tutSweep = true;   // 縄の手引きは羂索の言葉で出す（序章の「薙ぎ払い」の言葉は使わない）
     this.monk.place(0, 10.5, Math.PI); this.camYaw = 0; this.camPitch = 0.16; this.checkpointDone = true;
     this.audio.playChapter('fudo'); this.audio.setPhase(0);
-    this.setHint('滝の音のする方へ。岩屋の前に、師が立っている');
+    this.setHint('滝の音の方へ。岩屋に師が待つ');
   }
 
   protected override updateExplore(): void {

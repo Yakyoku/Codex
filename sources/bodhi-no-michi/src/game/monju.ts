@@ -66,7 +66,7 @@ export class MonjuChapter extends Prologue {
     for (const x of [this.M, this.F]) { x.wind = x.impactIn = w; x.feint = 0; x.combo = 1; }
     this.real = Math.random() < 0.5 ? this.M : this.F; this.fake = this.real === this.M ? this.F : this.M;
     this.fake.h.shadow.visible = false; this.wisdomLog.illusions++;
-    if (this.wisdomLog.illusions === 1 && !this.bot) this.setHint('二尊が同時に構えた ― 月は真の姿にだけ影を落とす。影のある方の技に合わせる', 8);
+    if (this.wisdomLog.illusions === 1 && !this.bot) this.setHint('一方は幻 ― 影のある方に合わせる', 8);
   }
 
   /** 幻の一手は届かない。真の一手が受け・見切りで越えられたかで、見極めを数える */
@@ -183,7 +183,7 @@ export class MonjuChapter extends Prologue {
     this.discern = 0; this.endIllusion(); this.tutSweep = true;   // 払いの言葉は幻の手引きで出す
     this.monk.place(0, 10.5, Math.PI); this.camYaw = 0; this.camPitch = 0.16; this.checkpointDone = true;
     this.audio.playChapter('monju'); this.audio.setPhase(0);
-    this.setHint('月夜の白砂の庭。経堂の前に、二人の師が立っている');
+    this.setHint('月夜の庭。二人の師が待つ');
   }
 
   protected override updateExplore(): void {

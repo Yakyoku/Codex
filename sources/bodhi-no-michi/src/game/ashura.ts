@@ -90,7 +90,7 @@ export class AshuraChapter extends Prologue {
     this.faceSide = this.phase === 3 && d.move === 'sweep' ? (Math.random() < 0.5 ? -1 : 1) : 0;
     // 横の顔が向いた合図：頭のあたりに紙の白が閃き、朱のしぶきが散る（遠くからでも分かるように）
     if (this.faceSide) { d.h.rig.b('head').getWorldPosition(this.flash.position); this.flashT = 0; this.splash(1, this.flash.position.clone(), 10, 3); this.slow = 0.35; }
-    if (this.faceSide && !this.tutFace) { this.tutFace = true; this.setHint('横の顔がこちらを見たら、払いが来る ― 受けずに「躱」。正面の顔なら「受」', 7); }
+    if (this.faceSide && !this.tutFace) { this.tutFace = true; this.setHint('横の顔なら「躱」、正面の顔なら「受」', 7); }
   }
 
   /** 阿修羅の型：第一段は六臂の連打（雨）、第二段は間外しで誘う（挑発）、第三段は払いも交える */

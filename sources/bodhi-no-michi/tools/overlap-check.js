@@ -8,7 +8,7 @@
   await new Promise(r => setTimeout(r, 600));
   const sub = window.__game.ui ? null : null;
   const els = { cue: '.bd-cue.is-on .bd-cue-main', cueSub: '.bd-cue.is-on .bd-cue-sub', hint: '.bd-hint', capTc: '.bd-hud.is-intro .bd-cap-tc', capTl: '.bd-hud.is-intro .bd-cap-tl', sub: '.bd-sub.is-on .bd-sub-in', phase: '.bd-phase', tl: '.bd-hud-tl', petals: '.bd-petals', pause: '.bd-pausebtn' };
-  const R = s => { const e = ui.querySelector(s); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); if (!r.width) return null; return r; };
+  const R = s => { const e = ui.querySelector(s); if (!e || !e.offsetParent || getComputedStyle(e).opacity === '0') return null; const r = e.getBoundingClientRect(); if (!r.width) return null; return r; };
   const btns = [...ui.querySelectorAll('.bd-tbtn')].filter(b => b.offsetParent && !b.hidden).map(b => b.getBoundingClientRect());
   const hit = (a, b) => a && b && a.left < b.right - 2 && a.right > b.left + 2 && a.top < b.bottom - 2 && a.bottom > b.top + 2;
   const out = [];

@@ -90,7 +90,7 @@ export class AmidaChapter extends Prologue {
     if (first || Math.random() < p) {
       this.flow = d; this.trustLog.flows++;
       d.move = 'palm'; d.feint = 0; d.combo = 1; d.wind = d.impactIn = Math.max(d.wind, 1.15);
-      if (first && !this.bot) this.setHint('金に光る構えは、打ち込みではなく光の流れ。何も押さずに、身を任せる', 9);
+      if (first && !this.bot) this.setHint('金の光は流れ ― 何も押さず、身を任せる', 9);
     }
   }
 
@@ -198,7 +198,7 @@ export class AmidaChapter extends Prologue {
     this.trust = 0; this.flow = null; this.carry = null; this.tutSweep = true;
     this.monk.place(0, 10.5, Math.PI); this.camYaw = 0; this.camPitch = 0.16; this.checkpointDone = true;
     this.audio.playChapter('amida'); this.audio.setPhase(0);
-    this.setHint('西の果て、夕日の沈む宝池。蓮の台の上で、師が手をさしのべている');
+    this.setHint('夕日の宝池。蓮の台で師が待つ');
   }
 
   protected override updateExplore(): void {

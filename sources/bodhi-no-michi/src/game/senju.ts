@@ -32,7 +32,7 @@ export class SenjuChapter extends Prologue {
       if (this.petals >= HOLD) {
         this.petalLog.wilted++;
         this.judge('萎れた', '抱えたままでは実らない ―「息」で灯籠へ渡す', 'bad');
-        if (this.petalLog.wilted === 1 && !this.bot) this.setHint('花びらは三枚まで。抱えこむと萎れる ― 間のあるときに「息」で渡す', 6);
+        if (this.petalLog.wilted === 1 && !this.bot) this.setHint('花びらは三枚まで ― 間に「息」で渡す', 6);
         continue;
       }
       this.petals++; this.petalLog.got++;
@@ -80,7 +80,7 @@ export class SenjuChapter extends Prologue {
     // 差しのべる手（第二段は三手に一度、第三段は五手に一度）
     if ((this.phase === 2 && n % 3 === 2) || (this.phase === 3 && n % 5 === 3)) {
       this.gift = true; d.move = 'palm'; d.combo = 1; d.feint = 0; d.wind *= 1.25; d.impactIn = d.wind; this.petalLog.gifts++;
-      if (this.petalLog.gifts === 1 && !this.bot) this.setHint('金に光る手は、打ち込みではない ― 打たずに「息」で受け取る', 7);
+      if (this.petalLog.gifts === 1 && !this.bot) this.setHint('金の手は花 ― 打たずに「息」で受け取る', 7);
       return;
     }
     // 脇の手（第一段は二手に一度、第三段は三手に一度）
@@ -89,7 +89,7 @@ export class SenjuChapter extends Prologue {
       const m = this.monk.pos, h = d.h.pos, ang = Math.atan2(h.x - m.x, h.z - m.z) + this.side * 1.25, r = 4.3;
       this.sideFrom.copy(h); this.sideTo.set(m.x + Math.sin(ang) * r, h.y, m.z + Math.cos(ang) * r);
       d.wind *= 1.15; d.impactIn = d.wind;
-      if (this.petalLog.side === 1 && !this.bot) this.setHint('千の手は、脇からも来る ― 輪の出る方へ向き直って「受」', 6);
+      if (this.petalLog.side === 1 && !this.bot) this.setHint('脇からも来る ― 輪の方へ向いて「受」', 6);
     }
   }
 
@@ -238,7 +238,7 @@ export class SenjuChapter extends Prologue {
     this.petals = 0; this.given = 0; for (let i = 0; i < this.sc.lanterns.length; i++) this.sc.light(i, false);
     this.monk.place(0, 10.5, Math.PI); this.camYaw = 0; this.camPitch = 0.16; this.checkpointDone = true;
     this.audio.playChapter('senju'); this.audio.setPhase(0);
-    this.setHint('朝霧の蓮池。石の舞台の奥に、千の手を持つ師が立っている');
+    this.setHint('朝霧の蓮池。千の手の師が待つ');
   }
 
   protected override updateExplore(): void {

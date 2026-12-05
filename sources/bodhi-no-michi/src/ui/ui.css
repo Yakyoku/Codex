@@ -1251,3 +1251,16 @@ html, body {
 @keyframes bd-demo-c2 { 0%, 38% { opacity: 0.32; } 40%, 56% { opacity: 1; } 60%, 100% { opacity: 0.32; } }
 @keyframes bd-demo-c3 { 0%, 58% { opacity: 0.32; } 60%, 88% { opacity: 1; } 92%, 100% { opacity: 0.32; } }
 @media (prefers-reduced-motion: reduce) { .bd-demo * { animation-duration: 7.2s !important; } }
+
+/* 縦持ちの iPhone：手がかりと字幕は操作ボタンより上に、横幅いっぱいで。合図は HUD の説明の下へ */
+@media (orientation: portrait) and (max-width: 700px) {
+  .bd-hint, .bd-touch .bd-hint { max-width: 92vw; transform: none; font-size: 16px; letter-spacing: 0.06em; }
+  .bd-touch .bd-hud-bc { bottom: calc(var(--sb) + 268px); }
+  .bd-hud-on .bd-sub { bottom: calc(var(--sb) + 344px); }
+  .bd-sub-in, .bd-touch.bd-hud-on .bd-sub-in { max-width: 94vw; padding: 8px 18px 10px; transform: none; }
+  .bd-sub-tx { font-size: 1.05em; letter-spacing: 0.04em; }
+  .bd-cue { top: calc(var(--st) + 150px); }
+  #ui:has(.bd-hud.is-intro) .bd-cue { top: calc(var(--st) + 190px); }
+  .bd-rotate { top: auto; bottom: calc(var(--sb) + 4px); }
+  .bd-hud.is-intro .bd-petals { opacity: 0; }
+}

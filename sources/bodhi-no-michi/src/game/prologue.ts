@@ -158,7 +158,7 @@ export class Prologue {
     }
     if (this.lateFrom && inp.pressed.guard) {
       const late = this.time - this.lateFrom; this.lateFrom = 0;
-      if (late > 0 && late < 1) this.setHint(`あと ${late.toFixed(2)} 秒早く「受」を押せば見事だった ― 輪が朱になる瞬間に`, 4);
+      if (late > 0 && late < 1) this.setHint(`あと ${late.toFixed(2)} 秒早ければ見事だった`, 4);
     }
     let dt = rdt;
     if (this.hitstop > 0) { this.hitstop -= rdt; dt = rdt * 0.03; }
@@ -236,7 +236,7 @@ export class Prologue {
     await this.wait(1.6);
     const first = !this.checkpointDone; this.checkpointDone = true;
     this.hooks.onCheckpoint('jizo'); this.mind = 1; this.body = 1;
-    if (first) { await this.hooks.onZukan('jizo'); await this.ui.subtitle('息を、ゆっくり吐く。それだけで、心は澄んでいく。', '地蔵菩薩', 4200); await this.ui.subtitle('この道は、時も土地も越えて続く。<br>行き着く先は、川辺の一本の<ruby>菩提樹<rt>ぼだいじゅ</rt></ruby>の下。', '地蔵菩薩', 5200); this.setHint('調息：その場で長押し（息）― 心と体が整う', 9); }
+    if (first) { await this.hooks.onZukan('jizo'); await this.ui.subtitle('息を、ゆっくり吐く。それだけで、心は澄んでいく。', '地蔵菩薩', 4200); await this.ui.subtitle('この道は、時も土地も越えて続く。<br>行き着く先は、川辺の一本の<ruby>菩提樹<rt>ぼだいじゅ</rt></ruby>の下。', '地蔵菩薩', 5200); this.setHint('「息」を長押し ― 心と体が整う', 9); }
     this.ui.toast('ここまでの歩みを記しました');
     this.ps = 'free'; this.busy = false;
   }
@@ -273,9 +273,9 @@ export class Prologue {
     for (const d of this.nio) { d.st = d.active ? 'approach' : 'rest'; d.t = 0; d.cool = n === 1 ? 1.6 : 1.2 + (d.h.kind === 'un' && n === 3 ? 1.6 : 0); d.pat = 0; d.spam = 0; }
     const names = ['', '第一段　阿 ― 受けて、返す', '第二段　吽 ― 間を観る', '第三段　阿吽 ― ひとつの息'];
     this.phaseName = names[n];
-    if (n === 1) this.setHint('輪が縮んで重なった瞬間に「受」→ 隙ができたら「攻」で返す', 9);
-    if (n === 2) this.setHint('吽形は間を外してくる。拍ではなく、輪だけを観る', 9);
-    if (n === 3) this.setHint('二尊が交互に。地を這う波は「躱」でかわす', 9);
+    if (n === 1) this.setHint('輪が重なったら「受」→ 隙に「攻」', 9);
+    if (n === 2) this.setHint('吽形は間を外す ― 輪だけを観る', 9);
+    if (n === 3) this.setHint('二尊が交互に ― 波は「躱」で跳ぶ', 9);
   }
   phaseName = '';
 
@@ -491,14 +491,14 @@ export class Prologue {
     d.big = !rebuke && this.phase >= 2 && move !== 'stomp' && move !== 'sweep' && d.pat % 4 === 0;
     if (d.big) { combo = 1; feint = 0; }
     d.move = move; d.combo = combo; d.feint = feint; d.wind = base * df.wind * (move === 'stomp' ? 1.1 : 1) * (d.big ? 1.9 : 1); d.chargeT = 0;
-    if (d.big && !this.tutBig) { this.tutBig = true; this.setHint('溜めの大技 ― 見事に受ければ大きな隙。遅れると受けきれない', 6); }
+    if (d.big && !this.tutBig) { this.tutBig = true; this.setHint('溜めの大技 ― 朱の瞬間に「受」', 6); }
     d.impactIn = d.wind; d.st = 'windup'; d.t = 0; d.struck = false; d.grace = 0; d.spam = 0;
     this.audio.sfx('windup', { pos: this.p3(d.h.pos) });
     this.audio.sfx(isA ? 'voiceA' : 'voiceUn', { pos: this.p3(d.h.pos), gain: 0.55 });
     d.h.kick(0, 2.5, 0);
-    if (rebuke) this.setHint('連打すると、戒めの一手が来る。構えを観てから', 4);
-    else if (feint > 0 && !this.tutFeint) { this.tutFeint = true; this.setHint('間を外してくる ― 輪が止まっても、まだ押さない', 5); }
-    else if (move === 'sweep' && !this.tutSweep) { this.tutSweep = true; this.setHint('薙ぎ払い ― 受けでは止まらない。「躱」で見切れば隙が生まれる', 6); }
+    if (rebuke) this.setHint('連打は戒められる ― 構えを観てから', 4);
+    else if (feint > 0 && !this.tutFeint) { this.tutFeint = true; this.setHint('間外し ― 輪が止まっても、まだ押さない', 5); }
+    else if (move === 'sweep' && !this.tutSweep) { this.tutSweep = true; this.setHint('薙ぎ払い ― 受けず「躱」で見切る', 6); }
     else if (move === 'stomp' && !this.tutWave) { this.tutWave = true; this.setHint('地を這う波 ― 届く寸前に「躱」で跳ぶ', 5); }
   }
 
@@ -551,7 +551,7 @@ export class Prologue {
             this.startAttack(d, false, 'smash');
             this.startAttack(un, false, 'stomp'); un.pincer = true;
             un.wind = un.impactIn = d.wind + 0.1;   // 吽形は阿形の打ち込みの直後に地を踏み、波は受けた後に足もとへ届く
-            if (!this.tutPincer) { this.tutPincer = true; this.setHint('挟み撃ち ― 阿形を受けて、すぐ吽形の波を「躱」で跳ぶ。越えたら隙に返す', 7); }
+            if (!this.tutPincer) { this.tutPincer = true; this.setHint('挟み撃ち ― 阿形を受け、波を「躱」', 7); }
           } else this.startAttack(d);
         }
         break;
@@ -689,9 +689,9 @@ export class Prologue {
       this.hitstop = 0.12; this.slow = 0.35; this.shake = 0.3;
       this.splash(0, _v, 14, 5); this.splash(2, _v, 10, 3);
       // 何が良かったかを一言：はじめの数回は、当たる何秒前に受けたかを示す
-      const why = this.stats.perfect <= 3 ? `ぴったり ― 当たる ${this.lead()} 秒前に受けた。` : '';
+      const why = this.stats.perfect <= 3 ? `ぴったり ${this.lead()} 秒前 ― ` : '';
       if (d.combo > 1) { this.judge('見事', why + (this.chain > 1 ? `${this.chain} 連` : 'もう一打来る'), 'great'); return; }
-      this.judge('見事', why + (this.chain > 1 ? `${this.chain} 連 ― 隙あり` : '隙あり ―「攻」で返す'), 'great');
+      this.judge('見事', why + (this.chain > 1 ? `${this.chain} 連 ― 隙あり` : '隙に「攻」'), 'great');
       d.st = 'open'; d.t = 0; d.bigOpen = d.big;
       if (d.big) { d.t = -1.0; this.slow = 0.6; this.judge('大見事', '大きな隙 ―「重」で大返し', 'great'); }
     } else if (d.big) {
@@ -707,7 +707,7 @@ export class Prologue {
       const kj = this.has('jikai') ? 0.5 : 1;   // 徳「持戒」：受けの構えが崩れにくい
       this.mind = Math.max(0, this.mind - 0.04 * kj); this.body = Math.max(0, this.body - 0.03 * df.dmg * kj); this.inka = Math.min(1, this.inka + 0.025 * df.inka);
       this.shake = 0.15; this.splash(0, _v, 5, 3);
-      this.judge('受け', `早すぎた ― 当たる ${this.lead()} 秒前から構えていた。輪が朱になるまで待つ`, 'good');
+      this.judge('受け', `早すぎた（${this.lead()} 秒前）― 朱まで待つ`, 'good');
     }
   }
 
