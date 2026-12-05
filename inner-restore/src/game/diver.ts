@@ -83,7 +83,12 @@ export class Diver {
     if (name === 'glow') { src.emissiveIntensity = 1.8; return src; }
     if (name === 'lamp') {
       // 研究室のしるし（灯の炎）：胸と後頭部。後頭部の灯りは、オペレーターの声が届いている間だけ明るく脈打つ（後ろからのカメラでも通信が分かる）
-      if (!mesh.startsWith('helmet')) { src.emissiveIntensity = 1.6; return src; }
+      if (!mesh.startsWith('helmet')) {
+        // 胸のしるし（キャラクター⑲）：遠くでも分かるよう、自分で光る材質にして、呼吸のようにゆっくり明滅（声が届いている間は少し明るく）
+        const c = new THREE.MeshBasicNodeMaterial(); c.name = name;
+        c.colorNode = color(0xffb070).mul(float(1.45).add(sin(time.mul(1.6)).mul(0.25)).add(Diver.comm.mul(0.35)));
+        return c;
+      }
       const l = new THREE.MeshBasicNodeMaterial(); l.name = name;
       l.colorNode = color(0xffb070).mul(float(1.1).add(Diver.comm.mul(sin(time.mul(7)).mul(0.5).add(1.1))));
       return l;

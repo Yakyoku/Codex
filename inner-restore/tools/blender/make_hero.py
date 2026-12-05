@@ -446,11 +446,12 @@ pack = join("pack", [
 ])
 # 胸のしるし：研究室のしるし（灯の炎を丸で囲む）。胸の板の表面に貼る
 ys = np.linspace(-0.3, 0.0, 1200, dtype=np.float32); ZE = Z_BUST + 0.07
-pts = np.stack([np.zeros_like(ys), ys, np.full_like(ys, ZE)], 1); hit = ys[np.argmax(sdf(pts) < 0.0068)]
+pts = np.stack([np.zeros_like(ys), ys, np.full_like(ys, ZE)], 1); hit = ys[np.argmax(sdf(pts) < 0.0104)]   # 第14版：胸の板（厚み 約8mm）の表面より前に出す（以前は板に半分うまっていた）
 EMB = np.array([0.0, float(hit) - 0.007, ZE], np.float32)
-emR = torus("emR", "lamp", EMB, 0.026, 0.0028, (1, 1, 1)); emR.rotation_euler = (math.pi / 2, 0, 0); L.select_only(emR); bpy.ops.object.transform_apply(rotation=True)
-emD = cyl("emD", "accent", 0.026, 0.004, EMB + np.array([0, 0.002, 0], np.float32), (0, 1, 0))
-emblem = join("emblem", [emR, emD, usph("emF", "lamp", 0.014, EMB + np.array([0, -0.001, 0.002], np.float32), (0.78, 0.4, 1.3), 16)])
+emR = torus("emR", "lamp", EMB, 0.032, 0.0034, (1, 1, 1))   # 第14版（キャラクター⑲）：遠くでも見えるよう少し大きく
+emR.rotation_euler = (math.pi / 2, 0, 0); L.select_only(emR); bpy.ops.object.transform_apply(rotation=True)   # 輪を正面に向ける
+emD = cyl("emD", "accent", 0.032, 0.004, EMB + np.array([0, 0.002, 0], np.float32), (0, 1, 0))
+emblem = join("emblem", [emR, emD, usph("emF", "lamp", 0.018, EMB + np.array([0, -0.001, 0.002], np.float32), (0.78, 0.4, 1.3), 16)])
 WR, HD = np.array(S["R"]["wr"]), np.array(S["R"]["hd"])
 axis = (HD - WR) / np.linalg.norm(HD - WR)
 grip = lerp(WR, HD, 0.38)
