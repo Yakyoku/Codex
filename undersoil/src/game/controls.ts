@@ -8,9 +8,10 @@ import type { Hypha } from './hypha';
 
 export interface FreeControls { update(dt: number): void; enabled: boolean; yaw: number; pitch: number; moving: boolean; /** その場所の水の量（0〜1）。0.45 以上で泳ぐ */ water: number; swimming: boolean; /** 歩くときの、視点のわずかな上下（設定で切れる） */ bob: boolean; /** 設定：動く速さ・見回す速さの倍率 */ speedK: number; lookK: number; /** 設定：見回しの上下を反転する */ invertY: boolean; /** 泳ぎ方：glide＝コルポダのようになめらかに滑る、dart＝細菌のようにすぐ進みすぐ止まる */ swimStyle: 'glide' | 'dart'; onAction?: (a: 'scan' | 'sugar' | 'water' | 'ride') => void; /** 菌糸：近くで乗り、表面に沿って滑る */ hypha?: Hypha; riding: boolean; rideSpeed: number; canRide(): boolean; toggleRide(): boolean; onRide?: (on: boolean) => void; /** 粒にぶつかったとき（強さ 0〜1）。振動に使う */ onBump?: (k: number) => void; }
 
-export function pushOut(p: THREE.Vector3, colliders: Collider[], radius: number) {
+/** scale：当たりの球を何倍に見るか。当たりの球は見た目の粒の 9 割なので、カメラは 1.12 倍（見た目の表面）で押し戻す */
+export function pushOut(p: THREE.Vector3, colliders: Collider[], radius: number, scale = 1) {
   for (let it = 0; it < 2; it++) for (const c of colliders) {
-    const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z, rr = c.r + radius, d2 = dx * dx + dy * dy + dz * dz;
+    const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z, rr = c.r * scale + radius, d2 = dx * dx + dy * dy + dz * dz;
     if (d2 < rr * rr && d2 > 1e-6) { const d = Math.sqrt(d2), k = (rr - d) / d; p.x += dx * k; p.y += dy * k; p.z += dz * k; }
   }
 }
@@ -86,7 +87,9 @@ export function makeFreeControls(camera: THREE.Camera, dom: HTMLElement, collide
     vel.lerp(want.multiplyScalar(speed), 1 - Math.exp(-dt * accel));
     camera.position.addScaledVector(vel, dt);
     camera.position.y -= (1 - swimK) * 1.6 * dt * (my > 0 ? 0 : 1);     // 歩きのときは、足もとの粒へ引かれる（登っている間は効かせない）
-    { const bx = camera.position.x, by = camera.position.y, bz = camera.position.z; pushOut(camera.position, colliders, 0.9);
+    // 2026-12-05：当たりの球（見た目の 9 割）で押し戻していたので、大きな粒ではカメラが見た目の表面の内側まで入り、画面の大半がぼけた粒になった（PLAYTEST 1 回目の 5）。
+    // 見た目の表面（形のゆがみ ±12% を含めて約 1.12 倍）から 0.9 離す
+    { const bx = camera.position.x, by = camera.position.y, bz = camera.position.z; pushOut(camera.position, colliders, 0.9, 1.12);
       const hit = Math.hypot(camera.position.x - bx, camera.position.y - by, camera.position.z - bz) / Math.max(1e-3, dt);   // 押し戻された速さ
       bumpT -= dt; if (hit > 2.2 && c.moving && bumpT <= 0) { bumpT = 0.35; c.onBump?.(Math.min(1, hit / 6)); if (c.bob) { shakeT = 0.25; shakeK = Math.min(1, hit / 6); } }
       if (hit > 1.8 && c.moving && swimK < 0.5) camera.position.y += Math.min(hit, 5) * 0.6 * dt * (1 - swimK * 2); }   // 歩きで粒に当たったら、よじ登る（押し戻しが強いほど、上へ）
