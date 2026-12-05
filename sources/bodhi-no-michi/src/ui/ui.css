@@ -1155,8 +1155,13 @@ html, body {
 }
 .bd-cue, .bd-judge { isolation: isolate; }
 @media (max-height: 430px) {
-  .bd-cue { top: calc(var(--st) + 64px); }
+  .bd-cue { top: calc(var(--st) + 80px); }
+  .bd-phase { font-size: 14px; }
+  .bd-cue-sub { font-size: 15px; }
   .bd-cue-main { font-size: clamp(30px, 9vmin, 48px); }
   .bd-judge { top: 36%; }
   .bd-hud-on .bd-sub { bottom: calc(var(--sb) + 84px); }
 }
+/* 試練の最初に HUD の説明が出ている間は、合図をその下へずらす */
+#ui:has(.bd-hud.is-intro) .bd-cue { top: calc(var(--st) + 124px); }
+@media (max-height: 430px) { #ui:has(.bd-hud.is-intro) .bd-cue { top: calc(var(--st) + 100px); } }
