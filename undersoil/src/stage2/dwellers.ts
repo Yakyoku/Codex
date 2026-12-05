@@ -59,7 +59,11 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
   const aVac = clearMat([0.67, 0.66, 0.61], 0.3, 0.75);
   const aGran = clearMat([0.5, 0.5, 0.47], 0.55, 0.85);
   const aCv = clearMat([0.95, 0.95, 0.95], 0.05, 0.55);
-  const aNuc = clearMat([0.84, 0.84, 0.82], 0.08, 0.35);
+  // 核：明視野では、うす明るい丸いすき間に輪郭が見える。そのまん中に濃く大きな核小体（アカントアメーバの見分けどころ。Khan 2006 ほか）
+  const aNuc = clearMat([0.9, 0.9, 0.88], 0.1, 0.6);
+  // 核小体は光をよく吸う濃い粒。照明のつやで白く飛ばないよう、光を受けない材質で濃い色のまま置く
+  const aNucleolus = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }); aNucleolus.colorNode = vec3(0.16, 0.15, 0.13); aNucleolus.opacityNode = mix(float(0.8), float(0.95), rimOf());
+  const nucleolusGeo = new THREE.SphereGeometry(1, 14, 10);
   const cWall = clearMat([0.85, 0.85, 0.82], 0.04, 0.7);
   const cInner = clearMat([0.37, 0.37, 0.35], 0.12, 0.95);
   const cCell = clearMat([0.72, 0.72, 0.69], 0.45, 0.85, { speck: 0.2 });
@@ -74,14 +78,21 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
     const head = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).cross(n).normalize();
     const root = ga.scene.clone(true); const active: THREE.Mesh[] = [], cyst: THREE.Object3D[] = [], morph: THREE.Mesh[] = []; let cv: THREE.Object3D | null = null;
     root.traverse((o) => {
-      const me = o as THREE.Mesh; if (!me.isMesh) return; const nm = me.name; me.frustumCulled = false; me.renderOrder = 7;
+      const me = o as THREE.Mesh; if (!me.isMesh) return; const nm = me.name;
+      // 下で核に足す核小体は、この見回りの途中で子として現れるので、ほかの部品と取りちがえないよう、何も変えずに飛ばす
+      if (nm === 'acanthamoeba_nucleolus') return;
+      me.frustumCulled = false; me.renderOrder = 7;
       if (nm.endsWith(other)) { me.visible = false; return; }
       if (nm.startsWith('acanthamoeba_body')) { me.material = aBody; me.renderOrder = 9; active.push(me); morph.push(me); }
       else if (nm === 'acanthamoeba_spines') { me.material = aSpine; active.push(me); morph.push(me); }
       else if (nm === 'acanthamoeba_vacuoles') { me.material = aVac; active.push(me); }
       else if (nm === 'acanthamoeba_granules') { me.material = aGran; active.push(me); }
       else if (nm === 'acanthamoeba_cv') { me.material = aCv; active.push(me); cv = me; }
-      else if (nm === 'acanthamoeba_nucleus') { me.material = aNuc; active.push(me); }
+      else if (nm === 'acanthamoeba_nucleus') {
+        me.material = aNuc; me.renderOrder = 10; active.push(me);
+        const bb = new THREE.Box3().setFromBufferAttribute(me.geometry.attributes.position as THREE.BufferAttribute), sz = bb.getSize(new THREE.Vector3());
+        const nl = new THREE.Mesh(nucleolusGeo, aNucleolus); nl.name = 'acanthamoeba_nucleolus'; nl.position.copy(bb.getCenter(new THREE.Vector3())); nl.scale.copy(sz).multiplyScalar(0.24); nl.renderOrder = 11; nl.frustumCulled = false; me.add(nl);
+      }
       else if (nm === 'acanthamoeba_cyst_outer') { me.material = cWall; me.renderOrder = 9; cyst.push(me); }
       else if (nm === 'acanthamoeba_cyst_inner') { me.material = cInner; cyst.push(me); }
       else { me.material = cCell; cyst.push(me); }
@@ -103,7 +114,10 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
     const egg = clearMat([0.80, 0.79, 0.74], 0.25, 0.8, { bend });
     const root = gn.scene.clone(true);
     root.traverse((o) => {
-      const me = o as THREE.Mesh; if (!me.isMesh) return; const nm = me.name; me.frustumCulled = false; me.renderOrder = 7;
+      const me = o as THREE.Mesh; if (!me.isMesh) return; const nm = me.name;
+      // 下で核に足す核小体は、この見回りの途中で子として現れるので、ほかの部品と取りちがえないよう、何も変えずに飛ばす
+      if (nm === 'acanthamoeba_nucleolus') return;
+      me.frustumCulled = false; me.renderOrder = 7;
       if (nm.endsWith(other)) { me.visible = false; return; }
       if (nm.startsWith('acrobeloides_body') || nm === 'acrobeloides_lips') { me.material = body; me.renderOrder = 9; }
       else if (nm === 'acrobeloides_pharynx') me.material = ph;
