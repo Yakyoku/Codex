@@ -1264,3 +1264,8 @@ html, body {
   .bd-rotate { top: auto; bottom: calc(var(--sb) + 4px); }
   .bd-hud.is-intro .bd-petals { opacity: 0; }
 }
+
+/* 場面転換：染みは SVG の一枚絵で描く（広がる間だけ）。広がりきったら紙の層そのものに切り替える */
+.bd-wash-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: none; fill: var(--paper); }
+.bd-washlayer.is-svg.is-busy { -webkit-mask-image: none; mask-image: none; background: none; }
+.bd-washlayer.is-svg.is-busy .bd-wash-svg { display: block; }

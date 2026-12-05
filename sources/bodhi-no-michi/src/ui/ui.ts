@@ -29,6 +29,10 @@ const DEFS =
   '<feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/></filter>' +
   '<filter id="bd-f-bleed" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="3" seed="3" result="n"/>' +
   '<feDisplacementMap in="SourceGraphic" in2="n" scale="26" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="1.4"/></filter>' +
+  '<filter id="bd-f-wash" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.009" numOctaves="3" seed="11" result="n"/>' +
+  '<feDisplacementMap in="SourceGraphic" in2="n" scale="120" xChannelSelector="R" yChannelSelector="G" result="d"/>' +
+  '<feMorphology in="d" operator="erode" radius="7" result="er"/><feComposite in="d" in2="er" operator="out" result="edge"/><feGaussianBlur in="edge" stdDeviation="2.2" result="eb"/>' +
+  '<feFlood flood-color="#5b5466" flood-opacity="0.32"/><feComposite in2="eb" operator="in" result="rim"/><feMerge><feMergeNode in="d"/><feMergeNode in="rim"/></feMerge></filter>' +
   '</defs></svg>';
 
 const PETAL = '<svg viewBox="0 0 12 17" aria-hidden="true"><path d="M6 0.6 C10.2 5 10 11.4 6 16.4 C2 11.4 1.8 5 6 0.6Z"/></svg>';
@@ -697,11 +701,19 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
   // ───────── 場面転換 ─────────
   const washEl = el('div', 'bd-washlayer');
   root.appendChild(washEl);
+  // 染みの形：9つの染みを一枚の絵として、紙の繊維でゆらがせ（不定形の縁）、外周にだけ乾き際の顔料を溜める
+  const WASH_BLOBS: [number, number, number, number, number][] = [[51, 47, 1.28, 0.28, 104], [17, 28, 1, 0, 62], [81, 21, 1.1, 0.07, 70], [29, 79, 1.06, 0.04, 66], [73, 76, 1.2, 0.13, 74], [49, 8, 1.3, 0.2, 52], [6, 88, 1.5, 0.34, 58], [95, 54, 1.4, 0.26, 56], [40, 52, 1.16, 0.1, 40]];
+  const washSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  washSvg.setAttribute('class', 'bd-wash-svg'); washSvg.setAttribute('viewBox', '0 0 1600 900'); washSvg.setAttribute('preserveAspectRatio', 'xMidYMid slice'); washSvg.setAttribute('aria-hidden', 'true');
+  washSvg.innerHTML = '<g filter="url(#bd-f-wash)">' + WASH_BLOBS.map(b => `<circle cx="${b[0] * 16}" cy="${b[1] * 9}" r="0"/>`).join('') + '</g>';
+  washEl.appendChild(washSvg);
+  const washCircles = [...washSvg.querySelectorAll('circle')];
+  const setWashSvg = (w: number) => washCircles.forEach((c, i) => { const b = WASH_BLOBS[i]; c.setAttribute('r', String(Math.max(0, w * b[2] - b[3]) * b[4] * 9.5)); });
   const css = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' ? CSS : null;
   const maskOk = !!css &&
     (css.supports('mask-image', 'radial-gradient(#000, transparent)') || css.supports('-webkit-mask-image', 'radial-gradient(#000, transparent)')) &&
     css.supports('width', 'calc(max(0, 0.5) * 10vmax)');
-  if (!maskOk) washEl.classList.add('is-fade');
+  if (!maskOk) washEl.classList.add('is-fade'); else washEl.classList.add('is-svg');
   let washSeq = 0;
   let washRaf = 0;
   function wash(cover: boolean, ms = 900): Promise<void> {
@@ -731,7 +743,7 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
         return;
       }
       const start = performance.now();
-      washEl.style.setProperty('--w', cover ? '0' : '1');
+      washEl.style.setProperty('--w', cover ? '0' : '1'); setWashSvg(cover ? 0 : 1);
       washEl.classList.add('is-busy');
       washEl.classList.remove('is-full');
       const step = (now: number) => {
@@ -739,7 +751,7 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
         const t = clamp01((now - start) / ms);
         // 染みは初め速く、のちにゆっくり広がる。引くときは逆
         const e = cover ? 1 - Math.pow(1 - t, 2.2) : Math.pow(1 - t, 1.7);
-        washEl.style.setProperty('--w', e.toFixed(4));
+        washEl.style.setProperty('--w', e.toFixed(4)); setWashSvg(e);
         if (t < 1) washRaf = requestAnimationFrame(step);
         else finish();
       };
