@@ -66,7 +66,7 @@ export function showCard(s: Species, opts: { narration?: boolean; done?: () => v
   r.classList.toggle('name-only', mode === 'name');
   const ask = mode === 'all' ? askOf(s.id) : undefined;
   r.querySelector('.card-ask')!.innerHTML = ask ? `<b>考えてみよう</b>${ask.q}${ask.pick ? '' : '<small>答えは図鑑（ずかん）に</small>'}` : '';
-  // 2026-12-05（自己評価「遊びごたえ」）：答えが 2 つにしぼれる問いは、予想をタップで選べる。並びは毎回入れかえる。
+  // 2026-12-05（自己評価「遊びごたえ」）：問いに pick（2〜3 の予想、はじめが正解）があれば、タップで選べる。並びは毎回入れかえる。
   // まちがえたら、その選択肢に ✕ をつけて「もう一度」。正解すると、答えの説明を出す。選んでいる間は、カードを閉じる時計を止める
   if (ask?.pick) {
     const box = document.createElement('span'); box.className = 'ask-pick';
@@ -78,7 +78,7 @@ export function showCard(s: Species, opts: { narration?: boolean; done?: () => v
         const life = r.querySelector('.life') as HTMLElement; clearTimeout(timer); life.style.transition = 'none'; life.style.width = '100%';
         if (!o.ok) { b.disabled = true; b.classList.add('no'); msg.textContent = 'ちがうみたい。もう一度考えてみよう'; return; }
         box.remove(); msg.innerHTML = `<span class="ask-ok">○ そのとおり！</span>${ask.a}`;
-        const ms2 = Math.max(5000, 2500 + ask.a.length * 90); requestAnimationFrame(() => { life.style.transition = `width ${ms2}ms linear`; life.style.width = '0%'; }); timer = window.setTimeout(hideCard, ms2);
+        const ms2 = Math.max(opts.holdMs && opts.holdMs > 60000 ? opts.holdMs : 0, 5000, 2500 + ask.a.length * 90); requestAnimationFrame(() => { life.style.transition = `width ${ms2}ms linear`; life.style.width = '0%'; }); timer = window.setTimeout(hideCard, ms2);
       });
       box.append(b);
     }
