@@ -1,6 +1,6 @@
 // 体の住人のお祝い（キャラクター⑬）：閉塞点がほぐれると、話しかけた住人（src/data/residents.ts）の仲間が数ひき、
 // ほぐれた場所から現れ、潜行士のほうへ集まり、輪になってお祝いしてから、ふっと消える。
-// 形は図鑑の3D模型（src/game/viewer.ts と同じもの）を、実際の大きさのまま使う。第2版（キャラクター㉓）：大きさで集まり方を変える。長さ 9µm までは潜行士のまわりの輪、9〜30µm は 2〜3 体が1列で左から進んできて、潜行士の前で止まってこちらを向き（数えられる）、帰りは右へ去る。30µm をこえる大きな住人は1体だけが、前方の床からゆっくり顔を出してあいさつする。大きな細胞は組織に埋まった姿で、上の部分だけを床から出す（画面に収まるように）。
+// 形は図鑑の3D模型（src/game/viewer.ts と同じもの）を、実際の大きさのまま使う。第2版（キャラクター㉓）：大きさで集まり方を変える。長さ 9µm までは潜行士のまわりの輪、9〜30µm は 2〜3 体が1列で左から進んできて、潜行士の前で止まってこちらを向き（数えられる）、帰りは右へ去る。30µm をこえる大きな住人は1体だけが、ほぐした場所の床からゆっくり顔を出してあいさつする。大きな細胞は組織に埋まった姿で、上の部分だけを床から出す（画面に収まるように）。
 // 改善（2026-12-05）：住人ごとに本物の動き方でお祝いする（細菌＝くねくね泳ぐ・赤血球や血小板＝ころがる・白血球やミクログリア＝はう・ほか＝はねる）。
 //   大きさは潜行士とくらべた倍率で知らせる（sizeInfo）。集まった数は数あてクイズ（main.ts）に使う。
 import * as THREE from 'three/webgpu';
@@ -107,7 +107,7 @@ export class Parade {
       const fx = dx / d, fz = dz / d, lx = -fz, lz = fx, halfW = near + 6, far = halfW + h + (n - 1) * gap;
       const enter = this.tier === 'giant' ? 1 : THREE.MathUtils.smoothstep(t, 0, 3.4), leave = this.tier === 'giant' || this.hold ? 0 : THREE.MathUtils.smoothstep(t, this.life - 2.4, this.life);   // 数あての答えを待つ間は、止まったまま
       const sOff = -far * (1 - enter) + far * leave, moving = this.tier === 'giant' ? 0 : Math.max(1 - enter, leave > 0 && leave < 1 ? 1 : 0, Math.abs(enter - THREE.MathUtils.smoothstep(t - 0.2, 0, 3.4)) > 0.002 ? 1 : 0);
-      const cx = diver.x + fx * near, cz = diver.z + fz * near;
+      const giant = this.tier === 'giant', cx = giant ? this.at.x : diver.x + fx * near, cz = giant ? this.at.z : diver.z + fz * near;   // 大きな住人は、ほぐした場所（狙っていた、開けた所）から顔を出す。遠くに出すと、まわりの組織に隠れた（視細胞の層の桿体）
       for (const [i, it] of this.items.entries()) {
         it.m.visible = true;
         const lat = sOff + ((n - 1) / 2 - i) * gap, x = cx + lx * lat, z = cz + lz * lat, fy = this.floor(x, z);
