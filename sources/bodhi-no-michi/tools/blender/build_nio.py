@@ -225,8 +225,10 @@ if STAGE >= 3:
         R = Matrix.Rotation(ang, 4, 'X')
         for v in V:
             p = v.co
-            if p.y > mouthY + 0.04 or abs(p.x) > 0.075 or p.z > mouthZ + 0.004 or p.z < chinZ - 0.035: continue
-            w = sm((mouthZ + 0.002 - p.z) / 0.006) * (1 - sm((chinZ - 0.012 - p.z) / 0.022)) * (1 - sm((abs(p.x) - 0.03) / 0.05)) * (1 - sm((p.y - mouthY - 0.006) / 0.045))
+            if p.y > mouthY + 0.04 or abs(p.x) > 0.075 or p.z > mouthZ + 0.03 or p.z < chinZ - 0.035: continue
+            # 口の合わせ目から外（頬の側）ほど、開きの境目をなだらかに（顎の脇に折れ目を作らない）
+            side = sm((abs(p.x) - 0.024) / 0.03); band = 0.006 + 0.022 * side
+            w = sm((mouthZ + 0.002 - p.z) / band) * (1 - sm((chinZ - 0.012 - p.z) / 0.022)) * (1 - sm((abs(p.x) - 0.03) / 0.04)) * (1 - sm((p.y - mouthY - 0.006) / 0.03))
             q = hinge + (R @ (p - hinge))
             if 0.08 < w < 0.92 and abs(p.x) < 0.03 and p.z > mouthZ - 0.03: FACE.setdefault('gap', {})[v.index] = w
             v.co = p.lerp(q, w)
