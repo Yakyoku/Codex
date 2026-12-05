@@ -9,9 +9,10 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
 await page.route('http://game.local/**', r => { let p = new URL(r.request().url()).pathname; if (p.endsWith('/')) p += 'index.html'; const f = join(root, p); if (!existsSync(f)) return r.fulfill({ status: 404, body: 'nf' }); r.fulfill({ status: 200, contentType: types[extname(f)] || 'application/octet-stream', body: readFileSync(f) }); });
-await page.goto('http://game.local/?ch=1&auto=begin&bot=1&speed=3&ui=0');
+await page.goto('http://game.local/?ch=1&auto=begin&bot=1&speed=' + (process.env.SPEED || 3) + (process.env.UI ? '' : '&ui=0'));
 // 構えに入るまで待つ
 await page.waitForFunction(() => window.__game && window.__game.state().mode === 'trial', null, { timeout: 120000, polling: 200 });
+if (process.env.INKA) await page.waitForFunction(() => { const c = window.__ch1; return c && c.phase === 3 && c.mode === 'cutscene'; }, null, { timeout: 300000, polling: 50 });
 if (process.env.FACE) await page.waitForFunction(() => { const c = window.__ch1; return c && c.phase === 3 && c.faceSide !== 0 && c.nio[0].st === 'windup' && c.nio[0].impactIn < c.nio[0].wind * 0.6; }, null, { timeout: 300000, polling: 30 });
 const bufs = [];
 for (let i = 0; i < +n; i++) { bufs.push((await page.screenshot()).toString('base64')); await page.waitForTimeout(+gap); }

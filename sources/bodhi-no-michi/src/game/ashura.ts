@@ -151,6 +151,9 @@ export class AshuraChapter extends Prologue {
     return super.cue();
   }
 
+  /** 見せ場のあいだは判定の文字を出さない（直前の返しの判定が字幕の合間に遅れて出ないように） */
+  override takeJudges(): ReturnType<Prologue['takeJudges']> { const j = super.takeJudges(); return this.mode === 'cutscene' || this.mode === 'done' ? [] : j; }
+
   override hud(): HudState {
     const h = super.hud();
     return { ...h, anger: this.mode === 'trial' ? this.anger : undefined, lost: this.lostT > 0 };
@@ -242,18 +245,33 @@ export class AshuraChapter extends Prologue {
   }
 
   protected override async inkaScene(): Promise<void> {
-    this.mode = 'cutscene'; this.ps = 'free'; this.phaseName = '';
+    this.mode = 'cutscene'; this.ps = 'free'; this.phaseName = ''; this.faceSide = 0; this.anger = 0; this.lostT = 0; this.judgeQ.length = 0;
     this.audio.setPhase(0);
     for (const d of this.nio) { d.active = false; d.st = 'acknowledge'; d.t = 0; }
     this.mind = 1;
-    const h = this.nio[0].h.pos, mk = this.monk.pos;
+    const h = this.nio[0].h.pos.clone(), mk = this.monk.pos.clone();
+    const toM = new THREE.Vector3(mk.x - h.x, 0, mk.z - h.z).normalize(), side = new THREE.Vector3(-toM.z, 0, toM.x);
+    const P = (v: THREE.Vector3): [number, number, number] => [v.x, v.y, v.z];
+    // ① 蓮の肩越しに、六臂を静かにおさめる阿修羅を低く見上げる
+    const a1 = mk.clone().addScaledVector(toM, 2.6).addScaledVector(side, 1.2).setY(1.1), a2 = mk.clone().addScaledVector(toM, 2.0).addScaledVector(side, 0.5).setY(1.0);
+    void this.cineTo(P(a1), P(a2), P(h.clone().setY(3.0)), P(h.clone().setY(3.3)), 4.4);
+    await this.wait(1.8);
     this.monk.yaw = Math.atan2(h.x - mk.x, h.z - mk.z); this.ps = 'pray';
-    void this.cineTo([mk.x + 2.5, 1.8, mk.z + 3], [mk.x + 3.5, 2.6, mk.z + 1], [h.x, 3.4, h.z], [h.x, 3.6, h.z], 9);
-    await this.ui.subtitle('怒りは、己を焼く火だった。', '阿修羅', 4200);
+    await this.wait(2.4);
+    // ② 三面：正面から横へ、ゆっくり回り込んで顔を順に見る
+    const b1 = h.clone().addScaledVector(toM, 3.2).addScaledVector(side, -2.6).setY(3.0), b2 = h.clone().addScaledVector(toM, 3.0).addScaledVector(side, 2.6).setY(3.2);
+    void this.cineTo(P(b1), P(b2), P(h.clone().setY(2.9)), P(h.clone().setY(3.0)), 8);
+    await this.ui.subtitle('怒りは、己を焼く火だった。', '阿修羅', 4000);
+    await this.ui.subtitle('争いの跡に立ち続けて、ようやく分かった。<br>耐えることは、負けることではない。', '阿修羅', 4600);
+    // ③ 夕空の下の荒れた都：合掌する二人を高く引いて一枚の絵に
+    const c1 = mk.clone().lerp(h, 0.5).addScaledVector(toM, 4).setY(2.2), c2 = mk.clone().lerp(h, 0.5).addScaledVector(toM, 16).addScaledVector(side, 3).setY(9);
+    void this.cineTo(P(c1), P(c2), P(mk.clone().lerp(h, 0.5).setY(2.0)), P(mk.clone().lerp(h, 0.5).setY(3.5)), 9);
     this.audio.sfx('inka'); this.virtue = true;
     await this.hooks.onInka();
     await this.ui.subtitle('打たずに受けた一手が、いちばん深く届いた。', '蓮', 4800);
+    await this.ui.subtitle('都の先へ、道は続く。<br>次に待つのは、四方を護る四人の師 ― <ruby>四天王<rt>してんのう</rt></ruby>。', '', 5200);
     this.cine = null; this.mode = 'done'; this.busy = false;
     this.hooks.onDone();
   }
+
 }

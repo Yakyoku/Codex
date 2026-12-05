@@ -114,11 +114,14 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
     }
   }
   async function ending(): Promise<void> {
-    await ui.chapterCard('序章　了', '第一章「阿修羅 ― 忍辱」は、ただいま制作中です', 5200);
+    const ch1 = q.get('ch') === '1';
+    if (ch1) await ui.chapterCard('第一章　了', '第二章「四天王」は、ただいま制作中です', 5200);
+    else await ui.chapterCard('序章　了', '題字の「章を選ぶ」から、第一章「阿修羅 ― 忍辱」へ進めます', 5200);
     // 旅の道筋：いまどこにいて、どこへ向かうのか
-    await ui.subtitle('<b style="color:var(--shu)">山門</b> ― 阿修羅 ― 四天王 ― 不動明王<br>千手観音 ― 文殊・普賢 ― 弥勒<br>阿弥陀 ― 大日 ― 菩提樹の下', '旅の道', 6500);
+    const hl = (w: string, on: boolean) => on ? `<b style="color:var(--shu)">${w}</b>` : w;
+    await ui.subtitle(`${hl('山門', !ch1)} ― ${hl('阿修羅', ch1)} ― 四天王 ― 不動明王<br>千手観音 ― 文殊・普賢 ― 弥勒<br>阿弥陀 ― 大日 ― 菩提樹の下`, '旅の道', 6500);
     await ui.wash(true, 1200);
-    location.href = location.pathname + location.search.replace(/[?&](auto|bot)=[^&]*/g, '');
+    location.href = location.pathname + (ch1 ? '' : location.search.replace(/[?&](auto|bot)=[^&]*/g, ''));
   }
   function clearCue(): void { howto.setCue(null); howto.hideRing(); input.highlight(null); }
   function resume(): void { ui.hidePause(); scr = 'play'; audio.setDucked(false); input.setEnabled(true); }
