@@ -13,7 +13,7 @@ interface BurstOpts {
 }
 interface Bar { t: number; dur: number; bpm: number }
 interface Scene {
-  id: 'title' | 'prologue' | 'ashura' | 'shitenno' | 'fudo' | 'senju';
+  id: 'title' | 'prologue' | 'ashura' | 'shitenno' | 'fudo' | 'senju' | 'monju';
   mus: Dest; amb: Dest;
   fades: GainNode[]; nodes: AudioNode[]; srcs: AudioScheduledSourceNode[]; cost: number;
   droneLevel: GainNode; ambLevel: GainNode;
@@ -389,7 +389,7 @@ function buildCore(ctx: AudioContext) {
     active -= s.cost;
   };
 
-  const startScene = (id: 'title' | 'prologue' | 'ashura' | 'shitenno' | 'fudo' | 'senju'): Scene => {
+  const startScene = (id: 'title' | 'prologue' | 'ashura' | 'shitenno' | 'fudo' | 'senju' | 'monju'): Scene => {
     const play = id !== 'title';   // 章（試練のある場）
     const now = ctx.currentTime;
     const nodes: AudioNode[] = [], srcs: AudioScheduledSourceNode[] = [];
@@ -486,6 +486,15 @@ function buildCore(ctx: AudioContext) {
       const s = run(noise(pink, 1), Math.random() * 3);
       const fl = biq('bandpass', 900, 0.5), fl2 = gain(0.5), g = gain(0.16), p = panner(0.2);
       lfoTo(0.21, 0.35, fl2.gain); lfoTo(0.13, 300, fl.frequency);
+      s.connect(fl); fl.connect(fl2); fl2.connect(g);
+      if (p) { g.connect(p); p.connect(ambLevel); nodes.push(p); } else g.connect(ambLevel);
+      nodes.push(fl, fl2, g); cost += 2;
+    }
+    if (id === 'monju') {
+      // 月夜の庭：松を渡るかすかな夜風
+      const s = run(noise(pink, 1), Math.random() * 3);
+      const fl = biq('bandpass', 520, 0.4), fl2 = gain(0.5), g = gain(0.1), p = panner(-0.25);
+      lfoTo(0.07, 0.4, fl2.gain); lfoTo(0.05, 180, fl.frequency);
       s.connect(fl); fl.connect(fl2); fl2.connect(g);
       if (p) { g.connect(p); p.connect(ambLevel); nodes.push(p); } else g.connect(ambLevel);
       nodes.push(fl, fl2, g); cost += 2;
@@ -631,6 +640,18 @@ function buildCore(ctx: AudioContext) {
           const t = Math.max(s.nextCreak, now + 0.05);
           if (room(2, true)) { const o = strip(s.amb, 0.05, 0.45, { end: t + 6, pan: rnd(-0.5, 0.5) }); const f0 = rnd(620, 760); tone(o, t, f0, 0.12, 0.002, 4.5, 'sine'); tone(o, t, f0 * 2.71, 0.04, 0.002, 2.2, 'sine'); }
           s.nextCreak = t + rnd(9, 18);
+        }
+      } else if (s.id === 'monju') {
+        // 月夜の庭：鈴虫の細い声と、経堂の遠い木魚
+        if (s.nextBird < hz) {
+          const t = Math.max(s.nextBird, now + 0.05);
+          if (room(1, true)) { const o = strip(s.amb, 0.04, 0.05, { end: t + 2, pan: rnd(-0.8, 0.8) }); const f0 = rnd(4100, 4700); for (let k = 0; k < 4; k++) tone(o, t + k * 0.11, f0, 0.025, 0.004, 0.07, 'sine'); }
+          s.nextBird = t + rnd(3, 8);
+        }
+        if (s.nextCreak < hz) {
+          const t = Math.max(s.nextCreak, now + 0.05);
+          if (room(2, true)) { const o = strip(s.amb, 0.08, 0.3, { end: t + 3, pan: rnd(-0.2, 0.2) }); for (let k = 0; k < 3; k++) tone(o, t + k * 0.55, 340, 0.1, 0.002, 0.18, 'sine', 300); }
+          s.nextCreak = t + rnd(12, 22);
         }
       } else if (s.id === 'fudo') {
         // 火焔のはぜる音と、岩屋に響く低い太鼓（一つ打ち）

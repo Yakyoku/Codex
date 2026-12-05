@@ -49,7 +49,7 @@ const CHAPTERS: { label: string; name: string }[] = [
   { label: '終章', name: r('菩提樹', 'ぼだいじゅ') + 'の' + r('下', 'もと') },
 ];
 /** いま遊べる章 */
-const IMPLEMENTED = new Set<number>([0, 1, 2, 3, 4]);
+const IMPLEMENTED = new Set<number>([0, 1, 2, 3, 4, 5]);
 
 /** 成長の木の節。SaveData.virtues には id（または name・別名）を入れる */
 export const VIRTUE_NODES: { id: string; chapter: string; name: string; html: string; alias: string[] }[] = [
@@ -257,14 +257,14 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
     }
     // 第2章：授かった戒と戒の珠
     {
-      const key = s.precept ? s.precept.text + '|' + s.precept.beads : '';
+      const key = s.precept ? s.precept.text + '|' + s.precept.beads + '|' + (s.precept.k ?? '') : '';
       if (key !== lastPrecept) {
         if (s.precept && !preceptEl) { preceptEl = el('div', 'bd-precept'); hudTl.appendChild(preceptEl); }
         if (preceptEl) {
           preceptEl.hidden = !s.precept;
           if (s.precept) {
             const lost = lastPrecept.split('|')[0] === s.precept.text && +lastPrecept.split('|')[1] > s.precept.beads;
-            preceptEl.innerHTML = `<span class="bd-precept-k">戒</span><span class="bd-precept-t">${esc(s.precept.text)}</span><span class="bd-precept-b">${Array.from({ length: s.precept.max }, (_, i) => `<i class="${i < s.precept!.beads ? 'on' : ''}"></i>`).join('')}</span>`;
+            preceptEl.innerHTML = `<span class="bd-precept-k">${esc(s.precept.k ?? '戒')}</span><span class="bd-precept-t">${esc(s.precept.text)}</span><span class="bd-precept-b">${Array.from({ length: s.precept.max }, (_, i) => `<i class="${i < s.precept!.beads ? 'on' : ''}"></i>`).join('')}</span>`;
             if (lost) { preceptEl.classList.remove('is-break'); void preceptEl.offsetWidth; preceptEl.classList.add('is-break'); }
           }
         }

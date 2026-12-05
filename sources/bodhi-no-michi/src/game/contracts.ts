@@ -7,7 +7,7 @@ export type SfxName =
   | 'breathIn' | 'breathOut' | 'bell' | 'inka' | 'step' | 'uiSelect' | 'uiOpen' | 'page'
   | 'conch' | 'voiceA' | 'voiceUn' | 'stomp' | 'windup' | 'rin';
 export type Surface = 'stone' | 'earth' | 'wood' | 'water';
-export type ChapterMusic = 'none' | 'title' | 'prologue' | 'ashura' | 'shitenno' | 'fudo' | 'senju';
+export type ChapterMusic = 'none' | 'title' | 'prologue' | 'ashura' | 'shitenno' | 'fudo' | 'senju' | 'monju';
 export interface SfxOpts { pos?: Vec3; gain?: number; surface?: Surface; pitch?: number }
 export interface AudioEngine {
   /** 最初のユーザー操作（タップ）の中で呼ぶ。AudioContext を作って resume する */
@@ -73,7 +73,7 @@ export interface HudState {
   hint: string;       // 操作の手がかり（空なら非表示）
   anger?: number;     // 第1章：怒りの火 0..1（無ければ非表示）
   lost?: boolean;     // 第1章：怒りの火が満ちて「我を失う」
-  precept?: { text: string; beads: number; max: number };   // 第2章：授かった戒と、戒の珠の残り
+  precept?: { text: string; beads: number; max: number; k?: string };   // 第2章：授かった戒と、戒の珠の残り（k は頭の一字。既定「戒」、第5章は「智」）
   petals?: { held: number; max: number; lit: number; total: number };   // 第4章：手もとの花びらと、ともした灯籠
   lamp?: { level: number; max: number; bound?: number };    // 第3章：精進の灯（0..max の小数）と、羂索に捕らわれたときの残りの息
 }

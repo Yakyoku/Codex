@@ -42,6 +42,11 @@ const HOWTO_HTML = `<div class="bd-howto-in">
   <div class="bd-howto-step"><div class="bd-howto-key">脇</div><div><b>千の手</b>：師が蓮の脇へ回り込んで打つことがある。輪の出る方へ向き直って「受」。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key">金</div><div><b>差しのべる手</b>：金に光る手は打ち込みではなく、花を差し出している。<b>打たずに「息」</b>で受け取ると花びら二枚。打つと花は散る。</div></div>
 </div>
+<h3 class="bd-howto-sub">第五章　<ruby>文殊<rt>もんじゅ</rt></ruby>・<ruby>普賢<rt>ふげん</rt></ruby> ― <ruby>智慧<rt>ちえ</rt></ruby></h3>
+<div class="bd-howto-grid">
+  <div class="bd-howto-step"><div class="bd-howto-key">二</div><div><b>二人の師</b>：<ruby>文殊<rt>もんじゅ</rt></ruby>の剣は「受」、<ruby>普賢<rt>ふげん</rt></ruby>の地を踏む波と払いは「躱」。二人は交互に来る。</div></div>
+  <div class="bd-howto-step"><div class="bd-howto-key shu">影</div><div><b><ruby>幻<rt>まぼろし</rt></ruby></b>（第二段から）：二人が同時に構えたら、どちらか一方は幻。<b>月は真の姿にだけ影を落とす</b>。足もとに影のある方の技に合わせる（剣なら「受」、払いなら「躱」）。見極めるたびに印可が大きく進む。</div></div>
+</div>
 <p class="bd-howto-pc">最初の一回は、時間が止まって教えてくれます。倒れても罰はなく、その段からやり直せます。<br>キーボード：移動 WASD／攻 J／重 K／受 L・Shift／躱 Space／息 E／一時停止 Esc。ゲームパッドにも対応。</p>
 <button class="bd-howto-go" type="button">はじめる</button>
 </div>`;
