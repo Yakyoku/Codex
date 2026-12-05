@@ -50,3 +50,15 @@ export function portraitSVG(who: 'op' | 'akari', mood: 'normal' | 'worry' | 'joy
   }
   return s.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" ');
 }
+
+// VR の全身マップの顔の窓（キャラクター⑳）：画面版の #akf と同じ出し分けを、CSS なしの独立した SVG で作る
+//   st：sleep（閉じたまぶた・結んだ口・z）／peek（ふだんは閉じたまぶた、pk の間だけ細く開く）／awake（開いた目・にっこり、bl でまばたき）
+export function akariFaceSVG(st: 'sleep' | 'peek' | 'awake', blink = false, pk = false) {
+  let s = rm(rm(AKARI_FACE_SVG, 'eyes'), 'mouth');
+  const open = st === 'awake' ? !blink : st === 'peek' && pk;
+  if (!open) s = rm(s, 'eo'); else s = rm(s, 'ez');
+  if (open && st === 'peek') s = s.replace('<g class="eo">', '<g class="eo" transform="translate(0 23.2) scale(1 .45) translate(0 -23.2)">');
+  if (st !== 'sleep') s = rm(s, 'zz');
+  if (st === 'awake') s = rm(s, 'mf').replace('</svg>', '<path d="M21.6 28.4q2.4 1.8 4.8 0" fill="none" stroke="#9a5a48" stroke-width="1.1" stroke-linecap="round"/></svg>');
+  return s.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" ');
+}

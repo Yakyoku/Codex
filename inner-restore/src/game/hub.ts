@@ -7,6 +7,11 @@ import { stageZones, stageProgress } from '../stages/zone';
 import type { Save } from '../core/save';
 const { uniform, color, float, mix, pow, saturate, dot, normalView, positionViewDirection, sin, positionWorld, uv, length, smoothstep, vertexColor, positionLocal, step, vec3, cos, vec2, abs, fract } = tsl;
 
+/** 模型と同じ時刻の表情（眠り・反応・目覚め、まばたき、まぶたが少し開く一瞬）。画面版と VR 版の顔の窓で共通 */
+export function faceState(m: { t: { value: unknown }; awake: unknown; react: unknown }) {
+  const t = m.t.value as number, fr = (x: number) => x - Math.floor(x), b = fr(t * 0.21), p = fr(t * 0.13);
+  return { st: (m.awake ? 'awake' : m.react ? 'peek' : 'sleep') as 'sleep' | 'peek' | 'awake', blink: !!m.awake && b < 0.06, peek: !!m.react && p > 0.02 && p < 0.11 };
+}
 export interface Organ { id: string; ja: string; stage: number; ready: boolean; at: THREE.Vector3; r: number; note: string }
 type J = Record<string, number[]>;
 /** 器官の位置（関節の位置から。患者の左は +x、正面は +z）。ステージの順はゲームの約束どおり */
@@ -151,10 +156,8 @@ export class HubView {
   /** 顔の窓（キャラクター⑯）のための、頭の画面上の位置と、模型と同じ時刻のまばたき・まぶたの動き */
   face() {
     const m = this.model; if (!m) return null; const r = this.el.getBoundingClientRect();
-    this.hv.copy(m.head).project(this.camera); const t = m.t.value as number, fr = (x: number) => x - Math.floor(x);
-    const b = fr(t * 0.21), p = fr(t * 0.13);
-    return { x: r.left + (this.hv.x * 0.5 + 0.5) * r.width, y: r.top + (0.5 - this.hv.y * 0.5) * r.height, front: this.hv.z < 1,
-      st: m.awake ? 'awake' : m.react ? 'peek' : 'sleep', blink: !!m.awake && b < 0.06, peek: !!m.react && p > 0.02 && p < 0.11 };
+    this.hv.copy(m.head).project(this.camera);
+    return { x: r.left + (this.hv.x * 0.5 + 0.5) * r.width, y: r.top + (0.5 - this.hv.y * 0.5) * r.height, front: this.hv.z < 1, ...faceState(m) };
   }
   render(renderer: THREE.WebGPURenderer, dt: number) {
     if (this.model) { this.model.t.value += dt; for (const m of this.model.marks) m.mesh.quaternion.copy(this.camera.quaternion); }

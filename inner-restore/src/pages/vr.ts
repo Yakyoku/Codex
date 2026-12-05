@@ -21,12 +21,12 @@ import tuning from '../data/tuning.json';
 import { haptic } from '../core/feel';
 import { speak, voiceSettings, isSpeaking } from '../core/voice';
 import { Diagnosis } from '../game/diagnosis';
-import { buildHubModel } from '../game/hub';
+import { buildHubModel, faceState } from '../game/hub';
 import { startI18n, tr } from '../core/i18n';
 import { RESIDENTS } from '../data/residents';
 import { residentGeo, sizeInfo, motionOf } from '../game/parade';
 import { modelSrc } from '../game/viewer';
-import { portraitSVG } from '../game/portraits';
+import { portraitSVG, akariFaceSVG } from '../game/portraits';
 
 const W = window as unknown as Record<string, unknown>;
 const errors: string[] = (W.__irErrors = []) as string[];
@@ -224,6 +224,22 @@ async function main() {
   hands[0].ray.add(guide, guide.target);
   const diag = new Diagnosis(stage.health, stage.size as [number, number], stage.floorHeight, (x: number, z: number) => stage.causeAt(x, z), 0.8, stage.plugs); stage.scene.add(diag.group);
   let hubVR: Awaited<ReturnType<typeof buildHubModel>> | null = null; const hq = new THREE.Quaternion();
+  // 全身マップの顔の窓（キャラクター⑳：画面版の #akf と同じ）。浮かべた人体の頭の横に、灯先生の大きな顔と様子の札。頭へ細い光の線
+  const akP = new Panel(720, 300, 0.72 * K), akLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicNodeMaterial({ color: 0xffc890, transparent: true, opacity: 0.55, depthTest: false }));
+  akLine.renderOrder = 61; akLine.frustumCulled = false; akLine.visible = false; stage.scene.add(akP.mesh, akLine);
+  const AKF_TX: Record<string, string> = { sleep: '眠っています。脳を治すと、表情が戻ってきます', peek: 'ときどき、まぶたが動きます', awake: '目を覚ましました' };
+  const akImg = new Map<string, HTMLImageElement>(); let akKey = '';
+  const headW = new THREE.Vector3(), akTo = new THREE.Vector3();
+  function drawAk(st: 'sleep' | 'peek' | 'awake', blink: boolean, pk: boolean) {
+    const key = `${st}-${blink ? 1 : 0}-${pk ? 1 : 0}`; let im = akImg.get(key);
+    if (!im) { im = new Image(); im.onload = () => { akKey = ''; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(akariFaceSVG(st, blink, pk)); akImg.set(key, im); }
+    if (key === akKey || !im.complete || !im.naturalWidth) return; akKey = key;
+    const c = akP.ctx; c.clearRect(0, 0, akP.w, akP.h); c.fillStyle = 'rgba(8,14,18,0.8)'; c.beginPath(); c.roundRect(4, 4, akP.w - 8, akP.h - 8, 146); c.fill();
+    c.save(); c.beginPath(); c.arc(150, 150, 124, 0, Math.PI * 2); c.clip(); c.drawImage(im, 26, 26, 248, 248); c.restore();
+    c.strokeStyle = st === 'awake' ? '#ffc890' : '#ffc89066'; c.lineWidth = 4; c.beginPath(); c.arc(150, 150, 125, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = '#ffc890'; c.font = `44px ${FONT}`; c.fillText(tr('灯先生'), 300, 112);
+    c.fillStyle = '#c4d2d8'; c.font = `30px ${FONT}`; akP.wrap(tr(AKF_TX[st]), 300, 166, 390, 42); akP.tex.needsUpdate = true;
+  }
   let wasHit = false, scanWas = false, diagT = 0, lastStep = -1;
   const healAt = (i: number) => { const pl = stage.plugs[i]; if (pl) healfx.play(new THREE.Vector3(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z), pl.p.z), true); };
   // 手のひらの住人（2026-12-05）：閉塞点がほぐれると、左の手のひらに、話した住人の小さな模型が乗る。上に名前・ひとこと・大きさの札。
@@ -353,11 +369,18 @@ async function main() {
       d.y = 0; d.normalize(); patP.mesh.position.copy(v).addScaledVector(d, 1.8 * K); patP.mesh.position.y += 0.1 * K; patP.mesh.lookAt(v); patP.mesh.scale.setScalar(1.6); patP.mesh.visible = true;   // プレイヤーは動かさず、窓を目の前に出す
     }
     if (hubVR) { hubVR.t.value += dt; camera.getWorldQuaternion(hq); for (const m of hubVR.marks) m.mesh.quaternion.copy(hq); hubVR.group.rotation.y += dt * 0.15; }
+    if (hubVR) {   // 顔の窓：頭の横（視界のまん中の側）に浮かべ、こちらを向かせる（模型と同じ時刻で表情を変える）
+      const f = faceState(hubVR); drawAk(f.st, f.blink, f.peek);
+      hubVR.group.localToWorld(headW.copy(hubVR.head)); const side = akTo.set(v.z - headW.z, 0, headW.x - v.x).normalize();
+      akP.mesh.position.copy(headW).addScaledVector(side, 0.55 * K); akP.mesh.position.y += 0.16 * K; akP.mesh.lookAt(v); akP.mesh.visible = akKey !== '';
+      const g = akLine.geometry.attributes.position as THREE.BufferAttribute; akTo.copy(headW).sub(akP.mesh.position).setY(0).normalize().multiplyScalar(0.3 * K).add(akP.mesh.position);   // 窓の頭がわのふちから
+      g.setXYZ(0, akTo.x, akTo.y, akTo.z); g.setXYZ(1, headW.x, headW.y, headW.z); g.needsUpdate = true; akLine.visible = akP.mesh.visible;
+    }
     audio.update(mean, stage.flowing(), firing, stage.u.heartPhase.value as number);
     renderer.render(stage.scene, camera);
     hud.tick(); W.__irFrames = ((W.__irFrames as number) || 0) + 1;
   });
-  W.__stage = stage; W.__rig = rig; W.__palm = showPalm; W.__say = say; W.__subCanvas = subP.canvas;
+  W.__stage = stage; W.__rig = rig; W.__palm = showPalm; W.__say = say; W.__subCanvas = subP.canvas; W.__akCanvas = akP.canvas;
   W.__irReady = { backend: backendLabel, supported };
 }
 main().catch((e) => { errors.push(String(e)); console.error(e); });
