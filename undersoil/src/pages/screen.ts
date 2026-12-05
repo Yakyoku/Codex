@@ -356,6 +356,11 @@ async function main() {
     }
     const v = p.clone().addScaledVector(base, dist); pushOut(v, world.colliders, 1.0); return v;
   };
+  // 生き物に会いに行く間は、本物の明視野の写真に寄せる（ステージ2 と同じ）：奥を明るいもやで抜き、明るい地に半透明の体の暗いふちが浮かぶ。
+  // コルポダとクマムシだけ（細菌は小さく暗い棒で、明るい地では見えにくくなるので暗い地のまま）。1 秒ほどでなめらかに切り替える
+  const bfScene = game.scene, bfFog = bfScene.fog as THREE.FogExp2, bfC0 = bfFog.color.clone(), bfD0 = bfFog.density, bfBright = new THREE.Color(0xc9c3b4);
+  let bfK = 0, bfWant = 0, bfDist = 10;
+  const brightStep = (dt: number) => { if (bfK === bfWant) return; bfK = bfWant > bfK ? Math.min(bfWant, bfK + dt * 1.2) : Math.max(bfWant, bfK - dt * 1.2); bfFog.color.lerpColors(bfC0, bfBright, bfK); (bfScene.background as THREE.Color).copy(bfFog.color); bfFog.density = bfD0 + (0.33 / bfDist - bfD0) * bfK; };
   const beginVisit = (id: string, t: (() => Target) | null) => {
     if (!t || !touring) return; const first = t(); if (!first) return;
     const dist = VIEW[id] ?? 6, pos = viewFor(first.p, dist, first.view);
@@ -364,10 +369,11 @@ async function main() {
     if (id === 'bacillus-subtilis') game.swarm.highlight(first.p); if (id === 'pseudomonas-fluorescens') game.swarm2.highlight(first.p);
     game.lights.fill.intensity = 7 + Math.min(60, dist * 0.9) * (dist < 20 ? 0.6 : 2);   // 近い生き物は、照らしすぎると白く飛ぶ
     visit = { get: t, dist, pos, anchor: first.p.clone(), ret: camera.position.clone(), retQ: camera.quaternion.clone() };
+    if (id === 'colpoda' || id === 'paramacrobiotus-metropolitanus') { bfDist = dist; bfWant = 1; }
     underFocus.value = Math.min(underFocus.value, Math.max(1.2, dist * 0.25));   // ピント送りの始まり：いったん手前に
     if (camera.position.distanceTo(pos) > 12) { fade.classList.add('on'); setTimeout(() => { if (visit) { camera.position.copy(visit.pos); const f = visit.get(); if (f) camera.lookAt(f.p); } fade.classList.remove('on'); }, 700); }
   };
-  const endVisit = () => { game.lights.fill.intensity = 7; game.swarm.highlight(null); game.swarm2.highlight(null); if (!visit) return; const v = visit; visit = null; setTimeout(() => { camera.near = 0.08; camera.updateProjectionMatrix(); }, 700); if (camera.position.distanceTo(v.ret) > 12) { fade.classList.add('on'); setTimeout(() => fade.classList.remove('on'), 700); } };
+  const endVisit = () => { bfWant = 0; game.lights.fill.intensity = 7; game.swarm.highlight(null); game.swarm2.highlight(null); if (!visit) return; const v = visit; visit = null; setTimeout(() => { camera.near = 0.08; camera.updateProjectionMatrix(); }, 700); if (camera.position.distanceTo(v.ret) > 12) { fade.classList.add('on'); setTimeout(() => fade.classList.remove('on'), 700); } };
   const enc = makeEncounters([
     { id: 'sand', when: () => mode === 'soil' && started && !!grain('quartz')(), target: grain('quartz') },
     { id: 'aggregate', when: () => mode === 'soil' && started && !!grain('aggregate')(), target: grain('aggregate') },
@@ -429,6 +435,7 @@ async function main() {
   const frame = (now: number) => {
     if (hidden || zukanOpen) return;
     const t = fixedT !== null ? Number(fixedT) : now / 1000; const dt = (last ? Math.min(0.1, (now - last) / 1000) : 0) * FAST; last = now; const dtv = hitStop > 0 ? dt * 0.25 : dt; gameT += dt; W.__gameT = gameT; hitStop = Math.max(0, hitStop - dt / FAST);   // ?fast=N：通しの自動確認用の早回し
+    brightStep(dt);
     camera.quaternion.multiply(driftQ.invert()); driftQ.identity();   // 前のコマの手持ちの揺れを戻す
     if (dbg) { const v = (W.__pos as number[] | undefined) ?? dbg.split(',').map(Number);   // 確認用：W.__pos で、あとから置き直せる
     camera.position.set(v[0], v[1], v[2]); camera.lookAt(v[3], v[4], v[5]); }
