@@ -41,6 +41,8 @@ let z = null; for (let i = 0; i < 90; i++) { z = await ev(() => ({ zone: window.
 ok('満ちると新しい根毛が生える', z.zone >= 1 && z.done, JSON.stringify(z));
 // 区域 2：乾いた所の印が出て、タップすると水がつながる
 await page.goto(ORIGIN + '/stage2/?zone=2&wet=1&nopost&renderer=webgl2&water=1'); await waitReady(page, 'ready', 400000); await page.waitForTimeout(6000);
+// 2026-12-05：印は毎コマ置き直すので、1 fps 未満のときは 6 秒では出ていないことがある。出るまで最大 60 秒待つ
+for (let i = 0; i < 30 && !(await ev(() => window.__state.marks > 0)); i++) await page.waitForTimeout(2000);
 let w0 = await ev(() => ({ area: window.__state.area, dry: window.__state.dry, marks: window.__state.marks }));
 ok('区域 2 が開き、乾いた所が 3 つ', w0.area === 2 && w0.dry.length === 3 && w0.marks > 0, JSON.stringify(w0));
 // 線虫は水の膜の中しか泳げない（GDD 10.3.1 の 4）：水をまく前は、動いている線虫が乾いた所に入らない
@@ -57,7 +59,9 @@ ok('乾いた所に水をまくと、水の膜がつながる', w1.wet >= 1 && w
 { const r = await ev(() => { const st = window.__s2; st.flows.set(true); for (let i = 0; i < 400; i++) st.update(0.1); const g = st.dwellers.goal, u = st.dwellers.wormU(); const sp = st.dwellers.spots()[st.dwellers.counts.amoeba]; const fed0 = st.flows.fed;
     const V = st.camera.position.constructor; st.sugarAt(new V(sp[0], sp[1], sp[2])); for (let i = 0; i < 60; i++) st.update(0.1); return { g, u, fed0, fed1: st.flows.fed }; });
   ok('区域 2 の通し：線虫が集まりに着き、そばの糖で食べ始める', r.u.some((u) => Math.abs(u - r.g) <= 0.035) && r.fed1 > r.fed0, JSON.stringify(r)); }
-ok('水がつながると、止まっていた線虫も動き出す', w1.dry.length > 0 || w1.stalled === 0, JSON.stringify({ stalled: w1.stalled, dry: w1.dry }));
+// 2026-12-05：水をまいた直後の値は、線虫の更新が 1 コマ遅れて古いことがある（ヘッドレスは 1 fps）。区域 2 の通しで時間を進めたあとに読み直す
+{ const w2 = await ev(() => ({ dry: window.__state.dry, stalled: window.__state.dwellers.stalled }));
+  ok('水がつながると、止まっていた線虫も動き出す', w2.dry.length > 0 || w2.stalled === 0, JSON.stringify({ before: w1.stalled, stalled: w2.stalled, dry: w2.dry })); }
 // 自分で動く（区域 2 の 3 の後半）：?free で始め、W を押し続けると前へ進み、粒にめりこまない
 await page.goto(ORIGIN + '/stage2/?zone=2&wet=1&nopost&renderer=webgl2&free=1'); await waitReady(page, 'ready', 400000); await page.waitForTimeout(3000);
 const f0 = await ev(() => ({ free: window.__state.free, cam: window.__state.cam }));

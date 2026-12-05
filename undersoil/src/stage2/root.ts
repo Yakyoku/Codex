@@ -38,7 +38,11 @@ export function buildRoot(spec: { a: number[]; b: number[]; radius: number }, co
     // 2026-12-03：タイルのように見えないよう、列ごとに細胞の長さ（10〜15 単位）とずれを変え、境目を細く・浅くした
     const row = u.y.mul((2 * Math.PI * R) / 1.8), rid = row.floor();
     const rlen = fract(rid.mul(0.618).add(0.13)).mul(5.0).add(10.0);
-    const cl = u.x.mul(L).div(rlen).add(fract(rid.mul(0.37)).add(mx_noise_float(vec3(u.x.mul(6.0), rid, 0)).mul(0.25)));
+    // 2026-12-05：根の先（根冠と分裂組織）は細胞が小さく、ほぼ正方形（約 15〜20 µm）。伸長帯で縦に伸びて、根毛の出る所では 100 µm 以上になる。
+    // 先へ行くほど細胞の数を 5.5 倍まで増やす（細胞の数＝細胞の長さの逆数を u で積分した値。こうしないと境目がゆがむ）
+    const ta = 0.84, tw = 0.13, tk = 4.5, tt = saturate(u.x.sub(ta).div(tw));
+    const dens = u.x.add(float(tk).mul(tt.pow(3).sub(tt.pow(4).mul(0.5)).mul(tw).add(u.x.sub(ta + tw).max(0.0))));
+    const cl = dens.mul(L).div(rlen).add(fract(rid.mul(0.37)).add(mx_noise_float(vec3(u.x.mul(6.0), rid, 0)).mul(0.25)));
     const cx = fract(cl), cy = fract(row.add(mx_noise_float(vec3(u.x.mul(18.0), u.y.mul(4.0), 1)).mul(0.12)));
     const wall = smoothstep(0.035, 0.0, cx.min(oneMinus(cx))).max(smoothstep(0.08, 0.0, cy.min(oneMinus(cy))));
     const tone = mx_noise_float(vec3(u.x.mul(40.0), u.y.mul(9.0), 0)).mul(0.5).add(0.5);
