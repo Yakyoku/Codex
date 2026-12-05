@@ -7,7 +7,7 @@ import * as THREE from 'three/webgpu';
 // 板は幅 1024 px を約 0.95 m 先に 0.9 m で出すので、1 px は約 0.9 mm。いちばん小さい段（22 px、約 2 cm）でも Quest 3 で読める大きさにする
 const FS = { xs: 22, s: 28, m: 30, xl: 50 };
 const FONT = '"Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif';
-const C = { bg: 'rgba(16,13,10,.93)', ink: '#efe6d8', dim: '#a39683', sub: '#bfb3a0', accent: '#d9a45b', line: 'rgba(217,164,91,.7)', leaf: '#9ccf7a', ask: '#ffd678', askInk: '#fff0cc', askBg: 'rgba(255,214,120,.12)' };
+const C = { bg: 'rgba(16,13,10,.93)', ink: '#efe6d8', dim: '#a39683', sub: '#bfb3a0', accent: '#d9a45b', line: 'rgba(217,164,91,.7)', leaf: '#9ccf7a', ask: '#ffd27a', askInk: '#fff0cc', askBg: 'rgba(255,214,120,.12)' };
 const font = (px: number, style = '') => `${style ? style + ' ' : ''}${px}px ${FONT}`;
 
 export type PanelContent = { tag?: string; title: string; sub?: string; size?: string; body?: string; ask?: string; foot?: string; img?: HTMLImageElement | null; credit?: string; accent?: string };

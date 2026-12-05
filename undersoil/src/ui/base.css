@@ -1,6 +1,6 @@
 :root {
   --bg: #0b0907; --ink: #efe6d8; --dim: #a39683; --line: rgba(239, 230, 216, .16);
-  --accent: #d9a45b; --leaf: #9ccf7a; --panel: rgba(18, 14, 10, .72); --panel-strong: rgba(16, 13, 10, .9);
+  --accent: #d9a45b; --gold: #ffd27a; --amber: #e7b36a; --ink-soft: #d8cdb9; --ink-mute: #b9ad98; --leaf: #9ccf7a; --panel: rgba(18, 14, 10, .72); --panel-strong: rgba(16, 13, 10, .9);
   /* 角の丸さは 3 段だけ（2026-12-03、自己評価「色とデザイン」）：小＝札・目盛り、中＝ボタン・枠、大＝板 */
   --r-s: 6px; --r-m: 12px; --r-l: 14px;
   /* 文字の大きさは 7 段だけ（2026-12-05、自己評価「色とデザイン」）：いちばん小さい札でも 10px（子どもが読める大きさ）。画面の幅に合わせて段ごとに伸び縮みする。
