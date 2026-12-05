@@ -71,6 +71,8 @@ export interface HudState {
   breath: number;     // 呼吸の輪 0..1（0=吸い始め, 0.5=吐き始め）
   breathLabel: '' | '阿' | '吽';
   hint: string;       // 操作の手がかり（空なら非表示）
+  anger?: number;     // 第1章：怒りの火 0..1（無ければ非表示）
+  lost?: boolean;     // 第1章：怒りの火が満ちて「我を失う」
 }
 export interface TitleOpts { canContinue: boolean; vrSupported: boolean }
 export type TitleChoice = 'new' | 'howto' | 'continue' | 'vr' | 'chapters' | 'zukan' | 'settings' | 'gallery';

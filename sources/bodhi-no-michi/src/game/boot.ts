@@ -195,11 +195,12 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
   // ── 確認用の窓口（自動操作・画面写真） ──
   const api = {
     game, stage, save: () => save, fps: () => fps, info: () => stage.info(),
-    state: () => ({ scr, mode: game.mode, phase: game.phase, inka: +game.inka.toFixed(2), mind: +game.mind.toFixed(2), body: +game.body.toFixed(2), pos: game.monk.pos.toArray().map(v => +v.toFixed(1)), stats: game.stats, time: +game.time.toFixed(1), fps: +fps.toFixed(0), ...stage.info() }),
+    state: () => ({ scr, mode: game.mode, phase: game.phase, inka: +game.inka.toFixed(2), mind: +game.mind.toFixed(2), body: +game.body.toFixed(2), pos: game.monk.pos.toArray().map(v => +v.toFixed(1)), stats: game.stats, time: +game.time.toFixed(1), ...('anger' in game ? { anger: +(game as unknown as { anger: number }).anger.toFixed(2), angerLog: (game as unknown as { angerLog: unknown }).angerLog } : {}), fps: +fps.toFixed(0), ...stage.info() }),
     begin, pause,
   };
   (window as unknown as { __game: typeof api }).__game = api;
   if (q.get('bot') === '1') game.bot = true;
+  if (q.get('rash') === '1') (game as unknown as { rash: boolean }).rash = true;
   if (q.get('auto')) { ui.hideTitle(); await begin(q.get('auto') as 'begin' | 'jizo' | 'court'); }
   if (q.get('ui') === '0') uiRoot.style.display = 'none';
   if (q.get('cam')) { const c = q.get('cam')!.split(',').map(Number); ui.hideTitle(); scr = 'photo'; const d = new THREE.Vector3(c[0] - c[3], c[1] - c[4], c[2] - c[5]); ph.tgt.set(c[3], c[4], c[5]); ph.dist = d.length(); ph.yaw = Math.atan2(d.x, d.z); ph.pitch = Math.asin(d.y / ph.dist); stage.camera.fov = +(q.get('fov') ?? 50); stage.camera.updateProjectionMatrix(); G.uFocus.value.set(0, 3, -8, 14); for (let i = 0; i < 150; i++) game.idle(0.03); setInterval(() => game.idle(0.016), 16); }

@@ -6,11 +6,83 @@ import { Prologue } from './prologue';
 import { buildAshura, ashuraGroundY } from '../scenes/ashura';
 import { createMonk, createNio, createAshura, ASHURA_STAND, MONK_IDLE } from './actors';
 import type { PrologueScene } from '../scenes/prologue';
+import type { InputState, HudState } from './contracts';
 
 type Deity = Prologue['nio'][number];
 
 export class AshuraChapter extends Prologue {
   private started = false;
+  /** 怒りの火（瞋）0..1：隙のない所を打つ・打ち急ぐと上がり、受けきる・調息・静かに立つと鎮まる */
+  anger = 0; lostT = 0; angerLog = { rise: 0, lost: 0, blocked: 0 };
+  private lastHitT = -9;
+
+  private raise(v: number, why: string): void {
+    if (this.lostT > 0 || this.mode !== 'trial') return;
+    this.anger = Math.min(1, this.anger + v); this.angerLog.rise++;
+    if (this.anger >= 1) {
+      this.lostT = 3.5; this.angerLog.lost++; this.mind = Math.min(this.mind, 0.3);
+      this.judge('我を失う', '怒りの火が満ちた ― 打たずに、息を整えよ', 'bad');
+      this.audio.sfx('windup', { gain: 0.8, pitch: 0.6 });
+    } else if (why && this.anger > 0.55) this.setHint(why, 3);
+  }
+
+  override update(rdt: number, inp: InputState): void {
+    // 我を失っているあいだは、打ちが勝手に出る（受けも躱しも遅れる）
+    if (this.lostT > 0 && this.mode === 'trial' && !this.tut) {
+      inp = { ...inp, held: { ...inp.held, guard: false }, pressed: { ...inp.pressed, dodge: false, light: inp.pressed.light || Math.random() < rdt * 1.2 } };
+    }
+    super.update(rdt, inp);
+    const dt = rdt;
+    if (this.lostT > 0) { this.lostT -= dt; if (this.lostT <= 0) { this.anger = 0.45; this.setHint('火が静まった。受けて、待つ', 4); } return; }
+    // 鎮まり：調息で速く、静かに立てば少しずつ、受けの構えでも少し
+    const k = this.ps === 'breathe' ? 0.32 : this.ps === 'guard' ? 0.07 : this.ps === 'free' && this.monk.vel.length() < 0.3 ? 0.05 : 0.02;
+    this.anger = Math.max(0, this.anger - dt * k);
+  }
+
+  protected override tryHit(heavy: boolean): void {
+    const d = this.nearestActive();
+    if (!d || this.mode !== 'trial') { super.tryHit(heavy); return; }
+    const mk = this.monk, near = d.h.pos.distanceTo(mk.pos) < 5.2;
+    const rushed = this.time - this.lastHitT < 0.9; this.lastHitT = this.time;
+    if (d.st === 'open') {
+      // 怒りの一手は届かない：火が高い（または我を失っている）ときの返しは印可を進めない
+      if (this.anger >= 0.6 || this.lostT > 0) {
+        const before = this.inka; super.tryHit(heavy); this.inka = before; this.angerLog.blocked++;
+        this.judgeQ.pop(); this.judgeLog.pop();
+        this.judge('届かない', '怒りで打った一手は届かない ― 火を鎮めてから', 'bad');
+        this.raise(0.1, '');
+        return;
+      }
+      super.tryHit(heavy);
+      this.anger = Math.max(0, this.anger - 0.12);
+      return;
+    }
+    super.tryHit(heavy);
+    if (near) this.raise((heavy ? 0.24 : 0.16) + (rushed ? 0.1 : 0), '隙のない所を打てば、火が上がる ―「受」で待つ');
+  }
+
+  protected override parried(d: Parameters<Prologue['parried']>[0], perfect: boolean): void {
+    super.parried(d, perfect);
+    if (this.mode === 'trial') this.anger = Math.max(0, this.anger - (perfect ? 0.14 : 0.07));
+  }
+
+  /** 自動操作：忍辱の手本（隙のない所は打たず、火が上がれば息を整える）。rash=true なら打ち急ぐ悪い手本 */
+  rash = false;
+  protected override botInput(inp: InputState): InputState {
+    const o = super.botInput(inp);
+    if (this.mode !== 'trial' || this.busy) return o;
+    const open = this.nio.some(x => x.st === 'open' && x.t > 0);
+    if (this.rash) { if (this.ps === 'free' && Math.random() < 0.15) o.pressed.light = true; return o; }
+    if ((o.pressed.light || o.pressed.heavy) && !open) { o.pressed.light = o.pressed.heavy = false; }
+    const busyIn = Object.values(o.pressed).some(Boolean) || o.held.guard;
+    if (!busyIn && this.anger > 0.3) o.held.breathe = true;
+    return o;
+  }
+
+  override hud(): HudState {
+    const h = super.hud();
+    return { ...h, anger: this.mode === 'trial' ? this.anger : undefined, lost: this.lostT > 0 };
+  }
 
   override async load(progress: (p: number, label: string) => void): Promise<void> {
     progress(0.1, '紙を湿らせています');
@@ -76,7 +148,7 @@ export class AshuraChapter extends Prologue {
   }
 
   protected override async beginPhase(n: number): Promise<void> {
-    this.phase = n; this.mode = 'trial'; this.inka = 0;
+    this.phase = n; this.mode = 'trial'; this.inka = 0; this.lostT = 0; this.anger = Math.min(this.anger, 0.3);
     this.audio.setPhase(n);
     const [a, b] = this.nio;
     a.active = true; b.active = false; b.st = 'rest';

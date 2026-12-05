@@ -1165,3 +1165,18 @@ html, body {
 /* 試練の最初に HUD の説明が出ている間は、合図をその下へずらす */
 #ui:has(.bd-hud.is-intro) .bd-cue { top: calc(var(--st) + 124px); }
 @media (max-height: 430px) { #ui:has(.bd-hud.is-intro) .bd-cue { top: calc(var(--st) + 100px); } }
+
+/* 第1章：怒りの火（瞋）。体の目盛りの下に、朱の筆の線で */
+.bd-anger { display: flex; align-items: center; gap: 8px; padding-top: 2px; font-size: 18px; line-height: 1; color: var(--shu); }
+.bd-anger-k { font-weight: 600; }
+.bd-anger-track { position: relative; display: block; width: clamp(84px, 15vw, 132px); height: 6px; }
+.bd-anger-track::before { content: ''; position: absolute; inset: 0; background: var(--stroke-shu) center / 100% 100% no-repeat; opacity: 0.16; }
+.bd-anger-fill { position: absolute; inset: 0; overflow: hidden; transform-origin: left center; transform: scaleX(0); transition: transform 0.2s ease-out; }
+.bd-anger-fill::before { content: ''; position: absolute; inset: 0; background: var(--stroke-shu) center / 100% 100% no-repeat; }
+.bd-anger.is-hot .bd-anger-k { animation: bd-flicker 0.5s ease-in-out infinite alternate; }
+@keyframes bd-flicker { from { opacity: 1; transform: scale(1); } to { opacity: 0.6; transform: scale(1.12); } }
+/* 我を失う：紙の端から朱がにじむ */
+.bd-lost { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.6s ease;
+  background: radial-gradient(ellipse at center, rgba(200, 69, 46, 0) 45%, rgba(200, 69, 46, 0.28) 75%, rgba(170, 40, 30, 0.5) 100%); }
+.bd-lost.is-on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .bd-anger.is-hot .bd-anger-k { animation: none; } }

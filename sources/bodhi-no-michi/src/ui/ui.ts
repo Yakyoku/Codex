@@ -220,6 +220,9 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
   const breathLabel = q<HTMLElement>('.bd-breath-label');
   const hintEl = q<HTMLElement>('.bd-hint');
 
+  // 第1章：怒りの火（瞋）。値が来たときだけ作る
+  let angerEl: HTMLElement | null = null, angerFill: HTMLElement | null = null, lastAnger = -1, lastLost = false;
+  const lostVeil = el('div', 'bd-lost'); root.appendChild(lostVeil);
   // 前回の値（変わったときだけ DOM に触る）
   let capShown = false;
   const last = { visible: false, mind: -1, body: -1, inka: -1, petals: -1, phaseOn: false, phaseName: '', breath: -1, label: '', hint: '', showBreath: true };
@@ -241,6 +244,15 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
       ensoMud.style.opacity = (1 - v).toFixed(3);
       hudTl.classList.toggle('is-low', v < 0.4);
     }
+    if (s.anger !== undefined) {
+      if (!angerEl) {
+        angerEl = el('div', 'bd-anger', '<span class="bd-anger-k">瞋</span><span class="bd-anger-track"><i class="bd-anger-fill"></i></span>');
+        hudTl.appendChild(angerEl); angerFill = angerEl.querySelector('.bd-anger-fill');
+      }
+      const a = Math.round(clamp01(s.anger) * 50);
+      if (a !== lastAnger) { lastAnger = a; angerFill!.style.transform = `scaleX(${a / 50})`; angerEl.classList.toggle('is-hot', a >= 30); }
+    }
+    if (!!s.lost !== lastLost) { lastLost = !!s.lost; lostVeil.classList.toggle('is-on', lastLost); }
     const body = Math.round(clamp01(s.body) * 100);
     if (body !== last.body) {
       last.body = body;
