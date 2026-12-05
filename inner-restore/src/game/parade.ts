@@ -59,7 +59,7 @@ export class Parade {
   private at = new THREE.Vector3(); private ctr = new THREE.Vector3();
   /** 数あてクイズの答えを待つ間は、消えずに回り続ける（最長 25 秒） */
   hold = false;
-  private off: number | null = null;
+  private off: number | null = null; private nmul = 1; private tmp = new THREE.Vector3(); private tmp2 = new THREE.Vector3();
   constructor(private floor: (x: number, z: number) => number) {}
   /** お祝いを始める。出せたら仲間の数と動き方を返す */
   async play(id: string, at: THREE.Vector3, delay = 0.6): Promise<{ n: number; kind: Motion; quiz: boolean } | null> {
@@ -80,7 +80,7 @@ export class Parade {
   get active() { return this.items.length > 0; }
   private clear() { for (const it of this.items) this.group.remove(it.m); this.items = []; this.mat?.dispose(); this.mat = null; }
   /** fwd：カメラの向き（水平）。輪は見ている向きの、潜行士のすぐ先に集まる（坂の上や横に行って見えなくならないように） */
-  update(dt: number, diver: THREE.Vector3, fwd?: THREE.Vector3) {
+  update(dt: number, diver: THREE.Vector3, fwd?: THREE.Vector3, cam?: THREE.Camera) {
     if (!this.items.length) return;
     this.t += dt; const t = this.t;
     if (this.hold && t > this.life - 1.2 && t < 25) this.life = t + 1.2;
@@ -95,11 +95,31 @@ export class Parade {
     if (fwd && Math.hypot(fwd.x, fwd.z) > 0.1) {
       const f = Math.hypot(fwd.x, fwd.z), fx = fwd.x / f, fz = fwd.z / f;
       // 坂では、見ている向きの左右 25° までで、いちばん平らな向きに輪を作る（坂の上に行って画面からはみださないように）。向きは最初に一度だけ決める
-      if (this.off === null) { let best = Infinity; this.off = 0; for (const o of [0, -0.25, 0.25, -0.45, 0.45]) { const c = Math.cos(o), sn = Math.sin(o), x = diver.x + (fx * c - fz * sn) * near, z = diver.z + (fx * sn + fz * c) * near; const sc = Math.abs(this.floor(x, z) - diver.y) + Math.abs(o) * 1.5; if (sc < best) { best = sc; this.off = o; } } }
+      // 第2版（キャラクター㉕）：輪の上の 8 点で選ぶ。カメラがあれば画面に写した位置で、画面の外（上は吹き出し・左上は計器の下）と、潜行士の姿に重なる所を嫌う。
+      //   なければ床の高さで（坂の上・深い谷を嫌う）。向きは左右 40° まで、距離は 1〜2 倍から。最初に一度だけ決める（絨毛の丸い山で、3 か所中 2 か所がはみだしていた）
+      if (this.off === null) {
+        let best = Infinity; this.off = 0; this.nmul = 1; const p = this.tmp, dvp = this.tmp2.set(diver.x, diver.y + 1, diver.z);
+        if (cam) { cam.updateMatrixWorld(); dvp.project(cam); }
+        for (const m of [1, 1.3, 1.6, 2]) for (const o of [0, -0.25, 0.25, -0.45, 0.45, -0.7, 0.7]) {
+          const c = Math.cos(o), sn = Math.sin(o), ux = fx * c - fz * sn, uz = fx * sn + fz * c, cx = diver.x + ux * near * m, cz = diver.z + uz * near * m;
+          let sc = Math.abs(o) * 0.8 + (m - 1) * 1.5;
+          for (let q = 0; q < 8; q++) {
+            const a = (q / 8) * Math.PI * 2, x = cx + Math.cos(a) * R, z = cz + Math.sin(a) * R, y = this.floor(x, z), dy = y - diver.y;
+            if (cam) {
+              p.set(x, y + s * 0.8, z).project(cam);
+              const ox = Math.max(0, Math.abs(p.x) - 0.82), oy = Math.max(0, p.y - 0.55, -0.85 - p.y), hit = Math.max(0, 0.2 - Math.abs(p.x - dvp.x)) * Math.max(0, 0.6 - Math.abs(p.y - dvp.y));
+              const hud = Math.max(0, -0.28 - p.x) * Math.max(0, p.y - 0.3);   // 左上の計器（区域名・倍率）の下
+              sc += (ox + oy) * 12 + (p.z > 1 ? 20 : 0) + hit * 220 + hud * 40;
+              p.set(x, y + s * 2, z).project(cam); sc += Math.max(0, p.y - 0.9) * 6;   // 背の高い住人（立てた赤血球）の頭が画面の上で切れないように
+            } else sc += dy > 0 ? dy * 1.6 : dy < -1.2 ? (-dy - 1.2) * 1.2 : 0;
+          }
+          if (sc < best) { best = sc; this.off = o; this.nmul = m; }
+        }
+      }
       const c = Math.cos(this.off), sn = Math.sin(this.off); dx = (fx * c - fz * sn) * d; dz = (fx * sn + fz * c) * d;
     }   // 輪の手前のふちが、潜行士の 1.5〜2µm 先（カメラの前はふさがない）   // 輪がカメラの前をふさがず、吹き出しより下（画面の中ほど）に収まって、全部数えられる距離
     const k = THREE.MathUtils.smoothstep(t, 0.6, 3.4);
-    this.ctr.set(THREE.MathUtils.lerp(this.at.x, diver.x + (dx / d) * near, k), 0, THREE.MathUtils.lerp(this.at.z, diver.z + (dz / d) * near, k));
+    const nr = near * (this.tier === 'ring' ? this.nmul : 1); this.ctr.set(THREE.MathUtils.lerp(this.at.x, diver.x + (dx / d) * nr, k), 0, THREE.MathUtils.lerp(this.at.z, diver.z + (dz / d) * nr, k));
     const rise = THREE.MathUtils.smoothstep(t, 0, this.tier === 'giant' ? 2.2 : 0.6);   // 床から、ぽんと出てくる（大きな住人は、ゆっくり立ちあがる）
     if (this.tier !== 'ring') {
       // 列（9〜30µm）：見ている向きの前方 near に、横一列。左から歩いて入り、まん中で止まってこちらを向く。帰りは右へ歩いて去る
