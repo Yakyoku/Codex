@@ -1224,3 +1224,6 @@ html, body {
 .bd-petal.is-give .bd-petal-l { animation: bd-give 0.8s ease-out; }
 @keyframes bd-give { 0% { transform: scale(1.35); color: #e6a42a; } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .bd-petal.is-full .bd-petal-h, .bd-petal.is-give .bd-petal-l { animation: none; } }
+/* 試練の最初の HUD 説明のあいだは、左上の章ごとの札（戒・定・委・灯・花びら）を隠して重ならないように */
+.bd-precept, .bd-lamp, .bd-petal { transition: opacity 0.5s ease; }
+.bd-hud.is-intro .bd-precept, .bd-hud.is-intro .bd-lamp, .bd-hud.is-intro .bd-petal { opacity: 0; }

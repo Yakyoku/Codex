@@ -66,7 +66,7 @@ export const N_SWEEP = (w: number, s: number): Pose => ({ hips: [0, -0.5 * w + 0
 export const N_STOMP = (w: number, s: number): Pose => ({ spine: [-0.2 * w + 0.4 * s, 0, 0], chest: [-0.3 * w + 0.45 * s, 0, 0], head: [0.3, 0, 0],
   armL: [0, -0.2, 0.9 * w - 1.6 * s], foreL: [0, 0, 1.2 * w - 0.9 * s], armR: [0, 0.2, -0.9 * w + 1.6 * s], foreR: [0, 0, -1.2 * w + 0.9 * s] });
 
-export interface PrologueHooks { onHowto(): Promise<void>; onCheckpoint(id: string): void; onZukan(id: string): Promise<void>; onInka(): Promise<void>; onDone(): void; difficulty(): Difficulty; vr(): boolean }
+export interface PrologueHooks { onHowto(): Promise<void>; onCheckpoint(id: string): void; onZukan(id: string): Promise<void>; onInka(): Promise<void>; onDone(): void; difficulty(): Difficulty; vr(): boolean; virtues?(): string[] }
 
 export class Prologue {
   scene!: PrologueScene; monk!: Monk; nio: Deity[] = [];
@@ -139,6 +139,10 @@ export class Prologue {
     this.audio.playChapter('prologue'); this.audio.setPhase(0);
     this.setHint(from === 'begin' ? '石段を上り、山門へ' : '');
   }
+  /** 授かった徳（これまでの章の印可）。徳はこの先の章の戦い方に少しずつ効く */
+  protected has(v: string): boolean { return this.hooks.virtues?.().includes(v) ?? false; }
+  private virtueShown = false;
+  private static readonly VIRTUE_FX: [string, string][] = [['kokyu', '呼吸'], ['ninniku', '忍辱'], ['jikai', '持戒'], ['shojin', '精進'], ['fuse', '布施'], ['chie', '智慧'], ['zenjo', '禅定'], ['yudaneru', '委ねる']];
   protected setHint(h: string, sec = 7): void { this.hint = h; this.hintT = sec; }
 
   // ───────── 毎フレーム ─────────
@@ -330,7 +334,7 @@ export class Prologue {
         if (Math.abs(cyc - 0.5) < dt / 6.4) this.audio.sfx('breathOut', { gain: 0.6 });
         mk.target = { ...P_BREATHE, chest: [0.05 - Math.sin(cyc * Math.PI * 2) * 0.05, 0, 0] }; mk.hipDrop = 0.02; mk.rate = 5;
         this.staffEuler.set(0, 0, 0);
-        const k = 1 + (this.virtue ? 0.5 : 0);
+        const k = 1 + (this.virtue || this.has('kokyu') ? 0.5 : 0);   // 徳「呼吸」：調息が深い
         this.mind = Math.min(1, this.mind + dt * 0.3 * k); this.body = Math.min(1, this.body + dt * 0.07 * k);
         break;
       }
@@ -357,7 +361,7 @@ export class Prologue {
       case 'hurt': {
         const k = 1 - sm(this.pt / 0.5); speed = 5 * k; wx = this.dodgeDir.x; wz = this.dodgeDir.z;
         mk.target = P_HURT; mk.rate = 18; mk.hipDrop = 0.12; this.staffEuler.set(0.5, 0, 0.3);
-        if (this.pt > 0.62) this.ps = 'free';
+        if (this.pt > (this.has('shojin') ? 0.45 : 0.62)) this.ps = 'free';   // 徳「精進」：崩されても、すぐに構え直せる
         break;
       }
       case 'sit': mk.target = P_SIT; mk.hipDrop = 0.5; mk.rate = 4; this.staffEuler.set(0.2, 0, 0.2); break;
@@ -440,7 +444,7 @@ export class Prologue {
       // 息が続くほど返しは深くなる（見事の連続：2連 ×1.25、3連以上 ×1.5）。二尊同時の隙なら ×1.3
       const chainMul = this.chain >= 3 ? 1.5 : this.chain >= 2 ? 1.25 : 1;
       const twin = this.nio.filter(x => x.st === 'open').length >= 2 ? 1.3 : 1;
-      this.inka = Math.min(1, this.inka + (heavy ? 0.34 : 0.26) * (d.bigOpen ? 1.5 : 1) * chainMul * twin * df.inka); this.stats.counter++; d.bigOpen = false;
+      this.inka = Math.min(1, this.inka + (heavy ? 0.34 : 0.26) * (d.bigOpen ? (this.has('yudaneru') ? 1.7 : 1.5) : 1) * chainMul * twin * df.inka); this.stats.counter++; d.bigOpen = false;
       this.hitstop = 0.16; this.shake = 0.55; this.punch = 1;
       this.audio.sfx('hit', { pos: [_v.x, _v.y, _v.z], gain: 1.2 }); this.audio.sfx('bell', { gain: 0.5 });
       this.splash(1, _v, 22, 7); this.splash(2, _v, 8, 4);
@@ -460,6 +464,11 @@ export class Prologue {
   // ───────── 金剛力士 ─────────
   protected updateTrial(_dt: number): void {
     if (this.busy) return;
+    if (!this.virtueShown && this.phase === 1) {
+      this.virtueShown = true;
+      const on = Prologue.VIRTUE_FX.filter(([id]) => this.has(id)).map(([, n]) => n);
+      if (on.length) this.judge('徳が働く', on.join('・') + ' ― これまでの印可が、この戦いを支える', 'good');
+    }
     if (this.inka >= 1) void this.phaseCleared();
     else if (this.body <= 0) void this.sitAgain();
   }
@@ -667,7 +676,7 @@ export class Prologue {
     if (perfect) {
       this.stats.perfect++; this.chain++;
       this.audio.sfx('perfectGuard', { pos: this.p3(mk.pos) });
-      this.mind = Math.min(1, this.mind + 0.15); this.inka = Math.min(1, this.inka + 0.1 * df.inka);
+      this.mind = Math.min(1, this.mind + (this.has('fuse') ? 0.22 : 0.15)); this.inka = Math.min(1, this.inka + 0.1 * df.inka);   // 徳「布施」：見事のたびに心が澄む
       this.hitstop = 0.12; this.slow = 0.35; this.shake = 0.3;
       this.splash(0, _v, 14, 5); this.splash(2, _v, 10, 3);
       if (d.combo > 1) { this.judge('見事', this.chain > 1 ? `${this.chain} 連` : 'もう一打来る', 'great'); return; }
@@ -677,14 +686,15 @@ export class Prologue {
     } else if (d.big) {
       // 大技を遅れて受けた：受けきれずに崩れる
       this.chain = 0; this.audio.sfx('guard', { pos: this.p3(mk.pos), pitch: 0.7 });
-      this.body = Math.max(0, this.body - 0.12 * df.dmg); this.mind = Math.max(0, this.mind - 0.12); this.shake = 0.45;
+      this.body = Math.max(0, this.body - 0.12 * df.dmg * (this.has('jikai') ? 0.7 : 1)); this.mind = Math.max(0, this.mind - 0.12); this.shake = 0.45;
       this.ps = 'hurt'; this.pt = 0.2;
       const kx = mk.pos.x - d.h.pos.x, kz = mk.pos.z - d.h.pos.z, kl = Math.hypot(kx, kz) || 1; this.dodgeDir.set(kx / kl, 0, kz / kl);
       this.judge('受けきれない', '大技は輪が朱になる瞬間に', 'bad');
     } else {
       this.stats.guard++; this.chain = 0;
       this.audio.sfx('guard', { pos: this.p3(mk.pos) });
-      this.mind = Math.max(0, this.mind - 0.04); this.body = Math.max(0, this.body - 0.03 * df.dmg); this.inka = Math.min(1, this.inka + 0.025 * df.inka);
+      const kj = this.has('jikai') ? 0.5 : 1;   // 徳「持戒」：受けの構えが崩れにくい
+      this.mind = Math.max(0, this.mind - 0.04 * kj); this.body = Math.max(0, this.body - 0.03 * df.dmg * kj); this.inka = Math.min(1, this.inka + 0.025 * df.inka);
       this.shake = 0.15; this.splash(0, _v, 5, 3);
       this.judge('受け', '早すぎた ― 輪が重なる瞬間に', 'good');
     }
@@ -694,7 +704,7 @@ export class Prologue {
   protected struckBy(d: Deity): void {
     const mk = this.monk, df = DIFF[this.hooks.difficulty()];
     this.audio.sfx('hurt', { pos: this.p3(mk.pos) }); this.stats.hurt++; this.chain = 0;
-    this.body = Math.max(0, this.body - 0.22 * df.dmg); this.mind = Math.max(0, this.mind - 0.2);
+    this.body = Math.max(0, this.body - 0.22 * df.dmg); this.mind = Math.max(0, this.mind - (this.has('zenjo') ? 0.14 : 0.2));   // 徳「禅定」：崩されても心が乱れにくい
     // 崩された理由を毎回示す（状態を変える前に判定）
     const why = this.ps === 'light' || this.ps === 'heavy' ? '攻めている最中は受けられない ― 構えを観てから'
       : this.ps === 'breathe' ? '息を整えるのは、尊格から離れてから'

@@ -10,6 +10,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const page = await browser.newPage({ viewport: { width: +w, height: +h } });
 const errs = new Set(); page.on('pageerror', e => errs.add(e.message));
 await page.route('http://game.local/**', r => { let p = new URL(r.request().url()).pathname; if (p.endsWith('/')) p += 'index.html'; const f = join(root, p); if (!existsSync(f)) return r.fulfill({ status: 404, body: 'nf' }); r.fulfill({ status: 200, contentType: types[extname(f)] || 'application/octet-stream', body: readFileSync(f) }); });
+if (process.env.INIT) await page.addInitScript(process.env.INIT);
 await page.goto('http://game.local/' + query);
 await page.waitForFunction(new Function('const c = window.__ch7 || window.__ch6 || window.__ch5 || window.__ch4 || window.__ch3 || window.__ch2 || window.__ch1; if (!c) return false; if (' + cond + ') { c.hitstop = 999; return true; } return false;'), null, { timeout: 600000, polling: 30 });
 if (process.env.EVAL) console.log(await page.evaluate(new Function('const c = window.__ch7 || window.__ch6 || window.__ch5 || window.__ch4 || window.__ch3 || window.__ch2 || window.__ch1; return JSON.stringify(' + process.env.EVAL + ')')));

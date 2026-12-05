@@ -45,7 +45,7 @@ export class MonjuChapter extends Prologue {
       this.mark.renderOrder = 3; this.stage.scene.add(this.mark);
     }
     const u = (this.mark.material as THREE.ShaderMaterial).uniforms.uOpacity, on = !!this.real;
-    u.value += ((on ? 0.85 : 0) - u.value) * 0.25;
+    u.value += ((on ? (this.has('chie') ? 1 : 0.85) : 0) - u.value) * 0.25;   // 徳「智慧」（二周目以降）：真の影が濃く見える
     this.mark.visible = u.value > 0.01;
     if (this.real && this.mark.visible) {
       // 月（左奥の高み）の反対へ伸びる影

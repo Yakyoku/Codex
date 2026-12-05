@@ -19,7 +19,7 @@ export class AshuraChapter extends Prologue {
 
   private raise(v: number, why: string): void {
     if (this.lostT > 0 || this.mode !== 'trial') return;
-    this.anger = Math.min(1, this.anger + v); this.angerLog.rise++;
+    this.anger = Math.min(1, this.anger + v * (this.has('ninniku') ? 0.75 : 1)); this.angerLog.rise++;   // 徳「忍辱」（二周目以降）：怒りの火が上がりにくい
     // 最初に火が上がったときだけ、時間を止めて鎮め方を教える（「息」を押すまで待つ）
     if (!this.tutAnger && this.anger >= 0.25 && !this.bot) { this.tutAnger = true; this.tut = 'breathe'; return; }
     if (this.anger >= 1) {

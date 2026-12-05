@@ -80,6 +80,7 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
     },
     onDone: () => { void ending(); },
     difficulty: () => save.settings.difficulty,
+    virtues: () => save.virtues,
     vr: () => vrActive,
   });
 

@@ -42,7 +42,7 @@ export class MirokuChapter extends Prologue {
   /** 空の手が止まる：動かずにいたか */
   private settle(e: Deity): void {
     e.st = 'recover'; e.t = 0; e.cool = 1.1; e.combo = 0; e.ring.visible = false; this.empty = null;
-    if (this.moved) { this.stillLog.moved++; this.mind = Math.max(0.2, this.mind - 0.12); this.judge('心が動いた', '師の手は止まっていた ― 最後の一瞬まで待つ', 'bad'); }
+    if (this.moved) { this.stillLog.moved++; this.mind = Math.max(0.2, this.mind - (this.has('zenjo') ? 0.08 : 0.12)); this.judge('心が動いた', '師の手は止まっていた ― 最後の一瞬まで待つ', 'bad'); }
     else { this.still++; this.stillLog.still++; this.inka = Math.min(1, this.inka + (this.phase === 1 ? 0.12 : 0.1)); this.mind = Math.min(1, this.mind + 0.1); this.judge('不動', '動かずに観た ― 空の手は、ひとりでに止まる', 'great'); }
     this.moved = false;
   }
