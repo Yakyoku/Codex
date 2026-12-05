@@ -22,6 +22,14 @@ const HOWTO_HTML = `<div class="bd-howto-in">
   <div class="bd-howto-step"><div class="bd-howto-key shu">瞋</div><div><b>怒りの火</b>：隙のない所を打つ・打ち急ぐと、左上の朱の線（<ruby>瞋<rt>しん</rt></ruby>）が伸びる。受ける・「息」・静かに立つと鎮まる。<b>火が高いときの返しは届かない</b>。満ちると数秒「我を失う」。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key">面</div><div><b><ruby>三面<rt>さんめん</rt></ruby></b>（第三段）：横の顔がこちらを向き、頭の後ろが白く光ったら払いが来る。<b>受けずに「躱」</b>。正面の顔のときは打ちおろしなので「受」。</div></div>
 </div>
+<h3 class="bd-howto-sub">第二章　<ruby>四天王<rt>してんのう</rt></ruby> ― <ruby>持戒<rt>じかい</rt></ruby></h3>
+<div class="bd-howto-grid">
+  <div class="bd-howto-step"><div class="bd-howto-key shu">戒</div><div><b><ruby>戒<rt>かい</rt></ruby>の<ruby>珠<rt>たま</rt></ruby></b>：四人の師が一つずつ戒を授ける。左上の札が今の戒。破るたびに珠が一つ欠け、三つ欠けるとその段をやり直す。</div></div>
+  <div class="bd-howto-step"><div class="bd-howto-key">東</div><div><b><ruby>持国天<rt>じこくてん</rt></ruby>「みだりに打たず」</b>：打ってよいのは「返す！」のときだけ。</div></div>
+  <div class="bd-howto-step"><div class="bd-howto-key">南</div><div><b><ruby>増長天<rt>ぞうちょうてん</rt></ruby>「<ruby>退<rt>しりぞ</rt></ruby>かず」</b>：「躱」は使わない。すべて「受」で止める。</div></div>
+  <div class="bd-howto-step"><div class="bd-howto-key">西</div><div><b><ruby>広目天<rt>こうもくてん</rt></ruby>「見てから動く」</b>：頭上の字のとおりに。「受」は受け、「躱」は躱し、「待」は<b>何も押さない</b>。</div></div>
+  <div class="bd-howto-step"><div class="bd-howto-key">北</div><div><b><ruby>多聞天<rt>たもんてん</rt></ruby>「よく聞く」</b>：輪は出ない。鈴の数が打ち込みの数。「ち・ちん」と鳴った次の拍に「受」（画面上部の点でも分かる）。</div></div>
+</div>
 <p class="bd-howto-pc">最初の一回は、時間が止まって教えてくれます。倒れても罰はなく、その段からやり直せます。<br>キーボード：移動 WASD／攻 J／重 K／受 L・Shift／躱 Space／息 E／一時停止 Esc。ゲームパッドにも対応。</p>
 <button class="bd-howto-go" type="button">はじめる</button>
 </div>`;

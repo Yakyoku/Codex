@@ -13,7 +13,7 @@ interface BurstOpts {
 }
 interface Bar { t: number; dur: number; bpm: number }
 interface Scene {
-  id: 'title' | 'prologue' | 'ashura';
+  id: 'title' | 'prologue' | 'ashura' | 'shitenno';
   mus: Dest; amb: Dest;
   fades: GainNode[]; nodes: AudioNode[]; srcs: AudioScheduledSourceNode[]; cost: number;
   droneLevel: GainNode; ambLevel: GainNode;
@@ -389,7 +389,7 @@ function buildCore(ctx: AudioContext) {
     active -= s.cost;
   };
 
-  const startScene = (id: 'title' | 'prologue' | 'ashura'): Scene => {
+  const startScene = (id: 'title' | 'prologue' | 'ashura' | 'shitenno'): Scene => {
     const play = id !== 'title';   // 章（試練のある場）
     const now = ctx.currentTime;
     const nodes: AudioNode[] = [], srcs: AudioScheduledSourceNode[] = [];
@@ -463,7 +463,7 @@ function buildCore(ctx: AudioContext) {
     const wind: Scene['wind'] = [];
     for (const side of [-0.75, 0.75]) {
       const s = run(noise(pink, rnd(0.8, 1.1)), Math.random() * 4);
-      const f = biq('bandpass', id === 'ashura' ? rnd(700, 1100) : rnd(350, 600), 0.7), g = gain(id === 'ashura' ? 0.65 : 0.5);
+      const f = biq('bandpass', id === 'ashura' ? rnd(700, 1100) : id === 'shitenno' ? rnd(450, 800) : rnd(350, 600), 0.7), g = gain(id === 'ashura' ? 0.65 : id === 'shitenno' ? 0.58 : 0.5);
       const p = panner(side);
       s.connect(f); f.connect(g);
       if (p) { g.connect(p); p.connect(ambLevel); nodes.push(p); } else g.connect(ambLevel);
@@ -598,6 +598,18 @@ function buildCore(ctx: AudioContext) {
           const t = Math.max(s.nextCreak, now + 0.05);
           if (room(1, true)) burst(strip(s.amb, 0.1, 0.12, { end: t + 4, pan: rnd(-0.9, 0.9) }), t, { f: 1400, f1: 2600, f2: 900, q: 0.6, peak: 0.12, attack: 0.6, decay: 2.2, buf: pink });
           s.nextCreak = t + rnd(9, 20);
+        }
+      } else if (s.id === 'shitenno') {
+        // 山頂の壇：四方の門の軒で鳴る風鐸（ふうたく）と、雲海を渡る長い風
+        if (s.nextBird < hz) {
+          const t = Math.max(s.nextBird, now + 0.05);
+          if (room(2, true)) { const o = strip(s.amb, 0.05, 0.4, { end: t + 5, pan: rnd(-0.9, 0.9) }); const f0 = rnd(1500, 2100); tone(o, t, f0, 0.16, 0.002, 2.6, 'sine'); tone(o, t, f0 * 2.76, 0.05, 0.002, 1.2, 'sine'); if (Math.random() < 0.5) tone(o, t + rnd(0.3, 0.7), f0 * 1.06, 0.1, 0.002, 2.0, 'sine'); }
+          s.nextBird = t + rnd(6, 16) * (ph === 0 ? 1 : 1.5);
+        }
+        if (s.nextCreak < hz) {
+          const t = Math.max(s.nextCreak, now + 0.05);
+          if (room(1, true)) burst(strip(s.amb, 0.1, 0.12, { end: t + 6, pan: rnd(-0.9, 0.9) }), t, { f: 700, f1: 1300, f2: 500, q: 0.5, peak: 0.09, attack: 1.4, decay: 3.4, buf: pink });
+          s.nextCreak = t + rnd(12, 24);
         }
       } else if (s.nextBird < hz) {
         const t = Math.max(s.nextBird, now + 0.05);

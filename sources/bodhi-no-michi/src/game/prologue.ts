@@ -50,17 +50,17 @@ const atkPose = (t: number, heavy: boolean): Pose => {
     armL: [0.2, -0.5 - 0.3 * s, -1.0 + 0.5 * w * up - 0.2 * s], foreL: [0, -1.0, 0] };
 };
 // ── 金剛力士の姿勢 ──
-const N_CALM: Pose = { armL: [0.1, 0, -1.15], foreL: [0, -0.3, 0], armR: [0.1, 0, 1.15], foreR: [0, 0.3, 0], head: [0.2, 0, 0], chest: [0.05, 0, 0] };
+export const N_CALM: Pose = { armL: [0.1, 0, -1.15], foreL: [0, -0.3, 0], armR: [0.1, 0, 1.15], foreR: [0, 0.3, 0], head: [0.2, 0, 0], chest: [0.05, 0, 0] };
 const N_RECEIVE_A: Pose = { chest: [0.05, -0.3, 0], armR: [0, 1.1, 0.3], foreR: [0, 1.2, 0], armL: [0.2, -0.2, -0.9], foreL: [0, -0.9, 0], head: [0.15, 0, 0] };
-const N_RECEIVE_U: Pose = { chest: [0.05, 0.3, 0], armL: [0, -1.1, -0.3], foreL: [0, -1.2, 0], handL: [0, 0, 0.6], armR: [0.3, 0.3, 0.95], foreR: [0, 0.7, 0], head: [0.15, 0, 0] };
-const N_SMASH = (w: number, s: number): Pose => ({ hips: [0, 0.2 - 0.5 * s, 0], spine: [-0.15 * w + 0.35 * s, -0.25 * w + 0.3 * s, 0], chest: [-0.25 * w + 0.4 * s, -0.4 * w + 0.5 * s, 0], head: [0.25, 0.2 - 0.2 * s, 0],
+export const N_RECEIVE_U: Pose = { chest: [0.05, 0.3, 0], armL: [0, -1.1, -0.3], foreL: [0, -1.2, 0], handL: [0, 0, 0.6], armR: [0.3, 0.3, 0.95], foreR: [0, 0.7, 0], head: [0.15, 0, 0] };
+export const N_SMASH = (w: number, s: number): Pose => ({ hips: [0, 0.2 - 0.5 * s, 0], spine: [-0.15 * w + 0.35 * s, -0.25 * w + 0.3 * s, 0], chest: [-0.25 * w + 0.4 * s, -0.4 * w + 0.5 * s, 0], head: [0.25, 0.2 - 0.2 * s, 0],
   armR: [-0.9 * w + 0.5 * s, 0.3 + 0.9 * s, -0.75 * w + 0.5 * s], foreR: [0, 0.2 + 0.3 * s, -1.5 + 1.3 * s], armL: [0.3, -0.6 + 0.5 * s, -0.7 - 0.3 * s], foreL: [0, -0.8, 0], handL: [0, 0, 0.5] });
-const N_PALM = (w: number, s: number): Pose => ({ hips: [0, -0.5 * w + 0.6 * s, 0], spine: [0.1 * s, -0.3 * w + 0.3 * s, 0], chest: [0.15 * s, -0.4 * w + 0.5 * s, 0], head: [0.2, 0.5 * w - 0.4 * s, 0],
+export const N_PALM = (w: number, s: number): Pose => ({ hips: [0, -0.5 * w + 0.6 * s, 0], spine: [0.1 * s, -0.3 * w + 0.3 * s, 0], chest: [0.15 * s, -0.4 * w + 0.5 * s, 0], head: [0.2, 0.5 * w - 0.4 * s, 0],
   armL: [0, 0.6 * w - 1.5 * s, -1.0 * w - 0.05 * s], foreL: [0, -1.6 * w + 1.5 * s, 0], handL: [0, 0, 1.2], armR: [0.3, 0.5, 1.0], foreR: [0, 1.0, 0] });
 /** 薙ぎ払い：腰をひねって金剛杵を背中側へ大きく引き、水平に払う（受けでは止まらない。躱して見切る） */
-const N_SWEEP = (w: number, s: number): Pose => ({ hips: [0, -0.5 * w + 0.9 * s, 0], spine: [0.05, -0.4 * w + 0.5 * s, 0], chest: [0.08, -0.6 * w + 0.9 * s, 0], head: [0.2, 0.7 * w - 0.6 * s, 0],
+export const N_SWEEP = (w: number, s: number): Pose => ({ hips: [0, -0.5 * w + 0.9 * s, 0], spine: [0.05, -0.4 * w + 0.5 * s, 0], chest: [0.08, -0.6 * w + 0.9 * s, 0], head: [0.2, 0.7 * w - 0.6 * s, 0],
   armR: [0.1, -1.1 * w + 1.9 * s, 0.25 - 0.1 * s], foreR: [0, -0.4 * w + 0.2 * s, -0.3], armL: [0.2, -0.3, -0.7], foreL: [0, -0.9, 0], handL: [0, 0, 0.5] });
-const N_STOMP = (w: number, s: number): Pose => ({ spine: [-0.2 * w + 0.4 * s, 0, 0], chest: [-0.3 * w + 0.45 * s, 0, 0], head: [0.3, 0, 0],
+export const N_STOMP = (w: number, s: number): Pose => ({ spine: [-0.2 * w + 0.4 * s, 0, 0], chest: [-0.3 * w + 0.45 * s, 0, 0], head: [0.3, 0, 0],
   armL: [0, -0.2, 0.9 * w - 1.6 * s], foreL: [0, 0, 1.2 * w - 0.9 * s], armR: [0, 0.2, -0.9 * w + 1.6 * s], foreR: [0, 0, -1.2 * w + 0.9 * s] });
 
 export interface PrologueHooks { onHowto(): Promise<void>; onCheckpoint(id: string): void; onZukan(id: string): Promise<void>; onInka(): Promise<void>; onDone(): void; difficulty(): Difficulty; vr(): boolean }

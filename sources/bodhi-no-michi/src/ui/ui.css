@@ -1181,3 +1181,14 @@ html, body {
   background: radial-gradient(ellipse at center, rgba(200, 69, 46, 0) 45%, rgba(200, 69, 46, 0.28) 75%, rgba(170, 40, 30, 0.5) 100%); }
 .bd-lost.is-on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .bd-anger.is-hot .bd-anger-k { animation: none; } }
+
+/* 第2章：戒の札と戒の珠 */
+.bd-precept { position: absolute; left: 2px; top: 66px; display: flex; align-items: center; gap: 8px; white-space: nowrap; padding: 4px 12px 4px 8px; border-radius: 999px; background: rgba(244, 239, 228, 0.72); font-size: 18px; line-height: 1.2; color: var(--ink, #2b3350); }
+.bd-precept-k { font-weight: 600; color: var(--shu); }
+.bd-precept-t { font-weight: 600; letter-spacing: 0.08em; }
+.bd-precept-b { display: inline-flex; gap: 5px; margin-left: 2px; }
+.bd-precept-b i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid currentColor; opacity: 0.45; }
+.bd-precept-b i.on { background: radial-gradient(circle at 35% 35%, #fff8, transparent 55%), #3f4a66; opacity: 1; }
+.bd-precept.is-break .bd-precept-b { animation: bd-crack 0.6s ease-out; }
+@keyframes bd-crack { 0% { transform: translateX(0); } 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-2px); } 100% { transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .bd-precept.is-break .bd-precept-b { animation: none; } }

@@ -7,7 +7,7 @@ export type SfxName =
   | 'breathIn' | 'breathOut' | 'bell' | 'inka' | 'step' | 'uiSelect' | 'uiOpen' | 'page'
   | 'conch' | 'voiceA' | 'voiceUn' | 'stomp' | 'windup' | 'rin';
 export type Surface = 'stone' | 'earth' | 'wood' | 'water';
-export type ChapterMusic = 'none' | 'title' | 'prologue' | 'ashura';
+export type ChapterMusic = 'none' | 'title' | 'prologue' | 'ashura' | 'shitenno';
 export interface SfxOpts { pos?: Vec3; gain?: number; surface?: Surface; pitch?: number }
 export interface AudioEngine {
   /** 最初のユーザー操作（タップ）の中で呼ぶ。AudioContext を作って resume する */
@@ -73,6 +73,7 @@ export interface HudState {
   hint: string;       // 操作の手がかり（空なら非表示）
   anger?: number;     // 第1章：怒りの火 0..1（無ければ非表示）
   lost?: boolean;     // 第1章：怒りの火が満ちて「我を失う」
+  precept?: { text: string; beads: number; max: number };   // 第2章：授かった戒と、戒の珠の残り
 }
 export interface TitleOpts { canContinue: boolean; vrSupported: boolean }
 export type TitleChoice = 'new' | 'howto' | 'continue' | 'vr' | 'chapters' | 'zukan' | 'settings' | 'gallery';
