@@ -150,18 +150,21 @@ async function main() {
   // 字幕の板の頭に、話し手の似顔絵（キャラクター⑰：画面版と同じ絵。オペレーターは知らせの中身で表情が変わり、4 秒あまりごとにまばたき）
   const faceImg = new Map<string, HTMLImageElement>();
   const faceOf = (key: string, svg: string) => { let im = faceImg.get(key); if (!im) { im = new Image(); im.onload = () => drawSub(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); faceImg.set(key, im); } return im; };
-  let subCur = { text: '', who: '', mood: 'normal' as 'normal' | 'worry' | 'joy' }, subBlink = false;
+  let subCur = { text: '', who: '', mood: 'normal' as 'normal' | 'worry' | 'joy' }, subBlink = false, subMouth = 1;   // subMouth：話している間の口の開き（キャラクター㉒）
   function drawSub() {
     if (!subCur.text) return; const c = subP.ctx; subP.clear('rgba(4,7,9,0.72)');
-    const ak = subCur.who.includes('灯'), key = ak ? 'akari' : `op-${subCur.mood}-${subBlink ? 1 : 0}`, im = faceOf(key, ak ? portraitSVG('akari') : portraitSVG('op', subCur.mood, subBlink));
+    const ak = subCur.who.includes('灯'), key = ak ? `akari-${subMouth}` : `op-${subCur.mood}-${subBlink ? 1 : 0}-${subMouth}`, im = faceOf(key, ak ? portraitSVG('akari', 'normal', false, subMouth) : portraitSVG('op', subCur.mood, subBlink, subMouth));
     c.save(); c.beginPath(); c.arc(92, 96, 64, 0, Math.PI * 2); c.closePath(); c.fillStyle = '#123039'; c.fill(); c.clip(); if (im.complete && im.naturalWidth) c.drawImage(im, 28, 32, 128, 128); c.restore();
     c.strokeStyle = subCur.mood === 'joy' ? '#ffc890' : '#7fe0d2aa'; c.lineWidth = 3; c.beginPath(); c.arc(92, 96, 65, 0, Math.PI * 2); c.stroke();
+    if (subMouth !== 1) { c.strokeStyle = '#ffc89066'; c.lineWidth = 8; c.beginPath(); c.arc(92, 96, 72, 0, Math.PI * 2); c.stroke(); }   // 話している間：似顔絵のまわりが灯の色にともる（画面版と同じ）
     c.fillStyle = '#ffc890'; c.font = `26px ${FONT}`; c.textAlign = 'center'; c.fillText(tr(subCur.who.replace('● ', '')), 92, 196); c.textAlign = 'left';
     c.fillStyle = '#eef3f5'; c.font = `38px ${FONT}`; subP.wrap(tr(subCur.text), 186, 58, 810, 52); subP.tex.needsUpdate = true;
   }
   function say(text: string, dur = 7, who = '● オペレーター', mood: 'normal' | 'worry' | 'joy' = 'normal') {
     speak(text);   // 読み上げ（声・速さは画面版の「設定」で選んだもの）
-    subP.mesh.userData.off = !voiceSettings.subs; subCur = { text, who, mood }; subBlink = false; drawSub(); subP.mesh.visible = voiceSettings.subs; subT = dur; }
+    subP.mesh.userData.off = !voiceSettings.subs; subCur = { text, who, mood }; subBlink = false; subMouth = 1; drawSub();
+    { const ak = who.includes('灯'); for (const mo of [0.5, 1.2, 1.9]) faceOf(ak ? `akari-${mo}` : `op-${mood}-0-${mo}`, ak ? portraitSVG('akari', 'normal', false, mo) : portraitSVG('op', mood, false, mo)); }   // 口の開いた絵を先に読みこむ（ちらつき防止）
+    subP.mesh.visible = voiceSettings.subs; subT = dur; }
   function drawWrist(prog: number, scan: boolean) {
     const c = wrist.ctx; wrist.clear('rgba(4,9,11,0.94)'); c.fillStyle = '#8fa3ad'; c.font = `30px ${FONT}`; c.fillText(M.hud.slice(0, 16), 28, 56);
     c.fillStyle = '#e9eef2'; c.font = `300 120px ${FONT}`; c.fillText(`${Math.round(prog * 100)}%`, 28, 190); c.fillStyle = '#ffffff22'; c.fillRect(28, 222, 456, 10);
@@ -349,6 +352,7 @@ async function main() {
     camera.getWorldPosition(v); camera.getWorldDirection(d);
     tickPalm(dt);
     if (subT > 0 && !subCur.who.includes('灯')) { const b = (t % 4.3) < 0.15; if (b !== subBlink) { subBlink = b; drawSub(); } }   // まばたき
+    if (subT > 0) { const mo = isSpeaking() ? [0.5, 1.2, 1.9, 1.2][Math.floor(t / 0.13) % 4] : 1; if (mo !== subMouth) { subMouth = mo; drawSub(); } }   // 話している間は口を開け閉め（0.13 秒ごと。画像は表情ごとに作りおき）
     if (subT > 0) { subT -= dt; hit.copy(v).addScaledVector(d, 1.7 * K); hit.y -= 0.55 * K; subP.mesh.position.lerp(hit, Math.min(1, dt * 2)); subP.mesh.lookAt(v); if (subT <= 0) subP.mesh.visible = false; }
     { const SZ2 = stageZones(ZONES[zi].stage), si2 = SZ2.indexOf(ZONES[zi]), m = (si2 + prog) / SZ2.length; if (!M.patient || M.patient === 'sight') drawPatient(m); else drawGauge(m); }
     if (!finished && prog >= 1) {

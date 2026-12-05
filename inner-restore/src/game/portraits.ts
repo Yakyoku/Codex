@@ -38,8 +38,15 @@ export const AKARI_FACE_SVG = AKARI_SVG.replace('</svg>', `${AK_FACE}</svg>`);
 // VR の字幕の板に描く似顔絵（キャラクター⑰）。VR は板（canvas）に描くので CSS が効かない。表情ごとに、見せない部品を取りのぞいた
 //   独立した SVG を作る（mood：normal／worry／joy、blink：目を閉じた一瞬）。灯先生はいつもの にっこり顔
 const rm = (s: string, cls: string) => s.replace(new RegExp(`<g class="${cls}"[\\s\\S]*?</g>`), '').replace(new RegExp(`<(path|ellipse)[^>]*class="${cls}"[^>]*/>`), '');
-export function portraitSVG(who: 'op' | 'akari', mood: 'normal' | 'worry' | 'joy' = 'normal', blink = false) {
+// 話している間の口（キャラクター㉒）：mouth は口の縦の大きさ（1＝閉じぎみのふだん。画面版の avTalk と同じ 0.5〜1.9 で開け閉めする）
+export function portraitSVG(who: 'op' | 'akari', mood: 'normal' | 'worry' | 'joy' = 'normal', blink = false, mouth = 1) {
   let s = who === 'akari' ? AKARI_SVG : OP_SVG;
+  if (mouth !== 1) {
+    const m = mouth.toFixed(2);
+    s = s.replace('<ellipse class="mouth" cx="24" cy="27.6" rx="2.1" ry=".9"', `<ellipse class="mouth" cx="24" cy="27.6" rx="2.1" ry="${(0.9 * mouth).toFixed(2)}"`)
+      .replace('<path class="smile" ', `<path class="smile" transform="translate(0 26.9) scale(1 ${m}) translate(0 -26.9)" `)
+      .replace('<path class="mouth" d="M21.6 28.4', `<path class="mouth" transform="translate(0 28.4) scale(1 ${m}) translate(0 -28.4)" d="M21.6 28.4`);
+  }
   if (who === 'op') {
     if (mood === 'joy') { s = rm(rm(rm(s, 'eyes'), 'mouth'), 'sweat'); }
     else {
