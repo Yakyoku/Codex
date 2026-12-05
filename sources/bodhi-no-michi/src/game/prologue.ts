@@ -88,7 +88,7 @@ export class Prologue {
   // 手応え：時間の止め・遅回し・揺れ・判定の文字・墨しぶき
   hitstop = 0; slow = 0; shake = 0; punch = 0; chain = 0; judgeQ: Judge[] = [];
   /** 最初の一回だけ時間を止めて教える */
-  tut: null | 'parry' | 'counter' | 'dodge' | 'bigparry' | 'breathe' = null; tutDodgeSw = false; tutDodgeWv = false; tutBigP = false; tutWhy = ''; tutParry = false; tutCounter = false; tutWave = false; tutFeint = false; tutSweep = false; tutBig = false; tutPincer = false; protected pincerN = 0;
+  tut: null | 'parry' | 'counter' | 'dodge' | 'bigparry' | 'breathe' = null; tutDodgeSw = false; tutDodgeWv = false; tutBigP = false; tutWhy = ''; tutParry = false; tutCounter = false; tutWave = false; tutFeint = false; tutSweep = false; tutBig = false; tutPincer = false; tutPincerDw = false; protected pincerN = 0; protected lastImpactT = -9; protected lateFrom = 0;
   protected burst!: { mesh: THREE.InstancedMesh; mat: THREE.ShaderMaterial; p: Float32Array; seed: Float32Array; n: number }[];
 
   constructor(protected stage: Stage, protected ui: UI, protected audio: GameAudio, protected hooks: PrologueHooks) {
@@ -155,6 +155,10 @@ export class Prologue {
       if (this.tut === 'parry') this.tutParry = true; else if (this.tut === 'counter') this.tutCounter = true;
       if (this.tut === 'dodge') { this.ps = 'free'; this.pt = 0; }
       this.tut = null; this.slow = 0.5;
+    }
+    if (this.lateFrom && inp.pressed.guard) {
+      const late = this.time - this.lateFrom; this.lateFrom = 0;
+      if (late > 0 && late < 1) this.setHint(`あと ${late.toFixed(2)} 秒早く「受」を押せば見事だった ― 輪が朱になる瞬間に`, 4);
     }
     let dt = rdt;
     if (this.hitstop > 0) { this.hitstop -= rdt; dt = rdt * 0.03; }
@@ -261,6 +265,7 @@ export class Prologue {
   }
 
   protected async beginPhase(n: number): Promise<void> {
+    (globalThis as unknown as { __pro: unknown }).__pro = this;   // 確認用（自動の撮影で状態を読む）
     this.phase = n; this.mode = 'trial'; this.inka = 0;
     this.audio.setPhase(n); this.scene.setPhaseLook(n);
     const [a, u] = this.nio;
@@ -578,7 +583,7 @@ export class Prologue {
         h.target = pose(1, s2); h.rate = 30; h.hipDrop = 0.3 * s2; h.hipLean = 0.16 * s2;
         if (d.t < 0.14 && d.move !== 'stomp') h.vel.set(Math.sin(h.yaw) * 5.5, 0, Math.cos(h.yaw) * 5.5);   // 踏み込み
         if (d.t < 0.02 && d.move !== 'stomp') this.audio.sfx('stomp', { pos: this.p3(h.pos), gain: 0.35 });
-        if (!d.struck && d.impactIn <= 0) { d.struck = true; this.resolveStrike(d, dist); }
+        if (!d.struck && d.impactIn <= 0) { d.struck = true; this.lastImpactT = this.time; this.resolveStrike(d, dist); }
         // 遅れの猶予：打ち込みの直後に受けても「見事」
         if (d.grace > 0) {
           d.grace -= dt;
@@ -592,6 +597,8 @@ export class Prologue {
       case 'wave': {
         h.target = pose(1, 1); h.rate = 8;
         d.waveR += dt * 8.5;
+        // 挟み撃ちの初回：阿形を受けた直後、吽形の波が届く寸前で止めて教える
+        if (d.pincer && !this.tutPincerDw && this.canTeach() && !d.waveHit && (dist - d.waveR) / 8.5 < 0.2) { this.tutPincerDw = this.tutDodgeWv = true; this.tutWhy = '挟み撃ち ― 阿形を受けたら、すぐ吽形の波を跳ぶ'; this.tut = 'dodge'; this.ps = 'free'; }
         if (!this.tutDodgeWv && this.canTeach() && !d.waveHit && (dist - d.waveR) / 8.5 < 0.2) { this.tutDodgeWv = true; this.tutWhy = '地を這う波は受けられない'; this.tut = 'dodge'; this.ps = 'free'; }
         this.showWave(d, d.waveR, 0.9);
         if (!d.waveHit && d.waveR >= dist - 0.3) { d.waveHit = true; this.waveReach(d); }
@@ -714,6 +721,8 @@ export class Prologue {
       : this.ps === 'breathe' ? '息を整えるのは、尊格から離れてから'
       : d.move === 'sweep' ? '薙ぎ払いは「躱」で見切る'
       : '遅すぎた ― 輪が朱になった瞬間に「受」';
+    // 受けそびれたときは、あとで「受」を押した瞬間に、何秒遅れたかを教える
+    this.lateFrom = this.ps !== 'light' && this.ps !== 'heavy' && this.ps !== 'breathe' && d.move !== 'sweep' && d.move !== 'stomp' && this.stats.hurt <= 4 ? this.lastImpactT : 0;
     this.ps = 'hurt'; this.pt = 0; this.shake = 0.5;
     const kx = mk.pos.x - d.h.pos.x, kz = mk.pos.z - d.h.pos.z, kl = Math.hypot(kx, kz) || 1; this.dodgeDir.set(kx / kl, 0, kz / kl);
     this.judge('崩れ', why, 'bad');
