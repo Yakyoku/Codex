@@ -111,6 +111,8 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
   }
   async function ending(): Promise<void> {
     await ui.chapterCard('序章　了', '第一章「阿修羅 ― 忍辱」は、ただいま制作中です', 5200);
+    // 旅の道筋：いまどこにいて、どこへ向かうのか
+    await ui.subtitle('<b style="color:var(--shu)">山門</b> ― 阿修羅 ― 四天王 ― 不動明王<br>千手観音 ― 文殊・普賢 ― 弥勒<br>阿弥陀 ― 大日 ― 菩提樹の下', '旅の道', 6500);
     await ui.wash(true, 1200);
     location.href = location.pathname + location.search.replace(/[?&](auto|bot)=[^&]*/g, '');
   }

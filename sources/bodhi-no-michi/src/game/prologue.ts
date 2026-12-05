@@ -223,7 +223,7 @@ export class Prologue {
     await this.wait(1.6);
     const first = !this.checkpointDone; this.checkpointDone = true;
     this.hooks.onCheckpoint('jizo'); this.mind = 1; this.body = 1;
-    if (first) { await this.hooks.onZukan('jizo'); await this.ui.subtitle('息を、ゆっくり吐く。それだけで、心は澄んでいく。', '地蔵菩薩', 4200); this.setHint('調息：その場で長押し（息）― 心と体が整う', 9); }
+    if (first) { await this.hooks.onZukan('jizo'); await this.ui.subtitle('息を、ゆっくり吐く。それだけで、心は澄んでいく。', '地蔵菩薩', 4200); await this.ui.subtitle('この道は、時も土地も越えて続く。<br>行き着く先は、川辺の一本の<ruby>菩提樹<rt>ぼだいじゅ</rt></ruby>の下。', '地蔵菩薩', 5200); this.setHint('調息：その場で長押し（息）― 心と体が整う', 9); }
     this.ui.toast('ここまでの歩みを記しました');
     this.ps = 'free'; this.busy = false;
   }
