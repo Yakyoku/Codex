@@ -77,6 +77,8 @@ export class Prologue {
   checkpointDone = false; hintT = 0; hint = ''; guardPressT = -9; breathHold = 0; busy = false; photo = false;
   flash: THREE.Mesh; flashMat: THREE.ShaderMaterial; flashT = 9;
   bot = false; protected botAtk = 0;
+  /** 見せ場のあいだに蓮を歩かせる（章ごとの演出用）。true のあいだは速度を消さない */
+  protected cineWalk = false;
   /** VR：頭の向き（移動の基準）と外部入力 */
   vrYaw: number | null = null;
   stats = { perfect: 0, guard: 0, hits: 0, hurt: 0, sat: 0, counter: 0, evade: 0 };
@@ -163,7 +165,7 @@ export class Prologue {
 
     if (this.mode === 'explore') this.updateExplore(dt, inp);
     if (this.mode !== 'cutscene' || this.ps === 'pray') this.updatePlayer(dt, inp);
-    else { this.monk.vel.set(0, 0, 0); this.monk.target = this.ps === 'sit' ? P_SIT : MONK_IDLE; }
+    else { if (!this.cineWalk) this.monk.vel.set(0, 0, 0); this.monk.target = this.ps === 'sit' ? P_SIT : MONK_IDLE; }
     if (this.mode === 'trial') this.updateTrial(dt);
     for (const d of this.nio) this.updateDeity(d, dt);
     this.monk.update(dt);

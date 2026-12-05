@@ -261,6 +261,20 @@ export class ShitennoChapter extends Prologue {
     this.busy = false;
   }
 
+  /** 見せ場のあいだ、蓮を次の門の方へ歩かせる */
+  private async walkTo(x: number, z: number, speed = 2.6): Promise<void> {
+    const mk = this.monk; this.cineWalk = true;
+    for (let guard = 0; guard < 600; guard++) {
+      const dx = x - mk.pos.x, dz = z - mk.pos.z, d = Math.hypot(dx, dz);
+      if (d < 0.25) break;
+      const t0 = this.time; await this.wait(0.016); const dt = Math.min(0.1, this.time - t0);
+      const k = Math.min(1, d / 1.2) * speed;
+      mk.vel.set((dx / d) * k, 0, (dz / d) * k); mk.pos.x += mk.vel.x * dt; mk.pos.z += mk.vel.z * dt;
+      mk.yaw += Math.atan2(Math.sin(Math.atan2(dx, dz) - mk.yaw), Math.cos(Math.atan2(dx, dz) - mk.yaw)) * Math.min(1, dt * 6);
+    }
+    mk.vel.set(0, 0, 0); this.cineWalk = false;
+  }
+
   protected override async beginPhase(n: number): Promise<void> {
     this.phase = n; this.mode = 'cutscene'; this.inka = 0; this.beads = BEADS; this.sign = ''; this.bellQ = [];
     const i = n - 1, d = this.D[i], k = KINDS[i], info = TENNO_INFO[k];
@@ -268,6 +282,13 @@ export class ShitennoChapter extends Prologue {
     this.nio = [d, this.D[(i + 1) % 4]];
     this.audio.setPhase(n);
     this.phaseName = `第${'一二三四'[i]}段　${info.dir}・${info.name} ―「${info.precept}」`;
+    // 蓮が壇の上を、次の門の方へ歩く（二段目からは、前の門から時計回りに巡る）
+    const gp = d.home, dir = Math.atan2(gp.z, gp.x);
+    if (n > 1) {
+      const mk0 = this.monk.pos;
+      void this.cineTo([mk0.x * 0.4 + Math.cos(dir + 0.9) * 6, 4.2, mk0.z * 0.4 + Math.sin(dir + 0.9) * 6], [Math.cos(dir + 0.5) * 6, 3.4, Math.sin(dir + 0.5) * 6], [mk0.x, 1.4, mk0.z], [Math.cos(dir) * 3, 1.6, Math.sin(dir) * 3], 3.2);
+      await this.walkTo(Math.cos(dir) * 3.2, Math.sin(dir) * 3.2);
+    }
     // 天王が門から歩み出て、戒を授ける
     const h = d.h.pos, mk = this.monk.pos;
     const to = new THREE.Vector3(mk.x - h.x, 0, mk.z - h.z).normalize();
