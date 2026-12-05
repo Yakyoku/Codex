@@ -252,14 +252,16 @@ if STAGE >= 3:
         mpush(Vector((sg * 0.022, mouthY + 0.004, mouthZ)), 0.006, Vector((0, -0.0004, -0.0018)))     # 口角をわずかに下げる
     body.data.update()
 # 三面六臂：頭を左右に写して三面に、腕を上下に写して六臂に（写した部分も体の一部として骨に結びつける）
+ARMJ = {}
 if STAGE >= 3:
-    bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table()
+    bm = bmesh.new(); bm.from_mesh(body.data); dk = bm.verts.layers.int.new('dupk'); bm.verts.ensure_lookup_table()
     neckZ = 0.86 * H; hc = Vector((0, eC.y + 0.03, eC.z))
     def dup(sel, M):
         faces = [f for f in bm.faces if all(sel(v.co) for v in f.verts)]
         res = bmesh.ops.duplicate(bm, geom=faces)
         vs = [g for g in res['geom'] if isinstance(g, bmesh.types.BMVert)]
         bmesh.ops.transform(bm, matrix=M, verts=vs)
+        for v in vs: v[dk] = 1
     for ang in (78, -78):                                     # 左右の顔
         M = Matrix.Translation(hc) @ Matrix.Rotation(math.radians(ang), 4, 'Z') @ Matrix.Scale(0.9, 4) @ Matrix.Translation(-hc)
         M = Matrix.Translation((math.copysign(0.085, ang), 0.045, -0.006)) @ M
@@ -267,12 +269,42 @@ if STAGE >= 3:
         for e in list(eyes)[:2]:
             e2 = e.copy(); e2.data = e.data.copy(); bpy.context.scene.collection.objects.link(e2)
             e2.data.transform(M); eyes.append(e2)
-    for sg in (1, -1):
+    # 六臂を興福寺の像に近い構えに組む：正面の一対は合掌、中の一対は斜め前へ開き、上の一対は頭上へ掲げる。
+    # 腕は「肩で回す → 肘で曲げる」を安静の T 字の上で合成する（肘の曲げを先に、肩の回しを後に掛ける）。
+    tipx0 = max(v.co.x for v in bm.verts); Lr0 = tipx0 - shL.x
+    def R(axis, deg): return Matrix.Rotation(math.radians(deg), 3, axis)
+    def arm_mats(sg, down, fwd, bend, bend_up, inward=0.0):
+        # down: 肩で下げる角度（負で上げる） fwd: 前へ振る角度 bend: 肘で前へ曲げる角度 bend_up: 肘で上へ曲げる角度
+        Ms = R('Z', -sg * fwd) @ R('Y', sg * down)
+        Me = R('Z', -sg * bend) @ R('Y', -sg * bend_up) @ R('X', inward)
+        return Ms, Me
+    def pose(verts, sg, sh, Ms, Me, off=Vector()):
+        el = sh + Vector((sg * Lr0 * 0.43, 0, 0))
+        for v in verts:
+            p = v.co.copy()
+            if p.x * sg > el.x * sg - 0.01:
+                t = sm((p.x * sg - (el.x * sg - 0.03)) / 0.06)          # 肘のまわりはなめらかに
+                p = p.lerp(el + Me @ (p - el), t)
+            v.co = sh + Ms @ (p - sh) + off
+    ARMJ.clear()
+    for sg, n in ((1, 'L'), (-1, 'R')):
         sh = Vector((sg * shL.x, shL.y, shL.z))
-        for rot, fwd in ((38, 0.0), (-28, 0.06)):            # 上の腕（掲げる）と中の腕（前へ）
-            M = Matrix.Translation(sh) @ Matrix.Rotation(math.radians(rot * sg), 4, 'Y') @ Matrix.Rotation(math.radians(-sg * 18 if fwd else 0), 4, 'Z') @ Matrix.Translation(-sh)
-            M = Matrix.Translation((0, -fwd, 0.02 if rot > 0 else -0.03)) @ M
-            dup(lambda p, sg=sg: p.x * sg > shL.x + 0.03 and p.z > shL.z - 0.3, M)
+        sel = lambda p, sg=sg: p.x * sg > shL.x + 0.03 and p.z > shL.z - 0.3
+        dsel = lambda p, sg=sg: p.x * sg > shL.x + 0.075 and p.z > shL.z - 0.3     # 写すのは腕だけ（肩の肌まで写すと胴に重なってちらつく）
+        for down, fwd, bend, bup, off in ((-62, -8, 0, 62, Vector((-sg * 0.035, 0.01, 0.0))), (24, 34, 40, -10, Vector((-sg * 0.03, -0.03, -0.05)))):
+            faces = [f for f in bm.faces if all(dsel(v.co) and v[dk] == 0 for v in f.verts)]
+            res = bmesh.ops.duplicate(bm, geom=faces)
+            vs = [g for g in res['geom'] if isinstance(g, bmesh.types.BMVert)]
+            for v in vs: v[dk] = 2
+            Ms, Me = arm_mats(sg, down, fwd, bend, bup)
+            pose(vs, sg, sh, Ms, Me, off)
+        # 正面の一対（骨に結ぶ本来の腕）：合掌
+        base = [v for v in bm.verts if v[dk] == 0 and sel(v.co)]
+        Ms, Me = arm_mats(sg, 66, 34, 122, 0, 0)
+        pose(base, sg, sh, Ms, Me)
+        el0 = sh + Vector((sg * Lr0 * 0.43, 0, 0)); ha0 = sh + Vector((sg * Lr0 * 0.79, 0, 0))
+        el = sh + Ms @ (el0 - sh); ha = sh + Ms @ (el0 + Me @ (ha0 - el0) - sh)
+        ARMJ['arm' + n] = sh.copy(); ARMJ['fore' + n] = el; ARMJ['hand' + n] = ha
     bm.to_mesh(body.data); bm.free(); body.data.update()
 ROBE_C = (0.48, 0.5, 0.57)        # 墨染めの衣：黒は使わず、灰がかった藍
 WHITE = (0.95, 0.94, 0.9)
@@ -366,7 +398,7 @@ def paint(ob, fn):
     for i, v in enumerate(me.vertices): ca.data[i].color = fn(v.co, i)
 def body_col(p, i):
     c = [0.84, 0.56, 0.44]                                   # 赤みを帯びた肌（乾漆の像の色を手本に）
-    if p.z > 0.86 * H:
+    if p.z > 0.86 * H and abs(p.x) < 0.16:
         # 頭頂の髪（低い髻のように墨色）
         hz = (eC.z + 0.055) - max(0.0, p.y - eC.y - 0.02) * 0.5
         k = sm((p.z - hz) / 0.012)
@@ -418,6 +450,7 @@ def joints():
             c = slice_center(z if b != 'thigh' else 0.46 * H, (0.0, 0.3) if sg > 0 else (-0.3, 0.0))
             x = c.x if c else sg * 0.09 * H; y = c.y if c else yc
             J[b + n] = Vector((x, y, z))
+    J.update(ARMJ)
     return J
 J = joints()
 def bind_and_export():
@@ -440,6 +473,16 @@ def bind_and_export():
     for ob in bpy.context.view_layer.objects: ob.select_set(False)
     body.select_set(True); rig.select_set(True); bpy.context.view_layer.objects.active = rig
     bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+    # 写した顔は頭に、写した腕（中・上の二対）は胸に固く結ぶ（骨は左右一本ずつなので、本来の腕と一緒に振れないように）
+    if 'dupk' in body.data.attributes:
+        dkv = body.data.attributes['dupk'].data
+        allv = list(range(len(body.data.vertices)))
+        for kind, bone in ((1, 'head'), (2, 'chest')):
+            ids = [i for i in allv if dkv[i].value == kind]
+            if not ids: continue
+            for b in BONES:
+                if b in body.vertex_groups: body.vertex_groups[b].remove(ids)
+            body.vertex_groups[bone].add(ids, 1.0, 'REPLACE')
     # 目・髻・輪は一つの骨に、衣装は体から重みを写す
     for ob in eyes + parts:
         for b in BONES: ob.vertex_groups.new(name=b)

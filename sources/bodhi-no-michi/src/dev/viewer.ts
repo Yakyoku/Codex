@@ -47,8 +47,7 @@ export async function runViewer(canvas: HTMLCanvasElement, q: URLSearchParams): 
     const arig = new Rig((ab.userData.joints as Joints) ?? NIO_J); arig.root.scale.setScalar(1.6); arig.root.position.copy(sc.deityHome);
     arig.add(ab, wcMaterial({ vertexColors: true, skinned: true, noiseScale: 2.0, bands: [0.36, 0.66], soft: 0.07, dens: [1.45, 1.0, 0.5], mottle: 0.4, grain: 0.1, dry: 0.06, rim: 0.7, emph: 1 }));
     st.scene.add(arig.root);
-    // 六臂を下ろした仮の構え（腕の骨は左右 1 本ずつなので、写した腕も一緒に動く）
-    arig.b('armL').rotation.z = -0.9; arig.b('armR').rotation.z = 0.9;
+    // 六臂は Blender で構えを組んだ姿が安静形（正面の合掌の一対だけが腕の骨に結ばれ、中・上の二対は胸に固定）
     const c = (q.get('cam') || '0,2.4,16,0,4,-10').split(',').map(Number);
     st.camera.fov = 50; st.camera.updateProjectionMatrix(); G.uFocus.value.set(0, 2, -4, 14);
     let last = 0;
