@@ -215,7 +215,7 @@ export async function buildPrologue(): Promise<PrologueScene> {
     list.forEach((sp, i) => {
       const k = 0.8 + sp[2] * 0.7;
       q.setFromEuler(new THREE.Euler((r() - 0.5) * 0.05, r() * 6.28, (r() - 0.5) * 0.05));
-      im.setMatrixAt(i, m4.compose(tr.set(sp[0], groundY(sp[0], sp[1]) - 0.4, sp[1]), q, sc.set(k, k * (0.9 + r() * 0.3), k)));
+      im.setMatrixAt(i, m4.compose(tr.set(sp[0], groundY(sp[0], sp[1]) - 0.4, sp[1]), q, sc.set(k, k * (0.86 + r() * 0.1), k)));   // 幹の先は葉の尖りより下に収める
     });
     im.frustumCulled = false;
     group.add(im);
@@ -226,15 +226,16 @@ export async function buildPrologue(): Promise<PrologueScene> {
     const per: number[][] = [];
     for (const sp of spots) {
       const k = 0.8 + sp[2] * 0.7, base = groundY(sp[0], sp[1]) - 0.4;
-      const tiers = 8, ry = r() * 6.28;
+      const tiers = 12, ry = r() * 6.28;
       for (let i = 0; i < tiers; i++) {
         const t = i / (tiers - 1);
-        const y = base + (9 + t * 16.5) * k * (0.95 + r() * 0.1), rad = 4.6 * (1 - t * 0.76) * k * (0.85 + r() * 0.3);
+        // 杉は円錐：段を詰めて幹を隠し、てっぺんは幹の先より上で細く尖らせる
+        const y = base + (8.5 + t * 18.5) * k * (0.97 + r() * 0.06), rad = 4.6 * (1 - t * 0.8) * k * (0.88 + r() * 0.24);
         const n = t < 0.7 ? 4 : 2;
         for (let j = 0; j <= n; j++) {
           const a = ry + j * (6.28 / n) + i * 0.7, off = j === n ? 0 : rad * 0.5;
           const shade = Math.min(1, 0.3 + t * 0.55 + (j === n ? 0.15 : 0) + (r() - 0.5) * 0.25);
-          per.push([sp[0] + Math.cos(a) * off, y + (j === n ? rad * 0.12 : -rad * 0.08), sp[1] + Math.sin(a) * off, rad * (j === n ? 1.0 : 0.85), rad * 0.5, shade]);
+          per.push([sp[0] + Math.cos(a) * off, y + (j === n ? rad * 0.12 : -rad * 0.08), sp[1] + Math.sin(a) * off, rad * (j === n ? 1.0 : 0.85), Math.max(rad * 0.55, 1.5 * k), shade]);
         }
       }
     }
