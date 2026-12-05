@@ -33,6 +33,7 @@ export class AshuraChapter extends Prologue {
       inp = { ...inp, held: { ...inp.held, guard: false }, pressed: { ...inp.pressed, dodge: false, light: inp.pressed.light || Math.random() < rdt * 1.2 } };
     }
     super.update(rdt, inp);
+    this.updateHalo();
     const dt = rdt;
     if (this.lostT > 0) { this.lostT -= dt; if (this.lostT <= 0) { this.anger = 0.45; this.setHint('火が静まった。受けて、待つ', 4); } return; }
     // 鎮まり：調息で速く、静かに立てば少しずつ、受けの構えでも少し
@@ -86,7 +87,7 @@ export class AshuraChapter extends Prologue {
     super.startAttack(d, rebuke, force);
     this.faceSide = this.phase === 3 && d.move === 'sweep' ? (Math.random() < 0.5 ? -1 : 1) : 0;
     // 横の顔が向いた合図：頭のあたりに紙の白が閃き、朱のしぶきが散る（遠くからでも分かるように）
-    if (this.faceSide) { d.h.rig.b('head').getWorldPosition(this.flash.position); this.flashT = 0; this.splash(1, this.flash.position.clone(), 10, 3); this.judge('横の顔', '払いが来る ―「躱」', 'good'); }
+    if (this.faceSide) { d.h.rig.b('head').getWorldPosition(this.flash.position); this.flashT = 0; this.splash(1, this.flash.position.clone(), 10, 3); this.slow = 0.35; }
     if (this.faceSide && !this.tutFace) { this.tutFace = true; this.setHint('横の顔がこちらを見たら、払いが来る ― 受けずに「躱」。正面の顔なら「受」', 7); }
   }
 
@@ -113,6 +114,35 @@ export class AshuraChapter extends Prologue {
       return { spine: [-0.18 * w + 0.32 * s, 0, 0], chest: [-0.32 * w + 0.6 * s, 0.12 * w - 0.12 * s, 0], head: [-0.2 * w + 0.35 * s, 0, 0] };
     };
     return { stand: st, calm, receive, attack };
+  }
+
+  /** 向いた顔の後光：横の顔が蓮を見ているあいだ、その顔の後ろに朱のにじみを置く（遠目でも向きが読めるように） */
+  private halo: THREE.Mesh | null = null;
+  private updateHalo(): void {
+    const d = this.nio[0];
+    if (!this.halo) {
+      this.halo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blotMaterial({ color: 0xfffaf0, opacity: 0.0, soft: 0.55, edge: 0.6, billboard: true, white: 0.7 }));
+      this.halo.renderOrder = 4; this.halo.frustumCulled = false; this.stage.scene.add(this.halo);
+    }
+    const on = this.faceSide !== 0 && (d.st === 'windup' || d.st === 'strike') && !d.struck;
+    const m = (this.halo.material as THREE.ShaderMaterial).uniforms.uOpacity;
+    m.value += ((on ? 0.85 : 0) - m.value) * 0.2;
+    this.halo.visible = m.value > 0.01;
+    if (this.halo.visible) {
+      d.h.rig.b('head').getWorldPosition(this.halo.position);
+      // 横の顔の後ろ側（蓮から見て頭の奥）に置き、顔を縁取る
+      const cam = this.stage.camera.position, dir = this.halo.position.clone().sub(cam).normalize();
+      this.halo.position.addScaledVector(dir, 0.35); this.halo.scale.setScalar(0.62);
+    }
+  }
+
+  override cue(): ReturnType<Prologue['cue']> {
+    const d = this.nio[0];
+    if (!this.tut && this.mode === 'trial' && !this.busy && (d.st === 'windup' || d.st === 'strike') && !d.struck) {
+      if (this.faceSide) return d.impactIn <= 0.3 ? { text: '躱す！', sub: '横の顔の払い ― 今「躱」', action: 'dodge', urgent: true } : { text: '横の顔', sub: '払いが来る ― 受けずに「躱」の用意', action: 'dodge', urgent: false };
+    }
+    if (!this.tut && this.mode === 'trial' && this.lostT <= 0 && this.anger >= 0.6 && d.st !== 'open' && !(d.st === 'windup' || d.st === 'strike')) return { text: '火が高い', sub: '打たずに「息」― 怒りの一手は届かない', action: 'breathe', urgent: false };
+    return super.cue();
   }
 
   override hud(): HudState {
