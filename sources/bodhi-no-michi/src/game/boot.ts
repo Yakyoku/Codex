@@ -49,7 +49,8 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
       else if (a === 'retry') { resume(); game.start(save.checkpoint ? 'court' : 'begin'); }
       else if (a === 'title') location.reload();
     },
-    onChapterSelect: ch => { if (ch === 0) void begin('begin'); },
+    // 章ごとにゲームの作りが違うので、いま読み込んでいる章と違えば読み込み直す
+    onChapterSelect: ch => { const cur = q.get('ch') === '1' ? 1 : 0; if (ch === cur) void begin('begin'); else location.href = './' + (ch === 1 ? '?ch=1&auto=begin' : '?auto=begin'); },
     onPhotoExit: () => { game.photo = false; ui.setPhotoMode(false); scr = 'pause'; ui.showPause(); input.setEnabled(false); },
   });
   ctx();
@@ -65,10 +66,10 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
     onCheckpoint: id => { save.checkpoint = { chapter: 0, id }; writeSave(save); },
     onZukan: async id => { if (!save.zukan.includes(id)) { save.zukan.push(id); writeSave(save); ctx(); } audio.sfx('page'); if (!game.bot) await ui.showZukanCard(id); },
     onInka: async () => {
-      if (q.get('ch') === '1') { if (!game.bot) await ui.showInka('忍辱', 'にんにく', '怒りに流されず、受けとめて耐える。<br>― 怒りの火が上がりにくくなる'); return; }
+      if (q.get('ch') === '1') { if (!save.virtues.includes('ninniku')) save.virtues.push('ninniku'); if (!save.cleared.includes(1)) save.cleared.push(1); save.chapter = Math.max(save.chapter, 2); writeSave(save); ctx(); if (!game.bot) await ui.showInka('忍辱', 'にんにく', '怒りに流されず、受けとめて耐える。<br>― 怒りの火が上がりにくくなる'); return; }
       if (!save.virtues.includes('kokyu')) save.virtues.push('kokyu');
       if (!save.cleared.includes(0)) save.cleared.push(0);
-      save.chapter = Math.max(save.chapter, 0); save.checkpoint = undefined; writeSave(save); ctx();
+      save.chapter = Math.max(save.chapter, 1); save.checkpoint = undefined; writeSave(save); ctx();
       if (!game.bot) await ui.showInka('呼吸', 'こきゅう', '阿で開き、吽で閉じる。息が整えば、心は澄み、一手は冴える。<br>― 調息が深くなった（心と体の戻りが速くなる）');
     },
     onDone: () => { void ending(); },

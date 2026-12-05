@@ -161,6 +161,7 @@ export class AshuraChapter extends Prologue {
     this.audio.sfx('bell');
     const h = this.nio[0].h.pos;
     void this.cineTo([1.6, 2.0, h.z + 9], [1.0, 2.6, h.z + 6], [h.x, 3.2, h.z], [h.x, 3.6, h.z], 8);
+    await this.hooks.onZukan('ashura');
     await this.ui.subtitle('……また、争いの跡に人が来た。', '阿修羅', 3400);
     await this.ui.subtitle('打ってみよ。<br>怒りで打つなら、その一手は届かない。', '阿修羅', 5200);
     this.cine = null;
