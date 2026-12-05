@@ -4,10 +4,12 @@ from mathutils import Vector, Matrix, kdtree
 
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 KIND = ARGS[0] if ARGS else 'senju'
-BODHI = KIND in ('monju', 'fugen', 'miroku')   # 文殊・普賢：T 字のまま（腕はゲームの骨で動かす）、脇手と千手なし
+BODHI = KIND in ('monju', 'fugen', 'miroku', 'amida')
+AMIDA = KIND == 'amida'   # 阿弥陀：如来なので冠と飾りなし、螺髪の肉髻、幅広い袈裟   # 文殊・普賢：T 字のまま（腕はゲームの骨で動かす）、脇手と千手なし
 COL = {'senju': dict(skin=(0.86, 0.68, 0.4), skirt=(0.66, 0.34, 0.3), sash=(0.36, 0.52, 0.5)),
        'monju': dict(skin=(0.86, 0.7, 0.46), skirt=(0.34, 0.48, 0.62), sash=(0.82, 0.62, 0.36)),
        'fugen': dict(skin=(0.92, 0.82, 0.66), skirt=(0.74, 0.46, 0.52), sash=(0.5, 0.62, 0.52)),
+       'amida': dict(skin=(0.9, 0.74, 0.42), skirt=(0.78, 0.56, 0.34), sash=(0.74, 0.5, 0.3)),
        'miroku': dict(skin=(0.86, 0.7, 0.52), skirt=(0.52, 0.5, 0.62), sash=(0.78, 0.4, 0.3))}[KIND]   # 弥勒：木彫りの温かい肌（広隆寺の像を手本に）
 OUT = ARGS[1] if len(ARGS) > 1 else '/tmp/nio.bin'
 PREVIEW = ARGS[2] if len(ARGS) > 2 else ''
@@ -405,7 +407,7 @@ if STAGE >= 4:
     def sash(t, a):
         p = sash_pt(t); co, n, _, _ = bvh.find_nearest(p)
         d = (sash_pt(min(1, t + 0.02)) - sash_pt(max(0, t - 0.02))).normalized(); side = d.cross(n).normalized()
-        return p + side * math.cos(a) * 0.03 + n * math.sin(a) * 0.004
+        return p + side * math.cos(a) * (0.085 if AMIDA else 0.03) + n * math.sin(a) * 0.004
     sh_ = tube('sash', 40, 8, sash); sh_['col'] = COL['sash']; parts.append(sh_)
     # 胸飾り（瓔珞の輪）
     def neck(t, a):
@@ -428,7 +430,13 @@ if STAGE >= 4:
     def bun(t, a):
         r = (0.045 + 0.022 * math.sin(math.pi * min(1, t * 1.2))) * (1 - 0.5 * max(0, t - 0.8) / 0.2)
         return Vector((math.cos(a) * r, hcc.y + math.sin(a) * r, hcc.z + 0.085 + 0.12 * t))
-    if KIND == 'monju':
+    if AMIDA:
+        # 阿弥陀：螺髪の粒が並ぶ、低く広い肉髻
+        def ush(t, a):
+            r = (0.07 * math.sin(math.pi * min(1, 0.25 + t * 0.9)) + 0.004 * math.sin(a * 9) * math.sin(t * 18)) * (1 - 0.6 * max(0, t - 0.7) / 0.3)
+            return Vector((math.cos(a) * r, hcc.y + 0.01 + math.sin(a) * r, hcc.z + 0.07 + 0.075 * t))
+        bn = tube('bun', 14, 48, ush); bn['col'] = (0.18, 0.22, 0.34); bn['bone'] = 'head'; parts.append(bn)
+    elif KIND == 'monju':
         # 文殊：頭上の五つの髻（五髻）
         for k5, (ox, oy, sc5) in enumerate(((0, 0, 1.0), (0.05, -0.02, 0.7), (-0.05, -0.02, 0.7), (0.04, 0.04, 0.7), (-0.04, 0.04, 0.7))):
             def bun5(t, a, ox=ox, oy=oy, sc5=sc5):
@@ -443,7 +451,7 @@ if STAGE >= 4:
         orn = max(0.0, 1 - abs(f) / 0.22) ** 1.5 * 0.06 + max(0.0, 1 - abs(abs(f) - 1.25) / 0.16) ** 1.5 * 0.04
         top = 0.024 + orn
         return Vector((math.cos(a) * 0.128, hcc.y + math.sin(a) * 0.132, hcc.z + 0.02 + top * (1 - t)))
-    cr = tube('crown', 3, 160, crown); cr['col'] = (0.86, 0.68, 0.32); cr['bone'] = 'head'; parts.append(cr)
+    if not AMIDA: cr = tube('crown', 3, 160, crown); cr['col'] = (0.86, 0.68, 0.32); cr['bone'] = 'head'; parts.append(cr)
 
 # ── 7. 色（頂点色）と、凹みの重ね塗り ──
 SKIN = (0.92, 0.78, 0.66); HAIR = (0.7, 0.72, 0.76); LIP = (0.86, 0.6, 0.55)

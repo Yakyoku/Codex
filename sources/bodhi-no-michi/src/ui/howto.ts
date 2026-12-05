@@ -52,6 +52,11 @@ const HOWTO_HTML = `<div class="bd-howto-in">
   <div class="bd-howto-step"><div class="bd-howto-key shu">空</div><div><b><ruby>空<rt>くう</rt></ruby>の手</b>：師の構えの中には、最後の一瞬で止まる手が交じる。<b>早く「受」「躱」を押すと「心が動いた」</b>。輪が朱になるまで待てば、止まる手は見送れて（不動）、本物の手には間に合う。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key">定</div><div><b>定の珠</b>（左上）：動かずに見送れた数。第二段は三度見送るまで終わらない。</div></div>
 </div>
+<h3 class="bd-howto-sub">第七章　<ruby>阿弥陀<rt>あみだ</rt></ruby> ― <ruby>委<rt>ゆだ</rt></ruby>ねる</h3>
+<div class="bd-howto-grid">
+  <div class="bd-howto-step"><div class="bd-howto-key shu">光</div><div><b>光の流れ</b>：師の胸の前が金に光ったら、打ち込みではない。<b>何も押さず、動かずに身を任せる</b>と、流れが師のかたわらへ運んでくれる。着いたら大きな隙 ―「重」で大返し。運ばれている途中で動いたり押したりすると「抗った」。</div></div>
+  <div class="bd-howto-step"><div class="bd-howto-key">委</div><div><b>委の珠</b>（左上）：身を任せられた数。第二段は二度委ねるまで終わらない。</div></div>
+</div>
 <p class="bd-howto-pc">最初の一回は、時間が止まって教えてくれます。倒れても罰はなく、その段からやり直せます。<br>キーボード：移動 WASD／攻 J／重 K／受 L・Shift／躱 Space／息 E／一時停止 Esc。ゲームパッドにも対応。</p>
 <button class="bd-howto-go" type="button">はじめる</button>
 </div>`;

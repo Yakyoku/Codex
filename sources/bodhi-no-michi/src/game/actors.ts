@@ -236,7 +236,7 @@ export const SENJU_STAND = (s: number): Pose => ({ spine: [Math.sin(s * 0.8) * 0
   head: [0.08 + Math.sin(s * 0.4) * 0.012, 0, 0], foreL: [Math.sin(s * 0.8 + 0.6) * 0.03, 0, 0], foreR: [Math.sin(s * 0.8 + 0.6) * 0.03, 0, 0] });
 
 // ───────── 第5章：文殊・普賢 ─────────
-export type BodhiKind = 'monju' | 'fugen' | 'miroku';
+export type BodhiKind = 'monju' | 'fugen' | 'miroku' | 'amida';
 export const BODHI_SCALE = 1.95; // 2m の造形 × 1.95 ＝ 像高 約3.9m
 /** 文殊：右手に智慧の剣、左手に経巻。普賢：左手に蓮華（茎の長い一輪） */
 function bodhiProps(kind: BodhiKind): { r?: THREE.Object3D; l?: THREE.Object3D } {
@@ -244,7 +244,7 @@ function bodhiProps(kind: BodhiKind): { r?: THREE.Object3D; l?: THREE.Object3D }
   const gold = wcMaterial({ tint: 0xd8a848, noiseScale: 3, dens: [1.6, 1.0, 0.35], mottle: 0.4, grain: 0.3, dry: 0.15, rim: 0.8, emph: 1 });
   const paper = wcMaterial({ tint: 0xefe6d2, noiseScale: 3, dens: [1.3, 0.95, 0.5], mottle: 0.3, grain: 0.2, dry: 0.1, rim: 0.4, emph: 1 });
   const M = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
-  if (kind === 'miroku') return {};   // 弥勒：持物なし（右手を頬に寄せる思惟の手）
+  if (kind === 'miroku' || kind === 'amida') return {};   // 弥勒：持物なし（右手を頬に寄せる思惟の手）
   if (kind === 'monju') {
     const s = new THREE.Group();
     s.add(M(new THREE.BoxGeometry(0.075, 1.0, 0.018), metal, 0, 0.66, 0), M(new THREE.ConeGeometry(0.053, 0.13, 4).scale(1, 1, 0.3), metal, 0, 1.22, 0));
@@ -280,7 +280,21 @@ export async function createBodhi(kind: BodhiKind): Promise<Bodhi> {
       const hq = h.rig.b(b).getWorldQuaternion(new THREE.Quaternion());
       o.quaternion.copy(hq.invert().multiply(rq).multiply(new THREE.Quaternion().setFromEuler(want[k])));
     }
+    if (halo) {
+      // 光背：頭の後ろに立てた金の輪。胸の骨に付け、頭の向きには追従させない
+      const hp = h.rig.b('head').getWorldPosition(new THREE.Vector3()), back = new THREE.Vector3(0, 0, -1).applyQuaternion(rq);
+      halo.removeFromParent(); halo.position.copy(hp).addScaledVector(back, 0.18 * BODHI_SCALE).add(new THREE.Vector3(0, 0.06 * BODHI_SCALE, 0)); halo.quaternion.copy(rq); halo.scale.setScalar(BODHI_SCALE); halo.updateMatrixWorld(true);
+      h.rig.b('chest').attach(halo);
+    }
   };
+  let halo: THREE.Group | null = null;
+  if (kind === 'amida') {
+    halo = new THREE.Group();
+    const gold = wcMaterial({ tint: 0xe0b450, noiseScale: 3, dens: [1.5, 1.0, 0.35], mottle: 0.4, grain: 0.3, dry: 0.15, rim: 1.0, emph: 1, side: THREE.DoubleSide });
+    halo.add(new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.012, 6, 48), gold), new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.014, 6, 64), gold));
+    for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2, ray = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.2, 0.006), gold); ray.position.set(Math.cos(a) * 0.31, Math.sin(a) * 0.31, 0); ray.rotation.z = a - Math.PI / 2; halo.add(ray); }
+    h.rig.b('chest').add(halo);
+  }
   return h;
 }
 /** 弥勒の思惟の手：右の指先をそっと頬に寄せ、左手は下ろして膝の上のように前へ。首をわずかに傾ける */
@@ -294,6 +308,8 @@ export const BODHI_STAND = (kind: BodhiKind, s: number): Pose => {
   const base: Pose = { spine: [b * 0.01, 0, 0], chest: [-0.03 - b * 0.016, 0, 0], head: [0.12, 0, 0],
     armR: [0.1, 0.35, 1.05], foreR: [0, 1.35, 0], handR: [0, 0, 0], armL: [0.2, -0.6, -1.0], foreL: [0, -1.6, 0], handL: [0, 0, 0] };
   if (kind === 'miroku') Object.assign(base, MIROKU_THINK(s));
+  // 阿弥陀の来迎印：右手を胸の高さに上げて手のひらを前へ、左手は下げて手のひらを前へ
+  if (kind === 'amida') Object.assign(base, { head: [0.16, 0, 0], armR: [-0.3, 0.45, 1.0], foreR: [0, 1.9, 0], handR: [0, 0, -0.3], armL: [0.05, -0.25, -1.2], foreL: [0, -0.5, 0], handL: [0, 0, 0.2] });
   if (kind === 'fugen') Object.assign(base, { armR: [0.1, 0.5, 1.1], foreR: [0, 1.2, 0], handR: [0, 0, -0.4], armL: [0.2, -0.55, -1.05], foreL: [0, -1.5, 0] });
   return base;
 };

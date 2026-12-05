@@ -39,6 +39,18 @@ export async function runViewer(canvas: HTMLCanvasElement, q: URLSearchParams): 
   st.scene.add(makeSky({ top: 0xb9c9cf, mid: 0xdfe6e0, low: 0xf1ede2 }));
   const what = q.get('view') || 'nio';
   if (what === 'scene') { await sceneView(st, q); return; }
+  if (what === 'amida') {
+    st.scene.children.length = 0;
+    const { buildAmida, amidaGroundY } = await import('../scenes/amida');
+    const sc = await buildAmida(); st.scene.add(sc.group);
+    const { createBodhi, BODHI_STAND } = await import('../game/actors');
+    const b = await createBodhi('amida'); b.groundY = amidaGroundY; b.place(sc.home.x, sc.home.z, 0); st.scene.add(b.root, b.shadow); b.aimProps(BODHI_STAND('amida', 0));
+    const c = (q.get('cam') || '0,3,9,0,3.5,-6').split(',').map(Number);
+    st.camera.fov = 55; st.camera.updateProjectionMatrix(); G.uFocus.value.set(0, 2, -6, 18);
+    let last = 0;
+    st.renderer.setAnimationLoop(t => { const dt = Math.min(0.05, (t - last) / 1000) || 0.016; last = t; G.uTime.value = t / 1000; sc.update(dt, t / 1000); b.target = { ...BODHI_STAND('amida', t / 1000), ...(q.get('pose') ? JSON.parse(q.get('pose')!) : {}) }; b.update(dt); st.camera.position.set(c[0], c[1], c[2]); st.camera.lookAt(c[3], c[4], c[5]); st.render(); });
+    return;
+  }
   if (what === 'miroku') {
     st.scene.children.length = 0;
     const { buildMiroku, mirokuGroundY } = await import('../scenes/miroku');

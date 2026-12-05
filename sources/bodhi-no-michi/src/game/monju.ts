@@ -10,7 +10,7 @@ import type { PrologueScene } from '../scenes/prologue';
 import type { InputState, HudState } from './contracts';
 
 type Deity = Prologue['nio'][number];
-const NAME: Record<BodhiKind, string> = { monju: '文殊菩薩', fugen: '普賢菩薩', miroku: '弥勒菩薩' };
+const NAME: Record<BodhiKind, string> = { monju: '文殊菩薩', fugen: '普賢菩薩', miroku: '弥勒菩薩', amida: '阿弥陀如来' };
 const GOAL = 4;
 
 export class MonjuChapter extends Prologue {

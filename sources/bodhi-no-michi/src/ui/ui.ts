@@ -49,7 +49,7 @@ const CHAPTERS: { label: string; name: string }[] = [
   { label: '終章', name: r('菩提樹', 'ぼだいじゅ') + 'の' + r('下', 'もと') },
 ];
 /** いま遊べる章 */
-const IMPLEMENTED = new Set<number>([0, 1, 2, 3, 4, 5, 6]);
+const IMPLEMENTED = new Set<number>([0, 1, 2, 3, 4, 5, 6, 7]);
 
 /** 成長の木の節。SaveData.virtues には id（または name・別名）を入れる */
 export const VIRTUE_NODES: { id: string; chapter: string; name: string; html: string; alias: string[] }[] = [

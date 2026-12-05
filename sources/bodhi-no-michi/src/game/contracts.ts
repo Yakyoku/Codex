@@ -7,7 +7,7 @@ export type SfxName =
   | 'breathIn' | 'breathOut' | 'bell' | 'inka' | 'step' | 'uiSelect' | 'uiOpen' | 'page'
   | 'conch' | 'voiceA' | 'voiceUn' | 'stomp' | 'windup' | 'rin';
 export type Surface = 'stone' | 'earth' | 'wood' | 'water';
-export type ChapterMusic = 'none' | 'title' | 'prologue' | 'ashura' | 'shitenno' | 'fudo' | 'senju' | 'monju' | 'miroku';
+export type ChapterMusic = 'none' | 'title' | 'prologue' | 'ashura' | 'shitenno' | 'fudo' | 'senju' | 'monju' | 'miroku' | 'amida';
 export interface SfxOpts { pos?: Vec3; gain?: number; surface?: Surface; pitch?: number }
 export interface AudioEngine {
   /** 最初のユーザー操作（タップ）の中で呼ぶ。AudioContext を作って resume する */
