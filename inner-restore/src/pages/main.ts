@@ -243,7 +243,7 @@ async function main() {
     rbub.dataset.id = e.id; hideQuiz();
     audio.cheer(motionOf(e.id), zi);   // 住人のお祝いの音（動き方で音色、区域ごとに1音）
     // 住人の仲間が集まる（キャラクター⑬）。動き方は住人ごとに本物に合わせる。集まりきったら「いくつ集まった？」
-    void parade.play(e.id, new THREE.Vector3(pl.p.x, 0, pl.p.z)).then((r) => { if (r && !finished) { quizFor = { id: e.id, ...r }; quizIn = 3.8; parade.hold = true; } });
+    void parade.play(e.id, new THREE.Vector3(pl.p.x, 0, pl.p.z)).then((r) => { if (r && r.quiz && !finished) { quizFor = { id: e.id, n: r.n, kind: r.kind }; quizIn = r.n > 4 || r.n < 2 ? 3.8 : 4.4; parade.hold = true; } });
   };
   // 数あてクイズ（2026-12-05）：集まった仲間の数を3つから選ぶ。数も選択肢の並びも毎回かわる。まちがえたらその答えを消して、正解まで数え直せる。
   //   正解すると図鑑にスタンプ（数えた住人）。マウス・タッチで選べる（キーボードなら 1・2・3）。

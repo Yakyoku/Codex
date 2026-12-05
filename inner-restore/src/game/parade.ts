@@ -1,6 +1,6 @@
 // 体の住人のお祝い（キャラクター⑬）：閉塞点がほぐれると、話しかけた住人（src/data/residents.ts）の仲間が数ひき、
 // ほぐれた場所から現れ、潜行士のほうへ集まり、輪になってお祝いしてから、ふっと消える。
-// 形は図鑑の3D模型（src/game/viewer.ts と同じもの）を、実際の大きさのまま使う。潜行士（2µm）より大きすぎる住人（9µm 超）は出さない（視界をふさぐため）。
+// 形は図鑑の3D模型（src/game/viewer.ts と同じもの）を、実際の大きさのまま使う。第2版（キャラクター㉓）：大きさで集まり方を変える。長さ 9µm までは潜行士のまわりの輪、9〜30µm は 2〜3 体が1列で左から進んできて、潜行士の前で止まってこちらを向き（数えられる）、帰りは右へ去る。30µm をこえる大きな住人は1体だけが、前方の床からゆっくり顔を出してあいさつする。大きな細胞は組織に埋まった姿で、上の部分だけを床から出す（画面に収まるように）。
 // 改善（2026-12-05）：住人ごとに本物の動き方でお祝いする（細菌＝くねくね泳ぐ・赤血球や血小板＝ころがる・白血球やミクログリア＝はう・ほか＝はねる）。
 //   大きさは潜行士とくらべた倍率で知らせる（sizeInfo）。集まった数は数あてクイズ（main.ts）に使う。
 import * as THREE from 'three/webgpu';
@@ -17,7 +17,8 @@ export const motionOf = (id: string): Motion => (SWIM.has(id) ? 'swim' : ROLL.ha
 /** 動き方の言葉（数あてクイズの答えのあとに見せる） */
 export const MOTION_JA: Record<Motion, string> = { swim: 'くねくね泳いで集まった', roll: 'ころころ転がって集まった', crawl: '体をのばして、はって集まった', hop: 'ぴょんぴょんはねて集まった' };
 
-type Info = { geo: THREE.BufferGeometry | null; raw: THREE.BufferGeometry; diam: number };
+type Tier = 'ring' | 'arc' | 'giant';
+type Info = { geo: THREE.BufferGeometry | null; raw: THREE.BufferGeometry; diam: number; tier: Tier };
 const cache = new Map<string, Promise<Info | null>>();
 function infoOf(id: string): Promise<Info | null> {
   const src = modelSrc(id); if (!src) return Promise.resolve(null);
@@ -27,7 +28,7 @@ function infoOf(id: string): Promise<Info | null> {
     if (!geo) return null; const g2 = geo as THREE.BufferGeometry; g2.computeBoundingBox(); const c = g2.boundingBox!.getCenter(new THREE.Vector3()); g2.translate(-c.x, -c.y, -c.z); g2.computeBoundingSphere();
     const size = g2.boundingBox!.getSize(new THREE.Vector3()), diam = Math.max(size.x, size.y, size.z);
     const real = !src.scale && !/拡大|縮小/.test(src.noBar ?? '');   // 実物の大きさの模型か（図鑑の3Dビューアと同じ決まり）。そうでない模型は、大きさくらべもお祝いもしない
-    return { raw: g2, geo: !real || g2.boundingSphere!.radius * 2 > 9 ? null : g2, diam: real ? diam : 0 };   // 大きすぎる住人は、お祝いには出さない
+    return { raw: g2, geo: real ? g2 : null, diam: real ? diam : 0, tier: (diam <= 9 ? 'ring' : diam <= 30 ? 'arc' : 'giant') as Tier };   // 大きさ（いちばん長い向き）で集まり方を変える
   }).catch(() => null));
   return cache.get(id)!;
 }
@@ -47,32 +48,32 @@ export async function sizeInfo(id: string) {
   const inf = await infoOf(id); const diam = repSize(id) ?? inf?.diam; if (!inf || !diam) return null;   // 枝や突起の広がりで大きく出すぎないよう、手で選んだ代表の長さを先に使う
   const r = diam / 2, H = 34, dh = r > 1 ? Math.max(6, H / Math.max(1, 1 + Math.log2(r) * 0.9)) : H * 0.6, rh = Math.min(H, dh * r);
   const svg = `<svg viewBox="0 0 60 ${H + 4}" width="60" height="${H + 4}" aria-hidden="true"><rect x="8" y="${H + 2 - dh}" width="${Math.max(3, dh * 0.38)}" height="${dh}" rx="${Math.max(1.5, dh * 0.19)}" fill="#c9a8ff"/><ellipse cx="40" cy="${H + 2 - rh / 2}" rx="${Math.max(1.5, Math.min(18, rh / 2))}" ry="${Math.max(1.5, rh / 2)}" fill="#7fe0d2" opacity=".9"/></svg>`;
-  return { diam, word: sizeWord(diam), svg, parade: !!inf.geo };
+  return { diam, word: sizeWord(diam), svg, parade: !!inf.geo, tier: inf.tier };
 }
 
 export class Parade {
   group = new THREE.Group();
   private items: { m: THREE.Mesh; ph: number; a: number }[] = [];
   private mat: THREE.MeshPhysicalNodeMaterial | null = null;
-  private t = 0; private life = 0; private size = 1; private kind: Motion = 'hop';
+  private t = 0; private life = 0; private size = 1; private kind: Motion = 'hop'; private tier: Tier = 'ring'; private half = 1;
   private at = new THREE.Vector3(); private ctr = new THREE.Vector3();
   /** 数あてクイズの答えを待つ間は、消えずに回り続ける（最長 25 秒） */
   hold = false;
   private off: number | null = null;
   constructor(private floor: (x: number, z: number) => number) {}
   /** お祝いを始める。出せたら仲間の数と動き方を返す */
-  async play(id: string, at: THREE.Vector3, delay = 0.6): Promise<{ n: number; kind: Motion } | null> {
-    const inf = await infoOf(id); const geo = inf?.geo; if (!geo) return null;
+  async play(id: string, at: THREE.Vector3, delay = 0.6): Promise<{ n: number; kind: Motion; quiz: boolean } | null> {
+    const inf = await infoOf(id); const geo = inf?.geo; if (!geo || !inf) return null;
     this.clear();
-    const src = modelSrc(id)!; this.size = geo.boundingSphere!.radius; this.kind = motionOf(id);
+    const src = modelSrc(id)!; this.size = geo.boundingSphere!.radius; this.kind = motionOf(id); this.tier = inf.tier; this.half = inf.diam / 2;
     // 場面はノードの材質で描く（後処理の出力に合わせる）ので、図鑑と同じ色をノードの材質で
     this.mat = new THREE.MeshPhysicalNodeMaterial({ color: src.col ?? (id === 'rbc' ? 0x9a1c18 : id === 'rpe' ? 0x4a2a1c : id === 'rod' ? 0xd8c0cc : 0xe4e0dc), roughness: 0.35, clearcoat: 0.4, transparent: true, opacity: 0,
       emissive: new THREE.Color(0x3fa894), emissiveIntensity: 0.3 });   // ほのかな青緑の光：まわりの同じ住人と見分けて数えられるように
     // 数は毎回少し変える（数あてクイズの答えを覚えないように）
-    const base = this.size < 1.5 ? 6 : this.size < 4 ? 5 : 4, n = base - 1 + Math.floor(Math.random() * 3);
+    const base = this.size < 1.5 ? 6 : this.size < 4 ? 5 : 4, n = this.tier === 'giant' ? 1 : this.tier === 'arc' ? 2 + Math.floor(Math.random() * 2) : base - 1 + Math.floor(Math.random() * 3);
     for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo, this.mat); m.frustumCulled = false; m.renderOrder = 7; this.group.add(m); this.items.push({ m, ph: i * 1.7, a: (i / n) * Math.PI * 2 }); }
-    this.at.copy(at); this.ctr.copy(at); this.t = -delay; this.life = 7; this.hold = false; this.off = null;
-    return { n, kind: this.kind };
+    this.at.copy(at); this.ctr.copy(at); this.t = -delay; this.life = this.tier === 'giant' ? 8 : 7; this.hold = false; this.off = null;
+    return { n, kind: this.kind, quiz: n >= 2 };   // 1体だけのあいさつは、数あてにしない
   }
   /** クイズが終わったら、少しして消える */
   release(after = 1.6) { this.hold = false; this.life = Math.min(this.life, this.t + after); }
@@ -88,7 +89,9 @@ export class Parade {
     // 集まる先：潜行士のすぐ前（ほぐれた場所の側）。遠くでほぐしても、潜行士のまわりへやってくる
     const R = this.size * 1.4 + 1.1, s = this.size, K = this.kind;
     let dx = this.at.x - diver.x, dz = this.at.z - diver.z; const d = Math.hypot(dx, dz) || 1;
-    const near = R + 1.5 + this.size * (K === 'roll' ? 1.5 : 0.5);   // 立てた円盤（赤血球）は背が高いので、少し遠くで
+    const n = this.items.length, h = this.half;
+    const gap = 2.3 * h, rowW = (n - 1) * gap + 2 * h;
+    const near = this.tier === 'giant' ? h * 0.9 + 6 : this.tier === 'arc' ? Math.max(h * 1.4 + 4, rowW / 1.8 - 2) : R + 1.5 + this.size * (K === 'roll' ? 1.5 : 0.5);   // 立てた円盤（赤血球）は背が高いので、少し遠くで。大きな住人ほど遠くに
     if (fwd && Math.hypot(fwd.x, fwd.z) > 0.1) {
       const f = Math.hypot(fwd.x, fwd.z), fx = fwd.x / f, fz = fwd.z / f;
       // 坂では、見ている向きの左右 25° までで、いちばん平らな向きに輪を作る（坂の上に行って画面からはみださないように）。向きは最初に一度だけ決める
@@ -97,7 +100,29 @@ export class Parade {
     }   // 輪の手前のふちが、潜行士の 1.5〜2µm 先（カメラの前はふさがない）   // 輪がカメラの前をふさがず、吹き出しより下（画面の中ほど）に収まって、全部数えられる距離
     const k = THREE.MathUtils.smoothstep(t, 0.6, 3.4);
     this.ctr.set(THREE.MathUtils.lerp(this.at.x, diver.x + (dx / d) * near, k), 0, THREE.MathUtils.lerp(this.at.z, diver.z + (dz / d) * near, k));
-    const rise = THREE.MathUtils.smoothstep(t, 0, 0.6);   // 床から、ぽんと出てくる
+    const rise = THREE.MathUtils.smoothstep(t, 0, this.tier === 'giant' ? 2.2 : 0.6);   // 床から、ぽんと出てくる（大きな住人は、ゆっくり立ちあがる）
+    if (this.tier !== 'ring') {
+      // 列（9〜30µm）：見ている向きの前方 near に、横一列。左から歩いて入り、まん中で止まってこちらを向く。帰りは右へ歩いて去る
+      // 大きな住人（30µm 超）：1体だけ、前方の床からゆっくり立ちあがり、その場でゆらゆらあいさつ
+      const fx = dx / d, fz = dz / d, lx = -fz, lz = fx, halfW = near + 6, far = halfW + h + (n - 1) * gap;
+      const enter = this.tier === 'giant' ? 1 : THREE.MathUtils.smoothstep(t, 0, 3.4), leave = this.tier === 'giant' || this.hold ? 0 : THREE.MathUtils.smoothstep(t, this.life - 2.4, this.life);   // 数あての答えを待つ間は、止まったまま
+      const sOff = -far * (1 - enter) + far * leave, moving = this.tier === 'giant' ? 0 : Math.max(1 - enter, leave > 0 && leave < 1 ? 1 : 0, Math.abs(enter - THREE.MathUtils.smoothstep(t - 0.2, 0, 3.4)) > 0.002 ? 1 : 0);
+      const cx = diver.x + fx * near, cz = diver.z + fz * near;
+      for (const [i, it] of this.items.entries()) {
+        it.m.visible = true;
+        const lat = sOff + ((n - 1) / 2 - i) * gap, x = cx + lx * lat, z = cz + lz * lat, fy = this.floor(x, z);
+        const face = moving ? Math.atan2(lx, lz) : Math.atan2(diver.x - x, diver.z - z);
+        const walk = moving ? Math.abs(Math.sin(t * 5 + it.ph)) * h * 0.08 : 0;
+        const bob = (K === 'hop' ? Math.abs(Math.sin(t * 2.2 + it.ph)) * h * 0.1 : Math.sin(t * 1.4 + it.ph) * h * 0.04) * rise + walk;
+        const st = K === 'crawl' ? 1 + 0.12 * Math.sin(t * 2.4 + it.ph) : 1 + 0.05 * Math.sin(t * 2.6 + it.ph);   // のびちぢみ（はう細胞は大きく）
+        it.m.position.set(x, THREE.MathUtils.lerp(fy - h * 1.1, fy - h * (this.tier === 'giant' ? 0.5 : 0.3), rise) + bob, z);   // 大きな細胞は組織に埋まった姿で、上の部分だけが床から顔を出す（画面に収まるように）
+        it.m.scale.set(st, 1 / Math.sqrt(st), 1 / Math.sqrt(st));
+        it.m.rotation.set(Math.sin(t * 0.9 + it.ph) * 0.1, face + Math.sin(t * 0.6 + it.ph) * 0.25, Math.sin(t * (moving ? 5 : 1.1) + it.ph) * (moving ? 0.12 : 0.08), 'YXZ');
+      }
+      this.mat!.opacity = Math.min(1, t / 0.6) * Math.min(1, (this.life - t) / (this.tier === 'giant' ? 1.2 : 0.5));
+      this.mat!.emissiveIntensity = 0.7 + 0.25 * (0.5 + 0.5 * Math.sin(t * 2));   // 遠くても仲間とわかるよう、輪より強く光る
+      return;
+    }
     const spin = K === 'crawl' ? 0.45 : K === 'roll' ? 0.7 : 0.9;   // 輪を回る速さ（はう細胞はゆっくり）
     for (const it of this.items) {
       it.m.visible = true;
