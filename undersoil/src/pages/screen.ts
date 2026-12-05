@@ -104,7 +104,7 @@ async function main() {
   ($('loadBar') as HTMLElement).style.width = '100%';
   // 物語（GDD 2、第 1 案「祖父の畑の跡」）：ステージの初めに、短い一言だけ（説明しすぎない）
   const story = document.createElement('div'); story.className = 'story'; document.body.append(story);
-  const showStory = () => { story.innerHTML = '<span>祖父の畑だった土は、十数年、車に踏み固められてきた。</span><span>その下で、一粒の種が、まだ眠っている。</span>'; story.classList.add('on'); setTimeout(() => story.classList.remove('on'), 7000); };
+  const showStory = () => { story.innerHTML = '<span>祖父の畑だった土は、十数年、車に踏み固められてきた。</span><span>その下で、一粒の種が、まだ眠っている。</span>'; story.classList.add('on'); document.body.classList.add('story-on'); setTimeout(() => { story.classList.remove('on'); document.body.classList.remove('story-on'); }, 7000); };
   const begin = () => { if (COND === 'rain') { game.setWetAll(0.55); setTimeout(() => tools.say('雨のあと：土はしっとりしています。生き物を、じっくり観察しよう'), 1500); } else if (COND === 'summer') setTimeout(() => tools.say('夏の乾き：土が乾きやすく、乾きの風も長く吹きます'), 1500);
     started = true; if (!testing) setTimeout(showStory, 600); audio.start(); audio.setOutput(savedOut()); setTimeout(() => $('loading').classList.add('hide'), 250); stopFacts(); };
   // 2026-12-05：開始 2.5 秒後に「自動で水を運ぶ」（M1 の見本）が勝手に動き、水の橋を先に全部かけてしまうため、プレイヤーが水をまいても新しい橋ができず、道しるべが 2/8 で止まっていた（PLAYTEST.md 1 回目の不具合 1）。見本はボタンを押したときだけ動かす
