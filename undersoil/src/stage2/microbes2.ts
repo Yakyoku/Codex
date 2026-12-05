@@ -8,9 +8,10 @@ import { clearMat } from './dwellers';
 
 export interface Microbes2 { group: THREE.Group; counts: { nitrosospira: number; streptomyces: number; spores: number }; spots(): number[][]; /** スキャン表示の濃さ（0〜1）。胞子の数珠のまわりに、土の匂い（ゲオスミン）の粒を出す */ update(dt: number, scan: number): void; readonly smell: number }
 
-/** ばね形：太さ 0.3µm の帯を、外径 0.8µm・ピッチ 0.25µm で 5 回巻いた長さ約 1.3µm（仕様書の推奨値 △） */
+/** ばね形：太さ 0.3µm の帯を、外径 0.8µm・ピッチ 0.25µm で 7 回巻いた長さ約 2µm。
+ *  2026-12-05：前は 5 回巻き（約 1.5µm）で、紹介カード（約 2µm）より短かった。資料では巻いた全体の長さ 1.5〜2.5µm（N. briensis）、町田の株の写真で巻きが 6〜8 本 */
 function springGeo() {
-  const turns = 5, R = 0.025, pitch = 0.025, n = 60;
+  const turns = 7, R = 0.025, pitch = 0.025, n = 84;
   const pts: THREE.Vector3[] = [];
   for (let i = 0; i <= n; i++) { const a = (i / n) * turns * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * R, Math.sin(a) * R, (i / n) * turns * pitch - (turns * pitch) / 2)); }
   return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, 0.014, 6, false);
@@ -32,17 +33,21 @@ export function buildMicrobes2(world: World, opts: { colonies: number; nets: num
     const c = near[Math.floor(rnd() * near.length)];
     const n = new THREE.Vector3(rnd() - 0.5, rnd() * 0.8 + 0.2, rnd() - 0.5).normalize();
     const center = onSurface(c, n, 0.12); spots.push([...center.toArray(), ...n.toArray()]);
-    const count = 10 + Math.floor(rnd() * 21), rad = 0.15 + rnd() * 0.08;
+    const count = 10 + Math.floor(rnd() * 21), rad = 0.17 + rnd() * 0.08;
     // 写真（町田の株の走査型、シベリアの集まりの薄切り）では、細胞は重ならずに横に並んでくっつく。粒の表面に寝かせ、向きをだいたいそろえて、外径 0.8µm より近づけずに詰める（入らなければ数を減らす）
     const t1 = new THREE.Vector3(1, 0, 0).cross(n); if (t1.lengthSq() < 0.01) t1.set(0, 0, 1).cross(n); t1.normalize(); const t2 = n.clone().cross(t1);
+    // 細胞を詰める試行は、何回くり返すかで乱数の使う数が変わる。あとの放線菌の配置までずれないよう、集まりごとの別の乱数を使う（2026-12-05）
+    let cs = 1000 + k * 7919; const crnd = () => ((cs = (cs * 16807) % 2147483647) / 2147483647);
     const base = rnd() * Math.PI, placed: THREE.Vector3[] = [], Z = new THREE.Vector3(0, 0, 1);
-    for (let tries = 0; placed.length < count && tries < count * 40; tries++) {
-      const a = rnd() * Math.PI * 2, r = rad * Math.sqrt(rnd()), layer = placed.length > count * 0.6 ? 1 : 0;
+    for (let tries = 0; placed.length < count && tries < count * 80; tries++) {
+      const a = crnd() * Math.PI * 2, r = rad * Math.sqrt(crnd()), layer = placed.length > count * 0.6 ? 1 : 0;
       const p = t1.clone().multiplyScalar(Math.cos(a) * r).addScaledVector(t2, Math.sin(a) * r).addScaledVector(n, layer * 0.075 - 0.05);
-      if (placed.some((o) => o.distanceTo(p) < 0.085)) continue;
+      // 細胞は長さ約 2µm・外径 0.8µm。向きをだいたいそろえて並べるので、長さの向きと横の向きで別々に、重ならないかを調べる
+      const ax = t1.clone().multiplyScalar(Math.cos(base)).addScaledVector(t2, Math.sin(base));
+      if (placed.some((o) => { const d = p.clone().sub(o), al = Math.abs(d.dot(ax)), pe = d.addScaledVector(ax, -d.dot(ax)).length(); return al < 0.19 && pe < 0.082; })) continue;
       placed.push(p);
-      const ang = base + (rnd() - 0.5) * 0.9, dir = t1.clone().multiplyScalar(Math.cos(ang)).addScaledVector(t2, Math.sin(ang)).addScaledVector(n, (rnd() - 0.5) * 0.35).normalize();
-      q.setFromUnitVectors(Z, dir); e.set(0, 0, rnd() * 6.28); q.multiply(new THREE.Quaternion().setFromEuler(e));
+      const ang = base + (crnd() - 0.5) * 0.9, dir = t1.clone().multiplyScalar(Math.cos(ang)).addScaledVector(t2, Math.sin(ang)).addScaledVector(n, (crnd() - 0.5) * 0.35).normalize();
+      q.setFromUnitVectors(Z, dir); e.set(0, 0, crnd() * 6.28); q.multiply(new THREE.Quaternion().setFromEuler(e));
       cells.push(m4.compose(center.clone().add(p), q, sc).clone());
     }
     // 集まりを包む薄い膜（粘り気のある物質。不透明度 10%）
