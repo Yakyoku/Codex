@@ -43,10 +43,13 @@ export async function runViewer(canvas: HTMLCanvasElement, q: URLSearchParams): 
     st.scene.children.length = 0;
     const { buildFudo } = await import('../scenes/fudo');
     const sc = await buildFudo(); st.scene.add(sc.group); sc.flame(+(q.get('flame') ?? 0.8));
+    const { createFudo, FUDO_STAND } = await import('../game/actors');
+    const { fudoGroundY } = await import('../scenes/fudo');
+    const fd = await createFudo(); fd.groundY = fudoGroundY; fd.place(sc.deityHome.x, sc.deityHome.z, 0); st.scene.add(fd.root, fd.shadow); fd.aimProps(FUDO_STAND(0));
     const c = (q.get('cam') || '2,3,10,0,6,-14').split(',').map(Number);
     st.camera.fov = 55; st.camera.updateProjectionMatrix(); G.uFocus.value.set(0, 2, -6, 16);
     let last = 0;
-    st.renderer.setAnimationLoop(t => { const dt = Math.min(0.05, (t - last) / 1000) || 0.016; last = t; G.uTime.value = t / 1000; sc.update(dt, t / 1000); st.camera.position.set(c[0], c[1], c[2]); st.camera.lookAt(c[3], c[4], c[5]); st.render(); (window as unknown as { __info: unknown }).__info = st.info(); });
+    st.renderer.setAnimationLoop(t => { const dt = Math.min(0.05, (t - last) / 1000) || 0.016; last = t; G.uTime.value = t / 1000; sc.update(dt, t / 1000); fd.target = FUDO_STAND(t / 1000); fd.update(dt); st.camera.position.set(c[0], c[1], c[2]); st.camera.lookAt(c[3], c[4], c[5]); st.render(); (window as unknown as { __info: unknown }).__info = st.info(); });
     return;
   }
   if (what === 'shitenno') {

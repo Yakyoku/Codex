@@ -161,3 +161,61 @@ export const TENNO_ARM = (kind: TennoKind, move: string, w: number, s: number): 
   }
   return {};
 };
+
+// ───────── 第3章：不動明王 ─────────
+export const FUDO_SCALE = 2.05; // 2m の造形 × 2.05 ＝ 像高 約4.1m
+/** 倶利伽羅剣（剣に巻きつく龍は金の螺旋で表す）と羂索（五色の縄を輪にして提げる） */
+function fudoProps(): { r: THREE.Object3D; l: THREE.Object3D; coil: THREE.Mesh } {
+  const metal = wcMaterial({ tint: 0xc4c0b4, noiseScale: 3, dens: [1.6, 1.0, 0.35], mottle: 0.4, grain: 0.3, dry: 0.15, rim: 1.0, emph: 1 });
+  const gold = wcMaterial({ tint: 0xd8a848, noiseScale: 3, dens: [1.6, 1.0, 0.35], mottle: 0.4, grain: 0.3, dry: 0.15, rim: 0.8, emph: 1 });
+  const rope = wcMaterial({ tint: 0xc9a24f, noiseScale: 4, dens: [1.5, 1.0, 0.4], mottle: 0.5, grain: 0.3, dry: 0.15, rim: 0.6, emph: 1 });
+  const M = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
+  const s = new THREE.Group();
+  // 三鈷（さんこ）の柄と、まっすぐな両刃
+  s.add(M(new THREE.BoxGeometry(0.1, 1.15, 0.022), metal, 0, 0.74, 0), M(new THREE.ConeGeometry(0.07, 0.16, 4).scale(1, 1, 0.3), metal, 0, 1.39, 0));
+  s.add(M(new THREE.BoxGeometry(0.02, 1.1, 0.03), gold, 0, 0.74, 0));
+  s.add(M(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 8), gold, 0, 0.03, 0));
+  for (const a of [-1, 0, 1]) s.add(M(new THREE.ConeGeometry(0.022, 0.13, 6), gold, a * 0.045, 0.2, 0));
+  s.add(M(new THREE.SphereGeometry(0.04, 8, 6), gold, 0, -0.1, 0));
+  // 龍の螺旋：刃に沿って三巻き
+  const pts: THREE.Vector3[] = [];
+  for (let i = 0; i <= 60; i++) { const t = i / 60, a = t * Math.PI * 6; pts.push(new THREE.Vector3(Math.cos(a) * 0.075, 0.22 + t * 1.05, Math.sin(a) * 0.05)); }
+  const coil = M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.016 + 0.0, 6), gold);
+  s.add(coil);
+  // 羂索：手から下がる縄と、先の輪。端に金の環（かん）
+  const l = new THREE.Group();
+  const rp: THREE.Vector3[] = [new THREE.Vector3(0, 0.02, 0), new THREE.Vector3(0.02, -0.18, 0.02), new THREE.Vector3(-0.01, -0.36, 0)];
+  for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI * 2; rp.push(new THREE.Vector3(Math.sin(a) * 0.14, -0.5 - (1 - Math.cos(a)) * 0.14, Math.sin(a * 2) * 0.02)); }
+  rp.push(new THREE.Vector3(0.03, -0.42, 0.03), new THREE.Vector3(0.06, -0.62, 0.02));
+  l.add(M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rp), 120, 0.016, 6), rope));
+  l.add(M(new THREE.TorusGeometry(0.035, 0.009, 6, 16), gold, 0.06, -0.65, 0.02));
+  return { r: s, l, coil };
+}
+export type Fudo = Humanoid & { propR: THREE.Object3D; propL: THREE.Object3D; aimProps(stand: Pose): void };
+export async function createFudo(): Promise<Fudo> {
+  const body = await loadMesh('fudo-bl');
+  const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
+  const h = new Humanoid(J, FUDO_SCALE) as Fudo;
+  h.add(body, wcMaterial({ vertexColors: true, noiseScale: 1.9, bands: [0.36, 0.66], soft: 0.06, dens: [1.55, 1.03, 0.5], mottle: 0.4, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.2, emph: 1 }));
+  const p = fudoProps();
+  h.propR = p.r; h.rig.b('handR').add(p.r);
+  h.propL = p.l; h.rig.b('handL').add(p.l);
+  h.stride = 0.5; h.stepTime = 0.45; h.wide = 0.42; h.hipDrop = 0.06;
+  const want = { r: new THREE.Euler(-0.05, 0, 0.02), l: new THREE.Euler(0, 0, 0) };
+  h.aimProps = (stand: Pose): void => {
+    h.target = stand; h.update(3); h.root.updateMatrixWorld(true);
+    const rq = h.root.getWorldQuaternion(new THREE.Quaternion());
+    for (const [k, o, b] of [['r', h.propR, 'handR'], ['l', h.propL, 'handL']] as const) {
+      const hq = h.rig.b(b).getWorldQuaternion(new THREE.Quaternion());
+      o.quaternion.copy(hq.invert().multiply(rq).multiply(new THREE.Quaternion().setFromEuler(want[k])));
+    }
+  };
+  return h;
+}
+/** 不動明王の構え：右手の剣を胸の前に立て、左手の羂索は腰の脇に提げる。足を踏みしめて揺らがない */
+export const FUDO_STAND = (s: number): Pose => {
+  const b = Math.sin(s * 0.9);
+  return { spine: [b * 0.008, 0, 0], chest: [-0.04 - b * 0.012, 0, 0], head: [0.14, 0, 0],
+    armR: [0.15, 0.55, 1.0], foreR: [0, 1.75, 0], handR: [0, 0, 0],
+    armL: [0.05, -0.1, -1.3], foreL: [0, -0.5, 0], handL: [0, 0, 0] };
+};

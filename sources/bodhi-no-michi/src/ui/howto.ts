@@ -30,6 +30,12 @@ const HOWTO_HTML = `<div class="bd-howto-in">
   <div class="bd-howto-step"><div class="bd-howto-key">西</div><div><b><ruby>広目天<rt>こうもくてん</rt></ruby>「見てから動く」</b>：頭上の字のとおりに。「受」は受け、「躱」は躱し、「待」は<b>何も押さない</b>。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key">北</div><div><b><ruby>多聞天<rt>たもんてん</rt></ruby>「よく聞く」</b>：輪は出ない。鈴の数が打ち込みの数。「ち・ちん」と鳴った次の拍に「受」（画面上部の点でも分かる）。</div></div>
 </div>
+<h3 class="bd-howto-sub">第三章　<ruby>不動明王<rt>ふどうみょうおう</rt></ruby> ― <ruby>精進<rt>しょうじん</rt></ruby></h3>
+<div class="bd-howto-grid">
+  <div class="bd-howto-step"><div class="bd-howto-key shu">灯</div><div><b><ruby>精進<rt>しょうじん</rt></ruby>の<ruby>灯<rt>ともしび</rt></ruby></b>：受ける・躱す・返すたびに、左上の灯が育つ（五段）。崩されても一段下がるだけで、消えない。灯が高いほど、返しが深く届く。離れて立ち尽くすと少しずつ細る。</div></div>
+  <div class="bd-howto-step"><div class="bd-howto-key">縄</div><div><b><ruby>羂索<rt>けんじゃく</rt></ruby></b>（第二段）：地を這う縄は「躱」。捕らわれたら、鈴の拍に合わせて「息」を三度。<b>連打ではなく、拍に合わせる</b>。</div></div>
+  <div class="bd-howto-step"><div class="bd-howto-key">炎</div><div><b><ruby>火焔<rt>かえん</rt></ruby></b>（第三段）：背の炎が燃え上がると大技。灯が三段以上なら、大見事のあとの大返しが大きく届く。</div></div>
+</div>
 <p class="bd-howto-pc">最初の一回は、時間が止まって教えてくれます。倒れても罰はなく、その段からやり直せます。<br>キーボード：移動 WASD／攻 J／重 K／受 L・Shift／躱 Space／息 E／一時停止 Esc。ゲームパッドにも対応。</p>
 <button class="bd-howto-go" type="button">はじめる</button>
 </div>`;

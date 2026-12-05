@@ -49,7 +49,7 @@ const CHAPTERS: { label: string; name: string }[] = [
   { label: '終章', name: r('菩提樹', 'ぼだいじゅ') + 'の' + r('下', 'もと') },
 ];
 /** いま遊べる章 */
-const IMPLEMENTED = new Set<number>([0, 1, 2]);
+const IMPLEMENTED = new Set<number>([0, 1, 2, 3]);
 
 /** 成長の木の節。SaveData.virtues には id（または name・別名）を入れる */
 export const VIRTUE_NODES: { id: string; chapter: string; name: string; html: string; alias: string[] }[] = [
@@ -223,6 +223,7 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
   // 第1章：怒りの火（瞋）。値が来たときだけ作る
   let angerEl: HTMLElement | null = null, angerFill: HTMLElement | null = null, lastAnger = -1, lastLost = false;
   let preceptEl: HTMLElement | null = null, lastPrecept = '';
+  let lampEl: HTMLElement | null = null, lastLamp = '';
   const lostVeil = el('div', 'bd-lost'); root.appendChild(lostVeil);
   // 前回の値（変わったときだけ DOM に触る）
   let capShown = false;
@@ -267,6 +268,24 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
           }
         }
         lastPrecept = key;
+      }
+    }
+    // 第3章：精進の灯（五つの火の段。いまの段は揺らぐ炎、満ちていない分は小さな種火）
+    {
+      const key = s.lamp ? Math.round(s.lamp.level * 4) + '|' + (s.lamp.bound ?? -1) : '';
+      if (key !== lastLamp) {
+        if (s.lamp && !lampEl) { lampEl = el('div', 'bd-lamp'); hudTl.appendChild(lampEl); }
+        if (lampEl) {
+          lampEl.hidden = !s.lamp;
+          if (s.lamp) {
+            const L = s.lamp, prev = lastLamp ? +lastLamp.split('|')[0] / 4 : L.level;
+            const flames = Array.from({ length: L.max }, (_, i) => { const f = Math.max(0, Math.min(1, L.level - i)); return `<i style="--f:${f.toFixed(2)}" class="${f >= 1 ? 'on' : f > 0 ? 'part' : ''}"></i>`; }).join('');
+            const bound = L.bound !== undefined && L.bound >= 0 ? `<span class="bd-lamp-bound">羂索 ― 拍に合わせて「息」あと ${L.bound}</span>` : '';
+            lampEl.innerHTML = `<span class="bd-lamp-k"><ruby>灯<rt>ともしび</rt></ruby></span><span class="bd-lamp-f">${flames}</span>${bound}`;
+            if (Math.floor(L.level) < Math.floor(prev)) { lampEl.classList.remove('is-dim'); void lampEl.offsetWidth; lampEl.classList.add('is-dim'); }
+          }
+        }
+        lastLamp = key;
       }
     }
     if (!!s.lost !== lastLost) { lastLost = !!s.lost; lostVeil.classList.toggle('is-on', lastLost); }

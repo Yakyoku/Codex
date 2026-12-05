@@ -25,5 +25,5 @@
 
 ## 部品
 - 舞台：`src/scenes/fudo.ts`（`?view=fudo`）
-- 不動明王：Blender（`tools/blender/build_fudo.py`）。四天王の作りを土台に、青黒い肌・弁髪・天地眼・火焔光背、右手に剣、左手に羂索
+- 不動明王：Blender（`tools/blender/build_tenno.py fudo`）。四天王の作りを土台に、青黒い肌・弁髪・天地眼・火焔光背、右手に剣、左手に羂索
 - 章：`src/game/fudo.ts`（`FudoChapter extends Prologue`）、入口は `?ch=3`
