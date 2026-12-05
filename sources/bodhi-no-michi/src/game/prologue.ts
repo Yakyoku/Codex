@@ -12,7 +12,7 @@ import type { InputState, UI, HudState, Difficulty, Vec3 } from './contracts';
 type Nio = Humanoid & { kind: NioKind; vajra?: THREE.Mesh };
 type Monk = Humanoid & { staff: THREE.Mesh };
 type PState = 'free' | 'light' | 'heavy' | 'guard' | 'dodge' | 'breathe' | 'hurt' | 'sit' | 'pray';
-type DState = 'rest' | 'approach' | 'windup' | 'strike' | 'wave' | 'open' | 'recover' | 'receive' | 'calm';
+type DState = 'acknowledge' | 'rest' | 'approach' | 'windup' | 'strike' | 'wave' | 'open' | 'recover' | 'receive' | 'calm';
 type Mode = 'explore' | 'cutscene' | 'trial' | 'done';
 
 interface Deity {
@@ -493,6 +493,11 @@ export class Prologue {
     const stand = isA ? NIO_A_STAND : NIO_UN_STAND;
     const pose = (w: number, s2: number) => d.move === 'smash' ? N_SMASH(w, s2) : d.move === 'palm' ? N_PALM(w, s2) : d.move === 'sweep' ? N_SWEEP(w, s2) : N_STOMP(w, s2);
     switch (d.st) {
+      case 'acknowledge': {
+        // 構えを解き、蓮に向き直って静かに首を垂れる（傷つく・倒れる表現はしない）
+        turn(toP, 2.2); h.target = { ...N_CALM, head: [0.35, 0, 0], chest: [0.12, 0, 0] }; h.rate = 3; h.hipDrop = 0; h.wide = 0.15; h.hipLean = 0;
+        break;
+      }
       case 'rest': case 'calm': {
         const hx = d.home.x - h.pos.x, hz = d.home.z - h.pos.z, hd = Math.hypot(hx, hz);
         if (hd > 0.3) { h.vel.set((hx / hd) * 3.2, 0, (hz / hd) * 3.2); turn(Math.atan2(hx, hz), 3); } else turn(d.homeYaw, 2);
@@ -722,14 +727,27 @@ export class Prologue {
   private async inkaScene(): Promise<void> {
     this.mode = 'cutscene'; this.ps = 'free'; this.phaseName = '';
     this.audio.setPhase(0); this.scene.setPhaseLook(4);
-    for (const d of this.nio) { d.active = false; d.st = 'calm'; d.t = 0; }
+    // 二尊はその場で構えを解き、蓮に向き直る（門へ戻るのはあと）
+    for (const d of this.nio) { d.active = false; d.st = 'acknowledge'; d.t = 0; }
     this.mind = 1;
-    void this.cineTo([this.monk.pos.x + 3, 1.6, this.monk.pos.z + 5], [0.6, 2.0, 7.5], [0, 4.2, -16], [0, 4.5, -17], 9);
-    await this.wait(3.2);
-    this.monk.yaw = Math.atan2(-this.monk.pos.x, GATE_Z - this.monk.pos.z); this.ps = 'pray';
+    const mk = this.monk.pos, mid = new THREE.Vector3().addVectors(this.nio[0].h.pos, this.nio[1].h.pos).multiplyScalar(0.5);
+    const toM = new THREE.Vector3(mk.x - mid.x, 0, mk.z - mid.z).normalize(), sideV = new THREE.Vector3(-toM.z, 0, toM.x);
+    const P = (v: THREE.Vector3): [number, number, number] => [v.x, v.y, v.z];
+    // ① 蓮の背中越しに、構えを解く二尊を低く見上げる
+    const c1a = mk.clone().addScaledVector(toM, 3.2).addScaledVector(sideV, 1.4).setY(1.2), c1b = mk.clone().addScaledVector(toM, 2.4).addScaledVector(sideV, 0.6).setY(1.0);
+    void this.cineTo(P(c1a), P(c1b), P(mid.clone().setY(4.6)), P(mid.clone().setY(5.0)), 4.2);
+    await this.wait(2.0);
+    this.monk.yaw = Math.atan2(mid.x - mk.x, mid.z - mk.z); this.ps = 'pray';
+    await this.wait(2.2);
+    // ② 二尊の顔：横から静かに回り込む
+    const c2a = mid.clone().addScaledVector(toM, 6.5).addScaledVector(sideV, -4.5).setY(3.4), c2b = mid.clone().addScaledVector(toM, 6.0).addScaledVector(sideV, 4.5).setY(3.8);
+    void this.cineTo(P(c2a), P(c2b), P(mid.clone().setY(5.2)), P(mid.clone().setY(5.4)), 7.5);
     this.audio.sfx('voiceA', { pos: this.p3(this.nio[0].h.pos), gain: 0.6 });
     await this.ui.subtitle('よい息だ。', '阿形', 2800);
     await this.ui.subtitle('……門は、はじめから開いている。', '吽形', 3800);
+    // ③ 印可の鐘：合掌する蓮から高く引いて、二尊と山門を一枚の絵に
+    const c3a = mk.clone().addScaledVector(toM, 2.6).setY(1.8), c3b = mk.clone().addScaledVector(toM, 13).setY(8.5);
+    void this.cineTo(P(c3a), P(c3b), P(mk.clone().setY(1.3)), [mid.x * 0.5, 4.0, (mid.z + GATE_Z) * 0.5], 9);
     this.audio.sfx('inka');
     this.virtue = true;
     await this.hooks.onInka();
