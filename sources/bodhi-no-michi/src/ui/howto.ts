@@ -6,6 +6,11 @@ export interface Cue { text: string; sub: string; action: Action | null; urgent:
 const HOWTO_HTML = `<div class="bd-howto-in">
 <h2>遊び方</h2>
 <p class="bd-howto-lead">金剛力士は敵ではなく<b style="color:var(--shu)">師</b>です。<b style="color:var(--shu)">受けて、返す</b>。この一往復で認められ（印可）、上の朱の線が満ちると次の段へ。三段で試練を越えます。</p>
+<div class="bd-demo" aria-label="受けて返す見本">
+  <svg viewBox="-120 -120 240 240"><circle class="bd-demo-lotus" r="30"/><circle class="bd-demo-ring" r="30"/><text class="bd-demo-mi" y="-52">見事</text></svg>
+  <div class="bd-demo-keys"><span class="bd-demo-k k1">受</span><span class="bd-demo-k k2">攻</span></div>
+  <ol class="bd-demo-cap"><li class="c1">① 輪が縮む ― まだ押さない</li><li class="c2">② 重なって<b>朱</b>に ―「受」</li><li class="c3">③ 隙ができた ―「攻」で返す</li></ol>
+</div>
 <div class="bd-howto-grid">
   <div class="bd-howto-step"><div class="bd-howto-key shu">受</div><div><b>① 受ける</b>：尊格が構えると、蓮のまわりに<b>墨の輪</b>が現れて縮む。<b>輪が重なって朱に変わった瞬間</b>に「受」。決まれば「<b>見事</b>」。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key shu">攻</div><div><b>② 返す</b>：見事に受けると、尊格の構えが開く（<b>隙</b>）。すぐに「攻」で<b>返し</b>。これがいちばん大きく認められる。</div></div>

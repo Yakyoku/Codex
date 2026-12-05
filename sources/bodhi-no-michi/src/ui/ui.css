@@ -1227,3 +1227,27 @@ html, body {
 /* 試練の最初の HUD 説明のあいだは、左上の章ごとの札（戒・定・委・灯・花びら）を隠して重ならないように */
 .bd-precept, .bd-lamp, .bd-petal { transition: opacity 0.5s ease; }
 .bd-hud.is-intro .bd-precept, .bd-hud.is-intro .bd-lamp, .bd-hud.is-intro .bd-petal { opacity: 0; }
+
+/* 遊び方の動く見本：輪が縮む → 朱で「受」→ 見事 →「攻」で返す（3.6 秒で繰り返す） */
+.bd-demo { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; align-items: center; margin: 0 0 1.1em; padding: 10px 14px; border-radius: 14px; background: rgba(var(--paper-rgb), 0.55); border: 1px solid rgba(var(--ink-rgb), 0.15); }
+.bd-demo svg { width: 150px; height: 150px; grid-row: span 2; }
+.bd-demo-lotus { fill: rgba(var(--ink-rgb), 0.06); stroke: rgba(var(--ink-rgb), 0.55); stroke-width: 2.5; }
+.bd-demo-ring { fill: none; stroke: rgba(var(--ink-rgb), 0.75); stroke-width: 3; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; animation: bd-demo-ring 3.6s linear infinite; }
+.bd-demo-mi { text-anchor: middle; font-size: 40px; font-weight: 700; fill: var(--shu); opacity: 0; animation: bd-demo-mi 3.6s linear infinite; }
+.bd-demo-keys { display: flex; gap: 14px; }
+.bd-demo-k { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 600; border: 2px solid rgba(var(--ink-rgb), 0.5); background: rgba(var(--paper-rgb), 0.85); }
+.bd-demo-k.k1 { animation: bd-demo-k1 3.6s linear infinite; }
+.bd-demo-k.k2 { animation: bd-demo-k2 3.6s linear infinite; }
+.bd-demo-cap { list-style: none; margin: 0; padding: 0; font-size: clamp(14px, 2.2vmin, 18px); line-height: 1.6; }
+.bd-demo-cap li { opacity: 0.32; }
+.bd-demo-cap .c1 { animation: bd-demo-c1 3.6s linear infinite; }
+.bd-demo-cap .c2 { animation: bd-demo-c2 3.6s linear infinite; }
+.bd-demo-cap .c3 { animation: bd-demo-c3 3.6s linear infinite; }
+@keyframes bd-demo-ring { 0% { transform: scale(3.6); stroke: rgba(var(--ink-rgb), 0.4); } 36% { stroke: rgba(var(--ink-rgb), 0.8); } 40% { transform: scale(1); stroke: var(--shu); } 50% { transform: scale(1); stroke: var(--shu); opacity: 1; } 56%, 100% { transform: scale(1); opacity: 0; } }
+@keyframes bd-demo-mi { 0%, 40% { opacity: 0; } 44%, 66% { opacity: 1; } 72%, 100% { opacity: 0; } }
+@keyframes bd-demo-k1 { 0%, 38% { transform: scale(1); background: rgba(var(--paper-rgb), 0.85); color: inherit; border-color: rgba(var(--ink-rgb), 0.5); } 41%, 50% { transform: scale(1.15); background: var(--shu); color: #fff; border-color: var(--shu); } 54%, 100% { transform: scale(1); background: rgba(var(--paper-rgb), 0.85); color: inherit; border-color: rgba(var(--ink-rgb), 0.5); } }
+@keyframes bd-demo-k2 { 0%, 58% { transform: scale(1); background: rgba(var(--paper-rgb), 0.85); color: inherit; border-color: rgba(var(--ink-rgb), 0.5); } 61%, 72% { transform: scale(1.15); background: var(--shu); color: #fff; border-color: var(--shu); } 76%, 100% { transform: scale(1); background: rgba(var(--paper-rgb), 0.85); color: inherit; border-color: rgba(var(--ink-rgb), 0.5); } }
+@keyframes bd-demo-c1 { 0%, 36% { opacity: 1; } 40%, 100% { opacity: 0.32; } }
+@keyframes bd-demo-c2 { 0%, 38% { opacity: 0.32; } 40%, 56% { opacity: 1; } 60%, 100% { opacity: 0.32; } }
+@keyframes bd-demo-c3 { 0%, 58% { opacity: 0.32; } 60%, 88% { opacity: 1; } 92%, 100% { opacity: 0.32; } }
+@media (prefers-reduced-motion: reduce) { .bd-demo * { animation-duration: 7.2s !important; } }
