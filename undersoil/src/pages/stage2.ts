@@ -41,7 +41,12 @@ async function main() {
   // 根の紹介では、少し離れて根の全体と根毛を見せる：カメラと根のあいだの粒を隠し、もやを薄くする。
   // 紹介カードを開いている間は、植物のかけらの繊維（細長くて視線を横切りやすい）も隠す
   const hide = (a: THREE.Vector3 | null, b?: THREE.Vector3, r?: number) => { world.hideAlong(a, b, r); st.bridges.hideAlong(a, b, r); };
-  const setView = (f: typeof fixed) => { fog.density = f?.fog ?? fog0; st.fibres.visible = !f?.clear; if (f?.clear) hide(f.pos, f.cutTo ?? f.look, f.clear); else hide(null); };
+  // 「出会う」で生き物を見るときは、本物の明視野の写真に寄せる：奥を明るいもやで抜き、明るい地に生き物の暗いふちが浮かぶようにする。
+  // もやの濃さは、生き物までの距離 d で決める（生き物の所は 1 割ほど、その 2.5 倍より奥はほぼ明るい地）。
+  // ニトロソスピラは白く小さな細胞が明るい地に溶けて消えるので、暗い地のまま（根も、まわりとの関係を見せるので暗い地のまま）
+  const fogC0 = fog.color.clone(), bg0 = (scene.background as THREE.Color).clone(), BRIGHT = new THREE.Color(0xc9c3b4);
+  const brightfield = (d: number | null) => { if (d) { fog.color.copy(BRIGHT); (scene.background as THREE.Color).copy(BRIGHT); fog.density = 0.33 / d; } else { fog.color.copy(fogC0); (scene.background as THREE.Color).copy(bg0); } };
+  const setView = (f: typeof fixed) => { brightfield(null); fog.density = f?.fog ?? fog0; st.fibres.visible = !f?.clear; if (f?.clear) hide(f.pos, f.cutTo ?? f.look, f.clear); else hide(null); };
   // 2026-12-04：生き物の紹介でも、カメラと生き物のあいだの粒を隠す。生き物が乗っている粒は隠さないよう、隠す線は生き物の手前（clear＋1.5）で止める
   const clearTo = (v: { pos: THREE.Vector3; look: THREE.Vector3 } | null, clear: number) => v && { ...v, clear, cutTo: v.look.clone().add(v.pos.clone().sub(v.look).normalize().multiplyScalar(clear + 1.5)) };
   // アメーバは平たいので、up を大きくして真上寄りから見る（横からだと薄くて粒と見分けられない）。
@@ -73,7 +78,7 @@ async function main() {
   };
   // 図鑑：出会った 6 つは、ステージ1 と同じ図鑑の「ステージ2（準備中）」に登録される
   const zukan = makeZukan('../', () => {}); $('zukan').addEventListener('click', () => zukan.open());
-  const meet = (id: string) => { const s = SPECIES[id]; if (!s) return; zukan.meet(id); fixed = spotOf(id); setView(fixed); showCard(s, { narration: false, holdMs: 600000 }); scope.show(id, s.title ?? s.nameJa); };
+  const meet = (id: string) => { const s = SPECIES[id]; if (!s) return; zukan.meet(id); fixed = spotOf(id); setView(fixed); if (fixed && (id === 'acanthamoeba' || id === 'acrobeloides' || id === 'streptomyces')) brightfield(fixed.pos.distanceTo(fixed.look)); showCard(s, { narration: false, holdMs: 600000 }); scope.show(id, s.title ?? s.nameJa); };
   const bar = document.createElement('div'); bar.className = 's2-meet';
   bar.innerHTML = '<b>出会う</b>' + IDS.map((id) => `<button class="btn" data-id="${id}">${(SPECIES[id]?.nameJa ?? id).replace(/（.*?）/g, '')}</button>`).join('') + '<button class="btn" data-id="">道にもどる</button>';
   bar.addEventListener('click', (e) => { const id = (e.target as HTMLElement).closest('button')?.dataset.id; if (id === undefined) return; if (id) meet(id); else { fixed = null; setView(null); hideCard(); scope.hide?.(); } });
