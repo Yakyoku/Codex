@@ -339,6 +339,23 @@ if STAGE >= 4:
         ang = (t - 0.5) * math.pi * 1.1; p = Vector((math.sin(ang) * 0.1, yc - 0.3, 0.82 * H - math.cos(ang) * 0.06))
         co, n, _, _ = bvh.find_nearest(Vector((p.x, yc - 0.2, p.z))); return co + n * (0.01 + 0.005 * math.sin(a)) + Vector((0, 0, 0.005 * math.cos(a)))
     # （胸飾りは体の面への沿わせ方を直すまで外す）
+    # 髪：三つの顔の継ぎ目を覆う頭巾のような髪の殻と、頭頂の低い髻
+    hcc = Vector((0, eC.y + 0.04, eC.z + 0.012))
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=64, v_segments=32, radius=1.0)
+    for v in bm.verts:
+        d = v.co.copy(); v.co = Vector((hcc.x + d.x * 0.122, hcc.y + d.y * 0.126, hcc.z + d.z * 0.116 - 0.012))
+    kill = []
+    for v in bm.verts:
+        p = v.co
+        th = math.degrees(math.atan2(p.x - hcc.x, -(p.y - hcc.y)))            # 0 = 正面、±78 = 左右の顔
+        inFace = min(abs(th), abs(th - 78), abs(th + 78)) < 30 and p.z < eC.z + 0.045
+        if inFace or p.z < eC.z - 0.085: kill.append(v)
+    bmesh.ops.delete(bm, geom=kill, context='VERTS')
+    hr = new_obj('hair', bm); hr['col'] = (0.26, 0.22, 0.24); hr['bone'] = 'head'; parts.append(hr)
+    def bun(t, a):
+        r = (0.035 + 0.02 * math.sin(math.pi * min(1, t * 1.2))) * (1 - 0.5 * max(0, t - 0.8) / 0.2)
+        return Vector((math.cos(a) * r, hcc.y + math.sin(a) * r, hcc.z + 0.085 + 0.07 * t))
+    bn = tube('bun', 10, 32, bun); bn['col'] = (0.26, 0.22, 0.24); bn['bone'] = 'head'; parts.append(bn)
 
 # ── 7. 色（頂点色）と、凹みの重ね塗り ──
 SKIN = (0.92, 0.78, 0.66); HAIR = (0.7, 0.72, 0.76); LIP = (0.86, 0.6, 0.55)
