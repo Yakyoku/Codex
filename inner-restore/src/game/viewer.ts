@@ -64,6 +64,8 @@ const MODELS: Record<string, Src> = {
   fibrin: { url: '/static/models/vessel.glb', mesh: 'fibrin', col: 0xf0e6dc, noBar: 'フィブリンの網（20µm 四方）。実物の線維は太さ 約0.1µm で、見えるよう太くして描いています' },
 };
 export const hasModel = (id: string) => id in MODELS;
+/** 模型の読み込み先（住人のお祝い＝src/game/parade.ts でも使う） */
+export const modelSrc = (id: string): Src | undefined => MODELS[id];
 
 export class AtlasViewer {
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(35, 1, 0.05, 2000);

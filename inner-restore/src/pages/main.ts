@@ -38,6 +38,7 @@ import simplify from '../data/simplify.json';
 import { startI18n, getLang, untranslated, tr } from '../core/i18n';
 import { startLoadQuiz } from '../game/loadquiz';
 import { RESIDENTS } from '../data/residents';
+import { Parade, preloadParade } from '../game/parade';
 
 const W = window as unknown as Record<string, unknown>;
 const errors: string[] = (W.__irErrors = []) as string[];
@@ -237,7 +238,9 @@ async function main() {
     const r = RESIDENTS[M.id]?.[Math.min(n, 2)], e = r && ATLAS.find((x) => x.id === r[0]); const pl = stage.plugs[i]; if (!r || !e || !pl) return;
     rbub.innerHTML = `<span class="av"><img src="/static/img/atlas/${e.id}.webp" alt=""></span><span class="tx"><b>${tr(e.ja)}</b><span>${tr(r[1])}</span></span>`;
     rbAt.set(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z) + 1.6, pl.p.z); rbDelay = 0.9; rbT = 7.5; rbub.className = '';
+    void parade.play(e.id, new THREE.Vector3(pl.p.x, 0, pl.p.z));   // 住人の仲間が跳ねて集まる（キャラクター⑬）
   };
+  const parade = new Parade((x, z) => stage.floorHeight(x, z)); stage.scene.add(parade.group); preloadParade((RESIDENTS[M.id] ?? []).map((r) => r[0]));
   const tickRes = (dt: number) => {
     if (rbT <= 0) return;
     if (rbDelay > 0) { rbDelay -= dt; if (rbDelay <= 0) { void rbub.offsetWidth; rbub.className = 'on'; } else return; }
@@ -657,7 +660,7 @@ async function main() {
       const ret = $('reticle'); ret.classList.toggle('far', hh < 0); ret.classList.toggle('sick', hh >= 0 && hh < 0.55); ret.classList.toggle('well', hh >= 0.85); audio.aimSick(hh < 0 ? 0 : Math.max(0, (0.6 - hh) / 0.6)); }
     const bo = stage.u.beamOn.value as number; stage.u.beamOn.value = bo + ((firing ? 1 : 0) - bo) * Math.min(1, dt * 10);
     if (!firing) diver.hand.getWorldPosition(beamFrom);
-    purify.update(dt, beamFrom, beamTo, firing, camera); healfx.update(dt); tickRes(dt); backlight.update(camera, pos);
+    purify.update(dt, beamFrom, beamTo, firing, camera); healfx.update(dt); tickRes(dt); parade.update(dt, pos); backlight.update(camera, pos);
     const sc = stage.u.scan.value as number; stage.u.scan.value = sc + ((input.scan ? 1 : 0) - sc) * Math.min(1, dt * (input.scan ? tuning.scan.fadeIn : tuning.scan.fadeOut));
     // スキャンの波紋：押している間、主人公から 1.4 秒ごとに輪が広がる
     if (input.scan) { scanT += dt; if (scanT > 1.4) { scanT = 0; rumble(0.05 * F.rumble, 0.25 * F.rumble, 90); audio.ping(); } if (!scanWas) { rumble(0.05 * F.rumble, 0.25 * F.rumble, 90); audio.ping(); } } else if (scanT > 0) scanT = Math.min(1.4, scanT + dt);
