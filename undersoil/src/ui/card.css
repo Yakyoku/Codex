@@ -26,3 +26,11 @@
 .card .card-ask:empty { display: none; }
 .card .card-ask b { display: block; font-size: max(10px, .85em); letter-spacing: .12em; color: var(--gold); font-weight: 600; margin-bottom: .1em; }
 .card .card-ask small { display: block; margin-top: .25em; font-size: max(10px, .85em); color: var(--dim); }
+
+/* 予想を選ぶボタン（2026-12-05） */
+.card .ask-pick { display: flex; gap: 8px; flex-wrap: wrap; margin-top: .45em; }
+.card .ask-opt { min-height: 36px; padding: 6px 16px; font-size: var(--fs-s); }
+.card .ask-opt.no { opacity: .45; text-decoration: line-through; }
+.card .ask-opt.no::before { content: '✕ '; }
+.card .ask-ok { display: block; color: var(--leaf); font-weight: 700; margin-bottom: .15em; }
+.card .card-ask small:has(.ask-ok) { color: var(--ink-soft); }

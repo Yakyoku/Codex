@@ -4,7 +4,7 @@ import type { Species } from '../game/species';
 import ASKS from '../data/asks.json';
 import VOICES from '../data/voices.json';
 /** 紹介のあとの問いかけ（答えは図鑑で見つかる） */
-export const askOf = (id: string) => (ASKS as unknown as Record<string, { q: string; a: string; more?: { q: string; a: string; key?: string }[] } | undefined>)[id];
+export const askOf = (id: string) => (ASKS as unknown as Record<string, { q: string; a: string; pick?: string[]; more?: { q: string; a: string; key?: string }[] } | undefined>)[id];
 /** 寄り道の謎で見つけたもの（見つけると、図鑑の問いかけが増える） */
 export const foundSet = () => { try { const a = new Set<string>(JSON.parse(localStorage.getItem('undersoil.found') ?? '[]')); if (localStorage.getItem('undersoil.nazoEmpty') === '1') a.add('empty-hypha'); return a; } catch { return new Set<string>(); } };
 export const markFound = (k: string) => { const a = foundSet(); a.add(k); try { localStorage.setItem('undersoil.found', JSON.stringify([...a])); } catch { /* noop */ } };
@@ -65,7 +65,25 @@ export function showCard(s: Species, opts: { narration?: boolean; done?: () => v
   r.querySelector('p')!.textContent = mode === 'name' ? '' : s.intro;
   r.classList.toggle('name-only', mode === 'name');
   const ask = mode === 'all' ? askOf(s.id) : undefined;
-  r.querySelector('.card-ask')!.innerHTML = ask ? `<b>考えてみよう</b>${ask.q}<small>答えは図鑑（ずかん）に</small>` : '';
+  r.querySelector('.card-ask')!.innerHTML = ask ? `<b>考えてみよう</b>${ask.q}${ask.pick ? '' : '<small>答えは図鑑（ずかん）に</small>'}` : '';
+  // 2026-12-05（自己評価「遊びごたえ」）：答えが 2 つにしぼれる問いは、予想をタップで選べる。並びは毎回入れかえる。
+  // まちがえたら、その選択肢に ✕ をつけて「もう一度」。正解すると、答えの説明を出す。選んでいる間は、カードを閉じる時計を止める
+  if (ask?.pick) {
+    const box = document.createElement('span'); box.className = 'ask-pick';
+    const opts2 = ask.pick.map((t, i) => ({ t, ok: i === 0 })).sort(() => Math.random() - 0.5);
+    const msg = document.createElement('small'); msg.textContent = '予想してタップ';
+    for (const o of opts2) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ask-opt'; b.textContent = o.t;
+      b.addEventListener('click', () => {
+        const life = r.querySelector('.life') as HTMLElement; clearTimeout(timer); life.style.transition = 'none'; life.style.width = '100%';
+        if (!o.ok) { b.disabled = true; b.classList.add('no'); msg.textContent = 'ちがうみたい。もう一度考えてみよう'; return; }
+        box.remove(); msg.innerHTML = `<span class="ask-ok">○ そのとおり！</span>${ask.a}`;
+        const ms2 = Math.max(5000, 2500 + ask.a.length * 90); requestAnimationFrame(() => { life.style.transition = `width ${ms2}ms linear`; life.style.width = '0%'; }); timer = window.setTimeout(hideCard, ms2);
+      });
+      box.append(b);
+    }
+    r.querySelector('.card-ask')!.append(box, msg);
+  }
   // 表示は 5〜8 秒（文の長さに合わせる）
   const ms = opts.holdMs ?? (mode === 'name' ? 3500 : Math.max(5000, Math.min(ask ? 11000 : 8000, 2500 + (s.intro.length + (ask ? ask.q.length : 0)) * 90)));
   const life = r.querySelector('.life') as HTMLElement; life.style.transition = 'none'; life.style.width = '100%';
