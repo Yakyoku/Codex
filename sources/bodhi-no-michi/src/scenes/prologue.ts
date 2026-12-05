@@ -80,9 +80,17 @@ export function merge(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
 function cedarGeo(seed: number, detail = 1, foliage = true): THREE.BufferGeometry {
   const r = rng(seed); const parts: THREE.BufferGeometry[] = [];
   const H = 26;
-  const trunk = new THREE.CylinderGeometry(0.2, 0.75, H, 8, 6, true).translate(0, H / 2, 0);
+  const trunk = new THREE.CylinderGeometry(0.2, 0.75, H, 14, 10, true).translate(0, H / 2, 0);
+  // 根張り：地際で幹が裾広がりになる
+  { const tp = trunk.getAttribute('position') as THREE.BufferAttribute;
+    for (let v = 0; v < tp.count; v++) { const y = tp.getY(v), f = 1 + 0.35 * Math.exp(-y / 0.7) * (0.7 + 0.3 * Math.sin(Math.atan2(tp.getZ(v), tp.getX(v)) * 4 + seed)); tp.setX(v, tp.getX(v) * f); tp.setZ(v, tp.getZ(v) * f); } }
   wobble(trunk, 0.22, 0.35);
-  colorize(trunk, (_x, y) => { const t = y / H; return [0.34 - t * 0.06, 0.29 - t * 0.03, 0.35, 0]; });
+  // 杉の樹皮：赤みのある焦げ茶に、縦に裂けた筋。上ほど霧に溶けて淡い
+  colorize(trunk, (x, y, z) => {
+    const t = y / H, a = Math.atan2(z, x);
+    const st = Math.max(0, Math.sin(a * 6 + seed + Math.sin(y * 0.35 + seed) * 0.6)) ** 3 * 0.9 + (vnoise(a * 3 + seed, y * 0.6) - 0.5) * 0.5;
+    return [0.47 - st * 0.17 - t * 0.08, 0.34 - st * 0.1 - t * 0.04, 0.32 - st * 0.05, 0];
+  });
   parts.push(trunk);
   // 枝葉は、筆で置いた染みのような丸いかたまりを段に重ねる
   const tiers = foliage ? 8 : 0;
@@ -332,10 +340,10 @@ export async function buildPrologue(): Promise<PrologueScene> {
   // 下草（羊歯）：弧を描く葉を放射状に
   {
     const blades: THREE.BufferGeometry[] = [];
-    for (let i = 0; i < 9; i++) {
-      const ang = (i / 9) * 6.28 + r() * 0.5, len = 0.7 + r() * 0.5, seg = 5; const pos: number[] = [], col: number[] = [], idx: number[] = [];
+    for (let i = 0; i < 13; i++) {
+      const ang = (i / 13) * 6.28 + r() * 0.5, len = 0.7 + r() * 0.5, seg = 12; const pos: number[] = [], col: number[] = [], idx: number[] = [];
       for (let k = 0; k <= seg; k++) {
-        const t = k / seg, w = 0.16 * Math.sin(Math.PI * (0.15 + t * 0.85)), rad = len * t, y = Math.sin(t * 2.2) * len * 0.55;
+        const t = k / seg, w = (k % 2 ? 0.2 : 0.07) * Math.sin(Math.PI * (0.15 + t * 0.85)), rad = len * t, y = Math.sin(t * 2.2) * len * 0.55;
         const cx = Math.cos(ang), cz = Math.sin(ang);
         pos.push(cx * rad - cz * w, y, cz * rad + cx * w, cx * rad + cz * w, y, cz * rad - cx * w);
         const g = 0.52 + t * 0.12 + r() * 0.05; col.push(0.42, g, 0.5, t * 0.6, 0.42, g, 0.5, t * 0.6);
@@ -345,7 +353,7 @@ export async function buildPrologue(): Promise<PrologueScene> {
       blades.push(g);
     }
     const fern = merge(blades);
-    const fernMat = wcMaterial({ vertexColors: true, noiseScale: 1.2, bands: [0.4, 0.7], soft: 0.12, dens: [2.1, 1.35, 0.7], mottle: 1.3, grain: 0.5, dry: 0.3, rim: 0.3, line: 0.8, wind: 0.25, side: THREE.DoubleSide });
+    const fernMat = wcMaterial({ vertexColors: true, noiseScale: 1.2, bands: [0.4, 0.7], soft: 0.2, dens: [1.7, 1.15, 0.6], mottle: 1.3, grain: 0.5, dry: 0.3, rim: 0.3, line: 0.35, wind: 0.25, side: THREE.DoubleSide });
     const fs: [number, number][] = [];
     for (let i = 0; i < 150; i++) { const z = STEP_Z0 - 1 + r() * (STEP_Z1 - STEP_Z0 + 6), sg = r() < 0.5 ? -1 : 1; fs.push([pathX(z) + sg * (2.9 + r() * r() * 7), z]); }
     for (let i = 0; i < 70; i++) { const a2 = r() * 6.28, rad = COURT_R + 0.8 + r() * 6; const x = Math.cos(a2) * rad, z = Math.sin(a2) * rad; if (!(z < GATE_Z + 6 && Math.abs(x) < 12) && !(z > 0 && Math.abs(x) < 3)) fs.push([x, z]); }
