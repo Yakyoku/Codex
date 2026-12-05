@@ -36,11 +36,14 @@ const sm = (t: number) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 -
 
 // ── 蓮の姿勢 ──
 const P_RUN = (ph: number): Pose => ({ chest: [0.16, Math.sin(ph) * 0.12, 0], head: [-0.08, 0, 0], armL: [Math.sin(ph) * 0.5, 0, -1.25], foreL: [0, -0.5, 0], armR: [0.1, 0.3, 1.05], foreR: [0, 1.2, 0] });
-const P_GUARD: Pose = { chest: [0.12, 0, 0], spine: [0.08, 0, 0], head: [-0.05, 0, 0], armL: [0, -0.9, -0.75], foreL: [0, -0.9, 0], armR: [0, 0.9, 0.75], foreR: [0, 0.9, 0] };
+// 受け：両手で錫杖を胸の前に横たえる
+const P_GUARD: Pose = { chest: [0.12, 0, 0], spine: [0.08, 0, 0], head: [-0.05, 0, 0], armL: [-0.55, -1.0, -0.55], foreL: [0, -1.35, 0], armR: [-0.55, 1.0, 0.55], foreR: [0, 1.35, 0] };
 const P_BREATHE: Pose = { chest: [0.05, 0, 0], head: [0.18, 0, 0], armL: [0, -0.75, -1.05], foreL: [0, -1.7, 0], handL: [0, 0, 0.5], armR: [0.1, 0.3, 1.05], foreR: [0, 1.25, 0] };
 const P_PRAY: Pose = { chest: [0.2, 0, 0], head: [0.3, 0, 0], armL: [0, -0.75, -1.05], foreL: [0, -1.75, 0], handL: [0, 0, 0.5], armR: [0, 0.75, 1.05], foreR: [0, 1.75, 0], handR: [0, 0, -0.5] };
 const P_HURT: Pose = { chest: [-0.3, 0.2, 0], spine: [-0.15, 0, 0], head: [-0.2, 0, 0], armL: [0, 0.2, -0.8], armR: [0, -0.2, 0.8] };
 const P_SIT: Pose = { chest: [0.3, 0, 0], spine: [0.2, 0, 0], head: [0.35, 0, 0], armL: [0.2, -0.3, -1.2], foreL: [0, -0.8, 0], armR: [0.2, 0.3, 1.2], foreR: [0, 0.8, 0] };
+/** 見本（?view=monkpose）用 */
+export const MONK_POSES = { run: (t: number): Pose => P_RUN(t), guard: (): Pose => P_GUARD, breathe: (): Pose => P_BREATHE, pray: (): Pose => P_PRAY, sit: (): Pose => P_SIT };
 const atkPose = (t: number, heavy: boolean): Pose => {
   // 振りかぶり → 一振り → 残心
   const w = heavy ? sm(t / 0.5) : sm(t / 0.16), s = heavy ? sm((t - 0.5) / 0.14) : sm((t - 0.16) / 0.1);
@@ -317,7 +320,7 @@ export class Prologue {
       }
       case 'guard': {
         speed = wl > 0.12 ? 1.6 : 0; faceTgt();
-        mk.target = P_GUARD; mk.hipDrop = 0.06; mk.rate = 22; this.staffEuler.set(0.15, 0, Math.PI / 2 - 0.12);
+        mk.target = P_GUARD; mk.hipDrop = 0.1; mk.rate = 22; this.staffEuler.set(0.1, 0, 1.5);
         break;
       }
       case 'breathe': {

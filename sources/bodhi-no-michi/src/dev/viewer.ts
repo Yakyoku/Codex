@@ -6,6 +6,7 @@ import { loadMesh, Rig } from '../engine/model';
 import { NIO_J } from '../models/nio.def';
 import { MONK_J } from '../models/monk.def';
 import type { Joints } from '../models/skeleton';
+import type { Pose } from '../engine/humanoid';
 import { buildPrologue, groundY } from '../scenes/prologue';
 import { createMonk, createNio, MONK_IDLE, NIO_A_STAND, NIO_UN_STAND } from '../game/actors';
 
@@ -39,6 +40,29 @@ export async function runViewer(canvas: HTMLCanvasElement, q: URLSearchParams): 
   st.scene.add(makeSky({ top: 0xb9c9cf, mid: 0xdfe6e0, low: 0xf1ede2 }));
   const what = q.get('view') || 'nio';
   if (what === 'scene') { await sceneView(st, q); return; }
+  if (what === 'monkpose') {
+    // 蓮の姿勢の見本：?pose=idle|run|guard|breathe|pray または JSON、&staff=x,y,z（体の空間での錫杖の向き）
+    st.scene.children.length = 0;
+    const { buildMonju } = await import('../scenes/monju');
+    const sc = await buildMonju(); st.scene.add(sc.group);
+    const { createMonk, MONK_IDLE } = await import('../game/actors');
+    const { MONK_POSES } = await import('../game/prologue');
+    const mk = await createMonk(); mk.place(0, 0, 0); st.scene.add(mk.root, mk.shadow);
+    const names = (q.get('pose') || 'idle').split('|');
+    const pick = (n: string, t: number): Pose => n.startsWith('{') ? JSON.parse(n) : n === 'idle' ? MONK_IDLE : MONK_POSES[n as keyof typeof MONK_POSES](t);
+    const se = (q.get('staff') || '0.06,0,0').split(',').map(Number);
+    const c = (q.get('cam') || '2.2,1.5,3.2,0,1.1,0').split(',').map(Number);
+    st.camera.fov = 45; st.camera.updateProjectionMatrix(); G.uFocus.value.set(0, 1, 0, 8);
+    let last = 0;
+    st.renderer.setAnimationLoop(t => {
+      const dt = Math.min(0.05, (t - last) / 1000) || 0.016; last = t; G.uTime.value = t / 1000; sc.update(dt, t / 1000);
+      mk.target = pick(names[0], t / 1000 * 6); mk.update(dt);
+      const hand = mk.rig.b('handR'), qa = hand.getWorldQuaternion(new THREE.Quaternion()).invert(), qb = mk.root.getWorldQuaternion(new THREE.Quaternion());
+      mk.staff.quaternion.copy(qa).multiply(qb).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(se[0], se[1], se[2])));
+      st.camera.position.set(c[0], c[1], c[2]); st.camera.lookAt(c[3], c[4], c[5]); st.render();
+    });
+    return;
+  }
   if (what === 'amida') {
     st.scene.children.length = 0;
     const { buildAmida, amidaGroundY } = await import('../scenes/amida');

@@ -41,7 +41,8 @@ export async function createNio(kind: NioKind): Promise<Humanoid & { vajra?: THR
 // ───────── 姿勢（オイラー角・ラジアン）。+x が本人の左。腕は基本姿勢でT字 ─────────
 import type { Pose } from '../engine/humanoid';
 /** 蓮：自然に立つ。右手に錫杖を立てて持つ */
-export const MONK_IDLE: Pose = { armL: [0.05, 0, -1.47], foreL: [0, -0.12, 0], armR: [0.1, 0.25, 1.05], foreR: [0, 1.25, 0], handR: [0, 0, 0], chest: [0.03, 0, 0], head: [0.02, 0, 0] };
+/** 蓮の立ち姿：右手に錫杖を立て、左手は胸の前で片手合掌（静かな修行僧の所作） */
+export const MONK_IDLE: Pose = { armL: [0.05, -0.8, -1.05], foreL: [0, -1.75, 0], handL: [0, 0, 0.55], armR: [0.1, 0.25, 1.05], foreR: [0, 1.25, 0], handR: [0, 0, 0], chest: [0.05, 0, 0], head: [0.08, 0, 0] };
 /** 金剛力士の構え（阿形：右手の金剛杵を高く振り上げ、左手は開いて下へ張る。腰をひねる） */
 export const NIO_A_STAND: Pose = { hips: [0, 0.3, 0.07], spine: [0.03, -0.12, -0.1], chest: [-0.1, -0.22, -0.05], head: [0.16, 0.2, 0.05],
   armR: [0, 0.3, -0.75], foreR: [0, 0, -1.35], handR: [0, 0, -0.1], armL: [0.3, 0.0, -0.95], foreL: [0, -0.3, 0], handL: [0, 0, 0.9] };
