@@ -152,7 +152,7 @@ body.compare .cmp-tag { opacity: 1; }
 .scan.on { opacity: 1; transform: none; }
 .scan h3 { margin: 0 0 8px; font-size: 1em; letter-spacing: .15em; color: #8fe6e0; } .scan h3 small { margin-left: .8em; color: #7fb5b0; font-weight: 400; letter-spacing: .04em; font-size: max(10px, .85em); }
 .scan-row { display: grid; grid-template-columns: 8.5em 1fr 2.2em; gap: 8px; align-items: center; margin: 4px 0; } .scan-row small { display: none; }
-.scan-bar { height: 7px; border-radius: var(--r-s); background: rgba(255,255,255,.1); overflow: hidden; } .scan-bar i { display: block; height: 100%; background: #6fd6cf; }
+.scan-bar { height: 7px; border-radius: var(--r-s); background: rgba(255,255,255,.1); overflow: hidden; } .scan-bar i { display: block; height: 100%; background: var(--hero); }
 .scan-row b { text-align: right; font-weight: 600; }
 .scan-v { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(120,220,220,.25); } .scan-v b { color: var(--gold); font-size: 1.25em; }
 .scan p { margin: 6px 0 0; line-height: 1.6; color: #ffe2a8; }
@@ -229,8 +229,8 @@ dialog.zukan::backdrop { background: rgba(0,0,0,.7); }
 .zk-sci { margin: 0 0 6px; color: var(--ink-soft); } .zk-size-t { margin: 0 0 6px; } .zk-size-t b { color: #9fe0a0; }
 .zk-size { margin: 6px 0 10px; } .zk-bar { position: relative; height: 10px; border-radius: var(--r-s); background: linear-gradient(90deg, rgba(255,255,255,.06), rgba(255,255,255,.14)); }
 .zk-bar i { position: absolute; top: -3px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; border: 2px solid #0e0b08; }
-.me-this { background: var(--gold); } .me-hero { background: #6fd6cf; } .me-hair { background: #b98b5e; }
-.zk-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: max(10px, .85em); color: var(--ink-soft); } .zk-legend .a { color: var(--gold); } .zk-legend .b { color: #6fd6cf; } .zk-legend .c { color: #d4a77a; } .zk-legend small { flex-basis: 100%; color: var(--dim); }
+.me-this { background: var(--gold); } .me-hero { background: var(--hero); } .me-hair { background: var(--hair); }
+.zk-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: max(10px, .85em); color: var(--ink-soft); } .zk-legend .a { color: var(--gold); } .zk-legend .b { color: var(--hero); } .zk-legend .c { color: var(--hair); } .zk-legend small { flex-basis: 100%; color: var(--dim); }
 .zk-size p { margin: 6px 0 0; font-size: max(10px, .85em); }
 .zk-text dl { margin: 8px 0 0; } .zk-text dt { color: var(--gold); font-size: max(10px, .85em); margin-top: 8px; } .zk-text dd { margin: 2px 0 0; line-height: 1.7; }
 .zk-lock { color: var(--dim); line-height: 1.8; }

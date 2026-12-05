@@ -16,6 +16,9 @@ export function makeTools(scene: THREE.Scene, camera: THREE.Camera, world: World
   let panelT = 0, toastT = 0;
   let lastSay = '';
   const say = (t: string) => { lastSay = t; toast.textContent = t; toast.classList.add('on'); toastT = 3.2; };
+  // 区域の帯の色は、スキャン中に粒へのせる色（soilMaterial.ts の sc：赤茶 → 青緑、smoothstep(0.25, 0.75)）と同じ 2 色・同じ混ぜ方にする（2026-12-05、自己評価「色とデザイン」）。
+  // 以前は色相を回していたので、中くらいの区域が帯では緑、3D では灰色がかった茶になり、合っていなかった。2 色は 3D の値（リニア）を sRGB に直したもの
+  const vitColor = (v: number) => { const t = Math.min(1, Math.max(0, (v - 0.25) / 0.5)), k = t * t * (3 - 2 * t); const lo = [173, 102, 64], hi = [79, 173, 170]; return `rgb(${lo.map((a, i) => Math.round(a + (hi[i] - a) * k)).join(' ')})`; };
   const bar = (name: string, v: number, hint: string) => `<div class="scan-row"><span>${name}</span><div class="scan-bar"><i style="width:${Math.round(v * 100)}%"></i></div><b>${Math.round(v * 100)}</b><small>${hint}</small></div>`;
   /** 次にどこへ運ぶとよいか：入口から見て、最初に水の足りない区画 */
   const next = () => { const k = world.grid.cells.findIndex((c) => c.water < 0.4); const here = world.cellAt(camera.position);
@@ -27,7 +30,7 @@ export function makeTools(scene: THREE.Scene, camera: THREE.Camera, world: World
     lacks.sort((a, b) => a[0] - b[0]);
     panel.innerHTML = `<h3>スキャン<small>スーツの画面・区画 ${i + 1}</small></h3>
       ${bar('水（みず）', c.water, '')}${bar('糖（とう）', c.carbon, '')}${bar('微生物（びせいぶつ）', c.microbes, '')}${bar('団粒（だんりゅう）', c.structure, '')}
-      <div class="scan-strip"><span>入口</span>${world.grid.cells.map((_, k) => { const vv = world.grid.vitality(k); return `<i class="${k === i ? 'me' : ''}" style="background:hsl(${Math.round(12 + vv * 160)} 55% ${Math.round(22 + vv * 22)}%)" title="${Math.round(vv * 100)}"></i>`; }).join('')}<span>種</span></div>
+      <div class="scan-strip"><span>入口</span>${world.grid.cells.map((_, k) => { const vv = world.grid.vitality(k); return `<i class="${k === i ? 'me' : ''}" style="background:${vitColor(vv)}" title="${Math.round(vv * 100)}"></i>`; }).join('')}<span>種</span></div>
       <div class="scan-next">${next()}</div>
       <div class="scan-v">土の活力 <b>${Math.round(v * 100)}%</b></div>
       <p>${v > 0.75 ? 'この区画は、生き物に満ちています。' : lacks[0][0] > 0.55 ? 'もう少しです。水と糖が行きわたると、活力が上がります。' : lacks[0][1]}</p>`;
