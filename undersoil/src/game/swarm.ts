@@ -10,10 +10,11 @@ export interface Swarm { attract(p: THREE.Vector3 | null, k: number): void; high
 /** 1 単位 = 10 µm。枯草菌は太さ約 0.8 µm × 長さ 2〜3 µm → 0.08 × 0.25 単位 */
 export type Species = 'bacillus' | 'pseudomonas';
 /** bacillus：枯草菌。太さ 0.8 × 長さ 2.5 µm。粒の表面に張り付き、鎖状につながる。一部は明るい楕円の芽胞
- *  pseudomonas：シュードモナス。太さ 0.7 × 長さ 1.9 µm と短く、1 匹ずつ、水の膜の中を速く泳ぐ */
+ *  pseudomonas：シュードモナス。太さ 0.9 × 長さ 3.1 µm（SBW25 株の測定、FACTCHECK_stage1 の J17）。1 匹ずつ、水の膜の中を速く泳ぐ
+ *  2026-12-05：前は 0.7 × 1.9 µm で、紹介カード（約 3 µm）より短かった。scripts/check-ingame-sizes.mjs で見つけた */
 export function buildSwarm(colliders: Collider[], cellOf: (p: THREE.Vector3) => number, nearPath: (p: THREE.Vector3) => number, count: number, species: Species = 'bacillus'): Swarm {
   const rng = makeRng(species === 'bacillus' ? 77 : 91);
-  const geo = species === 'bacillus' ? new THREE.CapsuleGeometry(0.04, 0.17, 3, 8) : new THREE.CapsuleGeometry(0.035, 0.12, 3, 8);
+  const geo = species === 'bacillus' ? new THREE.CapsuleGeometry(0.04, 0.17, 3, 8) : new THREE.CapsuleGeometry(0.045, 0.22, 3, 8);
   const scl = new Float32Array(count * 3).fill(1), bright = new Float32Array(count), swim = new Float32Array(count);
   const hosts = colliders.filter((c) => c.r > 1.5);
   const pos = new Float32Array(count * 3), tang = new Float32Array(count * 3), cells = new Uint16Array(count), ph = new Float32Array(count);
@@ -83,9 +84,10 @@ export function buildSwarm(colliders: Collider[], cellOf: (p: THREE.Vector3) => 
   m.positionNode = aPos.add(drift).add(pullOf(aPos)).add(rotated.mul(live));
   // 見た目（持ち主の資料と顕微鏡写真）：両端の丸い棒。細い暗い輪郭線、中は淡い灰色で細かい粒々。
   //   枯草菌：多くは細胞の中に楕円の芽胞（くすんだ灰緑色で、縁がくっきり）。まわりに細く波打つ鞭毛が数本
-  //   シュードモナス：やや短く、わずかに黄緑がかる。片方の端から長く波打つ鞭毛が数本の束（P. fluorescens は 1 本より多い極鞭毛。電子顕微鏡の写真で確認）
+  //   シュードモナス：枯草菌とほぼ同じ長さで少し太く、わずかに黄緑がかる。片方の端から長く波打つ鞭毛が数本の束（P. fluorescens は 1 本より多い極鞭毛。電子顕微鏡の写真で確認）
   const rim = pow(oneMinus(saturate(dot(normalView, positionViewDirection))), 2.0);
-  const R0 = species === 'bacillus' ? 0.04 : 0.035, HL = species === 'bacillus' ? 0.11 : 0.06;   // 枯草菌は長さ約 3µm・太さ 0.8µm（写真の細長さ）
+  // 枯草菌は長さ約 3µm・太さ 0.8µm（写真の細長さ）。シュードモナスは 3.1 × 0.9 µm
+  const R0 = species === 'bacillus' ? 0.04 : 0.045, HL = species === 'bacillus' ? 0.11 : 0.12;
   const grain = smoothstep(0.55, 0.85, mx_noise_float(lp.mul(90.0).add(aPh.mul(13.0))).add(0.5));
   // 2026-11-26：遠くでは白い棒（糸くず）に見えていたので、本物の写真（位相差：暗い灰色の棒）に合わせて暗く、光らせない
   const base = species === 'bacillus' ? vec3(0.27, 0.265, 0.25) : vec3(0.25, 0.25, 0.20);
