@@ -15,11 +15,13 @@ export class AshuraChapter extends Prologue {
   private started = false;
   /** 怒りの火（瞋）0..1：隙のない所を打つ・打ち急ぐと上がり、受けきる・調息・静かに立つと鎮まる */
   anger = 0; lostT = 0; angerLog = { rise: 0, lost: 0, blocked: 0 };
-  private lastHitT = -9;
+  private lastHitT = -9; private tutAnger = false;
 
   private raise(v: number, why: string): void {
     if (this.lostT > 0 || this.mode !== 'trial') return;
     this.anger = Math.min(1, this.anger + v); this.angerLog.rise++;
+    // 最初に火が上がったときだけ、時間を止めて鎮め方を教える（「息」を押すまで待つ）
+    if (!this.tutAnger && this.anger >= 0.25 && !this.bot) { this.tutAnger = true; this.tut = 'breathe'; return; }
     if (this.anger >= 1) {
       this.lostT = 3.5; this.angerLog.lost++; this.mind = Math.min(this.mind, 0.3);
       this.judge('我を失う', '怒りの火が満ちた ― 打たずに、息を整えよ', 'bad');
@@ -140,6 +142,7 @@ export class AshuraChapter extends Prologue {
   }
 
   override cue(): ReturnType<Prologue['cue']> {
+    if (this.tut === 'breathe') return { text: '火が上がった', sub: '隙のない所を打つと、怒りの火（瞋）が上がる ―「息」を押して鎮める', action: 'breathe', urgent: true };
     const d = this.nio[0];
     if (!this.tut && this.mode === 'trial' && !this.busy && (d.st === 'windup' || d.st === 'strike') && !d.struck) {
       if (this.faceSide) return d.impactIn <= 0.3 ? { text: '躱す！', sub: '横の顔の払い ― 今「躱」', action: 'dodge', urgent: true } : { text: '横の顔', sub: '払いが来る ― 受けずに「躱」の用意', action: 'dodge', urgent: false };

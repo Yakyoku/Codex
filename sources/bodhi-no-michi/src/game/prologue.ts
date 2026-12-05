@@ -83,7 +83,7 @@ export class Prologue {
   // 手応え：時間の止め・遅回し・揺れ・判定の文字・墨しぶき
   hitstop = 0; slow = 0; shake = 0; punch = 0; chain = 0; judgeQ: Judge[] = [];
   /** 最初の一回だけ時間を止めて教える */
-  tut: null | 'parry' | 'counter' | 'dodge' | 'bigparry' = null; tutDodgeSw = false; tutDodgeWv = false; tutBigP = false; tutWhy = ''; tutParry = false; tutCounter = false; tutWave = false; tutFeint = false; tutSweep = false; tutBig = false; tutPincer = false; protected pincerN = 0;
+  tut: null | 'parry' | 'counter' | 'dodge' | 'bigparry' | 'breathe' = null; tutDodgeSw = false; tutDodgeWv = false; tutBigP = false; tutWhy = ''; tutParry = false; tutCounter = false; tutWave = false; tutFeint = false; tutSweep = false; tutBig = false; tutPincer = false; protected pincerN = 0;
   protected burst!: { mesh: THREE.InstancedMesh; mat: THREE.ShaderMaterial; p: Float32Array; seed: Float32Array; n: number }[];
 
   constructor(protected stage: Stage, protected ui: UI, protected audio: GameAudio, protected hooks: PrologueHooks) {
@@ -141,7 +141,7 @@ export class Prologue {
     if (this.bot) inp = this.botInput(inp);
     // 教える一時停止：求める一手が押されるまで、世界の時間を止める
     if (this.tut) {
-      const ok = this.tut === 'parry' || this.tut === 'bigparry' ? (inp.pressed.guard || inp.held.guard) : this.tut === 'dodge' ? inp.pressed.dodge : (inp.pressed.light || inp.pressed.heavy);
+      const ok = this.tut === 'parry' || this.tut === 'bigparry' ? (inp.pressed.guard || inp.held.guard) : this.tut === 'dodge' ? inp.pressed.dodge : this.tut === 'breathe' ? (inp.pressed.breathe || inp.held.breathe) : (inp.pressed.light || inp.pressed.heavy);
       if (!ok) { this.updateBursts(rdt); if (!this.hooks.vr()) this.updateCamera(rdt, inp); return; }
       if (this.tut === 'parry') this.tutParry = true; else if (this.tut === 'counter') this.tutCounter = true;
       if (this.tut === 'dodge') { this.ps = 'free'; this.pt = 0; }
