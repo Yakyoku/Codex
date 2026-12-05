@@ -11,12 +11,14 @@ export interface Dwellers { group: THREE.Group; update(dt: number, t: number): v
 const rimOf = () => pow(oneMinus(saturate(dot(normalView, positionViewDirection).abs())), 1.6);
 
 /** 無色で半透明。輪郭だけがはっきり暗い（明視野の顕微鏡の見え方） */
-export function clearMat(col: [number, number, number], face: number, edge: number, opts: { hyaline?: boolean; speck?: number; bend?: ReturnType<typeof makeBend>; pump?: boolean } = {}) {
+export function clearMat(col: [number, number, number], face: number, edge: number, opts: { hyaline?: boolean; speck?: number; bend?: ReturnType<typeof makeBend>; pump?: boolean; wideRim?: boolean } = {}) {
   const m = new THREE.MeshPhysicalNodeMaterial({ transparent: true, depthWrite: false, side: THREE.FrontSide });
   const rim = rimOf();
   // ライトに強く照らされるので、色は暗めに置く（無色で、背景がすけて見える）
   const k0 = 0.42; let c = mix(vec3(col[0] * k0, col[1] * k0, col[2] * k0), vec3(col[0] * 0.14, col[1] * 0.14, col[2] * 0.13), smoothstep(0.45, 0.95, rim));
-  let op = mix(float(face), float(edge), smoothstep(0.35, 0.95, rim));
+  // wideRim：細い管（線虫）は、ふちの帯が画面で細くなりすぎるので、暗いふちの幅を広げる
+  if (opts.wideRim) c = mix(vec3(col[0] * k0, col[1] * k0, col[2] * k0), vec3(col[0] * 0.08, col[1] * 0.08, col[2] * 0.075), smoothstep(0.15, 0.7, rim));
+  let op = opts.wideRim ? mix(float(face), float(edge), smoothstep(0.1, 0.65, rim)) : mix(float(face), float(edge), smoothstep(0.35, 0.95, rim));
   if (opts.speck) { const s = smoothstep(0.55, 0.9, mx_noise_float(positionLocal.mul(22.0)).add(0.5)); c = c.mul(oneMinus(s.mul(0.25))); op = op.add(s.mul(opts.speck)); }
   // 進む側の透明な仮足（頂点色 G）は、さらに薄い
   if (opts.hyaline) op = op.mul(oneMinus(vertexColor().g.mul(0.55)));
@@ -107,7 +109,8 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
   const worms: Worm[] = [];
   for (let k = 0; k < opts.nematodes; k++) {
     const bend = makeBend();
-    const body = clearMat([0.86, 0.86, 0.84], 0.08, 0.8, { bend });
+    // 明視野で見る線虫は、体のふちがくっきり暗い 2 本の線になる（本物の写真）。ふちを濃く、体もわずかに濃くして、まわりの粒から浮かせる
+    const body = clearMat([0.86, 0.86, 0.84], 0.12, 0.97, { bend, wideRim: true });
     const ph = clearMat([0.76, 0.76, 0.73], 0.25, 0.75, { bend, pump: true });
     const gut = clearMat([0.62, 0.58, 0.50], 0.45, 0.85, { bend, speck: 0.15 });
     const gr = clearMat([0.52, 0.48, 0.40], 0.7, 0.9, { bend });
