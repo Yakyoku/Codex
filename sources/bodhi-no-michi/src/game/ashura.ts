@@ -5,6 +5,7 @@ import { blotMaterial } from '../engine/watercolor';
 import { Prologue } from './prologue';
 import { buildAshura, ashuraGroundY } from '../scenes/ashura';
 import { createMonk, createNio, createAshura, ASHURA_STAND, MONK_IDLE } from './actors';
+import type { Pose } from '../engine/humanoid';
 import type { PrologueScene } from '../scenes/prologue';
 import type { InputState, HudState } from './contracts';
 
@@ -77,6 +78,26 @@ export class AshuraChapter extends Prologue {
     const busyIn = Object.values(o.pressed).some(Boolean) || o.held.guard;
     if (!busyIn && this.anger > 0.3) o.held.breathe = true;
     return o;
+  }
+
+  /** 阿修羅の型：第一段は六臂の連打（雨）、第二段は間外しで誘う（挑発）、第三段は払いも交える */
+  protected override attackPattern(): [Deity['move'], number, number][] {
+    if (this.phase === 2) return [['smash', 1, 0.8], ['palm', 1, 0], ['smash', 2, 0.9], ['palm', 1, 0.7]];
+    if (this.phase === 3) return [['smash', 2, 0], ['sweep', 1, 0], ['palm', 2, 0.6], ['sweep', 1, 0], ['smash', 3, 0]];
+    return [['smash', 2, 0], ['palm', 1, 0], ['smash', 3, 0], ['palm', 2, 0]];
+  }
+  /** 阿修羅の姿勢：腕の四本は胸に固く付いているので、胸と背の大きな反り・ひねりで六臂ごと振りおろす */
+  protected override deityPoses(d: Deity): ReturnType<Prologue['deityPoses']> {
+    const t = this.time, st = ASHURA_STAND(t);
+    const calm: Pose = { ...st, head: [0.25, 0, 0], chest: [0.06, 0, 0] };
+    const receive: Pose = { spine: [-0.12, 0, 0], chest: [-0.2, 0.25, 0], head: [0.1, -0.2, 0] };
+    const attack = (w: number, s: number): Pose => {
+      if (d.move === 'palm') return { hips: [0, -0.35 * w + 0.45 * s, 0], spine: [0.1 * s, -0.3 * w + 0.35 * s, 0], chest: [-0.12 * w + 0.32 * s, -0.45 * w + 0.55 * s, 0], head: [0.1, 0.4 * w - 0.4 * s, 0] };
+      if (d.move === 'sweep') return { hips: [0, -0.5 * w + 0.8 * s, 0], spine: [0.05, -0.45 * w + 0.6 * s, 0], chest: [0.05, -0.75 * w + 1.15 * s, 0], head: [0.15, 0.6 * w - 0.6 * s, 0] };
+      // 雨：大きく反って六臂を天へ、そこから前へ打ちおろす
+      return { spine: [-0.18 * w + 0.32 * s, 0, 0], chest: [-0.32 * w + 0.6 * s, 0.12 * w - 0.12 * s, 0], head: [-0.2 * w + 0.35 * s, 0, 0] };
+    };
+    return { stand: st, calm, receive, attack };
   }
 
   override hud(): HudState {

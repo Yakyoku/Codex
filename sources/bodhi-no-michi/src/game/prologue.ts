@@ -462,9 +462,8 @@ export class Prologue {
   /** 構えに入る。段と尊格ごとに、攻めの型を順に変える */
   protected startAttack(d: Deity, rebuke = false, force?: Deity['move']): void {
     const df = DIFF[this.hooks.difficulty()], isA = d.h.kind === 'a';
-    const patA: [Deity['move'], number, number][] = [['smash', 1, 0], ['smash', 1, 0], ['sweep', 1, 0], ['smash', 2, 0], ['sweep', 1, 0], ['smash', 1, 0]];
-    const patU: [Deity['move'], number, number][] = [['palm', 1, 0], ['palm', 1, 0.7], ['stomp', 1, 0], ['palm', 2, 0], ['palm', 1, 0.9], ['stomp', 1, 0]];
-    let [move, combo, feint] = (isA ? patA : patU)[d.pat % (isA ? patA.length : patU.length)];
+    const pat = this.attackPattern(d);
+    let [move, combo, feint] = pat[d.pat % pat.length];
     if (this.phase === 1 && d.pat < 2) combo = 1;
     if (rebuke) { move = isA ? 'smash' : 'palm'; combo = 1; feint = 0; }
     if (force) { move = force; combo = 1; feint = 0; }
@@ -484,24 +483,37 @@ export class Prologue {
     else if (move === 'stomp' && !this.tutWave) { this.tutWave = true; this.setHint('地を這う波 ― 届く寸前に「躱」で跳ぶ', 5); }
   }
 
+  /** 尊格ごとの攻めの型の並び [技, 連打数, 間外し] */
+  protected attackPattern(d: Deity): [Deity['move'], number, number][] {
+    return d.h.kind === 'a'
+      ? [['smash', 1, 0], ['smash', 1, 0], ['sweep', 1, 0], ['smash', 2, 0], ['sweep', 1, 0], ['smash', 1, 0]]
+      : [['palm', 1, 0], ['palm', 1, 0.7], ['stomp', 1, 0], ['palm', 2, 0], ['palm', 1, 0.9], ['stomp', 1, 0]];
+  }
+  /** 尊格ごとの姿勢（構え・静まり・受け止め・技） */
+  protected deityPoses(d: Deity): { stand: Pose; calm: Pose; receive: Pose; attack: (w: number, s: number) => Pose } {
+    const isA = d.h.kind === 'a';
+    return { stand: isA ? NIO_A_STAND : NIO_UN_STAND, calm: N_CALM, receive: isA ? N_RECEIVE_A : N_RECEIVE_U,
+      attack: (w, s) => d.move === 'smash' ? N_SMASH(w, s) : d.move === 'palm' ? N_PALM(w, s) : d.move === 'sweep' ? N_SWEEP(w, s) : N_STOMP(w, s) };
+  }
+
   protected updateDeity(d: Deity, dt: number): void {
     const h = d.h, mk = this.monk, isA = h.kind === 'a';
     d.t += dt; d.spam = Math.max(0, d.spam - dt * 0.7);
     const dx = mk.pos.x - h.pos.x, dz = mk.pos.z - h.pos.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz);
     const turn = (yaw: number, k: number) => { h.yaw += angDiff(h.yaw, yaw) * (1 - Math.exp(-k * dt)); };
     h.vel.set(0, 0, 0); d.ring.visible = false; h.hipLean = 0;
-    const stand = isA ? NIO_A_STAND : NIO_UN_STAND;
-    const pose = (w: number, s2: number) => d.move === 'smash' ? N_SMASH(w, s2) : d.move === 'palm' ? N_PALM(w, s2) : d.move === 'sweep' ? N_SWEEP(w, s2) : N_STOMP(w, s2);
+    const P = this.deityPoses(d), stand = P.stand;
+    const pose = (w: number, s2: number) => P.attack(w, s2);
     switch (d.st) {
       case 'acknowledge': {
         // 構えを解き、蓮に向き直って静かに首を垂れる（傷つく・倒れる表現はしない）
-        turn(toP, 2.2); h.target = { ...N_CALM, head: [0.35, 0, 0], chest: [0.12, 0, 0] }; h.rate = 3; h.hipDrop = 0; h.wide = 0.15; h.hipLean = 0;
+        turn(toP, 2.2); h.target = { ...P.calm, head: [0.35, 0, 0], chest: [0.12, 0, 0] }; h.rate = 3; h.hipDrop = 0; h.wide = 0.15; h.hipLean = 0;
         break;
       }
       case 'rest': case 'calm': {
         const hx = d.home.x - h.pos.x, hz = d.home.z - h.pos.z, hd = Math.hypot(hx, hz);
         if (hd > 0.3) { h.vel.set((hx / hd) * 3.2, 0, (hz / hd) * 3.2); turn(Math.atan2(hx, hz), 3); } else turn(d.homeYaw, 2);
-        h.target = d.st === 'calm' && hd < 0.5 ? N_CALM : stand; h.rate = 3; h.hipDrop = 0; h.wide = d.st === 'calm' ? 0.1 : 0.5;
+        h.target = d.st === 'calm' && hd < 0.5 ? P.calm : stand; h.rate = 3; h.hipDrop = 0; h.wide = d.st === 'calm' ? 0.1 : 0.5;
         break;
       }
       case 'approach': {
@@ -574,7 +586,7 @@ export class Prologue {
       }
       case 'open': {
         // 隙：受けを崩されてのけぞる（傷つくのではなく、構えが開く）
-        h.target = isA ? N_RECEIVE_A : N_RECEIVE_U; h.rate = 10; h.hipDrop = 0.22; h.hipLean = -0.18; turn(toP, 1);
+        h.target = P.receive; h.rate = 10; h.hipDrop = 0.22; h.hipLean = -0.18; turn(toP, 1);
         if (this.phase === 1 && !this.tutCounter && !this.bot && this.hooks.difficulty() !== 'ascetic' && d.t > 0.12 && !this.tut) this.tut = 'counter';
         if (d.t > DIFF[this.hooks.difficulty()].open) { d.st = 'recover'; d.t = 0; d.cool = 0.9; this.chain = 0; }
         break;
@@ -586,7 +598,7 @@ export class Prologue {
       }
       case 'receive': {
         // 蓮の一手を受け止める。返しを受けたときは押されて半歩下がる
-        h.target = isA ? N_RECEIVE_A : N_RECEIVE_U; h.rate = 16; h.hipDrop = 0.12; turn(toP, 4);
+        h.target = P.receive; h.rate = 16; h.hipDrop = 0.12; turn(toP, 4);
         if (d.push > 0) { const k = d.push * dt * 4; h.vel.set((-dx / dist) * k / dt, 0, (-dz / dist) * k / dt); d.push = Math.max(0, d.push - k); }
         if (d.t > 0.5) { d.st = 'approach'; d.t = 0; }
         break;
