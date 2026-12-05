@@ -50,6 +50,11 @@ export function buildRoot(spec: { a: number[]; b: number[]; radius: number }, co
     // 2026-12-05：細胞ごとに明るさを少し変える（写真でも 1 個ずつ透け方がちがう）。同じ色の線だけだと、れんがの壁のように見えていた
     const cellTone = mx_noise_float(vec3(cl.floor().mul(1.7), rid.mul(2.3), 3)).mul(0.14).add(1.0);
     m.colorNode = base.mul(mix(float(1.0), float(0.88), wall)).mul(cellTone);
+    // 2026-12-05：若い根は半ば透けていて、写真（明視野）では中心の柱（中心柱：道管と師管の束）が、まん中の暗い帯に見える。
+    // 中心柱の太さは根の約 3 分の 1。見かけの幅の中央 3 分の 1（面の向きが視線と cos 0.94 以上）を少し暗く黄みに。先の約 0.4 mm（分裂組織と根冠）はまだ中心柱ができていないので帯を出さない
+    const face0 = saturate(dot(normalView, positionViewDirection));
+    const stele = smoothstep(0.88, 0.96, face0).mul(oneMinus(smoothstep(0.86, 0.95, u.x))).mul(0.22);
+    m.colorNode = (m.colorNode as ReturnType<typeof vec3>).mul(mix(vec3(1, 1, 1), vec3(0.66, 0.64, 0.5), stele.mul(4.0)));
     m.roughnessNode = mix(float(0.55), float(0.4), uGrow); m.metalnessNode = float(0);
     const rim = pow(oneMinus(saturate(dot(normalView, positionViewDirection))), 2.0);
     m.emissiveNode = vec3(0.30, 0.28, 0.20).mul(rim).mul(0.25);                   // 若い根は少し透ける：縁がほんのり明るい
