@@ -39,6 +39,16 @@ export async function runViewer(canvas: HTMLCanvasElement, q: URLSearchParams): 
   st.scene.add(makeSky({ top: 0xb9c9cf, mid: 0xdfe6e0, low: 0xf1ede2 }));
   const what = q.get('view') || 'nio';
   if (what === 'scene') { await sceneView(st, q); return; }
+  if (what === 'shitenno') {
+    st.scene.children.length = 0;
+    const { buildShitenno } = await import('../scenes/shitenno');
+    const sc = await buildShitenno(); st.scene.add(sc.group);
+    const c = (q.get('cam') || '0,3.2,10,0,3,-14').split(',').map(Number);
+    st.camera.fov = 55; st.camera.updateProjectionMatrix(); G.uFocus.value.set(0, 2, 0, 18);
+    let last = 0;
+    st.renderer.setAnimationLoop(t => { const dt = Math.min(0.05, (t - last) / 1000) || 0.016; last = t; G.uTime.value = t / 1000; sc.update(dt, t / 1000); st.camera.position.set(c[0], c[1], c[2]); st.camera.lookAt(c[3], c[4], c[5]); st.render(); (window as unknown as { __info: unknown }).__info = st.info(); });
+    return;
+  }
   if (what === 'ashura') {
     st.scene.children.length = 0;
     const { buildAshura } = await import('../scenes/ashura');
