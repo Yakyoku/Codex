@@ -298,6 +298,28 @@ export async function createBodhi(kind: BodhiKind): Promise<Bodhi> {
   }
   return h;
 }
+/**
+ * 菩薩・如来の打ち込みの腕。仁王・四天王の武器の振りではなく、それぞれの持物と印から始まる所作にする。
+ * - 文殊：智慧の剣を振りかぶって斬りおろす（四天王の剣と同じ骨の動き）
+ * - 普賢・弥勒・阿弥陀の「手のひら」：手首を返して手のひらを前に向け、胸の前からまっすぐ押し出す（突きではなく、押し出す）
+ *   弥勒は頬の指先から、阿弥陀は来迎印の右手から始まる
+ * - 普賢の払い：左手の蓮華を外から内へ大きく払う／弥勒・阿弥陀の払い：右手を頬・胸から外へ大きく開いて払う
+ */
+export const BODHI_ARM = (kind: BodhiKind, move: string, w: number, s: number, stand: Pose): Pose => {
+  if (move === 'stomp') return {};
+  if (kind === 'monju') return TENNO_ARM('jikoku', move, w, s);
+  const L = (a: readonly number[] | undefined, b: number[], c: number[]): [number, number, number] => { const a0 = a ?? [0, 0, 0]; return [0, 1, 2].map(i => a0[i] + (b[i] - a0[i]) * w + (c[i] - b[i]) * s) as [number, number, number]; };
+  if (move === 'palm') return {
+    armR: L(stand.armR, [0.25, -0.2, 0.85], [-0.4, 1.3, 0.05]), foreR: L(stand.foreR, [0, 2.2, 0], [0, 0.15, 0]), handR: L(stand.handR, [0, 0, -0.7], [0, 0, -1.15]),
+  };
+  if (move === 'sweep' && kind === 'fugen') return {
+    armL: L(stand.armL, [0.1, 0.9, -0.25], [0.1, -1.4, -0.3]), foreL: L(stand.foreL, [0, -0.5, 0], [0, -0.15, 0]), handL: L(stand.handL, [0, 0, -0.6], [0, 0, -0.9]),
+  };
+  if (move === 'sweep') return {
+    armR: L(stand.armR, [-0.2, 1.2, 0.35], [0.1, -1.0, 0.3]), foreR: L(stand.foreR, [0, 1.8, 0], [0, 0.2, 0]), handR: L(stand.handR, [0, 0, -0.5], [0, 0, -1.0]),
+  };
+  return {};
+};
 /** 弥勒の思惟の手：右の指先をそっと頬に寄せ、左手は下ろして膝の上のように前へ。首をわずかに傾ける */
 export const MIROKU_THINK = (s: number): Pose => {
   const b = Math.sin(s * 0.6);

@@ -40,6 +40,26 @@ export async function runViewer(canvas: HTMLCanvasElement, q: URLSearchParams): 
   st.scene.add(makeSky({ top: 0xb9c9cf, mid: 0xdfe6e0, low: 0xf1ede2 }));
   const what = q.get('view') || 'nio';
   if (what === 'scene') { await sceneView(st, q); return; }
+  if (what === 'bodhipose') {
+    // 菩薩・如来の打ち込みの見本：?move=palm|sweep|smash&w=1&s=0（構え）／s=1（打ち込み）
+    st.scene.children.length = 0;
+    const { buildMonju } = await import('../scenes/monju');
+    const sc = await buildMonju(); st.scene.add(sc.group);
+    const { createBodhi, BODHI_STAND, BODHI_ARM } = await import('../game/actors');
+    const { N_PALM, N_SWEEP, N_SMASH } = await import('../game/prologue');
+    const kinds = (q.get('kinds') || 'fugen,miroku,amida').split(',') as ('monju' | 'fugen' | 'miroku' | 'amida')[];
+    const mv = q.get('move') || 'palm', w = +(q.get('w') ?? 1), sv = +(q.get('s') ?? 0);
+    const bs = await Promise.all(kinds.map(async (k, i) => { const b = await createBodhi(k); b.place((i - (kinds.length - 1) / 2) * 3.6, -4, 0.5); st.scene.add(b.root, b.shadow); b.aimProps(BODHI_STAND(k, 0)); return b; }));
+    const c = (q.get('cam') || '0,3,7,0,2.8,-4').split(',').map(Number);
+    st.camera.fov = 55; st.camera.updateProjectionMatrix(); G.uFocus.value.set(0, 2, -4, 18);
+    let last = 0;
+    st.renderer.setAnimationLoop(t => {
+      const dt = Math.min(0.05, (t - last) / 1000) || 0.016; last = t; G.uTime.value = t / 1000; sc.update(dt, t / 1000);
+      for (const b of bs) { const stand = BODHI_STAND(b.kind, 0), body = mv === 'palm' ? N_PALM(w, sv) : mv === 'sweep' ? N_SWEEP(w, sv) : N_SMASH(w, sv); b.target = { ...body, armL: stand.armL, foreL: stand.foreL, handL: stand.handL, armR: stand.armR, foreR: stand.foreR, handR: stand.handR, ...BODHI_ARM(b.kind, mv, w, sv, stand), ...(q.get('pose') ? JSON.parse(q.get('pose')!) : {}) }; b.update(dt); }
+      st.camera.position.set(c[0], c[1], c[2]); st.camera.lookAt(c[3], c[4], c[5]); st.render();
+    });
+    return;
+  }
   if (what === 'monkpose') {
     // 蓮の姿勢の見本：?pose=idle|run|guard|breathe|pray または JSON、&staff=x,y,z（体の空間での錫杖の向き）
     st.scene.children.length = 0;

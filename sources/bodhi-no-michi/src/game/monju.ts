@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { blotMaterial } from '../engine/watercolor';
 import { Prologue, N_CALM, N_RECEIVE_U, N_SMASH, N_PALM, N_SWEEP, N_STOMP } from './prologue';
 import { buildMonju, monjuGroundY } from '../scenes/monju';
-import { createMonk, createBodhi, BODHI_STAND, TENNO_ARM, MONK_IDLE, type Bodhi, type BodhiKind } from './actors';
+import { createMonk, createBodhi, BODHI_STAND, BODHI_ARM, MONK_IDLE, type Bodhi, type BodhiKind } from './actors';
 import type { Pose } from '../engine/humanoid';
 import type { PrologueScene } from '../scenes/prologue';
 import type { InputState, HudState } from './contracts';
@@ -105,7 +105,7 @@ export class MonjuChapter extends Prologue {
   protected override deityPoses(d: Deity): ReturnType<Prologue['deityPoses']> {
     const k = this.kindOf(d), stand = BODHI_STAND(k, this.time + (k === 'fugen' ? 1.7 : 0));
     const body = (w: number, s: number): Pose => d.move === 'smash' ? N_SMASH(w, s) : d.move === 'palm' ? N_PALM(w, s) : d.move === 'sweep' ? N_SWEEP(w, s) : N_STOMP(w, s);
-    const attack = (w: number, s: number): Pose => ({ ...body(w, s), armL: stand.armL, foreL: stand.foreL, handL: stand.handL, ...(d.move === 'stomp' ? {} : TENNO_ARM(k === 'monju' ? 'jikoku' : 'komoku', d.move, w, s)) });
+    const attack = (w: number, s: number): Pose => ({ ...body(w, s), armL: stand.armL, foreL: stand.foreL, handL: stand.handL, armR: stand.armR, foreR: stand.foreR, handR: stand.handR, ...BODHI_ARM(k, d.move, w, s, stand) });
     return { stand, calm: { ...N_CALM, armL: stand.armL, foreL: stand.foreL }, receive: { ...N_RECEIVE_U, armL: stand.armL, foreL: stand.foreL }, attack };
   }
 

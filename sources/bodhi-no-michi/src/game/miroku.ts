@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { blotMaterial } from '../engine/watercolor';
 import { Prologue, N_CALM, N_RECEIVE_U, N_PALM, N_SWEEP, N_STOMP } from './prologue';
 import { buildMiroku, mirokuGroundY, type MirokuScene } from '../scenes/miroku';
-import { createMonk, createNio, createBodhi, BODHI_STAND, TENNO_ARM, MONK_IDLE } from './actors';
+import { createMonk, createNio, createBodhi, BODHI_STAND, BODHI_ARM, MONK_IDLE } from './actors';
 import type { Pose } from '../engine/humanoid';
 import type { PrologueScene } from '../scenes/prologue';
 import type { InputState, HudState } from './contracts';
@@ -70,7 +70,7 @@ export class MirokuChapter extends Prologue {
   protected override deityPoses(d: Deity): ReturnType<Prologue['deityPoses']> {
     const stand = BODHI_STAND('miroku', this.time);
     const body = (w: number, s: number): Pose => d.move === 'palm' ? N_PALM(w, s) : d.move === 'sweep' ? N_SWEEP(w, s) : N_STOMP(w, s);
-    const attack = (w: number, s: number): Pose => ({ ...body(w, s), armL: stand.armL, foreL: stand.foreL, handL: stand.handL, ...(d.move === 'stomp' ? {} : TENNO_ARM('komoku', d.move, w, s)) });
+    const attack = (w: number, s: number): Pose => ({ ...body(w, s), armL: stand.armL, foreL: stand.foreL, handL: stand.handL, armR: stand.armR, foreR: stand.foreR, handR: stand.handR, ...BODHI_ARM('miroku', d.move, w, s, stand) });
     return { stand, calm: { ...N_CALM, ...stand, head: [0.3, 0.1, -0.2] }, receive: { ...N_RECEIVE_U, armL: stand.armL, foreL: stand.foreL }, attack };
   }
 

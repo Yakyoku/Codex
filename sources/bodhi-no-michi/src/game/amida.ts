@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { blotMaterial } from '../engine/watercolor';
 import { Prologue, N_CALM, N_RECEIVE_U, N_PALM, N_SWEEP, N_STOMP } from './prologue';
 import { buildAmida, amidaGroundY, type AmidaScene } from '../scenes/amida';
-import { createMonk, createNio, createBodhi, BODHI_STAND, TENNO_ARM, MONK_IDLE } from './actors';
+import { createMonk, createNio, createBodhi, BODHI_STAND, BODHI_ARM, MONK_IDLE } from './actors';
 import type { Pose } from '../engine/humanoid';
 import type { PrologueScene } from '../scenes/prologue';
 import type { InputState, HudState } from './contracts';
@@ -121,7 +121,7 @@ export class AmidaChapter extends Prologue {
     // 光の流れは、来迎印のまま身をわずかに傾けて、手のひらをさしのべる
     const attack = (w: number, s: number): Pose => d === this.flow
       ? { ...stand, spine: [0.06 * w, 0, 0], chest: [0.1 * w, 0, 0], head: [0.24 * w, 0, 0], armR: [-0.5 * w - 0.3, 0.45, 1.0 - 0.3 * w], foreR: [0, 1.9 - 0.8 * w, 0] }
-      : ({ ...body(w, s), armL: stand.armL, foreL: stand.foreL, handL: stand.handL, ...(d.move === 'stomp' ? {} : TENNO_ARM('komoku', d.move, w, s)) });
+      : ({ ...body(w, s), armL: stand.armL, foreL: stand.foreL, handL: stand.handL, armR: stand.armR, foreR: stand.foreR, handR: stand.handR, ...BODHI_ARM('amida', d.move, w, s, stand) });
     return { stand, calm: { ...N_CALM, ...stand }, receive: { ...N_RECEIVE_U, armL: stand.armL, foreL: stand.foreL }, attack };
   }
 
