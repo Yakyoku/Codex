@@ -5,11 +5,13 @@ from mathutils import Vector, Matrix, kdtree
 
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 KIND = ARGS[0] if ARGS else 'jikoku'
-MOUTH = 'a' if KIND in ('jikoku', 'zocho') else 'un'   # 持国・増長は口を開き、広目・多聞は結ぶ
+MOUTH = 'a' if KIND in ('jikoku', 'zocho') else 'un'
+FUDO = KIND == 'fudo'   # 持国・増長は口を開き、広目・多聞は結ぶ
 TENNO = {
   'jikoku': dict(skin=(0.4, 0.6, 0.52), armor=(0.2, 0.26, 0.42), cloth=(0.6, 0.32, 0.26), halo=(0.36, 0.56, 0.62)),
   'zocho':  dict(skin=(0.82, 0.42, 0.34), armor=(0.24, 0.38, 0.32), cloth=(0.3, 0.36, 0.52), halo=(0.82, 0.46, 0.3)),
   'komoku': dict(skin=(0.88, 0.78, 0.66), armor=(0.86, 0.85, 0.8), cloth=(0.36, 0.44, 0.6), halo=(0.86, 0.84, 0.78)),
+  'fudo':   dict(skin=(0.28, 0.36, 0.52), armor=(0.3, 0.3, 0.34), cloth=(0.66, 0.36, 0.26), halo=(0.86, 0.36, 0.2)),
   'tamon':  dict(skin=(0.32, 0.31, 0.36), armor=(0.15, 0.15, 0.2), cloth=(0.62, 0.3, 0.24), halo=(0.8, 0.62, 0.3)),
 }[KIND]
 GOLD = (0.84, 0.66, 0.3)
@@ -314,8 +316,8 @@ if STAGE >= 4:
     # 下に見える裳（布）：草摺の下から膝下まで
     def mo(t, a):
         j = int(round(a / (2 * math.pi) * 48)) % 48
-        z = 0.8 + (0.48 - 0.8) * t
-        r = rad0[j] * 1.0 + 0.06 + 0.05 * t + (0.006 + 0.02 * t) * math.sin(a * 13 + t * 2)
+        z = (1.1 + (0.4 - 1.1) * t) if FUDO else (0.8 + (0.48 - 0.8) * t)
+        r = rad0[j] * 1.0 + (0.03 + 0.07 * t ** 1.2 if FUDO else 0.06 + 0.05 * t) + (0.006 + 0.02 * t) * math.sin(a * 13 + t * 2)
         return Vector((math.cos(a) * r * 1.1, yc + math.sin(a) * r, z))
     mob = tube('mo', 14, 96, mo); mob['col'] = CL; mob['loose'] = 'skirt'; parts.append(mob)
     # 帯と、腹の前の獅噛（ししがみ）の円板
@@ -377,11 +379,34 @@ if STAGE >= 4:
     tk = tube('topknot', 14, 48, bun); tk['col'] = (0.24, 0.22, 0.24); tk['bone'] = 'head'; parts.append(tk)
     # 光背（火焔の輪）：背の後ろ
     def halo(t, a):
-        ang = t * 2 * math.pi; R = 0.36 + 0.03 * math.sin(ang * 9); r = 0.02 + 0.006 * math.sin(ang * 9)
+        ang = t * 2 * math.pi
+        R = (0.6 + 0.09 * abs(math.sin(ang * 7)) ** 2 + 0.05 * math.sin(ang * 13)) if FUDO else 0.36 + 0.03 * math.sin(ang * 9)
+        r = (0.035 + 0.02 * abs(math.sin(ang * 7))) if FUDO else 0.02 + 0.006 * math.sin(ang * 9)
         cx, cz = math.cos(ang) * R, math.sin(ang) * R
         n = Vector((math.cos(ang), 0, math.sin(ang)))
         return Vector((cx, eC.y + 0.2, eC.z + 0.02 + cz)) + n * math.cos(a) * r + Vector((0, 1, 0)) * math.sin(a) * r
     ho = tube('halo', 120, 10, halo); ho['col'] = TENNO['halo']; ho['bone'] = 'extra'; parts.append(ho)
+    if FUDO:
+        # 不動明王：甲冑は着けない。条帛（じょうはく）を左肩から右の腰へ斜めに掛け、弁髪を左の肩へ垂らす
+        for ob in [o for o in parts if o.name.split('.')[0] in ('cuirass', 'kusazuri', 'sode', 'sune', 'shishigami', 'crown') or (o.name.startswith('ring') and tuple(o['col']) != GOLD)]:
+            parts.remove(ob); bpy.data.objects.remove(ob, do_unlink=True)
+        SR = {}
+        def sash(t, a):
+            # 左肩（+x）の上から胸を斜めに横切り、右の腰（-x）へ。体の断面を測って、その少し外に掛ける
+            ang = t * 2 * math.pi
+            z = 1.34 + 0.2 * math.cos(ang)
+            key = (round(z, 2), round(ang, 1))
+            if key not in SR: SR[key] = max(rad_at(z, ang, xlim=0.24 if z < 1.48 else 0.2, dz=0.015), 0.1)
+            rr = SR[key] + 0.012
+            n = Vector((math.cos(ang), math.sin(ang), 0))
+            return Vector((0, yc, z)) + n * (rr + 0.01 * math.cos(a)) + Vector((0, 0, 1)) * math.sin(a) * 0.04
+        sh = tube('sash', 96, 8, sash); sh['col'] = (0.82, 0.62, 0.3); parts.append(sh)
+        def braid(t, a):
+            z = eC.z + 0.06 - 0.42 * t
+            x = 0.085 + 0.03 * t; y = eC.y + 0.05 - 0.07 * t
+            rr = 0.022 * (1 - 0.4 * t) * (1 + 0.25 * math.sin(t * 40))
+            return Vector((x + math.cos(a) * rr, y + math.sin(a) * rr, z))
+        br = tube('braid', 40, 12, braid); br['col'] = (0.18, 0.18, 0.22); parts.append(br)
     # 腕輪を腕の太さへ合わせる
     for ob in parts:
         if 'fit' not in ob.keys(): continue
