@@ -44,10 +44,13 @@ export async function runViewer(canvas: HTMLCanvasElement, q: URLSearchParams): 
     const { buildSenju } = await import('../scenes/senju');
     const sc = await buildSenju(); st.scene.add(sc.group);
     const lit = +(q.get('lit') ?? 5); for (let i = 0; i < lit; i++) sc.light(i, true);
+    const { createSenju, SENJU_STAND } = await import('../game/actors');
+    const { senjuGroundY } = await import('../scenes/senju');
+    const sj = await createSenju(); sj.groundY = senjuGroundY; sj.place(sc.deityHome.x, sc.deityHome.z, 0); st.scene.add(sj.root, sj.shadow); sj.target = SENJU_STAND(0);
     const c = (q.get('cam') || '3,3.2,12,0,3,-8').split(',').map(Number);
     st.camera.fov = 55; st.camera.updateProjectionMatrix(); G.uFocus.value.set(0, 2, -6, 18);
     let last = 0;
-    st.renderer.setAnimationLoop(t => { const dt = Math.min(0.05, (t - last) / 1000) || 0.016; last = t; G.uTime.value = t / 1000; sc.update(dt, t / 1000); st.camera.position.set(c[0], c[1], c[2]); st.camera.lookAt(c[3], c[4], c[5]); st.render(); (window as unknown as { __info: unknown }).__info = st.info(); });
+    st.renderer.setAnimationLoop(t => { const dt = Math.min(0.05, (t - last) / 1000) || 0.016; last = t; G.uTime.value = t / 1000; sc.update(dt, t / 1000); sj.target = SENJU_STAND(t / 1000); sj.update(dt); st.camera.position.set(c[0], c[1], c[2]); st.camera.lookAt(c[3], c[4], c[5]); st.render(); (window as unknown as { __info: unknown }).__info = st.info(); });
     return;
   }
   if (what === 'fudo') {

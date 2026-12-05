@@ -219,3 +219,18 @@ export const FUDO_STAND = (s: number): Pose => {
     armR: [0.15, 0.55, 1.0], foreR: [0, 1.75, 0], handR: [0, 0, 0],
     armL: [0.05, -0.1, -1.3], foreL: [0, -0.5, 0], handL: [0, 0, 0] };
 };
+
+// ───────── 第4章：千手観音 ─────────
+export const SENJU_SCALE = 2.1; // 2m の造形 × 2.1 ＝ 像高 約4.2m
+/** 千手観音：正面の合掌の一対だけが腕の骨に結ばれ、脇手の五対と背の千手は胸に固定（tools/blender/build_senju.py） */
+export async function createSenju(): Promise<Humanoid> {
+  const body = await loadMesh('senju-bl');
+  const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
+  const h = new Humanoid(J, SENJU_SCALE);
+  h.add(body, wcMaterial({ vertexColors: true, noiseScale: 2.0, bands: [0.36, 0.66], soft: 0.08, dens: [1.4, 1.0, 0.5], mottle: 0.4, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.14, emph: 1 }));
+  h.stride = 0.45; h.stepTime = 0.4; h.wide = 0.3; h.hipDrop = 0.02;
+  return h;
+}
+/** 千手観音の構え：合掌のまま、ゆっくり息をする。千手は胸と一緒にわずかに揺れる */
+export const SENJU_STAND = (s: number): Pose => ({ spine: [Math.sin(s * 0.8) * 0.01, 0, 0], chest: [-Math.sin(s * 0.8) * 0.018, Math.sin(s * 0.31) * 0.03, 0],
+  head: [0.08 + Math.sin(s * 0.4) * 0.012, 0, 0], foreL: [Math.sin(s * 0.8 + 0.6) * 0.03, 0, 0], foreR: [Math.sin(s * 0.8 + 0.6) * 0.03, 0, 0] });
