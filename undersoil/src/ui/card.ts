@@ -59,7 +59,7 @@ const KMISS = 'undersoil.askMiss';
 export const missSet = () => { try { return new Set<string>(JSON.parse(localStorage.getItem(KMISS) ?? '[]')); } catch { return new Set<string>(); } };
 const setMiss = (id: string, on: boolean) => { const a = missSet(); if (on) a.add(id); else a.delete(id); try { localStorage.setItem(KMISS, JSON.stringify([...a])); } catch { /* noop */ } };
 /** 予想を選ぶボタン（紹介カードと図鑑で共通）。並びは毎回入れかえ、まちがえた選択肢には ✕。正解するまで続ける */
-export function mountPick(host: Element, id: string, ask: { a: string; pick?: string[] }, onTap: () => void, onOk: () => void) {
+export function mountPick(host: Element, id: string, ask: { a: string; pick?: string[] }, onTap: () => void, onOk: (first: boolean) => void) {
   if (!ask.pick) return;
   const box = document.createElement('span'); box.className = 'ask-pick';
   const msg = document.createElement('small'); msg.textContent = '予想してタップ';
@@ -70,7 +70,7 @@ export function mountPick(host: Element, id: string, ask: { a: string; pick?: st
       onTap();
       if (!o.ok) { b.disabled = true; b.classList.add('no'); msg.textContent = 'ちがうみたい。もう一度考えてみよう'; if (!wrong) setMiss(id, true); wrong = true; return; }
       if (!wrong) setMiss(id, false);
-      box.remove(); msg.innerHTML = `<span class="ask-ok">○ そのとおり！</span>${ask.a}`; onOk();
+      box.remove(); msg.innerHTML = `<span class="ask-ok">○ そのとおり！</span>${ask.a}`; onOk(!wrong);
     });
     box.append(b);
   }

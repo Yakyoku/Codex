@@ -3,6 +3,7 @@
 // クイズ：選ぶ形式（マウス・タッチだけで答えられる）。選択肢の並びは毎回入れかえる。まちがえた問題だけをもう一度出し、全問正解まで続ける。
 import PHOTOS from '../data/photos.json';
 import { SPECIES } from '../game/species';
+import { askOf, missSet, mountPick } from './card';
 
 type Part = { x: number; y: number; label: string };
 type Media = { src: string; caption: string; video?: boolean; parts?: Part[] };
@@ -59,7 +60,7 @@ export function makeNotebook(base: string, open: (id: string) => void, play?: (z
       <div class="nb-tasks"><h3>観察の課題 <small>${tasksDone().size} / ${TASKS.length}</small></h3>${TASKS.map((t) => `<div class="${tasksDone().has(t.key) ? 'ok' : ''}"><i>${tasksDone().has(t.key) ? '✓' : ''}</i>${t.text}</div>`).join('')}</div>
       ${loadSongs().length ? `<div class="nb-songs"><h3>土の歌 <small>つないだ水の橋の順でできた旋律。${songKey()}</small></h3>${loadSongs().map((sg, i) => `<button type="button" class="btn nb-song" data-song="${i}">▶ ${new Date(sg.d).toLocaleDateString('ja-JP', { month: 'long', day: 'numeric' })}　${sg.z.length} 音 ${songDots(sg.z)}</button>`).join('')}</div>` : ''}
       ${(() => { let b = NaN; try { b = Number(localStorage.getItem('undersoil.rideBest') ?? NaN); } catch { /* noop */ } return Number.isFinite(b) ? `<div class="nb-ride"><h3>菌糸の滑走の記録</h3><p>胞子のそばから種の近くまで（約 0.7 mm）<b>${b} 秒</b>。本物の菌糸が同じ長さを伸びるには、およそ 3〜6 時間かかります（約 ${Math.round(3 * 3600 / b).toLocaleString()}〜${Math.round(6 * 3600 / b).toLocaleString()} 倍）。</p></div>` : ''; })()}
-      <div class="nb-actions"><button type="button" class="btn" data-notes>自分の観察を書く</button><button type="button" class="btn primary" data-quiz ${quizItems().length < 2 ? 'disabled' : ''}>部分の名前クイズ</button><button type="button" class="btn" data-quiz2 ${quizItems().length < 2 ? 'disabled' : ''}>2人で交代クイズ</button><button type="button" class="btn" data-close>とじる</button></div>
+      <div class="nb-actions"><button type="button" class="btn" data-notes>自分の観察を書く</button><button type="button" class="btn primary" data-quiz ${quizItems().length < 2 ? 'disabled' : ''}>部分の名前クイズ</button><button type="button" class="btn" data-quiz2 ${quizItems().length < 2 ? 'disabled' : ''}>2人で交代クイズ</button>${retryIds().length ? `<button type="button" class="btn" data-retry>もう一度の問い（${retryIds().length}）</button>` : ''}<button type="button" class="btn" data-close>とじる</button></div>
       ${quizItems().length < 2 ? '<p class="nb-hint">クイズは、生き物に 2 種類以上会うとできます。</p>' : ''}`;
     dlg.querySelectorAll<HTMLButtonElement>('.nb-card[data-id]').forEach((b) => b.addEventListener('click', () => { dlg.close(); open(b.dataset.id!); }));
     dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());
@@ -67,6 +68,25 @@ export function makeNotebook(base: string, open: (id: string) => void, play?: (z
     dlg.querySelector<HTMLButtonElement>('[data-quiz]')!.addEventListener('click', () => startQuiz(false));
     dlg.querySelector<HTMLButtonElement>('[data-quiz2]')?.addEventListener('click', () => startQuiz(true));
     dlg.querySelector<HTMLButtonElement>('[data-notes]')!.addEventListener('click', renderNotes);
+    dlg.querySelector<HTMLButtonElement>('[data-retry]')?.addEventListener('click', startRetry);
+  };
+  // 2026-12-05：紹介カードで、はじめの予想をまちがえた「考えてみよう」だけを、続けて答え直す。ここでもまちがえた問いは後ろに回し、全部を 1 回目で正解するまで続ける
+  const retryIds = () => [...missSet()].filter((id) => askOf(id)?.pick && SPECIES[id]);
+  const startRetry = () => {
+    const ids = shuffle(retryIds()), total = ids.length;
+    const step = () => {
+      if (!ids.length) {
+        dlg.innerHTML = `<h2>もう一度の問い、ぜんぶ正解！</h2><p class="nb-lead">まちがえていた ${total} 問を、すべて答え直しました。</p><div class="nb-actions"><button type="button" class="btn primary" data-back>ノートにもどる</button></div>`;
+        dlg.querySelector('[data-back]')!.addEventListener('click', renderList); return;
+      }
+      const id = ids[0], k = askOf(id)!, sp = SPECIES[id];
+      dlg.innerHTML = `<h2>もう一度の問い <small>のこり ${ids.length} 問</small></h2><p class="nb-lead">${sp.title ?? sp.nameJa}</p><div class="zk-retry nb-retry"><b>考えてみよう</b>${k.q}</div>
+        <div class="nb-actions"><button type="button" class="btn primary" data-next hidden>つぎへ</button><button type="button" class="btn" data-back>ノートにもどる</button></div>`;
+      const next = dlg.querySelector<HTMLButtonElement>('[data-next]')!;
+      mountPick(dlg.querySelector('.nb-retry')!, id, k, () => {}, (first) => { ids.shift(); if (!first) ids.push(id); next.hidden = false; next.focus(); });
+      next.addEventListener('click', step); dlg.querySelector('[data-back]')!.addEventListener('click', renderList);
+    };
+    step();
   };
 
   /** 自分の観察：家や外で本物を見つけたら、日付・気づいたこと・写真を残す（この端末の中だけに保存） */
