@@ -13,7 +13,7 @@ function springGeo() {
   const turns = 5, R = 0.025, pitch = 0.025, n = 60;
   const pts: THREE.Vector3[] = [];
   for (let i = 0; i <= n; i++) { const a = (i / n) * turns * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * R, Math.sin(a) * R, (i / n) * turns * pitch - (turns * pitch) / 2)); }
-  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, 0.015, 4, false);
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, 0.014, 6, false);
 }
 
 export function buildMicrobes2(world: World, opts: { colonies: number; nets: number }): Microbes2 {
@@ -33,10 +33,16 @@ export function buildMicrobes2(world: World, opts: { colonies: number; nets: num
     const n = new THREE.Vector3(rnd() - 0.5, rnd() * 0.8 + 0.2, rnd() - 0.5).normalize();
     const center = onSurface(c, n, 0.12); spots.push([...center.toArray(), ...n.toArray()]);
     const count = 10 + Math.floor(rnd() * 21), rad = 0.15 + rnd() * 0.08;
-    for (let i = 0; i < count; i++) {
-      const p = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize().multiplyScalar(rad * Math.cbrt(rnd()));
-      p.addScaledVector(n, -p.dot(n) * 0.5);
-      e.set(rnd() * 6.28, rnd() * 6.28, rnd() * 6.28); q.setFromEuler(e);
+    // 写真（町田の株の走査型、シベリアの集まりの薄切り）では、細胞は重ならずに横に並んでくっつく。粒の表面に寝かせ、向きをだいたいそろえて、外径 0.8µm より近づけずに詰める（入らなければ数を減らす）
+    const t1 = new THREE.Vector3(1, 0, 0).cross(n); if (t1.lengthSq() < 0.01) t1.set(0, 0, 1).cross(n); t1.normalize(); const t2 = n.clone().cross(t1);
+    const base = rnd() * Math.PI, placed: THREE.Vector3[] = [], Z = new THREE.Vector3(0, 0, 1);
+    for (let tries = 0; placed.length < count && tries < count * 40; tries++) {
+      const a = rnd() * Math.PI * 2, r = rad * Math.sqrt(rnd()), layer = placed.length > count * 0.6 ? 1 : 0;
+      const p = t1.clone().multiplyScalar(Math.cos(a) * r).addScaledVector(t2, Math.sin(a) * r).addScaledVector(n, layer * 0.075 - 0.05);
+      if (placed.some((o) => o.distanceTo(p) < 0.085)) continue;
+      placed.push(p);
+      const ang = base + (rnd() - 0.5) * 0.9, dir = t1.clone().multiplyScalar(Math.cos(ang)).addScaledVector(t2, Math.sin(ang)).addScaledVector(n, (rnd() - 0.5) * 0.35).normalize();
+      q.setFromUnitVectors(Z, dir); e.set(0, 0, rnd() * 6.28); q.multiply(new THREE.Quaternion().setFromEuler(e));
       cells.push(m4.compose(center.clone().add(p), q, sc).clone());
     }
     // 集まりを包む薄い膜（粘り気のある物質。不透明度 10%）
