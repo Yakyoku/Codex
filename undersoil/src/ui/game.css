@@ -317,8 +317,11 @@ body.clean .s2-meet { display: none; }
 .s2-ink { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 64px); max-width: min(420px, 92vw); padding: 12px 16px; border-radius: var(--r-m); background: var(--panel-strong); border: 1px solid rgba(239,230,216,.18); color: var(--ink); font-size: var(--fs-m); line-height: 1.8; z-index: 5; }
 .s2-ink b { display: block; color: var(--gold); letter-spacing: .06em; } .s2-ink small { display: block; color: var(--dim); font-size: var(--fs-s); margin-top: 4px; }
 .s2-ink[hidden] { display: none; }
+/* 2026-12-05：スキャン・墨汁・水まきの説明の上の方が、左上の「出会う」の列に隠れていた。説明を出している間は列を引っこめる（出会いへは、モードを止めてから行ける）。背の低い画面では説明の中だけを送れるようにする */
+body:has(.s2-ink:not([hidden])) .s2-meet { display: none; }
+.s2-ink { max-height: calc(100dvh - 150px); overflow-y: auto; }
 .s2-meter { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; margin-top: 8px; font-size: var(--fs-s); color: var(--dim); }
-.s2-meter i { display: block; height: 8px; border-radius: 4px; background: rgba(239,230,216,.12); overflow: hidden; } .s2-meter b { display: block; height: 100%; width: 0; background: #ffad40; transition: width .3s; } .s2-meter b.n { background: #59f2bf; }
+.s2-meter i { display: block; height: 8px; border-radius: 4px; background: rgba(239,230,216,.12); overflow: hidden; } .s2-meter b { display: block; height: 100%; width: 0; background: var(--phosphate); transition: width .3s; } .s2-meter b.n { background: var(--ammonium); }
 .s2-done { display: block; margin-top: 6px; color: #b8f5c8; font-weight: 600; } .s2-done[hidden] { display: none; }
 .s2-tip { display: block; margin-top: 6px; color: #ffe2a8; font-size: var(--fs-m); }
 .s2-key { display: flex; gap: 8px; align-items: baseline; margin: 2px 0; } .s2-key i { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }

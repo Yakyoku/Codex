@@ -10,7 +10,9 @@ export interface Flows { mesh: THREE.InstancedMesh; group: THREE.Group; /** 糖�
 /** 確認用：?fastscan で養分のたまる速さを 60 倍に */
 const FAST = typeof location !== 'undefined' && location.search.includes('fastscan') ? 60 : 1;
 
-export const FLOW_COLORS = { phosphate: new THREE.Color(1.0, 0.68, 0.25), ammonium: new THREE.Color(0.35, 0.95, 0.75) };
+// 2026-12-05：凡例（src/ui/base.css の --phosphate・--ammonium）と同じ sRGB の値から作る。
+// 前は数をそのまま入れていたので、線形の色として扱われ、画面では凡例より白っぽい薄だいだいに見えていた
+export const FLOW_COLORS = { phosphate: new THREE.Color('#ffad40'), ammonium: new THREE.Color('#59f2bf') };
 
 type Src = { p: THREE.Vector3; kind: 'phosphate' | 'ammonium' };
 
