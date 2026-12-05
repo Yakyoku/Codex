@@ -115,12 +115,12 @@ export function buildUI() {
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   return { ui, $ };
 }
-export function renderAtlas(grid: HTMLElement, known: Set<string>, onView?: (id: string) => void, has3d: (id: string) => boolean = () => false) {
+export function renderAtlas(grid: HTMLElement, known: Set<string>, onView?: (id: string) => void, has3d: (id: string) => boolean = () => false, stamps: Set<string> = new Set()) {
   // 本物の顕微鏡写真（使ってよい条件の写真だけ）。ゲームの絵と見比べられるよう、器官ごとに図鑑の前に並べる
   const real = `<div class="real"><h4>本物の顕微鏡写真と見比べる（横にスクロール）</h4><div tabindex="0" role="region" aria-label="本物の顕微鏡写真（左右の矢印キーで送る）" class="rs">${Object.entries(REAL).flatMap(([st, ps]) => ps.map((p) => `<figure><img src="/static/img/real/${p.src}.webp" alt="${p.ja}" loading="lazy"><figcaption><b>${st}</b>　${p.ja}<small>写真：${p.credit}</small></figcaption></figure>`)).join('')}</div></div>`;
   grid.innerHTML = real + ATLAS.map((e) => {
     const k = known.has(e.id);
-    return `<div class="it ${k ? '' : 'unk'}"><img src="/static/img/atlas/${e.id}.webp" alt="${k ? e.ja : 'まだ出会っていないもの'}" loading="lazy" onerror="this.remove()">${k ? '<span class="mk">ゲームの模型</span>' : ''}${k && has3d(e.id) ? `<button class="btn v3d" data-id="${e.id}">3Dで回して見る</button>` : ''}<h3>${k ? e.ja : '？？？'}</h3>${k && getLang() === 'en' ? '' : `<div class="e">${k ? e.en : 'まだ出会っていません'}</div>`}${
+    return `<div class="it ${k ? '' : 'unk'}"><img src="/static/img/atlas/${e.id}.webp" alt="${k ? e.ja : 'まだ出会っていないもの'}" loading="lazy" onerror="this.remove()">${k ? '<span class="mk">ゲームの模型</span>' : ''}${k && stamps.has(e.id) ? '<span class="stamp" title="お祝いに集まった仲間を数えた">数えた！</span>' : ''}${k && has3d(e.id) ? `<button class="btn v3d" data-id="${e.id}">3Dで回して見る</button>` : ''}<h3>${k ? e.ja : '？？？'}</h3>${k && getLang() === 'en' ? '' : `<div class="e">${k ? e.en : 'まだ出会っていません'}</div>`}${
       k ? `<dl><dt>種類・大きさ</dt><dd>${tr(e.kind)}　${tr(e.size)}${getLang() === 'en' ? ` (${tr(e.compare)})` : `（${e.compare}）`}</dd><dt>姿</dt><dd>${e.look}</dd><dt>動き</dt><dd>${e.move}</dd><dt>働き</dt><dd>${e.role}</dd><dt>ほかとの関係</dt><dd>${e.relation}</dd>${SRC[e.id]?.urls.length ? `<dt>出典（確かめた資料）${SRC[e.id].kind === 'stage' ? '　※この器官全体の資料' : SRC[e.id].kind === 'wiki' ? '　※百科事典（論文での裏付けは不十分）' : ''}</dt><dd class="src">${SRC[e.id].urls.map((u) => `<a href="${u}" target="_blank" rel="noopener">${host(u)}</a>`).join('　')}</dd>` : ''}</dl>` : ''}</div>`;
   }).join('');
   if (onView) grid.querySelectorAll<HTMLButtonElement>('.v3d').forEach((b) => (b.onclick = () => onView(b.dataset.id!)));

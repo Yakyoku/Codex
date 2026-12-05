@@ -349,3 +349,24 @@ body.calm #patient { transition-duration:.25s; }
 #subs[data-mood="joy"] .spk { box-shadow:0 0 .7em #ffc89055; }
 #subs.talk .av .smile { transform-box:fill-box; transform-origin:center top; animation:avTalk .26s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { #subs.talk .av .smile { animation:none; } }
+
+/* 大きさくらべ（2026-12-05）：住人の吹き出しの下に、潜行士（紫）と住人（青緑）をならべた小さな図と倍率 */
+#rbub .sz { display:flex; align-items:flex-end; gap:.4em; margin-top:.25em; color:#ffd9a8; font-size:.8em; }
+#rbub .sz svg { flex:none; }
+#rbub .sz i { font-style:normal; }
+/* 数あてクイズ（2026-12-05）：画面の右の中ほど。選択肢の並びは毎回かわる */
+#pquiz { position:fixed; right:max(16px, 2vw); top:44%; z-index:12; pointer-events:auto; width:min(19.5em, 72vw); padding:.8em .9em; border-radius:1.1em; background:rgba(14,30,34,.88);
+  border:1px solid #7fe8d088; box-shadow:0 0 1.4em #7fe8d03a; color:#eafff9; font-size:clamp(13px, 1.5vw, 16px); backdrop-filter:blur(6px); opacity:0; transition:opacity .4s; }
+#pquiz.hide { display:none; }
+#pquiz.on { opacity:1; animation:rbPop .5s cubic-bezier(.3,1.6,.5,1); }
+#pquiz > b { display:block; color:#9ff5e0; margin-bottom:.55em; }
+#pquiz .ch { display:flex; gap:.5em; }
+#pquiz .ch button { flex:1; font-size:1.5em; padding:.35em 0; border-radius:.7em; position:relative; transition:transform .2s, background .2s, opacity .2s; }
+#pquiz .ch button kbd { position:absolute; left:.35em; top:.2em; font-size:.42em; opacity:.6; font-family:inherit; }
+#pquiz .ch button.no { opacity:.3; animation:pqShake .35s; }
+#pquiz .ch button.yes { background:#2c8a74; transform:scale(1.08); }
+#pquiz .msg { display:block; min-height:1.4em; margin-top:.5em; color:#ffd9a8; }
+#pquiz .msg .st { display:inline-block; margin-left:.4em; padding:.05em .5em; border-radius:1em; background:#f2b36b; color:#2a1606; font-weight:600; animation:rbPop .5s cubic-bezier(.3,1.6,.5,1); }
+@keyframes pqShake { 25% { translate:-4px 0; } 75% { translate:4px 0; } }
+@media (prefers-reduced-motion: reduce) { #pquiz.on, #pquiz .ch button.no, #pquiz .msg .st { animation:none; } }
+#atlas .it .stamp { position:absolute; right:.6em; top:.6em; font-size:.72em; padding:.15em .55em; border-radius:1em; background:#f2b36b; color:#2a1606; font-weight:600; transform:rotate(6deg); }

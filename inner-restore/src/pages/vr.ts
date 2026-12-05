@@ -23,6 +23,9 @@ import { speak, voiceSettings, isSpeaking } from '../core/voice';
 import { Diagnosis } from '../game/diagnosis';
 import { buildHubModel } from '../game/hub';
 import { startI18n, tr } from '../core/i18n';
+import { RESIDENTS } from '../data/residents';
+import { residentGeo, sizeInfo, motionOf } from '../game/parade';
+import { modelSrc } from '../game/viewer';
 
 const W = window as unknown as Record<string, unknown>;
 const errors: string[] = (W.__irErrors = []) as string[];
@@ -40,7 +43,9 @@ class Panel {
     this.mesh.renderOrder = 60; this.mesh.visible = false;
   }
   wrap(text: string, x: number, y: number, maxW: number, lh: number) {
-    let line = ''; for (const ch of text) { if (this.ctx.measureText(line + ch).width > maxW) { this.ctx.fillText(line, x, y); y += lh; line = ch; } else line += ch; }
+    // 英語は単語の切れ目で折り返す（日本語は1文字ずつ）
+    const parts = /[A-Za-z]{2,} [A-Za-z]/.test(text) ? text.split(/(?<= )/) : [...text];
+    let line = ''; for (const ch of parts) { if (line && this.ctx.measureText(line + ch).width > maxW) { this.ctx.fillText(line.trimEnd(), x, y); y += lh; line = ch.trimStart(); } else line += ch; }
     this.ctx.fillText(line, x, y); return y + lh;
   }
   clear(bg = 'rgba(6,11,13,0.86)') { const c = this.ctx; c.clearRect(0, 0, this.w, this.h); c.fillStyle = bg; c.fillRect(0, 0, this.w, this.h); }
@@ -208,10 +213,35 @@ async function main() {
   let hubVR: Awaited<ReturnType<typeof buildHubModel>> | null = null; const hq = new THREE.Quaternion();
   let wasHit = false, scanWas = false, diagT = 0, lastStep = -1;
   const healAt = (i: number) => { const pl = stage.plugs[i]; if (pl) healfx.play(new THREE.Vector3(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z), pl.p.z), true); };
+  // 手のひらの住人（2026-12-05）：閉塞点がほぐれると、左の手のひらに、話した住人の小さな模型が乗る。上に名前・ひとこと・大きさの札。
+  //   のぞきこめる大きさ（約6cm）で、ゆっくり回りながら弾む。9 秒で消える。VR に対応していない確認画面では、視界の右下に出す
+  const palm = new THREE.Group(), palmP = new Panel(640, 300, 0.17); palmP.mesh.position.set(0, 0.075, 0); palm.add(palmP.mesh); palm.visible = false; (palmP.mesh.material as THREE.MeshBasicMaterial).depthTest = false; palmP.mesh.renderOrder = 70;   // 体の中の壁に隠れないように
+  const palmMat = new THREE.MeshStandardMaterial({ color: 0xe4e0dc, roughness: 0.35 }); let palmM: THREE.Mesh | null = null, palmT = 0;
+  async function showPalm(n: number) {
+    const r = RESIDENTS[M.id]?.[Math.min(n, 2)], e = r && ATLAS.find((x) => x.id === r[0]); if (!r || !e) return;
+    audio.cheer(motionOf(e.id), zi);
+    const [geo, si] = await Promise.all([residentGeo(e.id), sizeInfo(e.id)]);
+    if (palmM) { palm.remove(palmM); palmM = null; }
+    if (geo) { geo.computeBoundingSphere(); palmM = new THREE.Mesh(geo, palmMat); palmM.scale.setScalar(0.03 / Math.max(0.01, geo.boundingSphere!.radius)); palm.add(palmM); }
+    palmMat.color.setHex(modelSrc(e.id)?.col ?? (e.id === 'rbc' ? 0x9a1c18 : e.id === 'rpe' ? 0x4a2a1c : 0xe4e0dc));   // 図鑑の模型と同じ色
+    const c = palmP.ctx; palmP.clear('rgba(14,30,34,0.96)'); c.strokeStyle = '#7fe8d0'; c.lineWidth = 3; c.strokeRect(2, 2, 636, 296);
+    c.fillStyle = '#9ff5e0'; c.font = `600 40px ${FONT}`; c.fillText(tr(e.ja), 150, 62); c.fillStyle = '#eafff9'; c.font = `32px ${FONT}`; const y = palmP.wrap(tr(r[1]), 150, 112, 460, 42);
+    if (si) { c.fillStyle = '#ffd9a8'; c.font = `28px ${FONT}`; c.fillText(tr(si.word), 150, Math.min(282, y + 6)); }
+    const img = new Image(); img.onload = () => { c.save(); c.beginPath(); c.arc(76, 76, 56, 0, Math.PI * 2); c.clip(); c.drawImage(img, 20, 20, 112, 112); c.restore(); palmP.tex.needsUpdate = true; }; img.src = `/static/img/atlas/${e.id}.webp`;
+    palmP.tex.needsUpdate = true; palmP.mesh.visible = true; palm.visible = true; palmT = 9;
+  }
+  const tickPalm = (dt: number) => {
+    if (palmT <= 0) return; palmT -= dt; if (palmT <= 0) { palm.visible = false; return; }
+    const host = session ? left.grip : camera; if (palm.parent !== host) { host.add(palm); if (session) palm.position.set(0, 0.07, -0.03); else palm.position.set(0.16, -0.14, -0.45); }
+    if (palmM) { palmM.position.y = 0.012 * Math.abs(Math.sin(t * 3.5)); palmM.rotation.y += dt * 0.8; }
+    palmP.mesh.lookAt(camera.getWorldPosition(v2));
+  };
+  const v2 = new THREE.Vector3();
   stage.setOnPlug((i, kind) => {
     if (kind === 'hit' || kind === 'pulse') { if (kind === 'pulse') haptic(srcOf(left), 0.4, 200); return; }
     const rest = stage.plugs.filter((p) => !p.cleared).length; audio.resolve(); purify.burst(); healAt(i); haptic(srcOf(right), 1, 300); haptic(srcOf(left), 0.6, 300);
     say(rest ? `塊がほぐれ、血が流れはじめました。残りの閉塞点は ${rest} か所です。` : 'すべての閉塞点がほぐれました。', 7);
+    void showPalm(stage.plugs.length - rest - 1);
   });
   let last = performance.now();
   renderer.setAnimationLoop(() => {
@@ -288,6 +318,7 @@ async function main() {
       if (cardOn) { cardT -= dt; if (cardT <= 0) { cardP.mesh.visible = false; cardOn = false; } } else if (queue.length && !firing && subT <= 0) { const x = queue.shift()!; showCard(x.id, x.at); }
     }
     camera.getWorldPosition(v); camera.getWorldDirection(d);
+    tickPalm(dt);
     if (subT > 0) { subT -= dt; hit.copy(v).addScaledVector(d, 1.7 * K); hit.y -= 0.55 * K; subP.mesh.position.lerp(hit, Math.min(1, dt * 2)); subP.mesh.lookAt(v); if (subT <= 0) subP.mesh.visible = false; }
     { const SZ2 = stageZones(ZONES[zi].stage), si2 = SZ2.indexOf(ZONES[zi]), m = (si2 + prog) / SZ2.length; if (!M.patient || M.patient === 'sight') drawPatient(m); else drawGauge(m); }
     if (!finished && prog >= 1) {
@@ -312,7 +343,7 @@ async function main() {
     renderer.render(stage.scene, camera);
     hud.tick(); W.__irFrames = ((W.__irFrames as number) || 0) + 1;
   });
-  W.__stage = stage; W.__rig = rig;
+  W.__stage = stage; W.__rig = rig; W.__palm = showPalm;
   W.__irReady = { backend: backendLabel, supported };
 }
 main().catch((e) => { errors.push(String(e)); console.error(e); });

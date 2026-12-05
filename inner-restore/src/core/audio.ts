@@ -374,6 +374,25 @@ export class GameAudio {
     const m = GameAudio.MEL[this.theme] ?? GameAudio.MEL.eye, sp = 60 / Math.max(m.bpm, 84) / 2, st = Math.min(4, step) ;
     [0, 1, 2, 3, 4, 5].forEach((d, i) => this.note(t + i * sp, this.deg(st + d, m.oct), sp * (i === 5 ? 4 : 1.4), 0.026 * (0.7 + 0.06 * i), m.inst, 0.85));
     this.melT = Math.min(this.melT || Infinity, c.currentTime + 3.2); }   // 器官の持続音と同じ調で鳴らす
+  /** 住人のお祝いの音（2026-12-05）：住人の動き方で音色を変えた短い音形。note は区域ごとの音（5音音階の何番目か。区域の順に1音ずつ上がる） */
+  static TUNE = [0, 1, 2, 4, 3, 2, 1, 2, 3, 4, 6, 5, 4, 3, 4, 5, 7, 6, 5, 6, 7];   // 21 区域ぶんの、ひとつながりの旋律（5音音階の段）
+  static noteHz(note: number) { const P = [0, 2, 4, 7, 9], d = GameAudio.TUNE[note % 21]; return 392 * Math.pow(2, (P[d % 5] + 12 * Math.floor(d / 5)) / 12); }
+  private tone(t: number, f: number, dur: number, g: number, type: OscillatorType, glide = 1) {
+    const c = this.ctx!; const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (glide !== 1) o.frequency.exponentialRampToValueAtTime(f * glide, t + dur * 0.6);
+    const e = c.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + 0.012); e.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(e); e.connect(this.sfx); o.start(t); o.stop(t + dur + 0.05);
+  }
+  cheer(kind: string, note: number) {
+    const c = this.ctx; if (!c) return; const t = c.currentTime + 0.05, f = GameAudio.noteHz(note);
+    if (kind === 'swim') [0, 1, 2].forEach((i) => this.tone(t + i * 0.16, f * [1, 1.25, 1.5][i], 0.4, 0.035, 'sine', 1.06));          // くねくね：少しずり上がる、やわらかい音
+    else if (kind === 'roll') [1.5, 1.25, 1, 1.25, 2].forEach((m, i) => this.tone(t + i * 0.07, f * m, 0.22, 0.03, 'triangle'));       // ころころ：速い上り下り
+    else if (kind === 'crawl') [0.5, 0.75].forEach((m, i) => this.tone(t + i * 0.34, f * m, 0.7, 0.045, 'sine', 1.02));               // はう：低く、ゆっくり
+    else [1, 1, 1.5].forEach((m, i) => this.tone(t + i * 0.13, f * m, 0.14, 0.03, 'triangle', 1.12));                                 // はねる：ぽんぽん、ぴょん
+  }
+  /** 集めた音を順に鳴らす（区域を治しきるたび、曲が1音ずつ長くなる） */
+  tune(notes: number[], at = 0) {
+    const c = this.ctx; if (!c || !notes.length) return; const t = c.currentTime + at, sp = Math.min(0.26, 3.2 / notes.length);
+    notes.forEach((n, i) => { const f = GameAudio.noteHz(n); this.tone(t + i * sp, f, sp * 2.6, 0.04, 'sine'); this.tone(t + i * sp, f * 2, sp * 1.6, 0.012, 'triangle'); });
+  }
   /** 回復の瞬間：和音が開く */
   resolve() { const k = this.root; this.chime([220, 277.18, 329.63, 440, 554.37, 659.25].map((f) => f * k * 2), 0.09); }
   /** 一時停止：音を止めずに、遠くでこもって聞こえるようにする（ボタンの音は鳴る） */

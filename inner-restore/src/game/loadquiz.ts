@@ -27,6 +27,8 @@ export function pickPair(stage: string, rnd: () => number = Math.random): [strin
   return rnd() < 0.5 ? p : [p[1], p[0]];   // 左右の位置は毎回入れかえる（答えの位置を覚えないように）
 }
 export const sizeOf = (stage: string, id: string) => SIZE[stage]?.[id];
+/** 器官を問わず、手で選んだ代表の長さ（µm）。なければ undefined（住人の大きさくらべで、模型の外寸より優先する） */
+export const repSize = (id: string) => Object.values(SIZE).find((t) => t[id])?.[id][0];
 
 /** 読み込み画面に出す。返り値を呼ぶと止める */
 export function startLoadQuiz(box: HTMLElement, stage: string): () => void {

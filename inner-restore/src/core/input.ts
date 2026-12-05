@@ -8,7 +8,8 @@ const PAD_EDGE = { skip: 0, atlas: 1, pause: 2, view: 3 } as const;   // 押し�
 export type InputKind = 'kbm' | 'pad' | 'touch';
 export class Input {
   moveX = 0; moveY = 0; lookDX = 0; lookDY = 0; fire = false; scan = false; dash = false; swimUp = false; swimDown = false;
-  kind: InputKind = 'kbm'; locked = false; blocked = false;   // blocked：図鑑の3Dビューアなどで、画面の操作をゲームに渡さない
+  kind: InputKind = 'kbm'; locked = false; blocked = false; quietUnlock = false;   // quietUnlock：マウスの固定をゲームの都合で外すとき（数あてクイズ）は、一時停止を開かない
+    // blocked：図鑑の3Dビューアなどで、画面の操作をゲームに渡さない
   onAction: (a: 'skip' | 'replay' | 'atlas' | 'pause' | 'view' | 'escape') => void = () => {};
   onKind: (k: InputKind) => void = () => {};
   private keys = new Set<string>(); private mouseFire = false; private mouseScan = false;
@@ -65,7 +66,7 @@ export class Input {
     });
     document.addEventListener('pointerlockchange', () => {
       const was = this.locked; this.locked = document.pointerLockElement === el;
-      if (was && !this.locked) { this.mouseFire = this.mouseScan = false; this.onAction('escape'); }   // 固定が外れたら一時停止を「開く」だけ（切り替えると、P キーで開いた直後に閉じてしまう）   // Esc で解除されたら一時停止
+      if (was && !this.locked) { this.mouseFire = this.mouseScan = false; if (this.quietUnlock) this.quietUnlock = false; else this.onAction('escape'); }   // 固定が外れたら一時停止を「開く」だけ（切り替えると、P キーで開いた直後に閉じてしまう）   // Esc で解除されたら一時停止
     });
     // タッチ：画面の左半分が移動スティック、右半分のドラッグが視点
     el.addEventListener('touchstart', (e) => {

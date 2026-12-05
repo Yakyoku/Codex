@@ -38,7 +38,7 @@ import simplify from '../data/simplify.json';
 import { startI18n, getLang, untranslated, tr } from '../core/i18n';
 import { startLoadQuiz } from '../game/loadquiz';
 import { RESIDENTS } from '../data/residents';
-import { Parade, preloadParade } from '../game/parade';
+import { Parade, preloadParade, sizeInfo, motionOf, MOTION_JA } from '../game/parade';
 
 const W = window as unknown as Record<string, unknown>;
 const errors: string[] = (W.__irErrors = []) as string[];
@@ -238,7 +238,43 @@ async function main() {
     const r = RESIDENTS[M.id]?.[Math.min(n, 2)], e = r && ATLAS.find((x) => x.id === r[0]); const pl = stage.plugs[i]; if (!r || !e || !pl) return;
     rbub.innerHTML = `<span class="av"><img src="/static/img/atlas/${e.id}.webp" alt=""></span><span class="tx"><b>${tr(e.ja)}</b><span>${tr(r[1])}</span></span>`;
     rbAt.set(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z) + 1.6, pl.p.z); rbDelay = 0.9; rbT = 7.5; rbub.className = '';
-    void parade.play(e.id, new THREE.Vector3(pl.p.x, 0, pl.p.z));   // 住人の仲間が跳ねて集まる（キャラクター⑬）
+    // 大きさくらべ（2026-12-05）：潜行士とならべた小さな図と倍率。大きすぎて仲間が来られない住人も、どれくらい大きいかがわかる
+    void sizeInfo(e.id).then((si) => { if (!si || rbub.dataset.id !== e.id) return; rbub.querySelector('.tx')!.insertAdjacentHTML('beforeend', `<span class="sz">${si.svg}<i>${tr(si.word)}</i></span>`); });
+    rbub.dataset.id = e.id; hideQuiz();
+    audio.cheer(motionOf(e.id), zi);   // 住人のお祝いの音（動き方で音色、区域ごとに1音）
+    // 住人の仲間が集まる（キャラクター⑬）。動き方は住人ごとに本物に合わせる。集まりきったら「いくつ集まった？」
+    void parade.play(e.id, new THREE.Vector3(pl.p.x, 0, pl.p.z)).then((r) => { if (r && !finished) { quizFor = { id: e.id, ...r }; quizIn = 3.8; parade.hold = true; } });
+  };
+  // 数あてクイズ（2026-12-05）：集まった仲間の数を3つから選ぶ。数も選択肢の並びも毎回かわる。まちがえたらその答えを消して、正解まで数え直せる。
+  //   正解すると図鑑にスタンプ（数えた住人）。マウス・タッチで選べる（キーボードなら 1・2・3）。
+  const pq = document.createElement('div'); pq.id = 'pquiz'; pq.className = 'hide'; $('subs').parentElement!.appendChild(pq);
+  const stamps = new Set<string>((store.get('ir.stamps') ?? '').split(',').filter(Boolean));
+  let quizFor: { id: string; n: number; kind: ReturnType<typeof motionOf> } | null = null, quizIn = 0, quizOut = 0, quizUnlocked = false;
+  function hideQuiz() { pq.className = 'hide'; quizUnlocked = false; quizFor = null; quizIn = 0; quizOut = 0; }
+  function showQuiz() {
+    const q = quizFor!; const near = [q.n - 2, q.n - 1, q.n + 1, q.n + 2].filter((v) => v >= 2).sort(() => Math.random() - 0.5).slice(0, 2);
+    const ch = [q.n, ...near].sort(() => Math.random() - 0.5);   // 答えの位置は毎回かわる
+    const kb = device === 'pc';
+    pq.innerHTML = `<b>${tr('光っている仲間は、いくつ集まったかな？')}</b><div class="ch">${ch.map((v, i) => `<button class="btn" data-v="${v}">${kb ? `<kbd>${i + 1}</kbd>` : ''}${v}</button>`).join('')}</div><small class="msg"></small>`;
+    pq.className = ''; void pq.offsetWidth; pq.className = 'on'; rbT = Math.min(rbT, 0.7);   // 住人の吹き出しは下げて、集まった仲間を見やすく
+    if (input.locked) { input.quietUnlock = true; quizUnlocked = true; document.exitPointerLock?.(); }   // マウスの矢印を出して、選べるように（答えたら戻す）
+    pq.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.onclick = (ev) => { ev.stopPropagation(); answer(b); }));
+  }
+  function answer(b: HTMLButtonElement) {
+    const q = quizFor; if (!q || b.disabled || quizOut) return; const msg = pq.querySelector('.msg') as HTMLElement;
+    if (Number(b.dataset.v) !== q.n) { b.disabled = true; b.classList.add('no'); msg.textContent = tr('おしい！ もう一度、数えてみよう'); audio.click(); return; }
+    b.classList.add('yes'); pq.querySelectorAll<HTMLButtonElement>('button').forEach((x) => (x.disabled = true));
+    const fresh = !stamps.has(q.id); stamps.add(q.id); store.set('ir.stamps', [...stamps].join(','));
+    msg.innerHTML = `${tr(`正解！ ${q.n}つ`)}　${tr(MOTION_JA[q.kind])}${fresh ? `<span class="st">${tr('図鑑にスタンプ')}</span>` : ''}`;
+    audio.chime([1046.5, 1318.5, 1568], 0.08); buzz(30); parade.release(2.4); quizOut = 3;
+    if (quizUnlocked) { quizUnlocked = false; if (!paused) canvas.requestPointerLock?.(); }   // 答えた操作のついでに、マウスの固定を戻す
+  }
+  addEventListener('keydown', (e) => { if (!quizFor || pq.className !== 'on' || paused || !/^Digit[1-3]$/.test(e.code)) return; const b = pq.querySelectorAll<HTMLButtonElement>('button')[Number(e.code.slice(5)) - 1]; if (b) answer(b); });
+  const camFwd = new THREE.Vector3();
+  const tickQuiz = (dt: number) => {
+    if (quizIn > 0 && (quizIn -= dt) <= 0) showQuiz();
+    if (quizOut > 0 && (quizOut -= dt) <= 0) hideQuiz();
+    if (quizFor && !quizIn && !quizOut && !parade.active) hideQuiz();   // 答えないまま仲間が帰った
   };
   const parade = new Parade((x, z) => stage.floorHeight(x, z)); stage.scene.add(parade.group); preloadParade((RESIDENTS[M.id] ?? []).map((r) => r[0]));
   const tickRes = (dt: number) => {
@@ -323,7 +359,7 @@ async function main() {
   // 一時停止の画面に「この区域の、本物との違い」（遊びやすさのために変えた所・作り事の所）を出す
   { const SM = simplify as unknown as Record<string, string[]> & { _speed: Record<string, string> }; const el = document.createElement('div'); el.className = 'simp'; el.innerHTML = `<b>この区域の、本物との違い</b>${[...(SM[ZONES[zi].id] ?? []), ...SM._all].map((x) => `<span>・${x}</span>`).join('')}${SM._speed[ZONES[zi].id] ? `<b style="margin-top:.5em">実際の速さ</b><span>・${SM._speed[ZONES[zi].id]}</span>` : ''}`; $('pause').insertBefore(el, $('p-hub')); }
   const setPause = (p: boolean) => { if (!started || finished) return; paused = p; $('pause').classList.toggle('hide', !p); audio.suspend(p); if (p) setTimeout(() => ($('p-resume') as HTMLButtonElement).focus({ preventScroll: true }), 0); else (document.activeElement as HTMLElement | null)?.blur?.(); if (p) document.exitPointerLock?.(); };
-  const openAtlas = (o: boolean) => { if (o) { const g = $('atlas').querySelector('.grid') as HTMLElement; renderAtlas(g, known, openViewer, hasModel); g.insertAdjacentHTML('afterbegin', achieveHTML(BADGES, achState())); } $('atlas').classList.toggle('hide', !o); if (o) { paused = true; document.exitPointerLock?.(); } else if ($('pause').classList.contains('hide')) paused = false; };
+  const openAtlas = (o: boolean) => { if (o) { const g = $('atlas').querySelector('.grid') as HTMLElement; renderAtlas(g, known, openViewer, hasModel, stamps); g.insertAdjacentHTML('afterbegin', achieveHTML(BADGES, achState())); } $('atlas').classList.toggle('hide', !o); if (o) { paused = true; document.exitPointerLock?.(); } else if ($('pause').classList.contains('hide')) paused = false; };
   const full = () => { const d = document as Document & { webkitFullscreenElement?: Element }; const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
     if (document.fullscreenElement || d.webkitFullscreenElement) void document.exitFullscreen?.(); else (el.requestFullscreen?.() ?? el.webkitRequestFullscreen?.()); };
   input.onAction = (a) => {
@@ -660,7 +696,7 @@ async function main() {
       const ret = $('reticle'); ret.classList.toggle('far', hh < 0); ret.classList.toggle('sick', hh >= 0 && hh < 0.55); ret.classList.toggle('well', hh >= 0.85); audio.aimSick(hh < 0 ? 0 : Math.max(0, (0.6 - hh) / 0.6)); }
     const bo = stage.u.beamOn.value as number; stage.u.beamOn.value = bo + ((firing ? 1 : 0) - bo) * Math.min(1, dt * 10);
     if (!firing) diver.hand.getWorldPosition(beamFrom);
-    purify.update(dt, beamFrom, beamTo, firing, camera); healfx.update(dt); tickRes(dt); parade.update(dt, pos); backlight.update(camera, pos);
+    purify.update(dt, beamFrom, beamTo, firing, camera); healfx.update(dt); tickRes(dt); parade.update(dt, pos, camera.getWorldDirection(camFwd)); tickQuiz(dt); backlight.update(camera, pos);
     const sc = stage.u.scan.value as number; stage.u.scan.value = sc + ((input.scan ? 1 : 0) - sc) * Math.min(1, dt * (input.scan ? tuning.scan.fadeIn : tuning.scan.fadeOut));
     // スキャンの波紋：押している間、主人公から 1.4 秒ごとに輪が広がる
     if (input.scan) { scanT += dt; if (scanT > 1.4) { scanT = 0; rumble(0.05 * F.rumble, 0.25 * F.rumble, 90); audio.ping(); } if (!scanWas) { rumble(0.05 * F.rumble, 0.25 * F.rumble, 90); audio.ping(); } } else if (scanT > 0) scanT = Math.min(1.4, scanT + dt);
@@ -728,7 +764,9 @@ async function main() {
     finished = true; glow = 1.5; audio.resolve(); audio.finale(); stage.health.setAll(1); hideCard(); queue.length = 0;
     say(M.done, 5, true, 'joy');
     const done = [...new Set([...(loadSave().done ?? []), M.id])]; const next = SZS[si + 1];
-    writeSave({ done, zone: next ? next.id : M.id }); checkBadges();
+    writeSave({ done, zone: next ? next.id : M.id }); checkBadges(); hideQuiz(); parade.release(1);
+    // 集めた音（2026-12-05）：治した区域ごとに1音。区域を治しきるたび、集めた音を順に鳴らす（曲が1音ずつのびる）
+    { const notes = ZONES.map((z, k) => (done.includes(z.id) ? k : -1)).filter((k) => k >= 0); setTimeout(() => { audio.tune(notes); toast(tr(`集めた音 ${notes.length} / ${ZONES.length}：区域を治すたび、曲が1音ずつのびます`)); }, 2000); }
     if (sim !== null) return;
     const last = !next;
     setTimeout(() => {
@@ -883,7 +921,7 @@ async function main() {
   // 読み上げの台本（AI の声を前もって録る道具が使う）
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }
   if (Q.has('tune')) tunePanel(tuning as unknown as Record<string, unknown>);
-  W.__healfx = healfx; W.__resident = resident; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
+  W.__healfx = healfx; W.__resident = resident; W.__parade = parade; W.__camera = camera; W.__sizeInfo = sizeInfo; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
   // WebGPU で不具合が出て WebGL 2 に切り替えたときは、一度だけ知らせる（設定の「描画方式」で戻せる）
   try { if (sessionStorage.getItem('ir.fellback') === '1' && !sessionStorage.getItem('ir.fellbackShown')) { sessionStorage.setItem('ir.fellbackShown', '1'); setTimeout(() => toast('表示の不具合を避けるため、描画方式を WebGL 2 に切り替えました（設定で戻せます）'), 1500); } } catch { /* 保存領域が使えない */ }
   // WebGPU の見張り：WebGPU 関係のエラー（Instance dropped など）が続く、または画面が真っ黒のままでエラーも出ている → 確かめ済みの WebGL 2 に切り替えて読み込み直す（1回だけ）

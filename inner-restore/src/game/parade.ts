@@ -1,64 +1,133 @@
 // 体の住人のお祝い（キャラクター⑬）：閉塞点がほぐれると、話しかけた住人（src/data/residents.ts）の仲間が数ひき、
-// ほぐれた場所から跳ねるように現れ、くるくる回りながら潜行士のほうへ集まり、輪になって弾んでから、ふっと消える。
+// ほぐれた場所から現れ、潜行士のほうへ集まり、輪になってお祝いしてから、ふっと消える。
 // 形は図鑑の3D模型（src/game/viewer.ts と同じもの）を、実際の大きさのまま使う。潜行士（2µm）より大きすぎる住人（9µm 超）は出さない（視界をふさぐため）。
+// 改善（2026-12-05）：住人ごとに本物の動き方でお祝いする（細菌＝くねくね泳ぐ・赤血球や血小板＝ころがる・白血球やミクログリア＝はう・ほか＝はねる）。
+//   大きさは潜行士とくらべた倍率で知らせる（sizeInfo）。集まった数は数あてクイズ（main.ts）に使う。
 import * as THREE from 'three/webgpu';
 import { loadGLB } from '../core/assets';
 import { modelSrc } from './viewer';
+import { repSize } from './loadquiz';
 
-const geoCache = new Map<string, Promise<THREE.BufferGeometry | null>>();
-function geoOf(id: string) {
-  const src = modelSrc(id); if (!src || src.scale) return Promise.resolve(null);   // 拡大・縮小して見せる模型は使わない（実寸でない）
-  if (!geoCache.has(id)) geoCache.set(id, loadGLB(src.url, false, true).then((g) => {
+export type Motion = 'swim' | 'roll' | 'crawl' | 'hop';
+const SWIM = new Set(['bifidobacterium', 'bacteroides', 'akkermansia', 'enterobacteria']);
+const ROLL = new Set(['rbc', 'platelet']);
+const CRAWL = new Set(['neutrophil', 'alveolar_macrophage', 'monocyte', 'microglia']);
+/** 住人の動き方（本物の動きに合わせる） */
+export const motionOf = (id: string): Motion => (SWIM.has(id) ? 'swim' : ROLL.has(id) ? 'roll' : CRAWL.has(id) ? 'crawl' : 'hop');
+/** 動き方の言葉（数あてクイズの答えのあとに見せる） */
+export const MOTION_JA: Record<Motion, string> = { swim: 'くねくね泳いで集まった', roll: 'ころころ転がって集まった', crawl: '体をのばして、はって集まった', hop: 'ぴょんぴょんはねて集まった' };
+
+type Info = { geo: THREE.BufferGeometry | null; raw: THREE.BufferGeometry; diam: number };
+const cache = new Map<string, Promise<Info | null>>();
+function infoOf(id: string): Promise<Info | null> {
+  const src = modelSrc(id); if (!src) return Promise.resolve(null);
+  if (!cache.has(id)) cache.set(id, loadGLB(src.url, false, true).then((g) => {
     let geo: THREE.BufferGeometry | null = null;
     g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.name === src.mesh) { m.updateWorldMatrix(true, false); geo = m.geometry.clone().applyMatrix4(m.matrixWorld); } });
     if (!geo) return null; const g2 = geo as THREE.BufferGeometry; g2.computeBoundingBox(); const c = g2.boundingBox!.getCenter(new THREE.Vector3()); g2.translate(-c.x, -c.y, -c.z); g2.computeBoundingSphere();
-    return g2.boundingSphere!.radius * 2 > 9 ? null : g2;
+    const size = g2.boundingBox!.getSize(new THREE.Vector3()), diam = Math.max(size.x, size.y, size.z);
+    const real = !src.scale && !/拡大|縮小/.test(src.noBar ?? '');   // 実物の大きさの模型か（図鑑の3Dビューアと同じ決まり）。そうでない模型は、大きさくらべもお祝いもしない
+    return { raw: g2, geo: !real || g2.boundingSphere!.radius * 2 > 9 ? null : g2, diam: real ? diam : 0 };   // 大きすぎる住人は、お祝いには出さない
   }).catch(() => null));
-  return geoCache.get(id)!;
+  return cache.get(id)!;
 }
-
 /** 区域の住人の模型を前もって読む（ほぐした瞬間に間に合うように） */
-export const preloadParade = (ids: string[]) => { for (const id of ids) void geoOf(id); };
+export const preloadParade = (ids: string[]) => { for (const id of ids) void infoOf(id); };
+/** 模型の形（大きさは問わない。VR の手のひらに乗せる小さな住人に使う） */
+export const residentGeo = async (id: string) => (await infoOf(id))?.raw ?? null;
+/** 潜行士（身長 2µm）とくらべた大きさの言葉。r = 住人の長さ ÷ 2µm */
+export function sizeWord(diam: number) {
+  const r = diam / 2;
+  if (r >= 1.5) return `大きさ：潜行士の約${r < 10 ? Math.round(r) : Math.round(r / 5) * 5}倍`;
+  if (r <= 0.67) return `大きさ：潜行士の約${Math.round(1 / r)}分の1`;
+  return '大きさ：潜行士と同じくらい';
+}
+/** 住人の大きさ（µm）と、潜行士とならべた小さな図（SVG）。大きすぎる住人は図をはみださないよう、長さを対数で縮める */
+export async function sizeInfo(id: string) {
+  const inf = await infoOf(id); const diam = repSize(id) ?? inf?.diam; if (!inf || !diam) return null;   // 枝や突起の広がりで大きく出すぎないよう、手で選んだ代表の長さを先に使う
+  const r = diam / 2, H = 34, dh = r > 1 ? Math.max(6, H / Math.max(1, 1 + Math.log2(r) * 0.9)) : H * 0.6, rh = Math.min(H, dh * r);
+  const svg = `<svg viewBox="0 0 60 ${H + 4}" width="60" height="${H + 4}" aria-hidden="true"><rect x="8" y="${H + 2 - dh}" width="${Math.max(3, dh * 0.38)}" height="${dh}" rx="${Math.max(1.5, dh * 0.19)}" fill="#c9a8ff"/><ellipse cx="40" cy="${H + 2 - rh / 2}" rx="${Math.max(1.5, Math.min(18, rh / 2))}" ry="${Math.max(1.5, rh / 2)}" fill="#7fe0d2" opacity=".9"/></svg>`;
+  return { diam, word: sizeWord(diam), svg, parade: !!inf.geo };
+}
 
 export class Parade {
   group = new THREE.Group();
   private items: { m: THREE.Mesh; ph: number; a: number }[] = [];
   private mat: THREE.MeshPhysicalNodeMaterial | null = null;
-  private t = 0; private life = 0; private size = 1;
+  private t = 0; private life = 0; private size = 1; private kind: Motion = 'hop';
   private at = new THREE.Vector3(); private ctr = new THREE.Vector3();
+  /** 数あてクイズの答えを待つ間は、消えずに回り続ける（最長 25 秒） */
+  hold = false;
+  private off: number | null = null;
   constructor(private floor: (x: number, z: number) => number) {}
-  async play(id: string, at: THREE.Vector3, delay = 0.6) {
-    const geo = await geoOf(id); if (!geo) return;
+  /** お祝いを始める。出せたら仲間の数と動き方を返す */
+  async play(id: string, at: THREE.Vector3, delay = 0.6): Promise<{ n: number; kind: Motion } | null> {
+    const inf = await infoOf(id); const geo = inf?.geo; if (!geo) return null;
     this.clear();
-    const src = modelSrc(id)!; this.size = geo.boundingSphere!.radius;
+    const src = modelSrc(id)!; this.size = geo.boundingSphere!.radius; this.kind = motionOf(id);
     // 場面はノードの材質で描く（後処理の出力に合わせる）ので、図鑑と同じ色をノードの材質で
     this.mat = new THREE.MeshPhysicalNodeMaterial({ color: src.col ?? (id === 'rbc' ? 0x9a1c18 : id === 'rpe' ? 0x4a2a1c : id === 'rod' ? 0xd8c0cc : 0xe4e0dc), roughness: 0.35, clearcoat: 0.4, transparent: true, opacity: 0,
-      emissive: new THREE.Color(0x141414) });
-    const n = this.size < 1.5 ? 6 : this.size < 4 ? 5 : 4;
+      emissive: new THREE.Color(0x3fa894), emissiveIntensity: 0.3 });   // ほのかな青緑の光：まわりの同じ住人と見分けて数えられるように
+    // 数は毎回少し変える（数あてクイズの答えを覚えないように）
+    const base = this.size < 1.5 ? 6 : this.size < 4 ? 5 : 4, n = base - 1 + Math.floor(Math.random() * 3);
     for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo, this.mat); m.frustumCulled = false; m.renderOrder = 7; this.group.add(m); this.items.push({ m, ph: i * 1.7, a: (i / n) * Math.PI * 2 }); }
-    this.at.copy(at); this.ctr.copy(at); this.t = -delay; this.life = 7;
+    this.at.copy(at); this.ctr.copy(at); this.t = -delay; this.life = 7; this.hold = false; this.off = null;
+    return { n, kind: this.kind };
   }
+  /** クイズが終わったら、少しして消える */
+  release(after = 1.6) { this.hold = false; this.life = Math.min(this.life, this.t + after); }
+  get active() { return this.items.length > 0; }
   private clear() { for (const it of this.items) this.group.remove(it.m); this.items = []; this.mat?.dispose(); this.mat = null; }
-  update(dt: number, diver: THREE.Vector3) {
+  /** fwd：カメラの向き（水平）。輪は見ている向きの、潜行士のすぐ先に集まる（坂の上や横に行って見えなくならないように） */
+  update(dt: number, diver: THREE.Vector3, fwd?: THREE.Vector3) {
     if (!this.items.length) return;
     this.t += dt; const t = this.t;
+    if (this.hold && t > this.life - 1.2 && t < 25) this.life = t + 1.2;
     if (t < 0) { for (const it of this.items) it.m.visible = false; return; }
     if (t > this.life) { this.clear(); return; }
-    // 集まる先：潜行士のすぐ前（ほぐれた場所の側）。遠くでほぐしても、潜行士のまわりへ泳いでくる
-    const R = this.size * 1.4 + 1.1, s = this.size;
-    const dx = this.at.x - diver.x, dz = this.at.z - diver.z, d = Math.hypot(dx, dz) || 1, near = Math.min(d, R * 1.7 + 3.5 + this.size * 1.5);   // 輪がカメラの前をふさがない距離
+    // 集まる先：潜行士のすぐ前（ほぐれた場所の側）。遠くでほぐしても、潜行士のまわりへやってくる
+    const R = this.size * 1.4 + 1.1, s = this.size, K = this.kind;
+    let dx = this.at.x - diver.x, dz = this.at.z - diver.z; const d = Math.hypot(dx, dz) || 1;
+    const near = R + 1.5 + this.size * (K === 'roll' ? 1.5 : 0.5);   // 立てた円盤（赤血球）は背が高いので、少し遠くで
+    if (fwd && Math.hypot(fwd.x, fwd.z) > 0.1) {
+      const f = Math.hypot(fwd.x, fwd.z), fx = fwd.x / f, fz = fwd.z / f;
+      // 坂では、見ている向きの左右 25° までで、いちばん平らな向きに輪を作る（坂の上に行って画面からはみださないように）。向きは最初に一度だけ決める
+      if (this.off === null) { let best = Infinity; this.off = 0; for (const o of [0, -0.25, 0.25, -0.45, 0.45]) { const c = Math.cos(o), sn = Math.sin(o), x = diver.x + (fx * c - fz * sn) * near, z = diver.z + (fx * sn + fz * c) * near; const sc = Math.abs(this.floor(x, z) - diver.y) + Math.abs(o) * 1.5; if (sc < best) { best = sc; this.off = o; } } }
+      const c = Math.cos(this.off), sn = Math.sin(this.off); dx = (fx * c - fz * sn) * d; dz = (fx * sn + fz * c) * d;
+    }   // 輪の手前のふちが、潜行士の 1.5〜2µm 先（カメラの前はふさがない）   // 輪がカメラの前をふさがず、吹き出しより下（画面の中ほど）に収まって、全部数えられる距離
     const k = THREE.MathUtils.smoothstep(t, 0.6, 3.4);
     this.ctr.set(THREE.MathUtils.lerp(this.at.x, diver.x + (dx / d) * near, k), 0, THREE.MathUtils.lerp(this.at.z, diver.z + (dz / d) * near, k));
+    const rise = THREE.MathUtils.smoothstep(t, 0, 0.6);   // 床から、ぽんと出てくる
+    const spin = K === 'crawl' ? 0.45 : K === 'roll' ? 0.7 : 0.9;   // 輪を回る速さ（はう細胞はゆっくり）
     for (const it of this.items) {
       it.m.visible = true;
-      const a = it.a + t * 0.9, x = this.ctr.x + Math.cos(a) * R, z = this.ctr.z + Math.sin(a) * R;
-      const hop = Math.abs(Math.sin(t * 4.2 + it.ph)) * (0.5 + Math.min(s, 2) * 0.3) * (t < 0.5 ? t / 0.5 : 1);
-      const squash = 1 + 0.14 * Math.cos(t * 8.4 + it.ph * 2);   // 跳ねるたびに、つぶれて伸びる
-      const rise = THREE.MathUtils.smoothstep(t, 0, 0.6);           // 床から、ぽんと出てくる
-      it.m.position.set(x, this.floor(x, z) + s * 0.9 * rise + hop, z);
-      it.m.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash)).multiplyScalar(0.35 + 0.65 * rise);
-      it.m.rotation.set(Math.sin(t * 1.3 + it.ph) * 0.4, a + t * 1.6, 0);
+      let a = it.a + t * spin, rr = R;
+      if (K === 'swim') rr = R * (1 + 0.16 * Math.sin(t * 5 + it.ph * 2));   // くねくねと、輪の内と外をゆれながら泳ぐ
+      const x = this.ctr.x + Math.cos(a) * rr, z = this.ctr.z + Math.sin(a) * rr, fy = this.floor(x, z);
+      const head = -a;   // 進む向き（輪の接線）
+      if (K === 'swim') {
+        const y = fy + (s * 0.35 + 0.35) * rise + 0.2 * Math.sin(t * 2.4 + it.ph);   // 床の少し上を泳ぐ
+        it.m.position.set(x, y, z); it.m.scale.setScalar(0.35 + 0.65 * rise);
+        it.m.rotation.set(Math.sin(t * 9 + it.ph) * 0.2, head + Math.sin(t * 9 + it.ph) * 0.45, 0, 'YXZ');   // 体を横にして、くねらせながら泳ぐ
+      } else if (K === 'roll') {
+        // 円盤を立てて、輪の接線の向きにころがる（ころがった距離 ÷ 半径 だけ回る）
+        it.m.position.set(x, fy + s * rise + 0.05, z); it.m.scale.setScalar(0.35 + 0.65 * rise);
+        it.m.rotation.set(Math.PI / 2, head, -(a * rr) / Math.max(0.3, s), 'YXZ');
+      } else if (K === 'crawl') {
+        // アメーバのように、前へのびては縮む（はう）。床にぺたりとつく
+        const st = 1 + 0.22 * Math.sin(t * 3 + it.ph);
+        it.m.position.set(x, fy + s * 0.75 * rise, z);
+        it.m.scale.set(st, 1 / Math.sqrt(st), 1 / Math.sqrt(st)).multiplyScalar(0.35 + 0.65 * rise);
+        it.m.rotation.set(0, head + Math.PI / 2, 0);
+      } else {
+        const hop = Math.abs(Math.sin(t * 4.2 + it.ph)) * (0.5 + Math.min(s, 2) * 0.3) * (t < 0.5 ? t / 0.5 : 1);
+        const squash = 1 + 0.14 * Math.cos(t * 8.4 + it.ph * 2);   // 跳ねるたびに、つぶれて伸びる
+        it.m.position.set(x, fy + s * 0.9 * rise + hop, z);
+        it.m.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash)).multiplyScalar(0.35 + 0.65 * rise);
+        it.m.rotation.set(Math.sin(t * 1.3 + it.ph) * 0.4, a + t * 1.6, 0);
+      }
     }
     this.mat!.opacity = Math.min(1, t / 0.4) * Math.min(1, (this.life - t) / 0.9);
+    this.mat!.emissiveIntensity = 0.22 + 0.16 * (0.5 + 0.5 * Math.sin(t * 3));   // ゆっくり明滅
   }
 }

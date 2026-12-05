@@ -1121,6 +1121,17 @@
 "粘液が薄く、増えすぎた菌が上皮に近づいています": "The mucus is thin, and overgrown bacteria are getting close to the lining",
 "粘液の薄さ": "Thin mucus",
 "粘液の層が薄く、上皮の守りが弱っています": "The mucus layer is thin, and the lining's defenses are weak",
+"光っている仲間は、いくつ集まったかな？": "How many glowing friends came?",
+"おしい！ もう一度、数えてみよう": "So close! Count again.",
+"図鑑にスタンプ": "Atlas stamp!",
+"くねくね泳いで集まった": "They swam in, wiggling.",
+"ころころ転がって集まった": "They rolled in.",
+"体をのばして、はって集まった": "They crawled in, stretching out.",
+"ぴょんぴょんはねて集まった": "They hopped in.",
+"大きさ：潜行士と同じくらい": "Size: about the same as the diver",
+"数えた！": "Counted!",
+"お祝いに集まった仲間を数えた": "You counted the friends who came to celebrate",
+"手のひらを見ると、住人がいます": "Look at your palm: a resident is there",
 "血の流れが戻った！ ぼくは毛細血管に巻きついて、流れを整えるよ。": "Blood is flowing again! I wrap around capillaries and keep the flow steady.",
 "通れるようになった！ 酸素を網膜の細胞へ届けにいくね。": "I can get through now! Off to deliver oxygen to the retina.",
 "ありがとう。網膜の細胞たちを、また支えてあげられる。": "Thank you. I can hold up the retina cells again.",
@@ -1350,6 +1361,22 @@
 [
 "渦の通り道が一つ整いました。残りは (\\d+) か所です。",
 "One swirl path is set right. $1 left."
+],
+[
+"正解！ (\\d+)つ",
+"Correct! $1"
+],
+[
+"大きさ：潜行士の約(\\d+)倍",
+"Size: about $1× the diver"
+],
+[
+"大きさ：潜行士の約(\\d+)分の1",
+"Size: about 1/$1 of the diver"
+],
+[
+"集めた音 (\\d+) / (\\d+)：区域を治すたび、曲が1音ずつのびます",
+"Notes collected $1 / $2: the tune grows one note with every zone you heal"
 ],
 [
 "粒子がはがれました。肺胞マクロファージが、残りを片づけに向かいます。残りは (\\d+) か所です。",
