@@ -3,6 +3,13 @@
 //   ・文字はキャンバスに描いて、テクスチャとして貼る。文字は大きめ（Quest 3 で読みやすく）
 import * as THREE from 'three/webgpu';
 
+// 2026-12-05：文字の大きさと色を、画面版（src/ui/base.css の --fs-* と色の変数）と同じ段・同じ色にまとめた。
+// 板は幅 1024 px を約 0.95 m 先に 0.9 m で出すので、1 px は約 0.9 mm。いちばん小さい段（22 px、約 2 cm）でも Quest 3 で読める大きさにする
+const FS = { xs: 22, s: 28, m: 30, xl: 50 };
+const FONT = '"Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif';
+const C = { bg: 'rgba(16,13,10,.93)', ink: '#efe6d8', dim: '#a39683', sub: '#bfb3a0', accent: '#d9a45b', line: 'rgba(217,164,91,.7)', leaf: '#9ccf7a', ask: '#ffd678', askInk: '#fff0cc', askBg: 'rgba(255,214,120,.12)' };
+const font = (px: number, style = '') => `${style ? style + ' ' : ''}${px}px ${FONT}`;
+
 export type PanelContent = { tag?: string; title: string; sub?: string; size?: string; body?: string; ask?: string; foot?: string; img?: HTMLImageElement | null; credit?: string; accent?: string };
 
 /** 日本語の文を、幅に合わせて 1 文字ずつ折り返す（行頭に句読点が来ないようにする） */
@@ -24,19 +31,19 @@ export function makePanel(parent0: THREE.Object3D) {
   let want = 0, holdT = 0, onClose: (() => void) | null = null, cur: PanelContent | null = null;
   const draw = (c: PanelContent) => {
     g.clearRect(0, 0, W, H);
-    g.fillStyle = 'rgba(16,13,10,.93)'; g.beginPath(); g.roundRect(4, 4, W - 8, H - 8, 28); g.fill();
-    g.strokeStyle = c.accent ?? 'rgba(217,164,65,.7)'; g.lineWidth = 3; g.stroke();
+    g.fillStyle = C.bg; g.beginPath(); g.roundRect(4, 4, W - 8, H - 8, 28); g.fill();
+    g.strokeStyle = c.accent ?? C.line; g.lineWidth = 3; g.stroke();
     let y = 64; const x = 48, tw = c.img ? 560 : W - 96;
-    if (c.tag) { g.fillStyle = c.accent ?? '#d9a441'; g.font = 'bold 28px sans-serif'; g.fillText(c.tag, x, y); y += 52; }
-    g.fillStyle = '#f3ead9'; g.font = 'bold 50px sans-serif'; for (const l of wrap(g, c.title, tw)) { g.fillText(l, x, y); y += 60; }
-    if (c.sub) { g.fillStyle = '#bfb3a0'; g.font = 'italic 28px serif'; g.fillText(c.sub, x, y); y += 44; }
-    if (c.size) { g.fillStyle = '#a8d08a'; g.font = '28px sans-serif'; for (const l of wrap(g, c.size, tw)) { g.fillText(l, x, y); y += 38; } y += 8; }
-    if (c.body) { g.fillStyle = '#ebe2d2'; g.font = '30px sans-serif'; const maxY = H - (c.ask ? 175 : 80); const ls = wrap(g, c.body, tw);
+    if (c.tag) { g.fillStyle = c.accent ?? C.accent; g.font = font(FS.s, 'bold'); g.fillText(c.tag, x, y); y += 52; }
+    g.fillStyle = C.ink; g.font = font(FS.xl, 'bold'); for (const l of wrap(g, c.title, tw)) { g.fillText(l, x, y); y += 60; }
+    if (c.sub) { g.fillStyle = C.sub; g.font = `italic ${FS.s}px serif`; g.fillText(c.sub, x, y); y += 44; }
+    if (c.size) { g.fillStyle = C.leaf; g.font = font(FS.s); for (const l of wrap(g, c.size, tw)) { g.fillText(l, x, y); y += 38; } y += 8; }
+    if (c.body) { g.fillStyle = C.ink; g.font = font(FS.m); const maxY = H - (c.ask ? 175 : 80); const ls = wrap(g, c.body, tw);
       for (let k = 0; k < ls.length; k++) { if (y + 44 > maxY && k < ls.length - 1) { g.fillText(ls[k].slice(0, -1) + '…', x, y); y += 44; break; } g.fillText(ls[k], x, y); y += 44; } }
-    if (c.ask) { y = H - 130; g.fillStyle = 'rgba(255,214,120,.12)'; g.fillRect(x - 12, y - 36, W - 96 + 24, 96); g.fillStyle = '#ffd678'; g.font = 'bold 24px sans-serif'; g.fillText('考えてみよう', x, y - 6); g.fillStyle = '#fff0cc'; g.font = '30px sans-serif'; g.fillText(wrap(g, c.ask, W - 96)[0], x, y + 38); }
+    if (c.ask) { y = H - 130; g.fillStyle = C.askBg; g.fillRect(x - 12, y - 36, W - 96 + 24, 96); g.fillStyle = C.ask; g.font = font(FS.xs, 'bold'); g.fillText('考えてみよう', x, y - 6); g.fillStyle = C.askInk; g.font = font(FS.m); g.fillText(wrap(g, c.ask, W - 96)[0], x, y + 38); }
     if (c.img && c.img.complete && c.img.naturalWidth) { const iw = 352, ih = Math.min(420, iw * c.img.naturalHeight / c.img.naturalWidth); g.drawImage(c.img, W - 48 - iw, 110, iw, ih);
-      if (c.credit) { g.fillStyle = '#9d9282'; g.font = '18px sans-serif'; wrap(g, '出典：' + c.credit, iw).slice(0, 3).forEach((l, k) => g.fillText(l, W - 48 - iw, 110 + ih + 26 + k * 24)); } }
-    if (c.foot) { g.fillStyle = '#9d9282'; g.font = '24px sans-serif'; g.fillText(c.foot, x, H - 34); }
+      if (c.credit) { g.fillStyle = C.dim; g.font = font(FS.xs); wrap(g, '出典：' + c.credit, iw).slice(0, 3).forEach((l, k) => g.fillText(l, W - 48 - iw, 110 + ih + 30 + k * 28)); } }
+    if (c.foot) { g.fillStyle = C.dim; g.font = font(FS.xs); g.fillText(c.foot, x, H - 34); }
     tex.needsUpdate = true;
   };
   const head = new THREE.Vector3(), fwd = new THREE.Vector3(), target = new THREE.Vector3(), q = new THREE.Quaternion(), inv = new THREE.Matrix4();
