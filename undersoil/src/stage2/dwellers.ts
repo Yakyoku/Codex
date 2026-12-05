@@ -160,7 +160,10 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
           a.bac.position.set(p < 0.6 ? 0.05 * Math.sin(t * 3 + a.ph) : 0.25 * sm((p - 0.6) / 0.4), 0.05, z);
           a.bac.rotation.y = 0.4 * Math.sin(a.ph + p * 2); a.bac.scale.setScalar(p < 0.6 ? 1 : 1 - 0.65 * sm((p - 0.6) / 0.4)); a.bac.visible = p < 0.96;
           { const fvK = p < 0.5 ? 0 : p < 0.6 ? sm((p - 0.5) / 0.1) : 1; const fv = a.bac.children[0]; fv.visible = fvK > 0.02; fv.scale.set(0.11, 0.11, 0.2).multiplyScalar(fvK); }
-          if (a.cv) a.cv.scale.setScalar(0.5 + 0.5 * Math.abs(Math.sin(t * 0.12 + a.ph)));
+          // 収縮胞（2026-12-05、自己評価「キャラクター」）：水をためてゆっくりふくらみ、いっぱいになると 1.5 秒ほどで一気にしぼんで水を外へ出す（Siddiqui & Khan 2012 はくり返すことのみ。
+          // 周期は未確認なので、仕様書のモデル値 20〜60 秒 △ を個体ごとに変える）。いちばん小さい時もわずかに残す
+          if (a.cv) { const P = 20 + 40 * ((a.ph * 7.31) % 1), q = ((t + a.ph * 3) % P) / P, out = 1.5 / P;
+            const k = q < 1 - out ? Math.pow(q / (1 - out), 0.8) : 1 - sm((q - (1 - out)) / out); a.cv.scale.setScalar(0.12 + 0.88 * k); }
         }
         // 2026-12-04：当たり判定の球は見た目の粒の 9 割（world.ts）。見た目の表面（ゆがみ ±12% の上側）に置かないと、粒の中に埋まって見えない（microbes2.ts と同じ）
         a.root.position.set(a.c.x, a.c.y, a.c.z).addScaledVector(a.n, a.c.r * (1.08 / 0.9) + (isCyst ? 0.8 : 0.1));
