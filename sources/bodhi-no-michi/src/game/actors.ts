@@ -234,3 +234,59 @@ export async function createSenju(): Promise<Humanoid> {
 /** 千手観音の構え：合掌のまま、ゆっくり息をする。千手は胸と一緒にわずかに揺れる */
 export const SENJU_STAND = (s: number): Pose => ({ spine: [Math.sin(s * 0.8) * 0.01, 0, 0], chest: [-Math.sin(s * 0.8) * 0.018, Math.sin(s * 0.31) * 0.03, 0],
   head: [0.08 + Math.sin(s * 0.4) * 0.012, 0, 0], foreL: [Math.sin(s * 0.8 + 0.6) * 0.03, 0, 0], foreR: [Math.sin(s * 0.8 + 0.6) * 0.03, 0, 0] });
+
+// ───────── 第5章：文殊・普賢 ─────────
+export type BodhiKind = 'monju' | 'fugen';
+export const BODHI_SCALE = 1.95; // 2m の造形 × 1.95 ＝ 像高 約3.9m
+/** 文殊：右手に智慧の剣、左手に経巻。普賢：左手に蓮華（茎の長い一輪） */
+function bodhiProps(kind: BodhiKind): { r?: THREE.Object3D; l?: THREE.Object3D } {
+  const metal = wcMaterial({ tint: 0xd0ccc0, noiseScale: 3, dens: [1.6, 1.0, 0.35], mottle: 0.4, grain: 0.3, dry: 0.15, rim: 1.0, emph: 1 });
+  const gold = wcMaterial({ tint: 0xd8a848, noiseScale: 3, dens: [1.6, 1.0, 0.35], mottle: 0.4, grain: 0.3, dry: 0.15, rim: 0.8, emph: 1 });
+  const paper = wcMaterial({ tint: 0xefe6d2, noiseScale: 3, dens: [1.3, 0.95, 0.5], mottle: 0.3, grain: 0.2, dry: 0.1, rim: 0.4, emph: 1 });
+  const M = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
+  if (kind === 'monju') {
+    const s = new THREE.Group();
+    s.add(M(new THREE.BoxGeometry(0.075, 1.0, 0.018), metal, 0, 0.66, 0), M(new THREE.ConeGeometry(0.053, 0.13, 4).scale(1, 1, 0.3), metal, 0, 1.22, 0));
+    s.add(M(new THREE.BoxGeometry(0.016, 0.96, 0.024), gold, 0, 0.66, 0), M(new THREE.CylinderGeometry(0.026, 0.026, 0.2, 8), gold, 0, 0.04, 0), M(new THREE.TorusGeometry(0.06, 0.012, 6, 16).rotateX(Math.PI / 2), gold, 0, 0.15, 0));
+    const scroll = new THREE.Group(); scroll.add(M(new THREE.CylinderGeometry(0.04, 0.04, 0.28, 12), paper), M(new THREE.CylinderGeometry(0.013, 0.013, 0.34, 8), gold));
+    return { r: s, l: scroll };
+  }
+  const lotus = new THREE.Group();
+  const stem = wcMaterial({ tint: 0x6a8a5a, noiseScale: 3, dens: [1.4, 1.0, 0.4], mottle: 0.4, grain: 0.2, dry: 0.1, rim: 0.4, emph: 1 });
+  const petal = wcMaterial({ tint: 0xeab6b0, noiseScale: 3, dens: [1.3, 0.95, 0.4], mottle: 0.4, grain: 0.2, dry: 0.1, rim: 0.7, emph: 1, side: THREE.DoubleSide });
+  lotus.add(M(new THREE.CylinderGeometry(0.012, 0.014, 0.9, 6), stem, 0, 0.42, 0));
+  for (let k = 0; k < 8; k++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(0.7, 1.6, 0.35), petal); const a = (k / 8) * Math.PI * 2; p.position.set(Math.cos(a) * 0.05, 0.92, Math.sin(a) * 0.05); p.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); lotus.add(p); }
+  lotus.add(M(new THREE.SphereGeometry(0.04, 8, 6), gold, 0, 0.93, 0));
+  return { l: lotus };
+}
+export type Bodhi = Humanoid & { kind: BodhiKind; propR?: THREE.Object3D; propL?: THREE.Object3D; aimProps(stand: Pose): void };
+export async function createBodhi(kind: BodhiKind): Promise<Bodhi> {
+  const body = await loadMesh(kind + '-bl');
+  const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
+  const h = new Humanoid(J, BODHI_SCALE) as Bodhi;
+  h.kind = kind;
+  h.add(body, wcMaterial({ vertexColors: true, noiseScale: 2.0, bands: [0.36, 0.66], soft: 0.08, dens: [1.4, 1.0, 0.5], mottle: 0.4, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.14, emph: 1 }));
+  const p = bodhiProps(kind);
+  if (p.r) { h.propR = p.r; h.rig.b('handR').add(p.r); }
+  if (p.l) { h.propL = p.l; h.rig.b('handL').add(p.l); }
+  h.stride = 0.45; h.stepTime = 0.42; h.wide = 0.32; h.hipDrop = 0.03;
+  const want = { r: new THREE.Euler(-0.2, 0, 0.05), l: new THREE.Euler(0, 0, kind === 'monju' ? Math.PI / 2 : 0) };
+  h.aimProps = (stand: Pose): void => {
+    h.target = stand; h.update(3); h.root.updateMatrixWorld(true);
+    const rq = h.root.getWorldQuaternion(new THREE.Quaternion());
+    for (const [k, o, b] of [['r', h.propR, 'handR'], ['l', h.propL, 'handL']] as const) {
+      if (!o) continue;
+      const hq = h.rig.b(b).getWorldQuaternion(new THREE.Quaternion());
+      o.quaternion.copy(hq.invert().multiply(rq).multiply(new THREE.Quaternion().setFromEuler(want[k])));
+    }
+  };
+  return h;
+}
+/** 文殊は剣を立てて経巻を胸に、普賢は蓮華を胸の前に、右手は施無畏（手のひらを前に） */
+export const BODHI_STAND = (kind: BodhiKind, s: number): Pose => {
+  const b = Math.sin(s * 0.9);
+  const base: Pose = { spine: [b * 0.01, 0, 0], chest: [-0.03 - b * 0.016, 0, 0], head: [0.12, 0, 0],
+    armR: [0.1, 0.35, 1.05], foreR: [0, 1.35, 0], handR: [0, 0, 0], armL: [0.2, -0.6, -1.0], foreL: [0, -1.6, 0], handL: [0, 0, 0] };
+  if (kind === 'fugen') Object.assign(base, { armR: [0.1, 0.5, 1.1], foreR: [0, 1.2, 0], handR: [0, 0, -0.4], armL: [0.2, -0.55, -1.05], foreL: [0, -1.5, 0] });
+  return base;
+};

@@ -3,7 +3,11 @@ import bpy, bmesh, math, sys, json, struct, os
 from mathutils import Vector, Matrix, kdtree
 
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-KIND = 'senju'
+KIND = ARGS[0] if ARGS else 'senju'
+BODHI = KIND in ('monju', 'fugen')   # 文殊・普賢：T 字のまま（腕はゲームの骨で動かす）、脇手と千手なし
+COL = {'senju': dict(skin=(0.86, 0.68, 0.4), skirt=(0.66, 0.34, 0.3), sash=(0.36, 0.52, 0.5)),
+       'monju': dict(skin=(0.86, 0.7, 0.46), skirt=(0.34, 0.48, 0.62), sash=(0.82, 0.62, 0.36)),
+       'fugen': dict(skin=(0.92, 0.82, 0.66), skirt=(0.74, 0.46, 0.52), sash=(0.5, 0.62, 0.52))}[KIND]
 OUT = ARGS[1] if len(ARGS) > 1 else '/tmp/nio.bin'
 PREVIEW = ARGS[2] if len(ARGS) > 2 else ''
 STAGE = int(ARGS[3]) if len(ARGS) > 3 else 99
@@ -292,7 +296,7 @@ if STAGE >= 3:
         sh = Vector((sg * shL.x, shL.y, shL.z))
         sel = lambda p, sg=sg: p.x * sg > shL.x + 0.03 and p.z > shL.z - 0.3
         dsel = lambda p, sg=sg: p.x * sg > shL.x + 0.075 and p.z > shL.z - 0.3     # 写すのは腕だけ（肩の肌まで写すと胴に重なってちらつく）
-        for k_, (down, fwd, bend, bup) in enumerate(((-66, -6, 0, 58), (-38, 4, 20, 34), (-12, 14, 34, 14), (14, 22, 40, -4), (40, 18, 30, -18))):
+        for k_, (down, fwd, bend, bup) in enumerate(() if BODHI else ((-66, -6, 0, 58), (-38, 4, 20, 34), (-12, 14, 34, 14), (14, 22, 40, -4), (40, 18, 30, -18))):
             off = Vector((-sg * 0.03, 0.03 + 0.012 * k_, -0.01 * k_))
             faces = [f for f in bm.faces if all(dsel(v.co) and v[dk] == 0 for v in f.verts)]
             res = bmesh.ops.duplicate(bm, geom=faces)
@@ -309,6 +313,7 @@ if STAGE >= 3:
             Ms, Me = arm_mats(sg, down, fwd, bend, bup)
             pose(vs, sg, sh, Ms, Me, off)
         # 正面の一対（骨に結ぶ本来の腕）：合掌
+        if BODHI: continue
         base = [v for v in bm.verts if v[dk] == 0 and sel(v.co)]
         Ms, Me = arm_mats(sg, 66, 34, 122, 0, 0)
         pose(base, sg, sh, Ms, Me)
@@ -339,7 +344,7 @@ def tube(name, rings, seg, fn):
             bm.faces.new((a, b, c, d))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return new_obj(name, bm)
-if STAGE >= 3:
+if STAGE >= 3 and not BODHI:
     # 千手：背に二重の円で広がる小さな手（元の手を軽くしてから写す）。胸の骨に固く結ぶ
     hob = new_obj('handsrc', hand_bm)
     dm = hob.modifiers.new('d', 'DECIMATE'); dm.ratio = 0.07
@@ -385,7 +390,7 @@ if STAGE >= 4:
         fold = (0.003 + 0.012 * t) * math.sin(a * 14 + t * 2) + 0.004 * math.sin(a * 5)
         r = rad0[j] * (1 + 0.06 * t) + 0.012 + 0.05 * t ** 1.5 + fold
         return Vector((math.cos(a) * r * 1.06, yc + math.sin(a) * r, z))
-    sk = tube('skirt', 26, 96, skirt); sk['col'] = (0.66, 0.34, 0.3); sk['loose'] = 'skirt'; parts.append(sk)
+    sk = tube('skirt', 26, 96, skirt); sk['col'] = COL['skirt']; sk['loose'] = 'skirt'; parts.append(sk)
     def obi(t, a):
         r = max(body_radius(waistZ, a), 0.07) + 0.026
         return Vector((math.cos(a) * r * 1.07, yc + math.sin(a) * r, waistZ + 0.03 - 0.06 * t))
@@ -400,7 +405,7 @@ if STAGE >= 4:
         p = sash_pt(t); co, n, _, _ = bvh.find_nearest(p)
         d = (sash_pt(min(1, t + 0.02)) - sash_pt(max(0, t - 0.02))).normalized(); side = d.cross(n).normalized()
         return p + side * math.cos(a) * 0.03 + n * math.sin(a) * 0.004
-    sh_ = tube('sash', 40, 8, sash); sh_['col'] = (0.36, 0.52, 0.5); parts.append(sh_)
+    sh_ = tube('sash', 40, 8, sash); sh_['col'] = COL['sash']; parts.append(sh_)
     # 胸飾り（瓔珞の輪）
     def neck(t, a):
         ang = (t - 0.5) * math.pi * 1.1; p = Vector((math.sin(ang) * 0.1, yc - 0.3, 0.82 * H - math.cos(ang) * 0.06))
@@ -422,7 +427,15 @@ if STAGE >= 4:
     def bun(t, a):
         r = (0.045 + 0.022 * math.sin(math.pi * min(1, t * 1.2))) * (1 - 0.5 * max(0, t - 0.8) / 0.2)
         return Vector((math.cos(a) * r, hcc.y + math.sin(a) * r, hcc.z + 0.085 + 0.12 * t))
-    bn = tube('bun', 10, 32, bun); bn['col'] = (0.2, 0.22, 0.3); bn['bone'] = 'head'; parts.append(bn)
+    if KIND == 'monju':
+        # 文殊：頭上の五つの髻（五髻）
+        for k5, (ox, oy, sc5) in enumerate(((0, 0, 1.0), (0.05, -0.02, 0.7), (-0.05, -0.02, 0.7), (0.04, 0.04, 0.7), (-0.04, 0.04, 0.7))):
+            def bun5(t, a, ox=ox, oy=oy, sc5=sc5):
+                r = (0.024 + 0.014 * math.sin(math.pi * min(1, t * 1.2))) * sc5 * (1 - 0.5 * max(0, t - 0.8) / 0.2)
+                return Vector((ox + math.cos(a) * r, hcc.y + oy + math.sin(a) * r, hcc.z + 0.08 + 0.06 * sc5 * t))
+            b5 = tube('bun5_%d' % k5, 8, 20, bun5); b5['col'] = (0.2, 0.22, 0.3); b5['bone'] = 'head'; parts.append(b5)
+    else:
+        bn = tube('bun', 10, 32, bun); bn['col'] = (0.2, 0.22, 0.3); bn['bone'] = 'head'; parts.append(bn)
     # 宝冠：額の上をめぐる金の帯と、正面と左右に立つ花形の飾り
     def crown(t, a):
         f = math.atan2(math.sin(a + math.pi / 2), math.cos(a + math.pi / 2))      # 0 = 正面
@@ -439,7 +452,7 @@ def paint(ob, fn):
     ca = me.color_attributes['Col']
     for i, v in enumerate(me.vertices): ca.data[i].color = fn(v.co, i)
 def body_col(p, i):
-    c = [0.86, 0.68, 0.4]                                    # 金の肌（漆箔の像を手本に）
+    c = list(COL['skin'])                                    # 金の肌（漆箔の像を手本に）
     if 0.86 * H < p.z < eC.z + 0.16 and abs(p.x) < 0.16:
         # 頭頂の髪（低い髻のように墨色）
         hz = (eC.z + 0.055) - max(0.0, p.y - eC.y - 0.02) * 0.5
