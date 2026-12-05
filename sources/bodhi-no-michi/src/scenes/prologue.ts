@@ -191,7 +191,7 @@ export async function buildPrologue(): Promise<PrologueScene> {
   group.add(slabI);
 
   // 杉木立
-  const cedarMat = wcMaterial({ vertexColors: true, noiseScale: 0.42, bands: [0.38, 0.7], soft: 0.2, dens: [1.7, 1.15, 0.6], mottle: 1.5, grain: 0.4, dry: 0.3, rim: 0.5, line: 0.3, wind: 0.5, side: THREE.DoubleSide });
+  const cedarMat = wcMaterial({ vertexColors: true, noiseScale: 0.42, bands: [0.38, 0.7], soft: 0.2, dens: [1.7, 1.15, 0.6], mottle: 0.75, grain: 0.3, dry: 0.1, rim: 0.5, line: 0.3, wind: 0.5, side: THREE.DoubleSide });
   const spots: [number, number, number][] = [];
   for (let i = 0; i < 400 && spots.length < 110; i++) {
     const x = (r() - 0.5) * 150, z = -60 + r() * 135;
