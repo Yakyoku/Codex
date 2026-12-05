@@ -86,8 +86,9 @@ body.clean .minimap, body.surface .minimap { display: none; }
 .mm-path { fill: none; stroke: rgba(239, 230, 216, .55); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 4; }
 .mm-seed { fill: rgba(217, 164, 65, .35); stroke: var(--accent); stroke-width: 1.2; }
 .mm-cave { fill: rgba(140, 160, 190, .15); stroke: rgba(160, 180, 210, .5); stroke-width: 1; stroke-dasharray: 2 2; }
-.mm-dot { fill: var(--gold); stroke: #1a140c; stroke-width: 1; }
-.mm-cone { fill: rgba(255, 210, 122, .35); }
+/* 2026-12-05：いまの位置は、図鑑の物差しの「主人公」と同じ青緑（--hero）。以前は種（ゴール）・「？」と同じ金色で、どれが自分か見分けにくかった */
+.mm-dot { fill: var(--hero); stroke: #1a140c; stroke-width: 1; }
+.mm-cone { fill: rgba(111, 214, 207, .35); }
 @media (max-width: 720px), (max-height: 500px) { .minimap { transform: scale(.8); transform-origin: top left; top: 8px; } }
 /* ゴールの知らせ（画面の中央上） */
 .goal { position: fixed; left: 50%; bottom: max(96px, calc(env(safe-area-inset-bottom) + 86px)); transform: translate(-50%, 8px); max-width: min(560px, 90vw); text-align: center; padding: 14px 22px; border-radius: var(--r-l);
