@@ -83,16 +83,18 @@ function tennoProps(kind: TennoKind): { r?: THREE.Object3D; l?: THREE.Object3D }
   const wood = wcMaterial({ tint: 0x5a4436, noiseScale: 3, dens: [1.6, 1.0, 0.4], mottle: 0.4, grain: 0.2, dry: 0.1, rim: 0.5, emph: 1 });
   const paper = wcMaterial({ tint: 0xefe6d2, noiseScale: 3, dens: [1.3, 0.95, 0.5], mottle: 0.3, grain: 0.2, dry: 0.1, rim: 0.4, emph: 1 });
   const M = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
-  const pole = (len: number, top: THREE.Object3D[]): THREE.Group => { const g = new THREE.Group(); g.add(M(new THREE.CylinderGeometry(0.018, 0.02, len, 8), wood, 0, len * 0.25, 0)); for (const t of top) g.add(t); return g; };
+  const pole = (len: number, top: THREE.Object3D[]): THREE.Group => { const g = new THREE.Group(); g.add(M(new THREE.CylinderGeometry(0.026, 0.028, len, 8), wood, 0, len * 0.25, 0)); for (const t of top) g.add(t); return g; };
   if (kind === 'jikoku') {
     const s = new THREE.Group();
-    s.add(M(new THREE.BoxGeometry(0.05, 0.78, 0.012), metal, 0, 0.5, 0), M(new THREE.ConeGeometry(0.035, 0.08, 4).scale(1, 1, 0.3), metal, 0, 0.93, 0));
-    s.add(M(new THREE.BoxGeometry(0.16, 0.025, 0.05), gold, 0, 0.1, 0), M(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 8), wood, 0, 0.01, 0));
+    // 遠目でも剣と分かるように：幅広の両刃、金の鍔と柄頭、刃の中央に鎬（しのぎ）の筋
+    s.add(M(new THREE.BoxGeometry(0.085, 1.05, 0.02), metal, 0, 0.66, 0), M(new THREE.ConeGeometry(0.06, 0.14, 4).scale(1, 1, 0.33), metal, 0, 1.25, 0));
+    s.add(M(new THREE.BoxGeometry(0.018, 1.0, 0.026), gold, 0, 0.66, 0));
+    s.add(M(new THREE.BoxGeometry(0.24, 0.04, 0.07), gold, 0, 0.13, 0), M(new THREE.CylinderGeometry(0.024, 0.024, 0.2, 8), wood, 0, 0.02, 0), M(new THREE.SphereGeometry(0.035, 8, 6), gold, 0, -0.1, 0));
     return { r: s };
   }
   if (kind === 'zocho') {
-    const blade = M(new THREE.ConeGeometry(0.045, 0.36, 4).scale(1, 1, 0.3), metal, 0, 1.33, 0);
-    const side = M(new THREE.BoxGeometry(0.16, 0.035, 0.012), metal, 0.07, 1.1, 0);
+    const blade = M(new THREE.ConeGeometry(0.065, 0.46, 4).scale(1, 1, 0.3), metal, 0, 1.38, 0);
+    const side = M(new THREE.BoxGeometry(0.24, 0.05, 0.016), metal, 0.1, 1.12, 0);
     return { r: pole(2.1, [blade, side, M(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 8), gold, 0, 1.13, 0)]) };
   }
   if (kind === 'komoku') {
