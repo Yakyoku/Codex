@@ -193,7 +193,7 @@ export async function runViewer(canvas: HTMLCanvasElement, q: URLSearchParams): 
   } else {
     const body = await loadMesh(un ? 'nio-bl-un' : 'nio-bl-a');
     rig = new Rig((body.userData.joints as Joints) ?? NIO_J);
-    rig.add(body, wcMaterial({ vertexColors: true, skinned: true, noiseScale: 1.9, bands: [0.36, 0.66], soft: 0.06, dens: [1.6, 1.05, 0.5], mottle: 0.5, grain: 0.3, dry: 0.12, rim: 0.8, emph: 1 }));
+    rig.add(body, wcMaterial({ vertexColors: true, skinned: true, noiseScale: +(q.get('ns') ?? 0.7), bands: [0.36, 0.66], soft: 0.06, dens: [1.6, 1.05, 0.5], mottle: +(q.get('mot') ?? 0.25), grain: +(q.get('gr') ?? 0.1), dry: +(q.get('dry') ?? 0.06), rim: 0.8, emph: 1 }));   // 試合と同じ値（ns・mot・gr・dry で試せる）
   }
   st.scene.add(rig.root);
   // 腕を下ろした仮の構え
