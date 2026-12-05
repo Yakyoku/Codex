@@ -83,7 +83,7 @@ export class Prologue {
   // 手応え：時間の止め・遅回し・揺れ・判定の文字・墨しぶき
   hitstop = 0; slow = 0; shake = 0; punch = 0; chain = 0; judgeQ: Judge[] = [];
   /** 最初の一回だけ時間を止めて教える */
-  tut: null | 'parry' | 'counter' = null; tutParry = false; tutCounter = false; tutWave = false; tutFeint = false; tutSweep = false; tutBig = false; tutPincer = false; private pincerN = 0;
+  tut: null | 'parry' | 'counter' | 'dodge' | 'bigparry' = null; tutDodgeSw = false; tutDodgeWv = false; tutBigP = false; tutWhy = ''; tutParry = false; tutCounter = false; tutWave = false; tutFeint = false; tutSweep = false; tutBig = false; tutPincer = false; private pincerN = 0;
   private burst!: { mesh: THREE.InstancedMesh; mat: THREE.ShaderMaterial; p: Float32Array; seed: Float32Array; n: number }[];
 
   constructor(private stage: Stage, private ui: UI, private audio: GameAudio, private hooks: PrologueHooks) {
@@ -141,9 +141,10 @@ export class Prologue {
     if (this.bot) inp = this.botInput(inp);
     // 教える一時停止：求める一手が押されるまで、世界の時間を止める
     if (this.tut) {
-      const ok = this.tut === 'parry' ? (inp.pressed.guard || inp.held.guard) : (inp.pressed.light || inp.pressed.heavy);
+      const ok = this.tut === 'parry' || this.tut === 'bigparry' ? (inp.pressed.guard || inp.held.guard) : this.tut === 'dodge' ? inp.pressed.dodge : (inp.pressed.light || inp.pressed.heavy);
       if (!ok) { this.updateBursts(rdt); if (!this.hooks.vr()) this.updateCamera(rdt, inp); return; }
-      if (this.tut === 'parry') this.tutParry = true; else this.tutCounter = true;
+      if (this.tut === 'parry') this.tutParry = true; else if (this.tut === 'counter') this.tutCounter = true;
+      if (this.tut === 'dodge') { this.ps = 'free'; this.pt = 0; }
       this.tut = null; this.slow = 0.5;
     }
     let dt = rdt;
@@ -532,6 +533,10 @@ export class Prologue {
           if (d.impactIn < 0.6 && d.impactIn + dt >= 0.6) { this.audio.sfx('windup', { pos: this.p3(h.pos), gain: 1, pitch: 0.7 }); this.shake = 0.15; }
         }
         // 最初の一回は、輪が重なる直前で時間を止めて教える
+        if (this.canTeach() && d.impactIn <= 0.13 && dist < 8) {
+          if (d.move === 'sweep' && !this.tutDodgeSw) { this.tutDodgeSw = true; this.tutWhy = '薙ぎ払いは受けでは止まらない'; this.tut = 'dodge'; this.ps = 'free'; }
+          else if (d.big && !this.tutBigP) { this.tutBigP = true; this.tut = 'bigparry'; this.ps = 'free'; }
+        }
         if (this.phase === 1 && !this.tutParry && !this.bot && this.hooks.difficulty() !== 'ascetic' && d.move !== 'stomp' && d.impactIn <= 0.13 && dist < 8) { this.tut = 'parry'; this.ps = 'free'; }
         if (d.impactIn <= 0.11) { d.st = 'strike'; d.t = 0; h.kick(Math.sin(h.yaw) * 4, -1, Math.cos(h.yaw) * 4); }
         break;
@@ -556,6 +561,7 @@ export class Prologue {
       case 'wave': {
         h.target = pose(1, 1); h.rate = 8;
         d.waveR += dt * 8.5;
+        if (!this.tutDodgeWv && this.canTeach() && !d.waveHit && (dist - d.waveR) / 8.5 < 0.2) { this.tutDodgeWv = true; this.tutWhy = '地を這う波は受けられない'; this.tut = 'dodge'; this.ps = 'free'; }
         this.showWave(d, d.waveR, 0.9);
         if (!d.waveHit && d.waveR >= dist - 0.3) { d.waveHit = true; this.waveReach(d); }
         if (d.waveR > 14) this.afterStrike(d);
@@ -838,6 +844,9 @@ export class Prologue {
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = damp(cam.fov, fov, 2, dt); cam.updateProjectionMatrix(); }
   }
 
+  /** 教える一時停止を出してよいか（自動操作・修行の難しさでは出さない） */
+  private canTeach(): boolean { return !this.bot && !this.tut && this.hooks.difficulty() !== 'ascetic'; }
+
   /** 構えの合図：蓮のまわりに縮む輪（画面上に描く）。k=0→1 で縮み、hot は「今」 */
   telegraph(): { pos: THREE.Vector3; k: number; hot: boolean } | null {
     if (this.mode !== 'trial') return null;
@@ -855,6 +864,8 @@ export class Prologue {
   cue(): import('../ui/howto').Cue | null {
     if (this.tut === 'parry') return { text: '今！', sub: '輪が重なった ―「受」を押す', action: 'guard', urgent: true };
     if (this.tut === 'counter') return { text: '返す！', sub: '隙ができた ―「攻」を押す', action: 'light', urgent: true };
+    if (this.tut === 'dodge') return { text: '躱す！', sub: this.tutWhy + ' ―「躱」を押す', action: 'dodge', urgent: true };
+    if (this.tut === 'bigparry') return { text: '今！', sub: '溜めの大技 ― 輪が朱になった。「受」を押す', action: 'guard', urgent: true };
     if (this.mode !== 'trial' || this.busy || this.photo || this.hooks.difficulty() === 'ascetic') return null;
     const mk = this.monk, df = DIFF[this.hooks.difficulty()];
     { const [a2, u2] = this.nio; const busy = (x: Deity) => (x.st === 'windup' || x.st === 'strike') && !x.struck;
