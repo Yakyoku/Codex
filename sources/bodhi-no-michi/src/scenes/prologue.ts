@@ -7,8 +7,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 export { PALETTE } from './palette';
 
 // 決定的な乱数
-function rng(seed: number): () => number { let s = seed >>> 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); }
-function vnoise(x: number, z: number): number {
+export function rng(seed: number): () => number { let s = seed >>> 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); }
+export function vnoise(x: number, z: number): number {
   const h = (i: number, j: number) => { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); };
   const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi, u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
   return (h(xi, zi) * (1 - u) + h(xi + 1, zi) * u) * (1 - v) + (h(xi, zi + 1) * (1 - u) + h(xi + 1, zi + 1) * u) * v;
@@ -42,7 +42,7 @@ export function groundY(x: number, z: number): number {
 }
 
 /** 頂点を空間ノイズでわずかに揺らし、定規で引いたような直線を消す */
-function wobble(g: THREE.BufferGeometry, amp: number, freq = 0.7): THREE.BufferGeometry {
+export function wobble(g: THREE.BufferGeometry, amp: number, freq = 0.7): THREE.BufferGeometry {
   const p = g.getAttribute('position') as THREE.BufferAttribute;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -51,14 +51,14 @@ function wobble(g: THREE.BufferGeometry, amp: number, freq = 0.7): THREE.BufferG
   g.computeVertexNormals();
   return g;
 }
-function colorize(g: THREE.BufferGeometry, fn: (x: number, y: number, z: number, i: number) => [number, number, number, number]): THREE.BufferGeometry {
+export function colorize(g: THREE.BufferGeometry, fn: (x: number, y: number, z: number, i: number) => [number, number, number, number]): THREE.BufferGeometry {
   const p = g.getAttribute('position') as THREE.BufferAttribute;
   const c = new Float32Array(p.count * 4);
   for (let i = 0; i < p.count; i++) { const v = fn(p.getX(i), p.getY(i), p.getZ(i), i); c.set(v, i * 4); }
   g.setAttribute('color', new THREE.BufferAttribute(c, 4));
   return g;
 }
-function merge(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
+export function merge(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
   let nv = 0, ni = 0;
   for (const g of list) { nv += g.getAttribute('position').count; ni += g.index ? g.index.count : g.getAttribute('position').count; }
   const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 4), I = new Uint32Array(ni);
