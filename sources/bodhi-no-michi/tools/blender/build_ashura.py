@@ -261,9 +261,9 @@ if STAGE >= 3:
         vs = [g for g in res['geom'] if isinstance(g, bmesh.types.BMVert)]
         bmesh.ops.transform(bm, matrix=M, verts=vs)
     for ang in (78, -78):                                     # 左右の顔
-        M = Matrix.Translation(hc) @ Matrix.Rotation(math.radians(ang), 4, 'Z') @ Matrix.Scale(0.94, 4) @ Matrix.Translation(-hc)
-        M = Matrix.Translation((math.copysign(0.012, ang), 0.012, -0.004)) @ M
-        dup(lambda p: p.z > neckZ + 0.015 and abs(p.x) < 0.13, M)
+        M = Matrix.Translation(hc) @ Matrix.Rotation(math.radians(ang), 4, 'Z') @ Matrix.Scale(0.9, 4) @ Matrix.Translation(-hc)
+        M = Matrix.Translation((math.copysign(0.085, ang), 0.045, -0.006)) @ M
+        dup(lambda p: p.z > neckZ + 0.015 and abs(p.x) < 0.13 and p.y < eC.y + 0.015, M)   # 顔の前半分だけ写す（後頭部が正面の顔を突き抜けないように）
         for e in list(eyes)[:2]:
             e2 = e.copy(); e2.data = e.data.copy(); bpy.context.scene.collection.objects.link(e2)
             e2.data.transform(M); eyes.append(e2)
@@ -338,7 +338,7 @@ if STAGE >= 4:
     def neck(t, a):
         ang = (t - 0.5) * math.pi * 1.1; p = Vector((math.sin(ang) * 0.1, yc - 0.3, 0.82 * H - math.cos(ang) * 0.06))
         co, n, _, _ = bvh.find_nearest(Vector((p.x, yc - 0.2, p.z))); return co + n * (0.01 + 0.005 * math.sin(a)) + Vector((0, 0, 0.005 * math.cos(a)))
-    nk = tube('necklace', 30, 6, neck); nk['col'] = (0.86, 0.7, 0.36); parts.append(nk)
+    # （胸飾りは体の面への沿わせ方を直すまで外す）
 
 # ── 7. 色（頂点色）と、凹みの重ね塗り ──
 SKIN = (0.92, 0.78, 0.66); HAIR = (0.7, 0.72, 0.76); LIP = (0.86, 0.6, 0.55)
@@ -497,7 +497,7 @@ def preview(path):
     w = bpy.data.worlds.new('w'); scn.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = 0.4
     sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sun.data.energy = 3; sun.rotation_euler = (0.9, 0.2, 0.6); scn.collection.objects.link(sun)
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); scn.collection.objects.link(cam); scn.camera = cam
-    shots = [((0, -4.2, 0.95), (math.radians(90), 0, 0), 'front'), ((2.9, -2.9, 1.0), (math.radians(88), 0, math.radians(45)), 'q'), ((0.25, -0.75, 1.55), (math.radians(90), 0, math.radians(18)), 'face')]
+    shots = [((0, -5.0, 1.1), (math.radians(90), 0, 0), 'front'), ((3.4, -3.4, 1.2), (math.radians(88), 0, math.radians(45)), 'q'), ((0.0, -1.0, eC.z), (math.radians(90), 0, 0), 'face')]
     for loc, rot, nm in shots:
         cam.location = loc; cam.rotation_euler = rot; cam.data.lens = 50 if nm != 'face' else 60
         scn.render.filepath = path.replace('.png', f'-{nm}.png'); bpy.ops.render.render(write_still=True)
