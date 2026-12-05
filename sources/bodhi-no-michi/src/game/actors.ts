@@ -66,3 +66,77 @@ export const ASHURA_STAND = (s: number): Pose => ({ spine: [Math.sin(s * 1.1) * 
 /** 憤り（怒りに傾いた相）：合掌がほどけ、胸を張り、顔を上げる。w=0..1 */
 export const ASHURA_WRATH = (w: number): Pose => ({ spine: [-0.08 * w, 0, 0], chest: [-0.15 * w, 0, 0], head: [-0.12 * w, 0, 0],
   armL: [0, 0.2 * w, 0.5 * w], foreL: [0, 0.6 * w, 0], armR: [0, -0.2 * w, -0.5 * w], foreR: [0, -0.6 * w, 0] });
+
+// ───────── 第2章：四天王 ─────────
+export type TennoKind = 'jikoku' | 'zocho' | 'komoku' | 'tamon';
+export const TENNO_SCALE = 1.9; // 2m の造形 × 1.9 ＝ 像高 約3.8m
+export const TENNO_INFO: Record<TennoKind, { name: string; kana: string; dir: string; precept: string; preceptKana?: string }> = {
+  jikoku: { name: '持国天', kana: 'じこくてん', dir: '東', precept: 'みだりに打たず' },
+  zocho: { name: '増長天', kana: 'ぞうちょうてん', dir: '南', precept: '退かず' },
+  komoku: { name: '広目天', kana: 'こうもくてん', dir: '西', precept: '見てから動く' },
+  tamon: { name: '多聞天', kana: 'たもんてん', dir: '北', precept: 'よく聞く' },
+};
+/** 持物（もちもの）：剣・戟・筆と巻物・宝塔と槍。手の骨の座標（造形の寸法）で作る */
+function tennoProps(kind: TennoKind): { r?: THREE.Object3D; l?: THREE.Object3D } {
+  const metal = wcMaterial({ tint: 0xb9b2a0, noiseScale: 3, dens: [1.6, 1.0, 0.35], mottle: 0.4, grain: 0.3, dry: 0.15, rim: 0.9, emph: 1 });
+  const gold = wcMaterial({ tint: 0xd2a650, noiseScale: 3, dens: [1.6, 1.0, 0.35], mottle: 0.4, grain: 0.3, dry: 0.15, rim: 0.7, emph: 1 });
+  const wood = wcMaterial({ tint: 0x5a4436, noiseScale: 3, dens: [1.6, 1.0, 0.4], mottle: 0.4, grain: 0.2, dry: 0.1, rim: 0.5, emph: 1 });
+  const paper = wcMaterial({ tint: 0xefe6d2, noiseScale: 3, dens: [1.3, 0.95, 0.5], mottle: 0.3, grain: 0.2, dry: 0.1, rim: 0.4, emph: 1 });
+  const M = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
+  const pole = (len: number, top: THREE.Object3D[]): THREE.Group => { const g = new THREE.Group(); g.add(M(new THREE.CylinderGeometry(0.018, 0.02, len, 8), wood, 0, len * 0.25, 0)); for (const t of top) g.add(t); return g; };
+  if (kind === 'jikoku') {
+    const s = new THREE.Group();
+    s.add(M(new THREE.BoxGeometry(0.05, 0.78, 0.012), metal, 0, 0.5, 0), M(new THREE.ConeGeometry(0.035, 0.08, 4).scale(1, 1, 0.3), metal, 0, 0.93, 0));
+    s.add(M(new THREE.BoxGeometry(0.16, 0.025, 0.05), gold, 0, 0.1, 0), M(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 8), wood, 0, 0.01, 0));
+    return { r: s };
+  }
+  if (kind === 'zocho') {
+    const blade = M(new THREE.ConeGeometry(0.045, 0.36, 4).scale(1, 1, 0.3), metal, 0, 1.33, 0);
+    const side = M(new THREE.BoxGeometry(0.16, 0.035, 0.012), metal, 0.07, 1.1, 0);
+    return { r: pole(2.1, [blade, side, M(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 8), gold, 0, 1.13, 0)]) };
+  }
+  if (kind === 'komoku') {
+    const brush = new THREE.Group(); brush.add(M(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 8), wood, 0, 0.08, 0), M(new THREE.ConeGeometry(0.02, 0.07, 8).rotateX(Math.PI), wcMaterial({ tint: 0x2b2a30, dens: [1.6, 1, 0.4] }), 0, -0.1, 0));
+    const scroll = new THREE.Group(); scroll.add(M(new THREE.CylinderGeometry(0.035, 0.035, 0.26, 12), paper), M(new THREE.CylinderGeometry(0.012, 0.012, 0.32, 8), wood));
+    return { r: brush, l: scroll };
+  }
+  // 多聞天：左手に宝塔、右手に槍
+  const pagoda = new THREE.Group();
+  for (let k = 0; k < 3; k++) { pagoda.add(M(new THREE.CylinderGeometry(0.05 - k * 0.01, 0.05 - k * 0.01, 0.045, 8), gold, 0, 0.06 + k * 0.065, 0), M(new THREE.ConeGeometry(0.085 - k * 0.015, 0.03, 4).rotateY(Math.PI / 4), gold, 0, 0.095 + k * 0.065, 0)); }
+  pagoda.add(M(new THREE.CylinderGeometry(0.006, 0.006, 0.08, 6), gold, 0, 0.3, 0)); pagoda.scale.setScalar(1.6);
+  const spear = pole(2.1, [M(new THREE.ConeGeometry(0.035, 0.3, 4).scale(1, 1, 0.35), metal, 0, 1.3, 0), M(new THREE.CylinderGeometry(0.028, 0.028, 0.05, 8), gold, 0, 1.13, 0)]);
+  return { r: spear, l: pagoda };
+}
+export type Tenno = Humanoid & { kind: TennoKind; propR?: THREE.Object3D; propL?: THREE.Object3D; aimProps(stand: Pose): void };
+export async function createTenno(kind: TennoKind): Promise<Tenno> {
+  const body = await loadMesh('tenno-' + kind);
+  const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
+  const h = new Humanoid(J, TENNO_SCALE) as Tenno;
+  h.kind = kind;
+  h.add(body, wcMaterial({ vertexColors: true, noiseScale: 1.9, bands: [0.36, 0.66], soft: 0.06, dens: [1.55, 1.03, 0.5], mottle: 0.4, grain: 0.1, dry: 0.06, rim: 0.8, sway: 1, wind: 0.15, emph: 1 }));
+  const p = tennoProps(kind);
+  if (p.r) { h.propR = p.r; h.rig.b('handR').add(p.r); }
+  if (p.l) { h.propL = p.l; h.rig.b('handL').add(p.l); }
+  h.stride = 0.5; h.stepTime = 0.42; h.wide = 0.4; h.hipDrop = 0.06;
+  // 持物を、構えたときに立って見える向きで手に固定する（以後は手と一緒に動く）
+  const want: Record<'r' | 'l', THREE.Euler> = { r: new THREE.Euler(kind === 'jikoku' ? -0.35 : -0.08, 0, kind === 'komoku' ? 0.4 : 0.05), l: new THREE.Euler(0, 0, kind === 'komoku' ? Math.PI / 2 : 0) };
+  h.aimProps = (stand: Pose): void => {
+    h.target = stand; h.update(3); h.root.updateMatrixWorld(true);
+    const rq = h.root.getWorldQuaternion(new THREE.Quaternion());
+    for (const [k, o, b] of [['r', h.propR, 'handR'], ['l', h.propL, 'handL']] as const) {
+      if (!o) continue;
+      const hq = h.rig.b(b).getWorldQuaternion(new THREE.Quaternion());
+      o.quaternion.copy(hq.invert().multiply(rq).multiply(new THREE.Quaternion().setFromEuler(want[k])));
+    }
+  };
+  return h;
+}
+/** 四天王の構え：右手の持物を立て、左手は腰に。w は息 */
+export const TENNO_STAND = (kind: TennoKind, s: number): Pose => {
+  const b = Math.sin(s * 1.1);
+  const base: Pose = { spine: [b * 0.012, 0, 0], chest: [-0.06 - b * 0.02, 0, 0], head: [0.1, 0, 0],
+    armR: [0.1, 0.35, 1.05], foreR: [0, 1.35, 0], handR: [0, 0, 0], armL: [0.1, -0.2, -1.15], foreL: [0, -1.2, 0], handL: [0, 0, 0] };
+  if (kind === 'komoku') Object.assign(base, { armL: [0.2, -0.6, -1.0], foreL: [0, -1.6, 0], armR: [0.1, 0.5, 1.0], foreR: [0, 1.7, 0] });   // 巻物を胸の前に、筆を構える
+  if (kind === 'tamon') Object.assign(base, { armL: [0.1, -0.4, -0.5], foreL: [0, 0, 1.5], handL: [0, 0, 0] });                              // 宝塔を高く掲げる
+  return base;
+};

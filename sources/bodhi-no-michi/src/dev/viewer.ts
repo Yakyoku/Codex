@@ -43,10 +43,16 @@ export async function runViewer(canvas: HTMLCanvasElement, q: URLSearchParams): 
     st.scene.children.length = 0;
     const { buildShitenno } = await import('../scenes/shitenno');
     const sc = await buildShitenno(); st.scene.add(sc.group);
+    // 四天王を四方の門の前に立たせる（中心を向く）。?only=jikoku などで一体だけ
+    const { createTenno, TENNO_STAND } = await import('../game/actors');
+    const { shitennoGroundY } = await import('../scenes/shitenno');
+    const kinds = ['jikoku', 'zocho', 'komoku', 'tamon'] as const, only = q.get('only');
+    const ts = await Promise.all(kinds.map(async (k, i) => { const t = await createTenno(k); t.groundY = shitennoGroundY; const g = sc.gates[i]; t.place(g.home.x, g.home.z, Math.atan2(-g.home.x, -g.home.z)); t.root.visible = !only || only === k; st.scene.add(t.root, t.shadow); t.aimProps(TENNO_STAND(k, 0)); return t; }));
+    const pose = (s: number): void => { for (const t of ts) { t.target = TENNO_STAND(t.kind, s); t.update(0.016); } };
     const c = (q.get('cam') || '0,3.2,10,0,3,-14').split(',').map(Number);
     st.camera.fov = 55; st.camera.updateProjectionMatrix(); G.uFocus.value.set(0, 2, 0, 18);
     let last = 0;
-    st.renderer.setAnimationLoop(t => { const dt = Math.min(0.05, (t - last) / 1000) || 0.016; last = t; G.uTime.value = t / 1000; sc.update(dt, t / 1000); st.camera.position.set(c[0], c[1], c[2]); st.camera.lookAt(c[3], c[4], c[5]); st.render(); (window as unknown as { __info: unknown }).__info = st.info(); });
+    st.renderer.setAnimationLoop(t => { const dt = Math.min(0.05, (t - last) / 1000) || 0.016; last = t; G.uTime.value = t / 1000; sc.update(dt, t / 1000); pose(t / 1000); st.camera.position.set(c[0], c[1], c[2]); st.camera.lookAt(c[3], c[4], c[5]); st.render(); (window as unknown as { __info: unknown }).__info = st.info(); });
     return;
   }
   if (what === 'ashura') {

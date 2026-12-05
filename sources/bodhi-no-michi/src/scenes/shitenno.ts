@@ -31,7 +31,7 @@ export interface ShitennoScene { group: THREE.Group; update(dt: number, t: numbe
 export async function buildShitenno(): Promise<ShitennoScene> {
   const group = new THREE.Group(), r = rng(122);
   // 夜明け：東の低い金の光、藍の影
-  G.uLightDir.value.set(0.85, 0.28, 0.2).normalize();
+  G.uLightDir.value.set(0.55, 0.42, 0.7).normalize();
   G.uShadowTint.value.setRGB(0.55, 0.6, 0.82);
   G.uWarm.value.setRGB(1.0, 0.95, 0.84);
   G.uAerial.value.setRGB(0.86, 0.88, 0.92);
@@ -61,7 +61,7 @@ export async function buildShitenno(): Promise<ShitennoScene> {
   lp.push(new THREE.RingGeometry(3.7, 4.0, 64).rotateX(-Math.PI / 2).translate(0, 0.62, 0));
   for (let k = 0; k < 8; k++) { const pet = new THREE.CircleGeometry(1, 20); pet.scale(0.9, 2.2, 1); pet.rotateX(-Math.PI / 2); pet.translate(0, 0.612, -2.2); pet.rotateY(k * Math.PI / 4); lp.push(pet); }
   const lotus = mergeGeometries(lp.map(g => g.toNonIndexed()), false)!;
-  group.add(new THREE.Mesh(lotus, wcMaterial({ tint: 0xc3c4c8, worldAnchor: true, flat: 0.8, noiseScale: 1.0, dens: [1.0, 0.9, 0.8], mottle: 0.8, grain: 0.6, dry: 0.5, line: 0.2, rim: 0 })));
+  group.add(new THREE.Mesh(lotus, wcMaterial({ tint: 0xc9c7c2, worldAnchor: true, flat: 0.8, noiseScale: 1.0, dens: [0.7, 0.6, 0.5], mottle: 0.8, grain: 0.6, dry: 0.5, line: 0.2, rim: 0 })));
 
   // 縁の石の欄干（低い柱を並べる）
   const rail: THREE.BufferGeometry[] = [];
