@@ -25,7 +25,7 @@ export class Humanoid {
   lift = 0;                  // 体全体の浮き（跳ぶとき）
   mats: THREE.ShaderMaterial[] = [];
   private feet: Foot[];
-  private sway = new THREE.Vector3(); private swayV = new THREE.Vector3(); private lastPos = new THREE.Vector3();
+  private sway = new THREE.Vector3(); private swayV = new THREE.Vector3(); private lastPos = new THREE.Vector3(); private lastYaw = 0; private flutT = Math.random() * 9;
   private thighLen: number; private shinLen: number; private hipW: number; private footH: number;
   onStep?: (side: number) => void;
   /** 足もとの影の染み。シーンに別途 add する */
@@ -44,7 +44,7 @@ export class Humanoid {
   }
   add(geo: THREE.BufferGeometry, mat: THREE.ShaderMaterial): THREE.SkinnedMesh { this.mats.push(mat); return this.rig.add(geo, mat); }
   place(x: number, z: number, yaw: number): void {
-    this.pos.set(x, this.groundY(x, z), z); this.yaw = yaw; this.lastPos.copy(this.pos); this.sway.set(0, 0, 0); this.swayV.set(0, 0, 0);
+    this.pos.set(x, this.groundY(x, z), z); this.yaw = yaw; this.lastPos.copy(this.pos); this.lastYaw = yaw; this.sway.set(0, 0, 0); this.swayV.set(0, 0, 0);
     for (const f of this.feet) { this.home(f, _v); f.pos.copy(_v); f.stepping = false; f.t = 1; }
   }
   private home(f: Foot, out: THREE.Vector3): THREE.Vector3 {
@@ -135,6 +135,13 @@ export class Humanoid {
     // 揺れもの：根の動きに遅れて付いてくるばね
     _v.copy(this.pos).sub(this.lastPos); this.lastPos.copy(this.pos);
     this.swayV.addScaledVector(_v, -9);                      // 動いた分だけ後ろへ引かれる
+    // 向きを変えると、裾は回った向きと逆へ振り出される（遠心）
+    let dy = this.yaw - this.lastYaw; this.lastYaw = this.yaw;
+    dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    if (Math.abs(dy) < 1.2) { this.swayV.x += Math.cos(this.yaw) * dy * 1.3 * sc; this.swayV.z -= Math.sin(this.yaw) * dy * 1.3 * sc; }
+    // 立ち止まっていても、裾はかすかに風をはらむ
+    this.flutT += dt;
+    this.swayV.x += Math.sin(this.flutT * 1.7) * 1.8 * sc * dt; this.swayV.z += Math.sin(this.flutT * 1.1 + 1.3) * 1.4 * sc * dt;   // 振れ幅およそ 0.03
     this.swayV.addScaledVector(this.sway, -60 * dt);         // ばね
     this.swayV.multiplyScalar(Math.exp(-7 * dt));            // 減衰
     this.sway.addScaledVector(this.swayV, dt);
