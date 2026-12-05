@@ -5,7 +5,8 @@ import { launch, openPage, waitReady, ORIGIN } from './lib/browser.mjs';
 const card = (id) => { const s = JSON.parse(readFileSync(new URL(`../src/data/species/${id}.json`, import.meta.url), 'utf8')).size; const m = s.match(/([\d.]+)\s*(µm|mm)/); return parseFloat(m[1]) * (m[2] === 'mm' ? 1000 : 1); };
 const TARGETS = [['colpoda_body_LOD0', 'colpoda'], ['tardigrade_body_LOD0', 'paramacrobiotus-metropolitanus'], ['swarm_bacillus', 'bacillus-subtilis'], ['swarm_pseudomonas', 'pseudomonas-fluorescens']];
 // ステージ2（2026-12-05 に追加）：アカントアメーバ、アクロベロイデス、ニトロソスピラ
-const TARGETS2 = [['acanthamoeba_body_LOD0', 'acanthamoeba'], ['acrobeloides_body_LOD0', 'acrobeloides'], ['nitrosospira_cells', 'nitrosospira']];
+const TARGETS2 = [['acanthamoeba_body_LOD0', 'acanthamoeba'], ['acrobeloides_body_LOD0', 'acrobeloides'], ['nitrosospira_cells', 'nitrosospira'], ['streptomyces_hyphae', 'streptomyces']];
+// ストレプトマイセスは糸の「太さ」がカードの値なので、長さではなく管の半径（userData.radius）× 倍率 × 2 で測る
 const b = await launch('webgl2'); const { page, logs } = await openPage(b, { viewport: { width: 640, height: 360 } });
 const measure = (names) => page.evaluate((names) => {
   const out = {}; const sc = (window.__game ?? window.__s2).scene; const V = sc.position.constructor;
@@ -15,6 +16,7 @@ const measure = (names) => page.evaluate((names) => {
     for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], v.getComponent(k)); mx[k] = Math.max(mx[k], v.getComponent(k)); } }
     const ws = new V(); o.getWorldScale(ws);
     if (o.isInstancedMesh) { const m = new o.matrixWorld.constructor(); o.getMatrixAt(0, m); const p = new V(), q = sc.quaternion.clone(), s = new V(); m.decompose(p, q, s); ws.multiply(s); }
+    if (o.userData.radius) { out[o.name] = o.userData.radius * 2 * ws.x * 10; return; }
     out[o.name] = Math.max(...mx.map((x, k) => (x - mn[k]) * ws.getComponent(k))) * 10;
   });
   return out;

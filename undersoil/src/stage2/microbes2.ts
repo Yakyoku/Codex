@@ -102,7 +102,7 @@ export function buildMicrobes2(world: World, opts: { colonies: number; nets: num
     }
   }
   if (hyphae.length) {
-    const hMesh = new THREE.Mesh(mergeGeometries(hyphae), clearMat([0.88, 0.88, 0.84], 0.35, 0.8)); hMesh.renderOrder = 7; hMesh.frustumCulled = false; group.add(hMesh);
+    const hMesh = new THREE.Mesh(mergeGeometries(hyphae), clearMat([0.88, 0.88, 0.84], 0.35, 0.8)); hMesh.renderOrder = 7; hMesh.frustumCulled = false; hMesh.name = 'streptomyces_hyphae'; hMesh.userData.radius = HR; group.add(hMesh);
     hyphae.forEach((g) => g.dispose());
   }
   const sMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), clearMat([0.78, 0.78, 0.75], 0.65, 0.9), Math.max(1, spores.length)); spores.forEach((m, i) => sMesh.setMatrixAt(i, m)); sMesh.count = spores.length; sMesh.renderOrder = 7; sMesh.frustumCulled = false; group.add(sMesh);
