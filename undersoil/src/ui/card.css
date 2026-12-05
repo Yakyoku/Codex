@@ -1,28 +1,28 @@
 /* 紹介カード：スーツのバイザーに出る、小さく控えめな表示。画面の左下、操作ボタンの上 */
 .card { position: fixed; left: max(24px, env(safe-area-inset-left)); bottom: max(96px, calc(env(safe-area-inset-bottom) + 84px)); width: min(24em, calc(100vw - 48px)); z-index: 10;
-  font-size: clamp(13px, 1.05vw, 22px); color: var(--ink);
+  font-size: var(--fs-m); color: var(--ink);
   background: linear-gradient(180deg, rgba(20, 15, 11, .66), rgba(12, 9, 7, .5)); border: 1px solid rgba(239, 230, 216, .10); border-radius: var(--r-l);
   padding: .95em 1.15em .8em; backdrop-filter: blur(14px) saturate(1.1); -webkit-backdrop-filter: blur(14px) saturate(1.1);
   box-shadow: 0 10px 40px rgba(0, 0, 0, .35); opacity: 0; transform: translateY(10px); transition: opacity .6s ease, transform .6s ease; pointer-events: none; }
 .card.show { opacity: 1; transform: none; pointer-events: auto; }
 .card::before { content: ""; position: absolute; left: 1.15em; top: 0; width: 2.2em; height: 2px; background: var(--accent); border-radius: 2px; }
-.card-tag { font-size: .7em; letter-spacing: .28em; color: var(--accent); margin-bottom: .35em; }
-.card h2 { margin: 0; font-size: 1.32em; font-weight: 600; letter-spacing: .04em; line-height: 1.35; }
-.card .sci { font-style: italic; color: var(--dim); font-size: .82em; margin-top: .1em; font-family: Georgia, "Times New Roman", serif; min-height: 0; }
+.card-tag { font-size: max(10px, .85em); letter-spacing: .28em; color: var(--accent); margin-bottom: .35em; }
+.card h2 { margin: 0; font-size: 1.25em; font-weight: 600; letter-spacing: .04em; line-height: 1.35; }
+.card .sci { font-style: italic; color: var(--dim); font-size: max(10px, .85em); margin-top: .1em; font-family: Georgia, "Times New Roman", serif; min-height: 0; }
 .card .sci:empty { display: none; }
-.card .size { margin: .55em 0 .45em; font-size: .78em; display: flex; gap: .3em .7em; align-items: baseline; flex-wrap: wrap; }
+.card .size { margin: .55em 0 .45em; font-size: max(10px, .85em); display: flex; gap: .3em .7em; align-items: baseline; flex-wrap: wrap; }
 .card .size b { color: var(--leaf); font-weight: 600; }
 .card .size span { color: var(--dim); }
-.card p { margin: 0; line-height: 1.75; font-size: .88em; color: rgba(239, 230, 216, .92); }
+.card p { margin: 0; line-height: 1.75; font-size: max(10px, .85em); color: rgba(239, 230, 216, .92); }
 .card.name-only p, .card.name-only .size { display: none; }
 .card-foot { display: flex; align-items: center; gap: .8em; margin-top: .7em; }
-.card-foot .btn { font-size: .72em; padding: .45em 1.1em; min-height: 0; background: transparent; white-space: nowrap; flex: 0 0 auto; }
+.card-foot .btn { font-size: max(10px, .85em); padding: .45em 1.1em; min-height: 0; background: transparent; white-space: nowrap; flex: 0 0 auto; }
 .card-foot .life { height: 1px; background: rgba(239, 230, 216, .35); display: block; flex: 1 1 auto; max-width: 100%; }
-@media (max-width: 720px) { .card { bottom: 178px; font-size: 13px; } }
-.card-where { display: none; font-size: .68em; color: var(--accent); opacity: .85; margin: -.15em 0 .3em; letter-spacing: .08em; }
+@media (max-width: 720px) { .card { bottom: 178px; font-size: var(--fs-m); } }
+.card-where { display: none; font-size: max(10px, .85em); color: var(--accent); opacity: .85; margin: -.15em 0 .3em; letter-spacing: .08em; }
 .card.pointing .card-where { display: block; }
 
-.card .card-ask { margin: .7em 0 0; padding: .55em .75em; border-radius: var(--r-m); background: rgba(255, 214, 120, .08); border: 1px solid rgba(255, 214, 120, .22); font-size: .84em; line-height: 1.6; color: rgba(255, 238, 200, .95); }
+.card .card-ask { margin: .7em 0 0; padding: .55em .75em; border-radius: var(--r-m); background: rgba(255, 214, 120, .08); border: 1px solid rgba(255, 214, 120, .22); font-size: max(10px, .85em); line-height: 1.6; color: rgba(255, 238, 200, .95); }
 .card .card-ask:empty { display: none; }
-.card .card-ask b { display: block; font-size: .78em; letter-spacing: .12em; color: #ffd678; font-weight: 600; margin-bottom: .1em; }
-.card .card-ask small { display: block; margin-top: .25em; font-size: .78em; color: var(--dim); }
+.card .card-ask b { display: block; font-size: max(10px, .85em); letter-spacing: .12em; color: #ffd678; font-weight: 600; margin-bottom: .1em; }
+.card .card-ask small { display: block; margin-top: .25em; font-size: max(10px, .85em); color: var(--dim); }

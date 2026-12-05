@@ -3,6 +3,10 @@
   --accent: #d9a45b; --leaf: #9ccf7a; --panel: rgba(18, 14, 10, .72); --panel-strong: rgba(16, 13, 10, .9);
   /* 角の丸さは 3 段だけ（2026-12-03、自己評価「色とデザイン」）：小＝札・目盛り、中＝ボタン・枠、大＝板 */
   --r-s: 6px; --r-m: 12px; --r-l: 14px;
+  /* 文字の大きさは 7 段だけ（2026-12-05、自己評価「色とデザイン」）：いちばん小さい札でも 10px（子どもが読める大きさ）。画面の幅に合わせて段ごとに伸び縮みする。
+     部品の中の小見出し・注は、その部品の大きさに対する em で書く */
+  --fs-2xs: clamp(10px, .8vw, 12px); --fs-xs: clamp(11px, .95vw, 14px); --fs-s: clamp(12px, 1.05vw, 16px); --fs-m: clamp(13px, 1.15vw, 18px);
+  --fs-l: clamp(15px, 1.5vw, 22px); --fs-xl: clamp(17px, 2vw, 26px); --fs-hero: clamp(28px, 6vw, 64px);
   --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", "Meiryo", system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -17,7 +21,7 @@ canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 .btn:hover { border-color: var(--accent); }
 .btn.primary { background: var(--accent); color: #1c1206; border-color: transparent; }
 .btn:disabled { opacity: .45; cursor: default; }
-.caption { position: fixed; left: 0; right: 0; bottom: max(20px, env(safe-area-inset-bottom)); text-align: center; color: var(--dim); font-size: 14px; letter-spacing: .08em; pointer-events: none; padding: 0 16px; }
+.caption { position: fixed; left: 0; right: 0; bottom: max(20px, env(safe-area-inset-bottom)); text-align: center; color: var(--dim); font-size: var(--fs-m); letter-spacing: .08em; pointer-events: none; padding: 0 16px; }
 .center-cta { position: fixed; left: 50%; bottom: 14vh; transform: translateX(-50%); display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; }
-.center-cta .btn { font-size: 20px; padding: 18px 34px; }
-.center-cta small { color: var(--dim); font-size: 13px; max-width: 30em; line-height: 1.7; }
+.center-cta .btn { font-size: var(--fs-xl); padding: 18px 34px; }
+.center-cta small { color: var(--dim); font-size: var(--fs-m); max-width: 30em; line-height: 1.7; }
