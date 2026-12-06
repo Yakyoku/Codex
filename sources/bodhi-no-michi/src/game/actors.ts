@@ -261,6 +261,42 @@ function bodhiProps(kind: BodhiKind): { r?: THREE.Object3D; l?: THREE.Object3D }
   lotus.add(M(new THREE.SphereGeometry(0.04, 8, 6), gold, 0, 0.93, 0));
   return { l: lotus };
 }
+/**
+ * 大日の装い：菩薩の姿の如来として、五智宝冠（冠の正面に五つの飾り）・瓔珞（胸飾り）・条帛（左肩から斜めにかける布）・腕釧（腕輪）を着ける。
+ * 造形の座標（基本姿勢＝T字、正面 +z）で作り、それぞれの骨に付ける
+ */
+function dainichiAttire(h: Humanoid): void {
+  const gold = wcMaterial({ tint: 0xf0c868, noiseScale: 3, dens: [1.6, 1.0, 0.35], mottle: 0.4, grain: 0.3, dry: 0.15, rim: 1.0, emph: 1 });
+  const jade = wcMaterial({ tint: 0x5a9a90, noiseScale: 3, dens: [1.5, 1.0, 0.4], mottle: 0.4, grain: 0.3, dry: 0.15, rim: 0.8, emph: 1 });
+  const cloth = wcMaterial({ tint: 0x3e5f86, noiseScale: 1.6, bands: [0.4, 0.72], dens: [1.45, 1.0, 0.5], mottle: 0.5, grain: 0.3, dry: 0.15, rim: 0.6, emph: 1, side: THREE.DoubleSide });
+  const root = h.rig.root; root.updateMatrixWorld(true);
+  const put = (o: THREE.Object3D, bone: Parameters<typeof h.rig.b>[0]): void => { root.add(o); o.updateMatrixWorld(true); h.rig.b(bone).attach(o); };
+  // 五智宝冠：額の上の弧に、五つの円い飾り（中央が大きい）と玉
+  const crown = new THREE.Group();
+  for (let k = -2; k <= 2; k++) {
+    const a = k * 0.48, r = 0.118, big = k === 0 ? 1.3 : 1;
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.03 * big, 0.03 * big, 0.008, 16).rotateX(Math.PI / 2), gold);
+    disc.position.set(Math.sin(a) * r, 1.995 + (k === 0 ? 0.012 : 0) - Math.abs(k) * 0.006, 0.03 + Math.cos(a) * r); disc.rotation.y = a; crown.add(disc);
+    const gem = new THREE.Mesh(new THREE.SphereGeometry(0.011 * big, 8, 6), jade); gem.position.copy(disc.position).add(new THREE.Vector3(Math.sin(a) * 0.006, 0, Math.cos(a) * 0.006)); crown.add(gem);
+  }
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.007, 6, 40, Math.PI * 1.2).rotateX(Math.PI / 2).rotateY(-Math.PI * 0.1 + Math.PI / 2 - Math.PI * 0.5), gold);
+  band.scale.setScalar(1.15); band.position.set(0, 1.975, 0.03); crown.add(band);
+  put(crown, 'head');
+  // 瓔珞：首まわりの輪と、胸に下がる飾り
+  const neck = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.011, 6, 40).rotateX(Math.PI / 2 - 0.6), gold); ring.position.set(0, 1.585, 0.06); neck.add(ring);
+  const drop = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), jade); drop.position.set(0, 1.49, 0.175); neck.add(drop);
+  for (const sx of [-1, 1]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.11, 5), gold); ch.position.set(sx * 0.05, 1.53, 0.16); ch.rotation.set(0.5, 0, sx * 0.7); neck.add(ch); }
+  put(neck, 'chest');
+  // 条帛：左肩から胸を斜めに横切って右の腰へ。平たい帯
+  const path = new THREE.CatmullRomCurve3([[0.17, 1.66, -0.06], [0.14, 1.64, 0.08], [0.03, 1.47, 0.155], [-0.08, 1.3, 0.15], [-0.15, 1.16, 0.115]].map(v => new THREE.Vector3(...(v as [number, number, number]))));
+  const tube = new THREE.TubeGeometry(path, 24, 0.03, 6, false); tube.scale(1, 1, 1);
+  const sash = new THREE.Mesh(tube, cloth); put(sash, 'chest');
+  // 腕釧：二の腕の金の輪
+  for (const [sx, b] of [[1, 'armL'], [-1, 'armR']] as const) {
+    const t = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.01, 6, 24).rotateY(Math.PI / 2), gold); t.position.set(sx * 0.36, 1.63, 0.01); put(t, b);
+  }
+}
 /** 造形を金の身色に染め直す（色の濃淡と衣の差は残す）。遠景用の軽い造形も同じ色を使う */
 function goldBody(src: THREE.BufferGeometry): THREE.BufferGeometry {
   const g = src.clone(), c = g.getAttribute('color') as THREE.BufferAttribute, a = c.array as Uint8Array;
@@ -307,6 +343,7 @@ export async function createBodhi(kind: BodhiKind): Promise<Bodhi> {
     }
   };
   let halo: THREE.Group | null = null;
+  if (kind === 'dainichi') dainichiAttire(h);
   if (kind === 'dainichi') {
     // 大日の光背：頭光（二重の輪）と、全身を包む大きな身光（舟形ではなく円）。光の筋は 32 本
     halo = new THREE.Group();
