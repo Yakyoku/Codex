@@ -91,6 +91,8 @@ async function main() {
   if (mode === 'surface') { document.body.classList.add('surface'); renderer.toneMappingExposure = 0.9; }
   let started = false;
   const audio = createAudio(); W.__audio = audio; addEventListener('undersoil:speak', (e) => audio.duck(!!(e as CustomEvent).detail)); addEventListener('undersoil:out', (e) => audio.setOutput((e as CustomEvent).detail)); const bsong = makeBridgeSong(game, audio); W.__bsong = bsong;   // 確認用
+  // 「考えてみよう」の予想を選んだときの音（紹介カード・図鑑・観察ノート）
+  addEventListener('undersoil:ask', (e) => audio.fx((e as CustomEvent).detail?.ok ? 'right' : 'wrong'));
   try { audio.muted = localStorage.getItem('undersoil.muted') === '1'; } catch { /* noop */ }
   const demo = makeDemo(world);
   const controls = makeFreeControls(camera, canvas, world.colliders, $('stick')); controls.onBump = (k) => feel('bump', k); W.__controls = controls;   // 確認用

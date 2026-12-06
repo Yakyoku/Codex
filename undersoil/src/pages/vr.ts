@@ -157,6 +157,7 @@ async function main() {
   rayLine.renderOrder = 999; rayLine.visible = false; rayLine.scale.z = 1.2;
   const pointHit = () => { const h = hands.right; if (!h || !panel.open || !panel.mesh.visible) return null; const o = h.getWorldPosition(new THREE.Vector3()), d = new THREE.Vector3(0, 0, -1).transformDirection(h.matrixWorld); ray.set(o, d); return ray.intersectObject(panel.mesh, false)[0] ?? null; };
   const choosePick = (idx: number) => { if (!vrPick) return; const vp = vrPick, o = vp.picks[idx], c0 = panel.content!;
+      audio.fx(o.ok ? 'right' : 'wrong');
       if (!o.ok) { if (!o.no) { o.no = true; if (!vp.wrong) setMiss(vp.id, true); vp.wrong = true; } panel.refresh({ ...c0 }, zkOpen ? 0 : 14); vp.content = panel.content; }
       else { if (!vp.wrong) { setMiss(vp.id, false); addOk(vp.id); } vrPick = null; panel.refresh({ ...c0, picks: undefined, ask: undefined, body: `○ そのとおり！　${vp.a}` }, zkOpen ? 0 : 14); let sy = true; try { sy = localStorage.getItem('undersoil.say') !== 'off'; } catch { /* noop */ } if (sy) narrate(`そのとおり。${vp.a}`); }};
   const pointPanel = () => { const hit = pointHit(); if (!hit || !hit.uv) return false; feel('grab');

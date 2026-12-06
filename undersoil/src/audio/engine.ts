@@ -11,7 +11,7 @@ export interface AudioEngine {
   setGrowth(g: number): void;
   chime(): void;
   /** 効果音：水をまく、水の橋がつながる、乾きの風、区画の目覚め */
-  fx(kind: 'pour' | 'link' | 'wind' | 'awake'): void;
+  fx(kind: 'pour' | 'link' | 'wind' | 'awake' | 'right' | 'wrong'): void;
   /** つながっている水の橋（つながった順）。値は区域（0＝A 細菌、1＝B コルポダ、2＝C 種の岸）。1 本ごとに旋律の音が 1 つ増え、区域で楽器が変わる */
   setBridges(zones: number[]): void;
   /** 旋律の k 番目の音が、delay 秒後に鳴る（同じ瞬間に、その橋を光らせるため） */
@@ -201,6 +201,9 @@ export function createAudio(): AudioEngine {
       if (!ctx) return; const t = ctx.currentTime;
       if (kind === 'pour') { for (let k = 0; k < 4; k++) bell(1100 + Math.random() * 900, t + k * 0.06 + Math.random() * 0.03, 0.05, 0.35, sfx); }          // ぽたぽたと落ちる水
       else if (kind === 'link') { [[587.33, 0], [739.99, 0.1], [880, 0.2], [1174.66, 0.32]].forEach(([f, d]) => bell(f, t + d, 0.09, 1.8, sfx)); }           // 上っていく 4 音：つながった
+      // 「考えてみよう」の予想（2026-12-06）：正解は明るく上がる 3 音。まちがいは責めない、低くやわらかい 1 音
+      else if (kind === 'right') { [[1046.5, 0], [1318.5, 0.08], [1568, 0.16]].forEach(([f, d]) => bell(f, t + d, 0.08, 1.2, sfx)); }
+      else if (kind === 'wrong') { bell(392, t, 0.05, 0.6, sfx); }
       else if (kind === 'awake') { [[440, 0], [659.25, 0.18]].forEach(([f, d]) => bell(f, t + d, 0.08, 2.6, sfx)); }
       else { const src = ctx.createBufferSource(); src.buffer = noiseBuffer(ctx, 3, 'pink'); const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(500, t); bp.frequency.linearRampToValueAtTime(1500, t + 1.4); bp.frequency.linearRampToValueAtTime(600, t + 3); bp.Q.value = 0.8;
         const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 1.2); g.gain.linearRampToValueAtTime(0.0001, t + 3); src.connect(bp); bp.connect(g); g.connect(sfx); src.start(t); src.stop(t + 3.1); }   // 吹きこむ風

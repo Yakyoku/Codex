@@ -74,6 +74,7 @@ export function mountPick(host: Element, id: string, ask: { a: string; pick?: st
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ask-opt'; b.textContent = o.t;
     b.addEventListener('click', () => {
       onTap();
+      window.dispatchEvent(new CustomEvent('undersoil:ask', { detail: { ok: o.ok } }));
       if (!o.ok) { b.disabled = true; b.classList.add('no'); msg.textContent = 'ちがうみたい。もう一度考えてみよう'; if (!wrong) setMiss(id, true); wrong = true; return; }
       if (!wrong) { setMiss(id, false); addOk(id); }
       box.remove(); msg.innerHTML = `<span class="ask-ok">○ そのとおり！</span>${ask.a}`; onOk(!wrong);
