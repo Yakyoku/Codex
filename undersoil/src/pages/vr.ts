@@ -18,7 +18,7 @@ import { makeEncounters } from '../game/encounters';
 import { makeQuest } from '../game/quest';
 import { SPECIES } from '../game/species';
 import { makeModel } from '../ui/zukanModel';
-import { addOk, askOf, introMode, narrate, setMiss } from '../ui/card';
+import { addOk, askOf, introMode, missSet, narrate, setMiss } from '../ui/card';
 import PHOTOS from '../data/photos.json';
 import SOUNDS from '../data/sounds.json';
 
@@ -156,11 +156,12 @@ async function main() {
   const ray = new THREE.Raycaster(); const rayLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1)]), new THREE.LineBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.6, depthTest: false }));
   rayLine.renderOrder = 999; rayLine.visible = false; rayLine.scale.z = 1.2;
   const pointHit = () => { const h = hands.right; if (!h || !panel.open || !panel.mesh.visible) return null; const o = h.getWorldPosition(new THREE.Vector3()), d = new THREE.Vector3(0, 0, -1).transformDirection(h.matrixWorld); ray.set(o, d); return ray.intersectObject(panel.mesh, false)[0] ?? null; };
+  const choosePick = (idx: number) => { if (!vrPick) return; const vp = vrPick, o = vp.picks[idx], c0 = panel.content!;
+      if (!o.ok) { if (!o.no) { o.no = true; if (!vp.wrong) setMiss(vp.id, true); vp.wrong = true; } panel.refresh({ ...c0 }, zkOpen ? 0 : 14); vp.content = panel.content; }
+      else { if (!vp.wrong) { setMiss(vp.id, false); addOk(vp.id); } vrPick = null; panel.refresh({ ...c0, picks: undefined, ask: undefined, body: `○ そのとおり！　${vp.a}` }, zkOpen ? 0 : 14); let sy = true; try { sy = localStorage.getItem('undersoil.say') !== 'off'; } catch { /* noop */ } if (sy) narrate(`そのとおり。${vp.a}`); }};
   const pointPanel = () => { const hit = pointHit(); if (!hit || !hit.uv) return false; feel('grab');
-    if (zkOpen) { if (hit.uv.x < 0.33) { zkI--; showZukan(); } else if (hit.uv.x > 0.67) { zkI++; showZukan(); } else { zkOpen = false; panel.hide(); } }
-    else if (vrPick && panel.content === vrPick.content && panel.pickAt(hit.uv) >= 0) { const vp = vrPick, o = vp.picks[panel.pickAt(hit.uv)], c0 = panel.content!;
-      if (!o.ok) { if (!o.no) { o.no = true; if (!vp.wrong) setMiss(vp.id, true); vp.wrong = true; } panel.refresh({ ...c0 }, 14); vp.content = panel.content; }
-      else { if (!vp.wrong) { setMiss(vp.id, false); addOk(vp.id); } vrPick = null; panel.refresh({ ...c0, picks: undefined, ask: undefined, body: `○ そのとおり！　${vp.a}` }, 14); let sy = true; try { sy = localStorage.getItem('undersoil.say') !== 'off'; } catch { /* noop */ } if (sy) narrate(`そのとおり。${vp.a}`); } }
+    if (vrPick && panel.content === vrPick.content && panel.pickAt(hit.uv) >= 0) choosePick(panel.pickAt(hit.uv));
+    else if (zkOpen) { if (hit.uv.x < 0.33) { zkI--; showZukan(); } else if (hit.uv.x > 0.67) { zkI++; showZukan(); } else { zkOpen = false; panel.hide(); } }
     else { panel.hide(); try { speechSynthesis.cancel(); } catch { /* noop */ } }
     return true; };
   let vrPick: { id: string; a: string; picks: { t: string; ok: boolean; no: boolean }[]; wrong: boolean; content: unknown } | null = null;
@@ -169,7 +170,9 @@ async function main() {
   // 2026-12-03：画面版の /stage2/ で出会ったステージ2 の 6 つも、ステージ1 のあとに並べる（登録は画面版と同じ保存場所）
   const showZukan = () => { const ids = [1, 2].flatMap((st) => Object.keys(SPECIES).filter((id) => met.has(id) && SPECIES[id].stage === st)); if (!ids.length) { panel.show({ tag: '図鑑', title: 'まだ誰にも会っていません', body: '土の中を進むと、生き物や土のしくみに出会い、図鑑に登録されます。', foot: '左手の X ボタンで閉じる' }); return; }
     zkI = (zkI + ids.length) % ids.length; const s = SPECIES[ids[zkI]]; const ask = askOf(s.id);
-    panel.show({ tag: `図鑑　${zkI + 1} / ${ids.length}${s.stage === 2 ? '　ステージ2（準備中）' : ''}`, title: s.title ?? s.nameJa, sub: s.sci, size: `${s.size}　${s.sizeCompare}`, body: `${s.look ?? s.intro}`, ask: ask?.q, ...((p) => ({ img: p.img, credit: p.credit }))(photoOf(s.id)), foot: '左スティック：ページ　右スティック・右グリップ：模型を回す　X：閉じる', accent: 'rgba(143,208,255,.7)' }); void zkShowModel(ids[zkI]); };
+    // 2026-12-06：画面版の紹介カードや VR の出会いで、はじめの予想をまちがえた問いは、VR の図鑑でも選び直せる（画面版の図鑑と同じ）
+    const zp = ask?.pick && missSet().has(s.id) ? ask.pick.map((t, i) => ({ t, ok: i === 0, no: false })).sort(() => Math.random() - 0.5) : undefined;
+    panel.show({ tag: `図鑑　${zkI + 1} / ${ids.length}${s.stage === 2 ? '　ステージ2（準備中）' : ''}`, title: s.title ?? s.nameJa, sub: s.sci, size: `${s.size}　${s.sizeCompare}`, body: `${s.look ?? s.intro}`, ask: ask?.q, picks: zp, ...((p) => ({ img: p.img, credit: p.credit }))(photoOf(s.id)), foot: '左スティック：ページ　右スティック・右グリップ：模型を回す　X：閉じる', accent: 'rgba(143,208,255,.7)' }); vrPick = zp && ask ? { id: s.id, a: ask.a, picks: zp, wrong: false, content: panel.content } : null; void zkShowModel(ids[zkI]); };
   // VR の図鑑の 3D（2026-12-03、自己評価「VR 版」）：板の右に、その生き物の模型を浮かべる。右スティックの左右で回り、
   // 右手のグリップをにぎったまま手首をひねると、模型が手と同じだけ回る（手に取って裏側まで見る）。地上の生き物（声の絵）は模型なし
   const zkShowModel = async (id: string) => {
