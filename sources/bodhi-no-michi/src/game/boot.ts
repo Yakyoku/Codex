@@ -1,5 +1,6 @@
 // 起動と全体の進行：題字 → 序章 → 印可。設定・保存・一時停止・静止画モード・絵づくりの調整パネル。
 import * as THREE from 'three';
+import { Rig } from '../engine/model';
 import { Stage, type ArtMode } from '../engine/stage';
 import { G } from '../engine/watercolor';
 import { createUI } from '../ui/ui';
@@ -205,6 +206,7 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
     const c = stage.camera; c.updateMatrixWorld();
     const f = new THREE.Vector3(0, 0, -1).transformDirection(c.matrixWorld), u = new THREE.Vector3(0, 1, 0).transformDirection(c.matrixWorld), p = new THREE.Vector3().setFromMatrixPosition(c.matrixWorld);
     audio.setListener([p.x, p.y, p.z], [f.x, f.y, f.z], [u.x, u.y, u.z]);
+    if (q.get('lod') !== '0') Rig.updateLods(stage.camera);
     stage.render();
   });
 
