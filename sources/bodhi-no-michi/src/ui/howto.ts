@@ -62,6 +62,11 @@ const HOWTO_HTML = `<div class="bd-howto-in">
   <div class="bd-howto-step"><div class="bd-howto-key shu">光</div><div><b>光の流れ</b>：師の胸の前が金に光ったら、打ち込みではない。<b>何も押さず、動かずに身を任せる</b>と、流れが師のかたわらへ運んでくれる。着いたら大きな隙 ―「重」で大返し。運ばれている途中で動いたり押したりすると「抗った」。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key">委</div><div><b>委の珠</b>（左上）：身を任せられた数。第二段は二度委ねるまで終わらない。</div></div>
 </div>
+<h3 class="bd-howto-sub">第八章　<ruby>大日<rt>だいにち</rt></ruby> ― <ruby>一如<rt>いちにょ</rt></ruby></h3>
+<div class="bd-howto-grid">
+  <div class="bd-howto-step"><div class="bd-howto-key shu">葉</div><div><b><ruby>八葉<rt>はちよう</rt></ruby>の光</b>：壇の中央の八枚の花弁に、これまでの師たちの光が眠っている。<b>「見事」「見切り」「委ねた」のたびに一枚ずつ灯る</b>。打ち込みには「受」「躱」、金の光には何もせず身を任せる ― これまでの学びを一つにして使う。</div></div>
+  <div class="bd-howto-step"><div class="bd-howto-key">段</div><div>第一段は三枚、第二段は六枚、第三段は八枚すべてを灯すまで終わらない。</div></div>
+</div>
 <p class="bd-howto-pc">最初の一回は、時間が止まって教えてくれます。倒れても罰はなく、その段からやり直せます。<br>キーボード：移動 WASD／攻 J／重 K／受 L・Shift／躱 Space／息 E／一時停止 Esc。ゲームパッドにも対応。</p>
 <button class="bd-howto-go" type="button">はじめる</button>
 </div>`;

@@ -16,14 +16,14 @@ const GOAL = 4;
 const CARRY = 1.7;
 
 export class AmidaChapter extends Prologue {
-  private started = false;
-  private sc!: AmidaScene;
+  protected started = false;
+  protected sc!: AmidaScene;
   /** 光の流れ：この構えは打ち込みではない */
-  private flow: Deity | null = null;
-  private carry: { t: number; from: THREE.Vector3; to: THREE.Vector3; mid: THREE.Vector3 } | null = null;
+  protected flow: Deity | null = null;
+  protected carry: { t: number; from: THREE.Vector3; to: THREE.Vector3; mid: THREE.Vector3 } | null = null;
   private glowMesh: THREE.Mesh | null = null;
-  trust = 0; private trust0 = 0; trustLog = { flows: 0, trusted: 0, resisted: 0 };
-  private get d(): Deity { return this.nio[0]; }
+  trust = 0; protected trust0 = 0; trustLog = { flows: 0, trusted: 0, resisted: 0 };
+  protected get d(): Deity { return this.nio[0]; }
 
   override update(rdt: number, inp: InputState): void {
     // 運ばれているあいだは、入力を体に伝えない（抗う気配だけを観る）

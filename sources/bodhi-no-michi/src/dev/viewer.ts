@@ -47,7 +47,9 @@ export async function runViewer(canvas: HTMLCanvasElement, q: URLSearchParams): 
     const sc = await buildMonju(); st.scene.add(sc.group);
     const { createBodhi, BODHI_STAND, BODHI_ARM } = await import('../game/actors');
     const { N_PALM, N_SWEEP, N_SMASH } = await import('../game/prologue');
-    const kinds = (q.get('kinds') || 'fugen,miroku,amida').split(',') as ('monju' | 'fugen' | 'miroku' | 'amida')[];
+    const kinds = (q.get('kinds') || 'fugen,miroku,amida').split(',') as ('monju' | 'fugen' | 'miroku' | 'amida' | 'dainichi')[];
+    // ?arms=[{...},{...}]：並べた像ごとに、立ち姿の腕を試しに上書きする（印相の調整用）
+    const arms = JSON.parse(q.get('arms') || '[]') as Record<string, number[]>[];
     const mv = q.get('move') || 'palm', w = +(q.get('w') ?? 1), sv = +(q.get('s') ?? 0);
     const bs = await Promise.all(kinds.map(async (k, i) => { const b = await createBodhi(k); b.place((i - (kinds.length - 1) / 2) * 3.6, -4, 0.5); st.scene.add(b.root, b.shadow); b.aimProps(BODHI_STAND(k, 0)); return b; }));
     const c = (q.get('cam') || '0,3,7,0,2.8,-4').split(',').map(Number);
@@ -55,7 +57,7 @@ export async function runViewer(canvas: HTMLCanvasElement, q: URLSearchParams): 
     let last = 0;
     st.renderer.setAnimationLoop(t => {
       const dt = Math.min(0.05, (t - last) / 1000) || 0.016; last = t; G.uTime.value = t / 1000; sc.update(dt, t / 1000);
-      for (const b of bs) { const stand = BODHI_STAND(b.kind, 0), body = mv === 'palm' ? N_PALM(w, sv) : mv === 'sweep' ? N_SWEEP(w, sv) : N_SMASH(w, sv); b.target = { ...body, armL: stand.armL, foreL: stand.foreL, handL: stand.handL, armR: stand.armR, foreR: stand.foreR, handR: stand.handR, ...BODHI_ARM(b.kind, mv, w, sv, stand), ...(q.get('pose') ? JSON.parse(q.get('pose')!) : {}) }; b.update(dt); }
+      for (const [bi, b] of bs.entries()) { const stand = { ...BODHI_STAND(b.kind, 0), ...(arms[bi] ?? {}) } as ReturnType<typeof BODHI_STAND>, body = mv === 'palm' ? N_PALM(w, sv) : mv === 'sweep' ? N_SWEEP(w, sv) : N_SMASH(w, sv); b.target = { ...body, armL: stand.armL, foreL: stand.foreL, handL: stand.handL, armR: stand.armR, foreR: stand.foreR, handR: stand.handR, ...BODHI_ARM(b.kind, mv, w, sv, stand), ...(q.get('pose') ? JSON.parse(q.get('pose')!) : {}) }; b.update(dt); }
       st.camera.position.set(c[0], c[1], c[2]); st.camera.lookAt(c[3], c[4], c[5]); st.render();
     });
     return;

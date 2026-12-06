@@ -237,7 +237,7 @@ export const SENJU_STAND = (s: number): Pose => ({ spine: [Math.sin(s * 0.8) * 0
   head: [0.08 + Math.sin(s * 0.4) * 0.012, 0, 0], foreL: [Math.sin(s * 0.8 + 0.6) * 0.03, 0, 0], foreR: [Math.sin(s * 0.8 + 0.6) * 0.03, 0, 0] });
 
 // ───────── 第5章：文殊・普賢 ─────────
-export type BodhiKind = 'monju' | 'fugen' | 'miroku' | 'amida';
+export type BodhiKind = 'monju' | 'fugen' | 'miroku' | 'amida' | 'dainichi';
 export const BODHI_SCALE = 1.95; // 2m の造形 × 1.95 ＝ 像高 約3.9m
 /** 文殊：右手に智慧の剣、左手に経巻。普賢：左手に蓮華（茎の長い一輪） */
 function bodhiProps(kind: BodhiKind): { r?: THREE.Object3D; l?: THREE.Object3D } {
@@ -245,7 +245,7 @@ function bodhiProps(kind: BodhiKind): { r?: THREE.Object3D; l?: THREE.Object3D }
   const gold = wcMaterial({ tint: 0xd8a848, noiseScale: 3, dens: [1.6, 1.0, 0.35], mottle: 0.4, grain: 0.3, dry: 0.15, rim: 0.8, emph: 1 });
   const paper = wcMaterial({ tint: 0xefe6d2, noiseScale: 3, dens: [1.3, 0.95, 0.5], mottle: 0.3, grain: 0.2, dry: 0.1, rim: 0.4, emph: 1 });
   const M = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
-  if (kind === 'miroku' || kind === 'amida') return {};   // 弥勒：持物なし（右手を頬に寄せる思惟の手）
+  if (kind === 'miroku' || kind === 'amida' || kind === 'dainichi') return {};   // 弥勒：持物なし（右手を頬に寄せる思惟の手）
   if (kind === 'monju') {
     const s = new THREE.Group();
     s.add(M(new THREE.BoxGeometry(0.075, 1.0, 0.018), metal, 0, 0.66, 0), M(new THREE.ConeGeometry(0.053, 0.13, 4).scale(1, 1, 0.3), metal, 0, 1.22, 0));
@@ -261,9 +261,27 @@ function bodhiProps(kind: BodhiKind): { r?: THREE.Object3D; l?: THREE.Object3D }
   lotus.add(M(new THREE.SphereGeometry(0.04, 8, 6), gold, 0, 0.93, 0));
   return { l: lotus };
 }
+/** 造形を金の身色に染め直す（色の濃淡と衣の差は残す）。遠景用の軽い造形も同じ色を使う */
+function goldBody(src: THREE.BufferGeometry): THREE.BufferGeometry {
+  const g = src.clone(), c = g.getAttribute('color') as THREE.BufferAttribute, a = c.array as Uint8Array;
+  const out = new Uint8Array(a.length);
+  for (let i = 0; i < a.length; i += 4) {
+    const l = (a[i] * 0.3 + a[i + 1] * 0.55 + a[i + 2] * 0.15) / 255, k = 0.62;
+    const gold = [0.93 * (0.55 + l * 0.6), 0.74 * (0.55 + l * 0.6), 0.38 * (0.55 + l * 0.6)];
+    for (let j = 0; j < 3; j++) out[i + j] = Math.min(255, Math.round(a[i + j] * (1 - k) + gold[j] * 255 * k));
+    out[i + 3] = a[i + 3];
+  }
+  const col = new THREE.BufferAttribute(out, 4, true);
+  g.setAttribute('color', col);
+  g.userData = { ...src.userData };
+  const lo = src.userData.lod as THREE.BufferGeometry | undefined;
+  if (lo) { const l2 = lo.clone(); l2.setAttribute('color', col); for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) l2.setAttribute(k, g.getAttribute(k)); l2.userData = g.userData; g.userData.lod = l2; }
+  return g;
+}
 export type Bodhi = Humanoid & { kind: BodhiKind; propR?: THREE.Object3D; propL?: THREE.Object3D; aimProps(stand: Pose): void };
 export async function createBodhi(kind: BodhiKind): Promise<Bodhi> {
-  const body = await loadMesh(kind + '-bl');
+  // 大日：宝冠をいただく菩薩の姿の如来。弥勒の造形（高い宝冠）を、金の身色に染め直して使う
+  const body = kind === 'dainichi' ? goldBody(await loadMesh('miroku-bl')) : await loadMesh(kind + '-bl');
   const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
   const h = new Humanoid(J, BODHI_SCALE) as Bodhi;
   h.kind = kind;
@@ -289,6 +307,15 @@ export async function createBodhi(kind: BodhiKind): Promise<Bodhi> {
     }
   };
   let halo: THREE.Group | null = null;
+  if (kind === 'dainichi') {
+    // 大日の光背：頭光（二重の輪）と、全身を包む大きな身光（舟形ではなく円）。光の筋は 32 本
+    halo = new THREE.Group();
+    const gold = wcMaterial({ tint: 0xe8c060, noiseScale: 3, dens: [1.5, 1.0, 0.35], mottle: 0.4, grain: 0.3, dry: 0.15, rim: 1.0, emph: 1, side: THREE.DoubleSide });
+    halo.add(new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.013, 6, 48), gold), new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.01, 6, 64), gold));
+    const body = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.016, 6, 80), gold); body.position.y = -0.42; halo.add(body);
+    for (let k = 0; k < 32; k++) { const a = (k / 32) * Math.PI * 2, ray = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.13, 0.006), gold); ray.position.set(Math.cos(a) * 0.29, Math.sin(a) * 0.29, 0); ray.rotation.z = a - Math.PI / 2; halo.add(ray); }
+    h.rig.b('chest').add(halo);
+  }
   if (kind === 'amida') {
     halo = new THREE.Group();
     const gold = wcMaterial({ tint: 0xe0b450, noiseScale: 3, dens: [1.5, 1.0, 0.35], mottle: 0.4, grain: 0.3, dry: 0.15, rim: 1.0, emph: 1, side: THREE.DoubleSide });
@@ -333,6 +360,8 @@ export const BODHI_STAND = (kind: BodhiKind, s: number): Pose => {
   if (kind === 'miroku') Object.assign(base, MIROKU_THINK(s));
   // 阿弥陀の来迎印：右手を胸の高さに上げて手のひらを前へ、左手は下げて手のひらを前へ
   if (kind === 'amida') Object.assign(base, { head: [0.16, 0, 0], armR: [-0.3, 0.45, 1.0], foreR: [0, 1.9, 0], handR: [0, 0, -0.3], armL: [0.05, -0.25, -1.2], foreL: [0, -0.5, 0], handL: [0, 0, 0.2] });
+  // 大日の智拳印：両手を胸の前に上げ、左の人差し指を右の拳で包む（本作では両手を胸の前で上下に重ねる形で表す）
+  if (kind === 'dainichi') Object.assign(base, { head: [0.1, 0, 0], armR: [-0.15, 0.6, 0.95], foreR: [0, 2.0, 0], handR: [0, 0, -0.2], armL: [-0.05, -0.65, -1.0], foreL: [0, -1.9, 0], handL: [0, 0, 0.2] });
   if (kind === 'fugen') Object.assign(base, { armR: [0.1, 0.5, 1.1], foreR: [0, 1.2, 0], handR: [0, 0, -0.4], armL: [0.2, -0.55, -1.05], foreL: [0, -1.5, 0] });
   return base;
 };

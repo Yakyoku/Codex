@@ -61,12 +61,13 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
   const showHowto = async () => { const was = scr; if (was === 'play') { audio.setDucked(true); input.setEnabled(false); } await howto.show(); if (scr === 'play') { audio.setDucked(false); input.setEnabled(true); } };
   addEventListener('bodhi-howto', () => { void showHowto(); });
   // ?ch=1：第1章（阿修羅）を試す入口（まだ題字からは入れない）
-  const Ch = q.get('ch') === '1' ? (await import('./ashura')).AshuraChapter : q.get('ch') === '2' ? (await import('./shitenno')).ShitennoChapter : q.get('ch') === '3' ? (await import('./fudo')).FudoChapter : q.get('ch') === '4' ? (await import('./senju')).SenjuChapter : q.get('ch') === '5' ? (await import('./monju')).MonjuChapter : q.get('ch') === '6' ? (await import('./miroku')).MirokuChapter : q.get('ch') === '7' ? (await import('./amida')).AmidaChapter : Prologue;
+  const Ch = q.get('ch') === '1' ? (await import('./ashura')).AshuraChapter : q.get('ch') === '2' ? (await import('./shitenno')).ShitennoChapter : q.get('ch') === '3' ? (await import('./fudo')).FudoChapter : q.get('ch') === '4' ? (await import('./senju')).SenjuChapter : q.get('ch') === '5' ? (await import('./monju')).MonjuChapter : q.get('ch') === '6' ? (await import('./miroku')).MirokuChapter : q.get('ch') === '7' ? (await import('./amida')).AmidaChapter : q.get('ch') === '8' ? (await import('./dainichi')).DainichiChapter : Prologue;
   const game = new Ch(stage, ui, audio, {
     onHowto: showHowto,
     onCheckpoint: id => { save.checkpoint = { chapter: 0, id }; writeSave(save); },
     onZukan: async id => { if (!save.zukan.includes(id)) { save.zukan.push(id); writeSave(save); ctx(); } audio.sfx('page'); if (!game.bot) await ui.showZukanCard(id); },
     onInka: async () => {
+      if (q.get('ch') === '8') { if (!save.virtues.includes('ichinyo')) save.virtues.push('ichinyo'); if (!save.cleared.includes(8)) save.cleared.push(8); save.chapter = Math.max(save.chapter, 9); writeSave(save); ctx(); if (!game.bot) await ui.showInka('一如', 'いちにょ', 'ばらばらに学んだものを、分けずに一つとして観る。受けることも任せることも、もとは一つ。<br>― これまでの徳が、少しずつ強く働く'); return; }
       if (q.get('ch') === '7') { if (!save.virtues.includes('yudaneru')) save.virtues.push('yudaneru'); if (!save.cleared.includes(7)) save.cleared.push(7); save.chapter = Math.max(save.chapter, 8); writeSave(save); ctx(); if (!game.bot) await ui.showInka('委ねる', 'ゆだねる', 'すべてを自分で背負わず、信じて力を抜く。抜いた力の分だけ、流れが運んでくれる。<br>― 大きな隙に返すとき、印可が深く進む'); return; }
       if (q.get('ch') === '6') { if (!save.virtues.includes('zenjo')) save.virtues.push('zenjo'); if (!save.cleared.includes(6)) save.cleared.push(6); save.chapter = Math.max(save.chapter, 7); writeSave(save); ctx(); if (!game.bot) await ui.showInka('禅定', 'ぜんじょう', '動きたい心を観て、動かずにいる。静かな心は、最後の一瞬に間に合う。<br>― 早く動いてしまっても、心が乱れにくくなる'); return; }
       if (q.get('ch') === '5') { if (!save.virtues.includes('chie')) save.virtues.push('chie'); if (!save.cleared.includes(5)) save.cleared.push(5); save.chapter = Math.max(save.chapter, 6); writeSave(save); ctx(); if (!game.bot) await ui.showInka('智慧', 'ちえ', '真と幻を見分け、見分けたら迷わず動く。<br>― 同時に来る二つの技の、真の方が見えやすくなる'); return; }
@@ -123,7 +124,8 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
   }
   async function ending(): Promise<void> {
     const chN = +(q.get('ch') ?? 0) || 0, ch1 = chN === 1;
-    if (chN === 7) await ui.chapterCard('第七章　了', '第八章「大日 ― 一如」は、ただいま制作中です', 5200);
+    if (chN === 8) await ui.chapterCard('第八章　了', '終章「菩提樹の下」は、ただいま制作中です', 5200);
+    else if (chN === 7) await ui.chapterCard('第七章　了', '題字の「章を選ぶ」から、第八章「大日 ― 一如」へ進めます', 5200);
     else if (chN === 6) await ui.chapterCard('第六章　了', '題字の「章を選ぶ」から、第七章「阿弥陀 ― 委ねる」へ進めます', 5200);
     else if (chN === 5) await ui.chapterCard('第五章　了', '題字の「章を選ぶ」から、第六章「弥勒 ― 禅定」へ進めます', 5200);
     else if (chN === 4) await ui.chapterCard('第四章　了', '題字の「章を選ぶ」から、第五章「文殊・普賢 ― 智慧」へ進めます', 5200);

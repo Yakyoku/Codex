@@ -142,7 +142,7 @@ export class Prologue {
   /** 授かった徳（これまでの章の印可）。徳はこの先の章の戦い方に少しずつ効く */
   protected has(v: string): boolean { return this.hooks.virtues?.().includes(v) ?? false; }
   private virtueShown = false;
-  private static readonly VIRTUE_FX: [string, string][] = [['kokyu', '呼吸'], ['ninniku', '忍辱'], ['jikai', '持戒'], ['shojin', '精進'], ['fuse', '布施'], ['chie', '智慧'], ['zenjo', '禅定'], ['yudaneru', '委ねる']];
+  private static readonly VIRTUE_FX: [string, string][] = [['kokyu', '呼吸'], ['ninniku', '忍辱'], ['jikai', '持戒'], ['shojin', '精進'], ['fuse', '布施'], ['chie', '智慧'], ['zenjo', '禅定'], ['yudaneru', '委ねる'], ['ichinyo', '一如']];
   protected setHint(h: string, sec = 7): void { this.hint = h; this.hintT = sec; }
 
   // ───────── 毎フレーム ─────────
