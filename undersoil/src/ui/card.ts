@@ -58,7 +58,7 @@ try { window.speechSynthesis?.addEventListener?.('voiceschanged', () => { /* 次
 const KMISS = 'undersoil.askMiss';
 const sayOn = () => { try { return localStorage.getItem('undersoil.say') !== 'off'; } catch { return true; } };
 export const missSet = () => { try { return new Set<string>(JSON.parse(localStorage.getItem(KMISS) ?? '[]')); } catch { return new Set<string>(); } };
-const setMiss = (id: string, on: boolean) => { const a = missSet(); if (on) a.add(id); else a.delete(id); try { localStorage.setItem(KMISS, JSON.stringify([...a])); } catch { /* noop */ } };
+export const setMiss = (id: string, on: boolean) => { const a = missSet(); if (on) a.add(id); else a.delete(id); try { localStorage.setItem(KMISS, JSON.stringify([...a])); } catch { /* noop */ } };
 /** 予想を選ぶボタン（紹介カードと図鑑で共通）。並びは毎回入れかえ、まちがえた選択肢には ✕。正解するまで続ける */
 export function mountPick(host: Element, id: string, ask: { a: string; pick?: string[] }, onTap: () => void, onOk: (first: boolean) => void): string[] {
   if (!ask.pick) return [];

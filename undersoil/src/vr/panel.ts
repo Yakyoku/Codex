@@ -10,7 +10,7 @@ const FONT = '"Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-
 const C = { bg: 'rgba(16,13,10,.93)', ink: '#efe6d8', dim: '#a39683', sub: '#bfb3a0', accent: '#d9a45b', line: 'rgba(217,164,91,.7)', leaf: '#9ccf7a', ask: '#ffd27a', askInk: '#fff0cc', askBg: 'rgba(255,214,120,.12)' };
 const font = (px: number, style = '') => `${style ? style + ' ' : ''}${px}px ${FONT}`;
 
-export type PanelContent = { tag?: string; title: string; sub?: string; size?: string; body?: string; ask?: string; foot?: string; img?: HTMLImageElement | null; credit?: string; accent?: string };
+export type PanelContent = { tag?: string; title: string; sub?: string; size?: string; body?: string; ask?: string; /** 予想の選択肢（右手で指して引き金で選ぶ。no はまちがえて消したもの） */ picks?: { t: string; no?: boolean }[]; foot?: string; img?: HTMLImageElement | null; credit?: string; accent?: string };
 
 /** 日本語の文を、幅に合わせて 1 文字ずつ折り返す（行頭に句読点が来ないようにする） */
 function wrap(g: CanvasRenderingContext2D, text: string, w: number): string[] {
@@ -28,7 +28,7 @@ export function makePanel(parent0: THREE.Object3D) {
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9 * H / W), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false }));
   mesh.renderOrder = 997; mesh.visible = false; mesh.frustumCulled = false; parent0.add(mesh);
-  let want = 0, holdT = 0, onClose: (() => void) | null = null, cur: PanelContent | null = null;
+  let want = 0, holdT = 0, onClose: (() => void) | null = null, cur: PanelContent | null = null; let pickRects: [number, number, number, number][] = [];
   const draw = (c: PanelContent) => {
     g.clearRect(0, 0, W, H);
     g.fillStyle = C.bg; g.beginPath(); g.roundRect(4, 4, W - 8, H - 8, 28); g.fill();
@@ -38,9 +38,15 @@ export function makePanel(parent0: THREE.Object3D) {
     g.fillStyle = C.ink; g.font = font(FS.xl, 'bold'); for (const l of wrap(g, c.title, tw)) { g.fillText(l, x, y); y += 60; }
     if (c.sub) { g.fillStyle = C.sub; g.font = `italic ${FS.s}px serif`; g.fillText(c.sub, x, y); y += 44; }
     if (c.size) { g.fillStyle = C.leaf; g.font = font(FS.s); for (const l of wrap(g, c.size, tw)) { g.fillText(l, x, y); y += 38; } y += 8; }
-    if (c.body) { g.fillStyle = C.ink; g.font = font(FS.m); const maxY = H - (c.ask ? 175 : 80); const ls = wrap(g, c.body, tw);
+    if (c.body) { g.fillStyle = C.ink; g.font = font(FS.m); const maxY = H - (c.picks ? 250 : c.ask ? 175 : 80); const ls = wrap(g, c.body, tw);
       for (let k = 0; k < ls.length; k++) { if (y + 44 > maxY && k < ls.length - 1) { g.fillText(ls[k].slice(0, -1) + '…', x, y); y += 44; break; } g.fillText(ls[k], x, y); y += 44; } }
-    if (c.ask) { y = H - 130; g.fillStyle = C.askBg; g.fillRect(x - 12, y - 36, W - 96 + 24, 96); g.fillStyle = C.ask; g.font = font(FS.xs, 'bold'); g.fillText('考えてみよう', x, y - 6); g.fillStyle = C.askInk; g.font = font(FS.m); g.fillText(wrap(g, c.ask, W - 96)[0], x, y + 38); }
+    pickRects = [];
+    if (c.ask && c.picks) { y = H - 205; g.fillStyle = C.askBg; g.fillRect(x - 12, y - 36, W - 96 + 24, 168); g.fillStyle = C.ask; g.font = font(FS.xs, 'bold'); g.fillText('考えてみよう　右手で指して、引き金で選ぶ', x, y - 6); g.fillStyle = C.askInk; g.font = font(FS.m); g.fillText(wrap(g, c.ask, W - 96)[0], x, y + 36);
+      let fs = FS.s; g.font = font(fs, 'bold'); const pad = 40, gap = 16; let tot = c.picks.reduce((a, p) => a + g.measureText(p.t).width + pad + gap, -gap); if (tot > W - 96) { fs = Math.max(FS.xs, Math.floor(fs * (W - 96) / tot)); g.font = font(fs, 'bold'); }
+      let bx = x; const by = y + 60, bh = 54;
+      for (const p of c.picks) { const bw = g.measureText(p.t).width + pad; g.fillStyle = p.no ? 'rgba(255,255,255,.04)' : 'rgba(255,214,120,.18)'; g.beginPath(); g.roundRect(bx, by, bw, bh, 27); g.fill(); g.strokeStyle = p.no ? 'rgba(255,255,255,.15)' : C.ask; g.lineWidth = 2; g.stroke();
+        g.fillStyle = p.no ? C.dim : C.askInk; g.fillText(p.no ? '✕ ' + p.t : p.t, bx + pad / 2 - (p.no ? 14 : 0), by + bh / 2 + fs * 0.36); pickRects.push([bx / W, by / H, (bx + bw) / W, (by + bh) / H]); bx += bw + gap; } }
+    else if (c.ask) { y = H - 130; g.fillStyle = C.askBg; g.fillRect(x - 12, y - 36, W - 96 + 24, 96); g.fillStyle = C.ask; g.font = font(FS.xs, 'bold'); g.fillText('考えてみよう', x, y - 6); g.fillStyle = C.askInk; g.font = font(FS.m); g.fillText(wrap(g, c.ask, W - 96)[0], x, y + 38); }
     if (c.img && c.img.complete && c.img.naturalWidth) { const iw = 352, ih = Math.min(420, iw * c.img.naturalHeight / c.img.naturalWidth); g.drawImage(c.img, W - 48 - iw, 110, iw, ih);
       if (c.credit) { g.fillStyle = C.dim; g.font = font(FS.xs); wrap(g, '出典：' + c.credit, iw).slice(0, 3).forEach((l, k) => g.fillText(l, W - 48 - iw, 110 + ih + 30 + k * 28)); } }
     if (c.foot) { g.fillStyle = C.dim; g.font = font(FS.xs); g.fillText(c.foot, x, H - 34); }
@@ -51,8 +57,12 @@ export function makePanel(parent0: THREE.Object3D) {
     mesh,
     get open() { return want > 0; },
     get content() { return cur; },
+    /** 板の上の点（uv）が、何番目の選択肢か（なければ -1） */
+    pickAt(uv: { x: number; y: number }) { const u = uv.x, v = 1 - uv.y; return pickRects.findIndex(([a, b, c2, d]) => u >= a && u <= c2 && v >= b && v <= d); },
     /** 板を出す。sec 秒たつと自動で閉じる（0 なら閉じない） */
     show(c: PanelContent, sec = 0, done?: () => void) { cur = c; draw(c); try { const cap = document.getElementById('vrCaption'); if (cap) cap.innerHTML = `<b>${c.tag ?? ''}</b> ${c.title}${c.body ? `<br><span>${c.body}</span>` : ''}`; } catch { /* noop */ } want = 1; holdT = sec; onClose = done ?? null; if (c.img && !c.img.complete) c.img.onload = () => { if (cur === c) draw(c); }; },
+    /** 中身だけ描き直す（閉じたときの知らせはそのまま）。sec を渡すと、閉じるまでの時間を延ばす */
+    refresh(c: PanelContent, sec = 0) { cur = c; draw(c); if (sec) holdT = sec; },
     hide() { if (!want) return; want = 0; cur = null; try { const cap = document.getElementById('vrCaption'); if (cap) cap.textContent = ''; } catch { /* noop */ } const d = onClose; onClose = null; d?.(); },
     /** 毎コマ：頭の正面の少し下へ、ゆっくり追いかける */
     update(dt: number, camera: THREE.Camera) {
