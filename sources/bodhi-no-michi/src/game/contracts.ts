@@ -95,6 +95,8 @@ export interface UI {
   subtitle(text: string, speaker?: string, ms?: number): Promise<void>;
   /** 章の入りの題字（例：序章　山門　― 呼吸 ―）を数秒表示 */
   chapterCard(title: string, sub: string, ms?: number): Promise<void>;
+  /** 旅の道筋を曼荼羅の一枚絵で見せる（done＝いま越えた門の番号） */
+  mandala(done: number, ms?: number): Promise<void>;
   /** 図鑑の 1 画面紹介。閉じたら解決 */
   showZukanCard(id: string): Promise<void>;
   showZukanList(unlocked: string[]): void;

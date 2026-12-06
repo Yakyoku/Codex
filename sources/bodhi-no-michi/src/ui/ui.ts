@@ -424,6 +424,27 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
     await delay(1000);
   }
 
+  // ───────── 旅の道筋（曼荼羅） ─────────
+  // 中央に菩提樹、まわりに九つの門。越えた門は朱の染みで彩られ、いまの門が静かに灯る
+  const ROUTE = ['山門', '阿修羅', '四天王', '不動', '千手', '文殊普賢', '弥勒', '阿弥陀', '大日'];
+  async function mandala(done: number, ms = 6500): Promise<void> {
+    const R = 128, nodes = ROUTE.map((w, i) => { const a = -Math.PI / 2 + i * (Math.PI * 2 / ROUTE.length); return { w, x: Math.cos(a) * R, y: Math.sin(a) * R, i }; });
+    const ring = nodes.map(n => `${n.x.toFixed(1)},${n.y.toFixed(1)}`).join(' ');
+    const svg = `<svg viewBox="-200 -200 400 400" aria-hidden="true">
+      <circle r="${R}" class="bd-mdl-orbit"/><polygon points="${ring}" class="bd-mdl-ring"/>
+      ${nodes.map(n => `<line x1="0" y1="0" x2="${n.x.toFixed(1)}" y2="${n.y.toFixed(1)}" class="bd-mdl-spoke${n.i <= done ? ' is-done' : ''}"/>`).join('')}
+      <g class="bd-mdl-tree"><circle r="40"/><path d="M0 -24 C14 -16 18 -2 0 18 C-18 -2 -14 -16 0 -24Z M0 18 L0 28"/></g>
+      ${nodes.map(n => `<g class="bd-mdl-node${n.i < done ? ' is-done' : n.i === done ? ' is-now' : ''}" transform="translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})"><circle r="27"/><text y="${n.w.length > 3 ? 4 : 6}" style="font-size:${n.w.length > 3 ? 11 : n.w.length > 2 ? 14 : 16}px">${n.w}</text></g>`).join('')}
+    </svg>`;
+    const box = el('div', 'bd-mandala', svg + `<p class="bd-mdl-cap">旅の道 ― ${done < ROUTE.length ? `<b>${ROUTE[done]}</b>を越えた。` : ''}行き着く先は、中央の菩提樹の下</p>`);
+    root.appendChild(box);
+    void box.offsetWidth; box.classList.add('is-on');
+    await delay(ms);
+    box.classList.remove('is-on');
+    await delay(900);
+    box.remove();
+  }
+
   // ───────── 知らせ ─────────
   const toastEl = el('div', 'bd-toast', '<span></span>');
   const toastTx = toastEl.firstElementChild as HTMLElement;
@@ -820,7 +841,7 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
   });
 
   return {
-    showTitle, hideTitle, showLoading, hideLoading, setHud, subtitle, chapterCard,
+    showTitle, hideTitle, showLoading, hideLoading, setHud, subtitle, chapterCard, mandala,
     showZukanCard, showZukanList, showInka, showVirtueTree, showChapterSelect, showSettings,
     showPause, hidePause, setPhotoMode, wash, toast, fatal,
     get anyModalOpen() { return anyModal(); },

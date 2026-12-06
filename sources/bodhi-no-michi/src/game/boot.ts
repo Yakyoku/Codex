@@ -131,8 +131,7 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
     else if (ch1) await ui.chapterCard('第一章　了', '題字の「章を選ぶ」から、第二章「四天王 ― 持戒」へ進めます', 5200);
     else await ui.chapterCard('序章　了', '題字の「章を選ぶ」から、第一章「阿修羅 ― 忍辱」へ進めます', 5200);
     // 旅の道筋：いまどこにいて、どこへ向かうのか
-    const hl = (w: string, on: boolean) => on ? `<b style="color:var(--shu)">${w}</b>` : w;
-    await ui.subtitle(`${hl('山門', chN === 0)} ― ${hl('阿修羅', ch1)} ― ${hl('四天王', chN === 2)} ― ${hl('不動明王', chN === 3)}<br>${hl('千手観音', chN === 4)} ― ${hl('文殊・普賢', chN === 5)} ― ${hl('弥勒', chN === 6)}<br>${hl('阿弥陀', chN === 7)} ― 大日 ― 菩提樹の下`, '旅の道', 6500);
+    await ui.mandala(chN);
     await ui.wash(true, 1200);
     location.href = location.pathname + (chN ? '' : location.search.replace(/[?&](auto|bot)=[^&]*/g, ''));
   }
@@ -213,7 +212,7 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
   const api = {
     game, stage, save: () => save, fps: () => fps, info: () => stage.info(),
     state: () => ({ scr, mode: game.mode, phase: game.phase, inka: +game.inka.toFixed(2), mind: +game.mind.toFixed(2), body: +game.body.toFixed(2), pos: game.monk.pos.toArray().map(v => +v.toFixed(1)), stats: game.stats, time: +game.time.toFixed(1), ...('anger' in game ? { anger: +(game as unknown as { anger: number }).anger.toFixed(2), angerLog: (game as unknown as { angerLog: unknown }).angerLog } : {}), ...('petals' in game ? { petals: (game as unknown as { petals: number }).petals, given: (game as unknown as { given: number }).given, petalLog: (game as unknown as { petalLog: unknown }).petalLog } : {}), ...('lamp' in game ? { lamp: +(game as unknown as { lamp: number }).lamp.toFixed(2), lampLog: (game as unknown as { lampLog: unknown }).lampLog } : {}), ...('beads' in game ? { beads: (game as unknown as { beads: number }).beads, preceptLog: (game as unknown as { preceptLog: unknown }).preceptLog } : {}), fps: +fps.toFixed(0), ...stage.info() }),
-    begin, pause,
+    begin, pause, ui,
   };
   (window as unknown as { __game: typeof api }).__game = api;
   if (q.get('bot') === '1') game.bot = true;

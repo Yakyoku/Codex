@@ -1269,3 +1269,23 @@ html, body {
 .bd-wash-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: none; fill: var(--paper); }
 .bd-washlayer.is-svg.is-busy { -webkit-mask-image: none; mask-image: none; background: none; }
 .bd-washlayer.is-svg.is-busy .bd-wash-svg { display: block; }
+
+/* 旅の道筋（曼荼羅） */
+.bd-mandala { position: absolute; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: radial-gradient(closest-side, rgba(var(--paper-rgb), 0.96), rgba(var(--paper-rgb), 0.86) 70%, rgba(var(--paper-rgb), 0.6)); opacity: 0; transition: opacity 0.9s ease; pointer-events: none; }
+.bd-mandala.is-on { opacity: 1; }
+.bd-mandala svg { width: min(78vmin, 520px); height: min(78vmin, 520px); }
+.bd-mdl-orbit { fill: none; stroke: rgba(181, 67, 46, 0.08); stroke-width: 22; }
+.bd-mdl-ring { fill: none; stroke: rgba(var(--ink-rgb), 0.3); stroke-width: 1.2; stroke-dasharray: 3 5; }
+.bd-mdl-spoke { stroke: rgba(var(--ink-rgb), 0.18); stroke-width: 1; }
+.bd-mdl-spoke.is-done { stroke: rgba(181, 67, 46, 0.45); stroke-width: 1.6; }
+.bd-mdl-tree circle { fill: rgba(122, 150, 110, 0.22); stroke: rgba(var(--ink-rgb), 0.5); stroke-width: 1.4; }
+.bd-mdl-tree path { fill: rgba(96, 128, 86, 0.55); stroke: rgba(var(--ink-rgb), 0.6); stroke-width: 1.2; }
+.bd-mdl-node circle { fill: rgba(var(--paper-rgb), 0.95); stroke: rgba(var(--ink-rgb), 0.45); stroke-width: 1.4; }
+.bd-mdl-node text { text-anchor: middle; fill: rgba(var(--ink-rgb), 0.55); font-weight: 600; letter-spacing: 0.04em; }
+.bd-mdl-node.is-done circle { fill: rgba(181, 67, 46, 0.2); stroke: var(--shu); }
+.bd-mdl-node.is-done text { fill: var(--ink); }
+.bd-mdl-node.is-now circle { fill: rgba(181, 67, 46, 0.12); stroke: var(--shu); stroke-width: 2.4; animation: bd-mdl-now 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.bd-mdl-node.is-now text { fill: var(--shu); }
+@keyframes bd-mdl-now { 0%, 100% { fill: rgba(181, 67, 46, 0.1); } 50% { fill: rgba(181, 67, 46, 0.42); } }
+.bd-mdl-cap { margin: 0; font-size: clamp(15px, 2.6vmin, 21px); letter-spacing: 0.18em; text-shadow: 0 0 6px var(--paper); text-align: center; padding: 0 16px; max-width: 92vw; box-sizing: border-box; }
+.bd-mdl-cap b { color: var(--shu); }
