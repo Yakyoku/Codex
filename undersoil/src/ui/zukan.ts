@@ -9,6 +9,7 @@ import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SPECIES, type Species } from '../game/species';
 import { makeModel } from './zukanModel';
+import { openZoomTrip } from './zoomTrip';
 import SOUNDS from '../data/sounds.json';
 
 const KEY = 'undersoil.zukan';
@@ -61,12 +62,14 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
       <h4>菌糸が伸びる（本物の時間の経過）</h4><div class="zk-tl" style="background-image:url(${base}photos/amf-1.webp)"></div><input type="range" min="0" max="2" step="1" value="0" data-tl><span class="zk-tlv">0 時間</span>
       <small>位相差顕微鏡、目盛り 0.1 mm。Richter et al. 2024, Lab on a Chip, Fig. 2a（一部を切り抜き）/ CC BY 3.0。12 時間で 約 0.2 mm 伸びている（図からの目測）</small></div>`;
   const render = () => {
-    dlg.innerHTML = `<div class="zk-head"><h2>図鑑（ずかん）<small>${ORDER.filter((id) => met.has(id)).length} / ${ORDER.length}</small></h2>${ORDER.every((id) => met.has(id)) ? '<button type="button" class="btn primary" data-year>図鑑完成のごほうび：土の一年を見る</button>' : ''}<button type="button" class="btn" data-close>とじる</button></div>
+    dlg.innerHTML = `<div class="zk-head"><h2>図鑑（ずかん）<small>${ORDER.filter((id) => met.has(id)).length} / ${ORDER.length}</small></h2>${ORDER.every((id) => met.has(id)) ? '<button type="button" class="btn primary" data-year>図鑑完成のごほうび：土の一年を見る</button>' : ''}<button type="button" class="btn" data-zoom>ズームの旅</button><button type="button" class="btn" data-close>とじる</button></div>
       <div class="zk-body"><nav class="zk-list">${list()}</nav>
       <section class="zk-main">${SPECIES[cur]?.spect ? `<div class="zk-3d zk-voice">${met.has(cur) ? `<img src="${base}${SPECIES[cur].spect}" alt=""><button type="button" class="btn primary" data-play>▶ 本物の声を聞く</button><span class="zk-hint">声の絵（横が時間、たてが音の高さ）。出典は「本物に会うには」と同じ一覧（Docs/LICENSES.md）</span>${recOf(cur)}` : '<span class="zk-hint">地上で声を聞くと、登録されます</span>'}</div>` : `<div class="zk-3d"><canvas></canvas><span class="zk-hint">${met.has(cur) ? '指やマウスで回せます' : '輪郭（りんかく）だけ表示しています'}</span></div>`}<div class="zk-text">${detail(SPECIES[cur])}${extras(cur)}</div></section></div>`;
     dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());
     // 2026-12-05：紹介カードで、はじめの予想をまちがえた問いは、図鑑でもう一度選んで答え直せる（正解まで）
     { const rt = dlg.querySelector('.zk-retry'), k = askOf(cur); if (rt && k) mountPick(rt, cur, k, () => {}, () => { rt.querySelector('em')?.remove(); dlg.querySelector(`.zk-item[data-id="${cur}"] .zk-miss`)?.remove(); }); }
+    // 2026-12-06：ズームの旅（クマムシから細菌まで、10 分の 1 ずつ）。図鑑を閉じてから開き、旅を閉じるまで本体の描画は止めたまま
+    dlg.querySelector('[data-zoom]')?.addEventListener('click', () => { dlg.close(); openZoomTrip(base, onOpenChange); });
     dlg.querySelector('[data-year]')?.addEventListener('click', () => { dlg.close(); window.dispatchEvent(new CustomEvent('undersoil:year')); });
     { const pb = dlg.querySelector<HTMLButtonElement>('[data-play]'); let au: HTMLAudioElement | null = null;
       pb?.addEventListener('click', () => { const sp = SPECIES[cur]; if (!sp?.sound) return; au?.pause(); au = new Audio(base + sp.sound); void au.play(); });

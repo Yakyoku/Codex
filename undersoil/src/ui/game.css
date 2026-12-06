@@ -342,3 +342,24 @@ body:has(.s2-ink:not([hidden])) .s2-meet { display: none; }
 .zk-retry small { display: block; color: var(--ink-soft); } .zk-retry .ask-ok { display: block; color: var(--leaf); font-weight: 700; }
 .zk-item .zk-miss { font-style: normal; display: inline-grid; place-items: center; width: 1.2em; height: 1.2em; margin-left: .35em; border-radius: 50%; background: var(--gold); color: #1a140c; font-size: .75em; font-weight: 700; vertical-align: .1em; }
 .res-ask { margin: 10px 0 0; color: var(--ink-soft); } .res-ask b { color: var(--leaf); font-size: 1.15em; }
+/* ズームの旅（2026-12-06） */
+dialog.zoomtrip { background: rgba(14, 11, 8, .98); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-l); padding: 14px 16px; width: min(64em, 96vw); height: min(46em, 94vh); font-size: var(--fs-m); display: flex; flex-direction: column; gap: 10px; }
+dialog.zoomtrip:not([open]) { display: none; }
+dialog.zoomtrip::backdrop { background: rgba(0, 0, 0, .6); }
+.zt-head { display: flex; justify-content: space-between; align-items: center; } .zt-head h2 { margin: 0; font-weight: 500; letter-spacing: .15em; } .zt-head small { color: var(--dim); font-size: max(10px, .85em); margin-left: .6em; letter-spacing: .03em; }
+.zt-view { position: relative; flex: 1 1 0; min-height: 160px; border-radius: var(--r-m, 10px); overflow: hidden; border: 1px solid var(--line); }
+.zt-view canvas { width: 100%; height: 100%; display: block; }
+.zt-labels { position: absolute; inset: 0; pointer-events: none; }
+.zt-tag { position: absolute; left: 0; top: 0; padding: 2px 8px; border-radius: 99px; background: rgba(14, 11, 8, .78); color: var(--ink); font-size: var(--fs-s); white-space: nowrap; transition: opacity .3s; }
+.zt-scale { position: absolute; left: 14px; bottom: 12px; display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-s); color: var(--ink); text-shadow: 0 1px 3px #000; }
+.zt-scale i { display: block; height: 5px; background: var(--ink); border-radius: 2px; box-shadow: 0 1px 3px #000; }
+.zt-width { position: absolute; right: 12px; top: 10px; padding: 3px 10px; border-radius: 99px; background: rgba(14, 11, 8, .78); font-size: var(--fs-s); color: var(--hero); }
+.zt-cap { flex: 0 1 auto; min-height: 0; overflow: auto; }
+.zt-head .btn { white-space: nowrap; } @media (max-width: 560px) { .zt-head small { display: block; margin: .2em 0 0; } dialog.zoomtrip { padding: 10px; } }
+.zt-cap h3 { margin: .2em 0; font-weight: 500; letter-spacing: .08em; } .zt-text { margin: 0 0 .5em; color: var(--ink-soft, var(--ink)); line-height: 1.6; }
+.zt-steps { display: flex; gap: 6px; } .zt-steps i { font-style: normal; font-size: var(--fs-s); padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--dim); } .zt-steps i.on { border-color: var(--hero); color: var(--hero); } .zt-steps i.done { color: var(--leaf); }
+.zt-ask { padding: 8px 12px; border-radius: 10px; background: rgba(111, 214, 207, .08); border: 1px solid rgba(111, 214, 207, .3); } .zt-ask b { color: var(--hero); } .zt-ask p { margin: .3em 0; }
+.zt-pick { display: flex; gap: 8px; flex-wrap: wrap; } .zt-opt { min-height: 40px; padding: 6px 18px; }
+.zt-opt.no { opacity: .45; text-decoration: line-through; } .zt-opt.no::before { content: '✕ '; } .zt-opt.yes { border-color: var(--leaf); color: var(--leaf); opacity: 1; }
+.zt-ask .zt-ok { display: block; color: var(--leaf); }
+.zt-nav { display: flex; justify-content: space-between; flex: 0 0 auto; } .zt-nav .btn:disabled { opacity: .4; }
