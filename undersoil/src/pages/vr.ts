@@ -18,7 +18,7 @@ import { makeEncounters } from '../game/encounters';
 import { makeQuest } from '../game/quest';
 import { SPECIES } from '../game/species';
 import { makeModel } from '../ui/zukanModel';
-import { askOf, introMode, narrate, setMiss } from '../ui/card';
+import { addOk, askOf, introMode, narrate, setMiss } from '../ui/card';
 import PHOTOS from '../data/photos.json';
 import SOUNDS from '../data/sounds.json';
 
@@ -160,7 +160,7 @@ async function main() {
     if (zkOpen) { if (hit.uv.x < 0.33) { zkI--; showZukan(); } else if (hit.uv.x > 0.67) { zkI++; showZukan(); } else { zkOpen = false; panel.hide(); } }
     else if (vrPick && panel.content === vrPick.content && panel.pickAt(hit.uv) >= 0) { const vp = vrPick, o = vp.picks[panel.pickAt(hit.uv)], c0 = panel.content!;
       if (!o.ok) { if (!o.no) { o.no = true; if (!vp.wrong) setMiss(vp.id, true); vp.wrong = true; } panel.refresh({ ...c0 }, 14); vp.content = panel.content; }
-      else { if (!vp.wrong) setMiss(vp.id, false); vrPick = null; panel.refresh({ ...c0, picks: undefined, ask: undefined, body: `○ そのとおり！　${vp.a}` }, 14); let sy = true; try { sy = localStorage.getItem('undersoil.say') !== 'off'; } catch { /* noop */ } if (sy) narrate(`そのとおり。${vp.a}`); } }
+      else { if (!vp.wrong) { setMiss(vp.id, false); addOk(vp.id); } vrPick = null; panel.refresh({ ...c0, picks: undefined, ask: undefined, body: `○ そのとおり！　${vp.a}` }, 14); let sy = true; try { sy = localStorage.getItem('undersoil.say') !== 'off'; } catch { /* noop */ } if (sy) narrate(`そのとおり。${vp.a}`); } }
     else { panel.hide(); try { speechSynthesis.cancel(); } catch { /* noop */ } }
     return true; };
   let vrPick: { id: string; a: string; picks: { t: string; ok: boolean; no: boolean }[]; wrong: boolean; content: unknown } | null = null;

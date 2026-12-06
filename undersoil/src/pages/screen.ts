@@ -18,7 +18,7 @@ import { makeTools } from '../game/tools';
 import { makeQuest } from '../game/quest';
 import { makeSizes } from '../ui/sizes';
 import { makeNotebook, saveSong, songDots, songKey, TASKS, markTask, tasksDone, saveRec } from '../ui/notebook';
-import { foundSet, markFound } from '../ui/card';
+import { foundSet, markFound, okSet, missSet } from '../ui/card';
 import { makeZukan } from '../ui/zukan';
 import { makeEncounters } from '../game/encounters';
 import { SPECIES } from '../game/species';
@@ -286,7 +286,7 @@ async function main() {
     result.innerHTML = `<h2>今回（こんかい）の記録（きろく）</h2><p class="nb-lead">種が目を覚まし、地上で芽が開きました。</p>
       <div class="res-grid"><div><b>${st.pours}</b><span>水をまいた回数</span></div><div><b>${st.links}</b><span>つないだ水の橋</span></div><div><b>${st.awakened}</b><span>目覚めた区画（12 のうち）</span></div><div><b>${st.sugars}</b><span>置いた糖のしずく</span></div><div><b>${carried}</b><span>菌糸で運ばれた細菌</span></div><div><b>${n}</b><span>出会った生き物（7 のうち）</span></div><div><b>${tools.wind === 'done' ? (st.windSurvived ? '○' : '△') : '—'}</b><span>乾きの風</span></div></div>
       ${goalsHtml}
-      ${bsong.song.length ? `<div class="res-song"><b>自分の土の歌</b><span>つないだ水の橋の順に、音が並んでいます ${songDots(bsong.song)}</span>${songKey()}<div><button type="button" class="btn primary" data-play>▶ 聞く</button><button type="button" class="btn" data-keep>観察ノートに残す</button></div></div>` : ''}
+      ${(() => { const ok = okSet().size, miss = missSet().size; return ok + miss ? `<p class="res-ask">考えてみよう：1 回目の予想で正解 <b>${ok}</b> 問${miss ? `　／　もう一度の問い ${miss} 問（観察ノートで答え直せます）` : ''}</p>` : ''; })()}${bsong.song.length ? `<div class="res-song"><b>自分の土の歌</b><span>つないだ水の橋の順に、音が並んでいます ${songDots(bsong.song)}</span>${songKey()}<div><button type="button" class="btn primary" data-play>▶ 聞く</button><button type="button" class="btn" data-keep>観察ノートに残す</button></div></div>` : ''}
       <div class="res-card"><button type="button" class="btn" data-card>記録カードを画像で保存</button></div>
       <div class="res-again"><b>ちがう条件で、もう一度</b><div><button type="button" class="btn" data-cond="summer">夏の乾き（むずかしい）</button><button type="button" class="btn" data-cond="rain">雨のあと（じっくり観察）</button>${COND ? '<button type="button" class="btn" data-cond="">ふつうの春</button>' : ''}</div></div>
       <div class="nb-actions"><button type="button" class="btn primary" data-nb>観察ノートを見る</button><button type="button" class="btn" data-close>とじる</button></div>`;
@@ -306,6 +306,8 @@ async function main() {
     result.querySelector('[data-play]')?.addEventListener('click', () => { audio.start(); audio.playSong(bsong.song); });
     result.querySelector('[data-keep]')?.addEventListener('click', (e) => { const b = e.currentTarget as HTMLButtonElement; b.disabled = true; b.textContent = saveSong(bsong.song) ? 'ノートに残しました' : '残せませんでした'; });
     result.querySelector('[data-close]')!.addEventListener('click', () => result.close()); result.querySelector('[data-nb]')!.addEventListener('click', () => { result.close(); notebook.open(); }); result.showModal(); };
+  // 確認用：結果の画面をすぐ出す
+  W.__showResult = showResult;
   // 気づきを送る：その場の位置と一言を、Netlify のフォーム（feedback）で届ける
   $('fb').addEventListener('click', async () => { const note = prompt('気になった所・気づいたことを書いてください'); if (!note) return;
     const info = `mode=${mode} tier=${tier} gpu=${isWebGPU ? 'webgpu' : 'webgl2'} pos=${camera.position.toArray().map((v) => v.toFixed(1)).join(',')} cell=${world.cellAt(camera.position)} scr=${innerWidth}x${innerHeight}`;
