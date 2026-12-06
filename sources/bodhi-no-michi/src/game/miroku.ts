@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { blotMaterial } from '../engine/watercolor';
 import { Prologue, N_CALM, N_RECEIVE_U, N_PALM, N_SWEEP, N_STOMP } from './prologue';
 import { buildMiroku, mirokuGroundY, type MirokuScene } from '../scenes/miroku';
-import { createMonk, createNio, createBodhi, BODHI_STAND, BODHI_ARM, MONK_IDLE } from './actors';
+import { createMonk, createNio, createBodhi, BODHI_STAND, BODHI_ARM, MONK_IDLE, MIROKU_SEAT, mirokuStool } from './actors';
 import type { Pose } from '../engine/humanoid';
 import type { PrologueScene } from '../scenes/prologue';
 import type { InputState, HudState } from './contracts';
@@ -23,6 +23,13 @@ export class MirokuChapter extends Prologue {
   private empty: Deity | null = null; private moved = false; private lastPs = '';
   still = 0; private still0 = 0; stillLog = { empty: 0, still: 0, moved: 0 };
   private get d(): Deity { return this.nio[0]; }
+  /** 半跏の腰掛け。章の始まりと印可のときだけ、師はこれに腰かけて思惟する */
+  private stool!: THREE.Group;
+  private sitDown(on: boolean): void {
+    const h = this.d.h;
+    if (on) { const f = new THREE.Vector3(Math.sin(h.yaw), 0, Math.cos(h.yaw)); this.stool.position.copy(h.pos).addScaledVector(f, -0.08 * h.scale).setY(this.d.h.groundY(h.pos.x, h.pos.z)); this.stool.rotation.y = h.yaw; }
+    this.stool.visible = on; h.seat = on ? MIROKU_SEAT : null;
+  }
 
   override update(rdt: number, inp: InputState): void {
     super.update(rdt, inp);
@@ -126,6 +133,7 @@ export class MirokuChapter extends Prologue {
     };
     const m = mr as unknown as Deity['h']; m.kind = 'a';
     mr.target = BODHI_STAND('miroku', 0);
+    this.stool = mirokuStool(); root.add(this.stool);
     this.nio = [mk(m, home, true), mk(spare, far.clone(), false)];
     (this as unknown as { burst: unknown }).burst = [0xb79ab4, 0xf0d0b8, 0xd9b45a].map(col => {
       const n = 36, mat = blotMaterial({ color: col, opacity: 0.9, soft: 0.45, edge: 0.6, billboard: true });
@@ -145,6 +153,7 @@ export class MirokuChapter extends Prologue {
     this.still = 0; this.empty = null; this.tutSweep = true;
     this.monk.place(0, 10.5, Math.PI); this.camYaw = 0; this.camPitch = 0.16; this.checkpointDone = true;
     this.audio.playChapter('miroku'); this.audio.setPhase(0);
+    this.d.h.place(this.d.home.x, this.d.home.z, 0); this.sitDown(true);
     this.setHint('雲の上の宮殿。思惟の師が待つ');
   }
 
@@ -169,6 +178,7 @@ export class MirokuChapter extends Prologue {
   protected override async beginPhase(n: number): Promise<void> {
     this.phase = n; this.mode = 'trial'; this.inka = 0; this.empty = null; this.still0 = this.still;
     this.audio.setPhase(n);
+    if (this.d.h.seat) this.sitDown(false);   // 立ち上がって、手合わせへ
     const d = this.d; d.active = true; d.st = 'approach'; d.t = 0; d.pat = 0; d.spam = 0; d.cool = 1.6;
     this.nio[1].active = false; this.nio[1].st = 'rest';
     this.phaseName = ['', '第一段　思惟 ― 手を観る', '第二段　坐 ― 空の手', '第三段　定 ― 動かずに、間に合う'][n];
@@ -195,7 +205,9 @@ export class MirokuChapter extends Prologue {
     const toM = new THREE.Vector3(mk.x - h.x, 0, mk.z - h.z).normalize(), side = new THREE.Vector3(-toM.z, 0, toM.x);
     const P = (v: THREE.Vector3): [number, number, number] => [v.x, v.y, v.z];
     void this.cineTo(P(mk.clone().addScaledVector(toM, 2.4).addScaledVector(side, 1.2).setY(1.3)), P(mk.clone().addScaledVector(toM, 1.8).addScaledVector(side, 0.6).setY(1.2)), P(h.clone().setY(3.6)), P(h.clone().setY(3.9)), 4.6);
-    await this.wait(1.4);
+    await this.wait(0.6);
+    this.sitDown(true);   // 思惟の座に戻る
+    await this.wait(0.8);
     this.monk.yaw = Math.atan2(h.x - mk.x, h.z - mk.z); this.ps = 'pray';
     await this.wait(1.8);
     await this.ui.subtitle('五十六億七千万年。<br>わたしが待つ時の長さだ。', NAME, 4800);

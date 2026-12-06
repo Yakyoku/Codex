@@ -384,6 +384,19 @@ export const BODHI_ARM = (kind: BodhiKind, move: string, w: number, s: number, s
   };
   return {};
 };
+/** 弥勒の半跏：円い腰掛け（裳懸座）に腰かけ、左足を下ろし、右足首を左膝に乗せる。seat に渡す値と、腰掛けの造形 */
+export const MIROKU_SEAT = { seatY: 0.62, legs: { thighL: [-1.5, 0, 0.1], shinL: [1.5, 0, 0], footL: [0, 0, 0], thighR: [-1.4, -0.5, -0.6], shinR: [2.4, 0, 0.4], footR: [0, 0, 0] } } as NonNullable<Humanoid['seat']>;
+export function mirokuStool(): THREE.Group {
+  const g = new THREE.Group();
+  const wood = wcMaterial({ tint: 0x6a5240, noiseScale: 2, dens: [1.5, 1.0, 0.45], mottle: 0.7, grain: 0.5, dry: 0.3, line: 0.9, rim: 0.4 });
+  const cloth = wcMaterial({ tint: 0xb8a8c8, noiseScale: 1.6, bands: [0.4, 0.72], dens: [1.4, 1.0, 0.5], mottle: 0.5, grain: 0.3, dry: 0.15, line: 0.8, rim: 0.5 });
+  const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.38, 0.14, 28), cloth); seat.position.y = 0.47; g.add(seat);
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.44, 0.4, 28), wood); drum.position.y = 0.2; g.add(drum);
+  // 裳が腰掛けに垂れかかる（裳懸座）：前に垂れる布
+  const drape = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.47, 0.3, 28, 1, true, -1.1, 2.2), cloth); drape.position.y = 0.33; g.add(drape);
+  g.scale.setScalar(BODHI_SCALE);
+  return g;
+}
 /** 弥勒の思惟の手：右の指先をそっと頬に寄せ、左手は下ろして膝の上のように前へ。首をわずかに傾ける */
 export const MIROKU_THINK = (s: number): Pose => {
   const b = Math.sin(s * 0.6);

@@ -22,6 +22,8 @@ export class Humanoid {
   rate = 12;                 // 姿勢を寄せる速さ
   private cur = new Map<BoneName, number[]>(); private vel3 = new Map<BoneName, number[]>(); private breathT = Math.random() * 6;
   hipDrop = 0; hipLean = 0;  // 腰の沈みと前傾（姿勢から指定）
+  /** 腰かける姿：脚の骨の向きを直接与え（足の IK を止める）、腰の高さを seatY（造形の座標）にする。null で歩く脚に戻る */
+  seat: { seatY: number; legs: Partial<Record<'thighL' | 'thighR' | 'shinL' | 'shinR' | 'footL' | 'footR', [number, number, number]>> } | null = null;
   lift = 0;                  // 体全体の浮き（跳ぶとき）
   mats: THREE.ShaderMaterial[] = [];
   private feet: Foot[];
@@ -123,11 +125,13 @@ export class Humanoid {
     const legMax = this.thighLen + this.shinLen;
     const drop = Math.max(0, spread - this.hipW * 2.6) * 0.22 + this.hipDrop;
     const fy = (this.feet[0].pos.y + this.feet[1].pos.y) / 2 - this.pos.y;
-    hips.position.y += ((rest[1] - drop + Math.min(0, fy / sc) * 0.5) - hips.position.y) * Math.min(1, dt * 10);
+    const hy = this.seat ? this.seat.seatY : rest[1] - drop + Math.min(0, fy / sc) * 0.5;
+    hips.position.y += (hy - hips.position.y) * Math.min(1, dt * 10);
     hips.position.z += (rest[2] + this.hipLean - hips.position.z) * Math.min(1, dt * 10);
     this.root.updateMatrixWorld(true);
-    // 脚のIK
-    for (const f of this.feet) {
+    // 脚のIK（腰かけているときは、与えた向きをそのまま使う）
+    if (this.seat) for (const n of ['thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR'] as const) { const e = this.seat.legs[n] ?? [0, 0, 0]; this.rig.bones[n].quaternion.setFromEuler(_e.set(e[0], e[1], e[2], 'XYZ')); }
+    else for (const f of this.feet) {
       const L = f.side > 0;
       const thigh = this.rig.bones[L ? 'thighL' : 'thighR'], shin = this.rig.bones[L ? 'shinL' : 'shinR'], foot = this.rig.bones[L ? 'footL' : 'footR'];
       // 目標（足首）を腰のローカルへ
