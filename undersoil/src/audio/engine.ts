@@ -175,7 +175,7 @@ export function createAudio(): AudioEngine {
       const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.7 * v, t + 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
       const am = ctx.createGain(); am.gain.value = 0.5; const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.setValueAtTime(18, t); lfo.frequency.linearRampToValueAtTime(9, t + 1.4); const lg = ctx.createGain(); lg.gain.value = 0.5; lfo.connect(lg).connect(am.gain);
       src.connect(bp).connect(am).connect(g).connect(under); src.start(t); src.stop(t + 1.6); lfo.start(t); lfo.stop(t + 1.6);
-      creakN = Math.min(ROOTM.length, creakN + 1); ROOTM.slice(0, creakN).forEach((f, i) => piano(f, t + 1.4 + i * 0.5, 0.1 * (0.6 + v * 0.4), 4));   // きしみのあとに、根の旋律（段ごとに 1 音ずつ長く）
+      creakN = Math.min(ROOTM.length, creakN + 1); ROOTM.slice(0, creakN).forEach((f, i) => piano(f, t + 1.4 + i * 0.5, 0.13 * (0.6 + v * 0.4), 4));   // きしみのあとに、根の旋律（段ごとに 1 音ずつ長く）
     },
     playSong(zs) {
       if (!ctx || !zs.length) return 0; const t = ctx.currentTime + 0.1, step = 0.36;
@@ -197,9 +197,9 @@ export function createAudio(): AudioEngine {
     chime() {
       // 新しい生き物の紹介：短く上品な2音（鐘のような倍音）
       if (!ctx) return; const t = ctx.currentTime;
-      [[880, 0], [1318.5, 0.16]].forEach(([f, dt]) => bell(f, t + dt, 0.12, 2.2, sfx));
+      [[880, 0], [1318.5, 0.16]].forEach(([f, dt]) => bell(f, t + dt, 0.095, 2.2, sfx));
     },
-    // 2026-12-07：効果音の大きさを数で測ってそろえた（scripts/check-sfx-loudness.mjs）。水をまく音を少し上げ、根のきしむ音を約 3 dB 上げ、つながる音を約 2.5 dB 下げた。まちがいの音は正解の音より少し小さく（責めない）
+    // 2026-12-07：効果音の大きさを数で測ってそろえた（scripts/check-sfx-loudness.mjs）。水をまく音を少し上げ、根のきしむ音（あとの根の旋律も）を上げ、つながる音・新しい生き物の音を約 2 dB 下げた。まちがいの音は正解の音より少し小さく（責めない）
     fx(kind) {
       if (!ctx) return; const t = ctx.currentTime;
       if (kind === 'pour') { for (let k = 0; k < 4; k++) bell(1100 + Math.random() * 900, t + k * 0.06 + Math.random() * 0.03, 0.09, 0.35, sfx); }          // ぽたぽたと落ちる水

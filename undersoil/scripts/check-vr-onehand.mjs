@@ -20,6 +20,11 @@ ok(`右スティックを前に倒すと進む（${moved.toFixed(2)} 動いた�
 await stick(1, 0); await page.waitForTimeout(3000); await stick(0, 0); await page.waitForTimeout(1500); const p2 = await pos();
 ok(`右スティックを右に倒すと向きが変わる（${((p2[3] - p1[3]) * 180 / Math.PI).toFixed(0)}°）`, Math.abs(p2[3] - p1[3]) > 0.1);
 const p3 = await pos(); ok('右スティックを左右に倒している間は、前後には進まない', Math.hypot(p3[0] - p2[0], p3[2] - p2[2]) < 0.3);
+// 右の A：菌糸から遠い所では図鑑が開き、もう一度で閉じる。菌糸のそばでは乗る
+const btnA = async () => { await ev(() => window.__xrDevice.controllers.right.updateButtonValue('a-button', 1)); await page.waitForTimeout(2500); await ev(() => window.__xrDevice.controllers.right.updateButtonValue('a-button', 0)); await page.waitForTimeout(2500); };
+await ev(() => { const v = window.__vr; v.rig.position.copy(v.game.world.cellCenter(0)); });
+const farOk = await ev(() => { const v = window.__vr; return v.game.hypha.near(v.rig.position).d > 4; });
+if (farOk) { await btnA(); ok('右の A（菌糸から遠い所）→ 図鑑が開く', await ev(() => window.__vr.zkOpen)); await btnA(); ok('もう一度 A → 図鑑が閉じる', await ev(() => !window.__vr.zkOpen)); }
 for (const s of steps) console.log(s);
 console.log('errors=', JSON.stringify(logs.errors.slice(0, 3)));
 await browser.close(); process.exit(steps.some((s) => s.startsWith('NG')) || logs.errors.length ? 1 : 0);

@@ -176,11 +176,11 @@ async function main() {
   let surfSounds = false, wristSeen = 0, questShown = -1, resultShown = false, zkOpen = false, zkI = 0, zkFlip = true; const padPrev: Record<string, boolean> = {};
   const quest = makeQuest(world, { stats: tools.stats, wind: () => tools.wind, windOk: () => tools.stats.windSurvived, startWind: () => tools.startWind(), retryWind: () => tools.retryWind(), wake: () => game.wake, scanned: () => tools.scans + wristSeen });
   // 2026-12-03：画面版の /stage2/ で出会ったステージ2 の 6 つも、ステージ1 のあとに並べる（登録は画面版と同じ保存場所）
-  const showZukan = () => { const ids = [1, 2].flatMap((st) => Object.keys(SPECIES).filter((id) => met.has(id) && SPECIES[id].stage === st)); if (!ids.length) { panel.show({ tag: '図鑑', title: 'まだ誰にも会っていません', body: '土の中を進むと、生き物や土のしくみに出会い、図鑑に登録されます。', foot: '左手の X ボタンで閉じる' }); return; }
+  const showZukan = () => { const ids = [1, 2].flatMap((st) => Object.keys(SPECIES).filter((id) => met.has(id) && SPECIES[id].stage === st)); if (!ids.length) { panel.show({ tag: '図鑑', title: 'まだ誰にも会っていません', body: '土の中を進むと、生き物や土のしくみに出会い、図鑑に登録されます。', foot: '左手の X か右手の A ボタンで閉じる' }); return; }
     zkI = (zkI + ids.length) % ids.length; const s = SPECIES[ids[zkI]]; const ask = askOf(s.id);
     // 2026-12-06：画面版の紹介カードや VR の出会いで、はじめの予想をまちがえた問いは、VR の図鑑でも選び直せる（画面版の図鑑と同じ）
     const zp = ask?.pick && missSet().has(s.id) ? ask.pick.map((t, i) => ({ t, ok: i === 0, no: false })).sort(() => Math.random() - 0.5) : undefined;
-    panel.show({ tag: `図鑑　${zkI + 1} / ${ids.length}${s.stage === 2 ? '　ステージ2（準備中）' : ''}`, title: s.title ?? s.nameJa, sub: s.sci, size: `${s.size}　${s.sizeCompare}`, body: `${s.look ?? s.intro}`, ask: ask?.q, picks: zp, ...((p) => ({ img: p.img, credit: p.credit }))(photoOf(s.id)), foot: '左スティック：ページ　右スティック・右グリップ：模型を回す　X：閉じる　Y：ズームの旅', accent: 'rgba(143,208,255,.7)' }); vrPick = zp && ask ? { id: s.id, a: ask.a, picks: zp, wrong: false, content: panel.content } : null; void zkShowModel(ids[zkI]); };
+    panel.show({ tag: `図鑑　${zkI + 1} / ${ids.length}${s.stage === 2 ? '　ステージ2（準備中）' : ''}`, title: s.title ?? s.nameJa, sub: s.sci, size: `${s.size}　${s.sizeCompare}`, body: `${s.look ?? s.intro}`, ask: ask?.q, picks: zp, ...((p) => ({ img: p.img, credit: p.credit }))(photoOf(s.id)), foot: '左スティック・板の左右を指す：ページ　右スティック・右グリップ：模型を回す　X・A：閉じる　Y：ズームの旅', accent: 'rgba(143,208,255,.7)' }); vrPick = zp && ask ? { id: s.id, a: ask.a, picks: zp, wrong: false, content: panel.content } : null; void zkShowModel(ids[zkI]); };
   // VR の図鑑の 3D（2026-12-03、自己評価「VR 版」）：板の右に、その生き物の模型を浮かべる。右スティックの左右で回り、
   // 右手のグリップをにぎったまま手首をひねると、模型が手と同じだけ回る（手に取って裏側まで見る）。地上の生き物（声の絵）は模型なし
   const zkShowModel = async (id: string) => {
@@ -231,8 +231,8 @@ async function main() {
   const toggleRide = () => {
     const hw = camera.getWorldPosition(new THREE.Vector3());
     if (riding) { riding = false; frame.visible = false; feel('grab'); tools.say('菌糸から降りました'); return; }
-    const n = game.hypha.near(hw); if (n.d > 2.5) { tools.say('菌糸の近くで、左手の引き金を引くと乗れます'); return; }
-    riding = true; rideU = n.u; rideV = 0; frame.visible = true; feel('grab'); tools.say('菌糸に乗りました。左スティックで前後に滑ります');
+    const n = game.hypha.near(hw); if (n.d > 2.5) { tools.say('菌糸の近くで、左手の引き金か右手の A ボタンを押すと乗れます'); return; }
+    riding = true; rideU = n.u; rideV = 0; frame.visible = true; feel('grab'); tools.say('菌糸に乗りました。スティックの前後で滑ります');
   };
   // 移動：左スティックで、頭の向きへなめらかに（速度は控えめ、加減速は穏やか）。右スティックは 30 度ずつ向きを変える
   const vel = new THREE.Vector3(), want = new THREE.Vector3(), head = new THREE.Vector3(), fwd = new THREE.Vector3(), right = new THREE.Vector3(), q = new THREE.Quaternion();
@@ -252,6 +252,8 @@ async function main() {
       for (const src of session.inputSources) { const b = src.gamepad?.buttons; if (!b) continue; const key = (n: number) => `${src.handedness}${n}`, down = (n: number) => { const p = !!b[n]?.pressed, was = !!padPrev[key(n)]; padPrev[key(n)] = p; return p && !was; };
         if (src.handedness === 'left' && down(5) && where === 'soil') { if (zoomVR.active) zoomVR.close(); else { zkOpen = false; void zoomVR.open(); } feel('grab'); }
         if (src.handedness === 'left' && down(4)) { zkOpen = !zkOpen; if (zkOpen) showZukan(); else panel.hide(); feel('grab'); }
+        // 2026-12-07：右手だけでも遊べるように、右の A は「菌糸の近くなら乗る・降りる、そうでなければ図鑑を開く・閉じる」
+        if (src.handedness === 'right' && down(4) && where === 'soil' && !zoomVR.active) { const n = game.hypha.near(camera.getWorldPosition(new THREE.Vector3())); if (riding || n.d <= 2.5) toggleRide(); else { zkOpen = !zkOpen; if (zkOpen) showZukan(); else panel.hide(); feel('grab'); } }
         if (src.handedness === 'right' && down(5)) { if (zoomVR.active) zoomVR.close(); if (zkOpen) zkOpen = false; panel.hide(); try { speechSynthesis.cancel(); } catch { /* noop */ } } }
       // 右スティックを押しこむと、目の高さを合わせ直す（座っていても立っていても、粒のすき間で見やすい高さに）
       for (const src of session.inputSources) { const b = src.gamepad?.buttons; if (src.handedness !== 'right' || !b) continue; const p = !!b[3]?.pressed, was = !!padPrev['right3']; padPrev['right3'] = p;
