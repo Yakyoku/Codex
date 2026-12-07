@@ -31,6 +31,9 @@ import { feel } from '../core/haptics';
 import SOUNDS from '../data/sounds.json';
 import { createAudio } from '../audio/engine';
 import { makeHud } from './hud';
+import { startRuby } from '../ui/ruby';
+// 2026-12-07：画面に出る「漢字（よみ）」を、漢字の上の小さなルビにする
+startRuby();
 
 const errors: string[] = [];
 addEventListener('error', (e) => errors.push(e.message));

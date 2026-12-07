@@ -22,6 +22,9 @@ import { makeModel } from '../ui/zukanModel';
 import { addOk, askOf, introMode, missSet, narrate, setMiss } from '../ui/card';
 import PHOTOS from '../data/photos.json';
 import SOUNDS from '../data/sounds.json';
+import { startRuby } from '../ui/ruby';
+// 2026-12-07：画面に出る「漢字（よみ）」を、漢字の上の小さなルビにする
+startRuby();
 
 const errors: string[] = [];
 addEventListener('error', (e) => errors.push(e.message));

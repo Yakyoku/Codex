@@ -14,6 +14,9 @@ import { showCard, hideCard } from '../ui/card';
 import { makeZukan } from '../ui/zukan';
 import { buildMicroscope } from '../game/microscope';
 import { makeFreeControls } from '../game/controls';
+import { startRuby } from '../ui/ruby';
+// 2026-12-07：画面に出る「漢字（よみ）」を、漢字の上の小さなルビにする
+startRuby();
 
 const errors: string[] = []; addEventListener('error', (e) => errors.push(e.message)); addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
 const W = window as unknown as Record<string, unknown>; const $ = (id: string) => document.getElementById(id)!;
