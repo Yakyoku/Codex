@@ -114,6 +114,8 @@ export function createAudio(): AudioEngine {
       sfx = ctx.createGain(); sfx.gain.value = 1.0; sfx.connect(master); sfx.connect(verbIn);
       // 土の中の音は、地面を通して聞こえるので高い音が削れる
       bedBus = ctx.createGain(); bedBus.gain.value = 1; bedBus.connect(master);
+      // 確認スクリプト（check-sfx-loudness）が、音楽と効果音を分けて測れるように、まとめ役の音量のつまみを見えるところに置く
+      (globalThis as unknown as Record<string, unknown>).__audioBus = { music, sfx, bedBus };
       under = ctx.createBiquadFilter(); under.type = 'lowpass'; under.frequency.value = 2600; under.Q.value = 0.3; under.connect(bedBus);
       const loop = (buf: AudioBuffer, gain: number, dest: AudioNode, rate = 1) => { const s = ctx!.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; const g = ctx!.createGain(); g.gain.value = gain; s.connect(g).connect(dest); s.start(); return g; };
       const brown = noiseBuffer(ctx, 6, 'brown'), pink = noiseBuffer(ctx, 5, 'pink'), white = noiseBuffer(ctx, 4, 'white');
@@ -197,13 +199,14 @@ export function createAudio(): AudioEngine {
       if (!ctx) return; const t = ctx.currentTime;
       [[880, 0], [1318.5, 0.16]].forEach(([f, dt]) => bell(f, t + dt, 0.12, 2.2, sfx));
     },
+    // 2026-12-07：効果音の大きさを数で測ってそろえた（scripts/check-sfx-loudness.mjs）。水をまく音を少し上げ（音楽より約 +1.5 dB）、まちがいの音は正解の音より小さくした（責めない）
     fx(kind) {
       if (!ctx) return; const t = ctx.currentTime;
-      if (kind === 'pour') { for (let k = 0; k < 4; k++) bell(1100 + Math.random() * 900, t + k * 0.06 + Math.random() * 0.03, 0.05, 0.35, sfx); }          // ぽたぽたと落ちる水
-      else if (kind === 'link') { [[587.33, 0], [739.99, 0.1], [880, 0.2], [1174.66, 0.32]].forEach(([f, d]) => bell(f, t + d, 0.09, 1.8, sfx)); }           // 上っていく 4 音：つながった
+      if (kind === 'pour') { for (let k = 0; k < 4; k++) bell(1100 + Math.random() * 900, t + k * 0.06 + Math.random() * 0.03, 0.09, 0.35, sfx); }          // ぽたぽたと落ちる水
+      else if (kind === 'link') { [[587.33, 0], [739.99, 0.1], [880, 0.2], [1174.66, 0.32]].forEach(([f, d]) => bell(f, t + d, 0.12, 1.8, sfx)); }           // 上っていく 4 音：つながった
       // 「考えてみよう」の予想（2026-12-06）：正解は明るく上がる 3 音。まちがいは責めない、低くやわらかい 1 音
       else if (kind === 'right') { [[1046.5, 0], [1318.5, 0.08], [1568, 0.16]].forEach(([f, d]) => bell(f, t + d, 0.08, 1.2, sfx)); }
-      else if (kind === 'wrong') { bell(392, t, 0.05, 0.6, sfx); }
+      else if (kind === 'wrong') { bell(392, t, 0.025, 0.6, sfx); }
       else if (kind === 'awake') { [[440, 0], [659.25, 0.18]].forEach(([f, d]) => bell(f, t + d, 0.08, 2.6, sfx)); }
       else { const src = ctx.createBufferSource(); src.buffer = noiseBuffer(ctx, 3, 'pink'); const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(500, t); bp.frequency.linearRampToValueAtTime(1500, t + 1.4); bp.frequency.linearRampToValueAtTime(600, t + 3); bp.Q.value = 0.8;
         const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 1.2); g.gain.linearRampToValueAtTime(0.0001, t + 3); src.connect(bp); bp.connect(g); g.connect(sfx); src.start(t); src.stop(t + 3.1); }   // 吹きこむ風
