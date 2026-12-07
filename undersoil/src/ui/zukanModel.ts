@@ -50,8 +50,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const w = new THREE.Mesh(new THREE.LatheGeometry(pts, 40), physical(0xbfd8e6, { roughness: 0.02, transmission: 0.9, thickness: 0.4, ior: 1.33, transparent: true, opacity: 0.85 })); w.rotation.z = Math.PI / 2; g.add(w);
   } else if (id === 'bacillus-subtilis' || id === 'pseudomonas-fluorescens') {
     const bac = id === 'bacillus-subtilis', R = bac ? 0.4 : 0.36, L = bac ? 3.2 : 2.2;
-    const cellM = physical(bac ? 0x8f8c84 : 0x8e8f74, { roughness: 0.4, transmission: 0.35, thickness: 0.6, transparent: true, opacity: 0.9 });
-    const flagM = new THREE.MeshStandardMaterial({ color: 0x9a988e, roughness: 0.6 });
+    // 2026-12-07：灰色で背景にとけていたので、明るい色に。シュードモナスは、出す色素（ピオベルジン）が紫外線で黄緑に光るのにちなみ、かすかに光らせる
+    const cellM = physical(bac ? 0xc9b98e : 0xb4c49a, { roughness: 0.35, transmission: 0.3, thickness: 0.6, transparent: true, opacity: 0.92, emissive: bac ? 0x000000 : 0x6fd38a, emissiveIntensity: bac ? 0 : 0.18, clearcoat: 0.5 });
+    const flagM = new THREE.MeshStandardMaterial({ color: 0xd6cfbb, roughness: 0.5 });
     const n = bac ? 3 : 1;
     for (let k = 0; k < n; k++) {
       const c = new THREE.Mesh(new THREE.CapsuleGeometry(R, L - 2 * R, 8, 20), cellM); c.rotation.z = Math.PI / 2; c.position.x = (k - (n - 1) / 2) * (L + 0.05); g.add(c);
@@ -61,8 +62,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const pts: THREE.Vector3[] = []; const a = (f / flags) * Math.PI * 2;
         const o = bac ? new THREE.Vector3(c.position.x + (f - 1.5) * 0.5, Math.cos(a) * R, Math.sin(a) * R) : new THREE.Vector3(c.position.x - L / 2, 0, 0);
         for (let i = 0; i <= 30; i++) { const s = i / 30; const d = bac ? new THREE.Vector3(-0.6, Math.cos(a), Math.sin(a)).normalize() : new THREE.Vector3(-1, 0, 0);
-          pts.push(o.clone().addScaledVector(d, s * (bac ? 3 : 5)).add(new THREE.Vector3(0, Math.sin(s * 14 + f) * 0.18 * s, Math.cos(s * 14 + f) * 0.18 * s))); }
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.025, 5), flagM));
+          pts.push(o.clone().addScaledVector(d, s * (bac ? 3 : 5)).add(new THREE.Vector3(0, Math.sin(s * 8 + f) * 0.24 * Math.min(1, s * 3), Math.cos(s * 8 + f) * 0.24 * Math.min(1, s * 3)))); }
+        // べん毛はなめらかなバネ形に（太さも少し上げて、小さな画面でも見えるように）
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.035, 6), flagM));
       }
     }
   } else if (id === 'colpoda') {
@@ -88,10 +90,18 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     g.add(new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), wall));
     const lip = physical(0xe6cf8c, { roughness: 0.2 }); const r = makeRngZ(5);
     for (let i = 0; i < 90; i++) { const v = new THREE.Vector3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1); if (v.length() > 1) continue; const m = new THREE.Mesh(new THREE.SphereGeometry(0.08 + r() * 0.04, 10, 8), lip); m.position.copy(v.multiplyScalar(0.8)); g.add(m); }
-    const hy = physical(0xe0dccb, { roughness: 0.2, transmission: 0.7, thickness: 0.1, transparent: true, opacity: 0.55 });
+    const hy = physical(0xe0dccb, { roughness: 0.2, transmission: 0.6, thickness: 0.1, transparent: true, opacity: 0.7 });
     const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.6, 16), wall); stub.rotation.z = Math.PI / 2; stub.position.x = 1.25; g.add(stub);
     const pts: THREE.Vector3[] = []; for (let i = 0; i <= 40; i++) { const s = i / 40; pts.push(new THREE.Vector3(1.5 + s * 5, Math.sin(s * 9) * 0.18 + s * 0.3, Math.cos(s * 7) * 0.12)); }
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.09, 10), hy));
+    const main = new THREE.CatmullRomCurve3(pts); g.add(new THREE.Mesh(new THREE.TubeGeometry(main, 120, 0.09, 10), hy));
+    // 2026-12-07：アーバスキュラー菌根菌の菌糸は、太い走る菌糸から細い枝を左右に出し、さらに細かく分かれて土に広がる。1 本だけだと分かりにくいので、細い枝を 4 本、その先に小枝を足す
+    const twig = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => {
+      const q: THREE.Vector3[] = [], p = o.clone(), dd = d.clone().normalize();
+      for (let i = 0; i <= 16; i++) { q.push(p.clone()); dd.applyAxisAngle(new THREE.Vector3(0, 0, 1), (r() - 0.5) * 0.25); p.addScaledVector(dd, len / 16); }
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q), 40, rad, 6), hy));
+      if (depth < 1) for (const t of [0.5, 0.8]) twig(q[Math.round(t * 16)], dd.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), (r() < 0.5 ? 1 : -1) * 0.8), len * 0.45, rad * 0.65, depth + 1);
+    };
+    [[0.3, 1], [0.5, -1], [0.7, 1], [0.88, -1]].forEach(([t, side]) => { const o = main.getPoint(t), tan = main.getTangent(t); twig(o, tan.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), side * 0.9), 1.5, 0.055, 0); });
     g.position.x = -2.2;
     // 半分に切った胞子（壁の厚さは本物の比のまま。半径 45 µm に対して L1 約 1 µm、L2 約 3 µm、L3 約 4 µm）
     const full = new THREE.Group(); while (g.children.length) full.add(g.children[0]); g.add(full);
@@ -115,16 +125,16 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const inner = physical(0x7c7660, { roughness: 0.5 }), nuc = physical(0x9a957f, { roughness: 0.4 });
     const ms = await glb('models/creatures/acanthamoeba.glb', (n) => (n === 'acanthamoeba_body_LOD0' || n === 'acanthamoeba_spines' ? body : n === 'acanthamoeba_vacuoles' || n === 'acanthamoeba_granules' ? inner : n === 'acanthamoeba_nucleus' || n === 'acanthamoeba_cv' ? nuc : null));
     // アカントアメーバの見分けどころ：細胞の約 6 分の 1 の大きさの核が 1 つ、そのまん中に濃い大きな核小体（Khan 2006 ほか）。
-    // 食胞の粒に埋もれて見えなかったので、明視野の顕微鏡のように、うす明るい核と濃い核小体を体の中から透かして見せる
+    // 食胞の粒に埋もれて見えなかったので、明視野の顕微鏡のように、うす明るい核と濃い核小体を体の中から透かして見せる（2026-12-07：目玉に見えないよう、どちらも うすめに）
     { const nm = ms.find((m) => m.name === 'acanthamoeba_nucleus');
       if (nm) { g.updateMatrixWorld(true); const nb = new THREE.Box3().setFromBufferAttribute(nm.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(nm.matrixWorld), c = nb.getCenter(new THREE.Vector3()), r = Math.min(...nb.getSize(new THREE.Vector3()).toArray()) / 2;
-        nm.material = physical(0xd2cfbd, { roughness: 0.75, transparent: true, opacity: 0.8, depthTest: false }); nm.renderOrder = 5;
-        const nl = new THREE.Mesh(new THREE.SphereGeometry(r * 0.48, 24, 16), physical(0x3e382a, { roughness: 0.6, transparent: true, opacity: 0.95, depthTest: false })); nl.position.copy(c); nl.renderOrder = 6; nl.name = 'acanthamoeba_nucleolus'; g.add(nl); } }
+        nm.material = physical(0xd2cfbd, { roughness: 0.75, transparent: true, opacity: 0.45, depthTest: false }); nm.renderOrder = 5;
+        const nl = new THREE.Mesh(new THREE.SphereGeometry(r * 0.48, 24, 16), physical(0x6a5e44, { roughness: 0.6, transparent: true, opacity: 0.6, depthTest: false })); nl.position.copy(c); nl.renderOrder = 6; nl.name = 'acanthamoeba_nucleolus'; g.add(nl); } }
     // 平たい細胞なので、横からだと薄い線にしか見えない。いちばん薄い軸をカメラ（z）に向け、上から見た姿（顕微鏡で見る向き）で見せる
     { const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); if (sz.y < sz.x && sz.y < sz.z) g.rotation.x = Math.PI / 2 - 0.35; else if (sz.x < sz.z) g.rotation.y = Math.PI / 2 - 0.35; else g.rotation.x = -0.35; }
     return { group: g, animate: (t) => { for (const m of ms) { const d = m.morphTargetDictionary, inf = m.morphTargetInfluences; if (d && inf && d.flow !== undefined) inf[d.flow] = 0.5 - 0.5 * Math.cos((t / 8) * Math.PI * 2); } } };
   } else if (id === 'acrobeloides') {
-    const body = physical(0xb8b4a6, { roughness: 0.35, transmission: 0.4, thickness: 1, transparent: true, opacity: 0.8 });
+    const body = physical(0xc4c0b0, { roughness: 0.3, transmission: 0.6, thickness: 1, transparent: true, opacity: 0.62, clearcoat: 0.4 });
     const gut = physical(0x8a8068, { roughness: 0.6 }), ph = physical(0xa29d8c, { roughness: 0.4 });
     const wm = await glb('models/creatures/acrobeloides.glb', (n) => (n === 'acrobeloides_body_LOD0' || n === 'acrobeloides_lips' ? body : n === 'acrobeloides_gut' || n === 'acrobeloides_intestine' ? gut : n === 'acrobeloides_pharynx' || n === 'acrobeloides_egg' ? ph : null));
     // 体は GLB の奥行き（z）方向にのびている。泳ぐ・はう時の姿（ゆるい S 字。ゲームのくねりと同じ波長 26・振れ幅 2.4 µm 単位）に曲げ、全身が画面の面に入るよう立てる
@@ -137,8 +147,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
   } else if (id === 'nitrosospira') {
     // ばね形の細胞（太さ 0.3µm の帯を 5 回巻いた長さ 約 1.3µm）が寄り集まったかたまり。ステージ2 の形と同じ値
     const pts: THREE.Vector3[] = []; for (let i = 0; i <= 60; i++) { const a = (i / 60) * 5 * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * 0.25, Math.sin(a) * 0.25, (i / 60) * 1.25 - 0.625)); }
-    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.15, 8, false), m = physical(0xc9cbc4, { roughness: 0.4, transmission: 0.3, thickness: 0.3 }); const r = makeRngZ(11);
-    for (let i = 0; i < 14; i++) { const c = new THREE.Mesh(geo, m); c.position.set(r() * 1.6 - 0.8, r() * 1.4 - 0.7, r() * 1.6 - 0.8); c.rotation.set(r() * 6, r() * 6, r() * 6); g.add(c); }
+    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.15, 8, false), m = physical(0xa9c6d2, { roughness: 0.35, transmission: 0.25, thickness: 0.3, clearcoat: 0.5 }); const r = makeRngZ(11);
+    // 2026-12-07：14 本だと毛玉に見えたので、7 本にへらして間をあけ、1 本ずつのばね形が見えるように（色も灰色から、ほかの細菌と見分けやすい水色へ）
+    for (let i = 0; i < 7; i++) { const c = new THREE.Mesh(geo, m); c.position.set(r() * 2 - 1, r() * 1.6 - 0.8, r() * 1.2 - 0.6); c.rotation.set(r() * 6, r() * 6, r() * 6); g.add(c); }
   } else if (id === 'streptomyces') {
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
     const hy = physical(0xd6d4cb, { roughness: 0.35, transmission: 0.3, thickness: 0.2 }), spM = physical(0xbdbbb2, { roughness: 0.5 }); const r = makeRngZ(23);

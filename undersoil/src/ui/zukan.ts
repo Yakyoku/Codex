@@ -85,7 +85,8 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
     const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, alpha: true }); await renderer.init();
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.NeutralToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
     const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight(0xfff4e6, 0x2a2018, 1.4)); const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 4, 5); scene.add(key); const rim = new THREE.DirectionalLight(0xbfd6ff, 1.2); rim.position.set(-4, 1, -3); scene.add(rim);
+    // 2026-12-07：輪郭が背景にとけないよう、後ろの左右から2本の光で縁どり、下からも少し照らす
+    scene.add(new THREE.HemisphereLight(0xfff4e6, 0x3a2e22, 1.6)); const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 4, 5); scene.add(key); const rim = new THREE.DirectionalLight(0xbfd6ff, 2.4); rim.position.set(-4, 1.5, -3); scene.add(rim); const rim2 = new THREE.DirectionalLight(0xffe2b8, 1.8); rim2.position.set(4, 2, -3.5); scene.add(rim2); const under = new THREE.DirectionalLight(0xffd9a8, 0.6); under.position.set(0, -4, 2); scene.add(under);
     const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 100); camera.position.set(0, 0.6, 5.2);
     const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = 1.2; controls.enablePan = false; controls.minDistance = 2.2; controls.maxDistance = 10;
     r3 = { renderer, scene, camera, controls, model: null, shadow: false };
@@ -102,7 +103,9 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
     // 2026-12-03：表示されている物だけで大きさを測り、縦長の枠（スマホ・狭い画面）では横に長い物を小さめにして、はみ出さないようにする
     // シェイプキー（動き）でふくらんだ枠を使うと小さく映るので、元の頂点で測る
     const box = new THREE.Box3(), tb = new THREE.Box3(); m.group.updateMatrixWorld(true); m.group.traverseVisible((o) => { const me = o as THREE.Mesh; if (me.isMesh) { tb.setFromBufferAttribute(me.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(me.matrixWorld); box.union(tb); } });
-    const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3()), s = 2.1 / Math.max(sz.y, Math.max(sz.x, sz.z) / Math.min(1, r3.camera.aspect));
+    const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3()), fit = 2.1 / Math.max(sz.y, Math.max(sz.x, sz.z) / Math.min(1, r3.camera.aspect));
+    // 2026-12-07：棒やらせんのような細い生き物は小さく見えるので、細いほど最大で 1.25 倍まで大きく映す
+    const dims = [sz.x, sz.y, sz.z].sort((a, b) => b - a), thin = Math.min(1, Math.max(0, (0.5 - dims[1] / Math.max(dims[0], 1e-6)) / 0.3)), s = fit * (1 + 0.25 * thin);
     const holder = new THREE.Group(); m.group.position.sub(c); holder.add(m.group); holder.scale.setScalar(s);
     if (!on) holder.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh) me.material = new THREE.MeshBasicMaterial({ color: 0x0b0907 }); });   // 出会う前は、黒い影だけ
     r3.scene.add(holder); r3.model = holder; r3.anim = on ? m.animate : undefined; r3.controls.autoRotate = true; cutFn = on ? m.cut : undefined;
