@@ -72,10 +72,17 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 2026-12-07：図鑑では、生き物どうしを見分けやすいよう 1 種ずつ色を変える（本物の多くは無色に近い。クマムシ＝こはく色、コルポダ＝うすい紅色、アメーバ＝クリーム色、線虫＝うす桃色、ストレプトマイセス＝白い糸と紫がかった灰色の胞子）
     const body = physical(0xd8a99c, { roughness: 0.35, transmission: 0.45, thickness: 1.5, transparent: true, opacity: 0.8 });
     const vac = physical(0x9a6a52, { roughness: 0.5 }), nuc = physical(0xb9958a, { roughness: 0.5 });
-    // 繊毛虫の見分けどころ：体のふち全体に毛羽立つ短い繊毛。列に沿って波が伝わるように順に打つ（メタクロナル波）。図鑑ではゲームよりずっと濃く見せる（2026-12-07：0.4 では見えないと言われたので 0.8 に）
-    const cil = ciliaMaterial(0.8);
+    // 繊毛虫の見分けどころ：体のふち全体に毛羽立つ短い繊毛。列に沿って波が伝わるように順に打つ（メタクロナル波）。図鑑ではゲームよりずっと濃く見せる（2026-12-07：0.4・0.8 では見えないと言われたので 1.6 に）
+    const cil = ciliaMaterial(1.6);
     const cm = await glb('models/creatures/colpoda.glb', (n) => (n === 'colpoda_body_LOD0' ? body : n === 'colpoda_vacuoles_LOD0' ? vac : n === 'colpoda_macronucleus' ? nuc : n === 'colpoda_cilia_LOD0' ? cil : null));
     for (const m of cm) if (m.name === 'colpoda_cilia_LOD0') m.renderOrder = 9;
+    // 2026-12-07：繊毛が「体から離れた輪」にしか見えないと言われたので、繊毛の殻の点から体の中心へ向けて、短い毛を 1 本ずつ描き足す（殻の外側から内側へ、殻の厚みぶん）
+    { const cm0 = cm.find((m) => m.name === 'colpoda_cilia_LOD0');
+      if (cm0) { const pa = cm0.geometry.attributes.position as THREE.BufferAttribute, v = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(); const bx = new THREE.Box3().setFromBufferAttribute(pa); bx.getCenter(c); const L = bx.getSize(new THREE.Vector3()).length() * 0.045;
+        const seg: number[] = []; const step = Math.max(1, Math.floor(pa.count / 320));
+        for (let i = 0; i < pa.count; i += step) { v.fromBufferAttribute(pa, i); d.copy(c).sub(v).normalize(); seg.push(v.x, v.y, v.z, v.x + d.x * L, v.y + d.y * L, v.z + d.z * L); }
+        const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
+        const hairs = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xf4ece0, transparent: true, opacity: 0.32, depthWrite: false })); hairs.renderOrder = 10; cm0.add(hairs); } }
     // そら豆（腎臓）の形と口のくぼみが分かる向き（平たい面をカメラへ）
     faceUp(0.15);
   } else if (id === 'paramacrobiotus-metropolitanus') {
