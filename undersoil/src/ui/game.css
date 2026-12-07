@@ -363,3 +363,9 @@ dialog.zoomtrip::backdrop { background: rgba(0, 0, 0, .6); }
 .zt-opt.no { opacity: .45; text-decoration: line-through; } .zt-opt.no::before { content: '✕ '; } .zt-opt.yes { border-color: var(--leaf); color: var(--leaf); opacity: 1; }
 .zt-ask .zt-ok { display: block; color: var(--leaf); }
 .zt-nav { display: flex; justify-content: space-between; flex: 0 0 auto; } .zt-nav .btn:disabled { opacity: .4; }
+/* 目線くらべ（2026-12-07） */
+.zt-head { gap: 10px; flex-wrap: wrap; } .zt-head h2 { flex: 0 0 auto; }
+.zt-tabs { display: flex; gap: 6px; margin-right: auto; } .zt-tabs .btn { min-height: 36px; padding: 4px 14px; } .zt-tabs .btn.on, .zt-eyes .btn.on { border-color: var(--hero); color: var(--hero); }
+.zt-eyes { display: none; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; } .zt-eyes .btn { min-height: 36px; padding: 4px 12px; font-size: var(--fs-s); }
+dialog.zoomtrip.eye .zt-eyes { display: flex; } dialog.zoomtrip.eye .zt-steps, dialog.zoomtrip.eye .zt-nav { display: none; }
+.zt-tag.pin::before { content: '◎ '; color: var(--amber); }
