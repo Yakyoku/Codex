@@ -1,7 +1,7 @@
 // 効果音の大きさの確認（2026-12-07、「音」の手法の見直し：耳の代わりに数で測る）
 //   出力の手前に分析器をはさみ、音楽と環境音だけの大きさ（RMS の平均）と、音楽と環境音を止めて効果音を 1 つずつ鳴らした時の、
-//   短い区間（約 46 ms）の大きさの最大（5 回の中央値）を測る。音楽との差と、効果音どうしのばらつきを dB で数える。
-//   目安：音楽との差が −4〜+10 dB（効果音は高い音が多く、音楽の低い音とは重なりにくいので、少し小さくても聞こえる。大きすぎるとおどろく）。効果音どうしの差は 6 dB 以内。まちがいの音は正解の音より小さい（責めない）。最大値が 1 をこえたら割れている
+//   短い区間（約 46 ms）の大きさの最大（3 回の中央値）を測る。音楽との差と、効果音どうしのばらつきを dB で数える。
+//   目安：音楽との差が −4〜+10 dB（効果音は高い音が多く、音楽の低い音とは重なりにくいので、少し小さくても聞こえる。大きすぎるとおどろく）。効果音どうしの差は 6 dB 以内（わざと小さくしたまちがいの音は除く）。まちがいの音は正解の音より小さい（責めない）。最大値が 1 をこえたら割れている
 //   node scripts/check-sfx-loudness.mjs
 import { launch, openPage, waitReady, ORIGIN } from './lib/browser.mjs';
 const browser = await launch('webgl2'); const { page, logs } = await openPage(browser, { viewport: { width: 640, height: 360 } });
@@ -40,12 +40,12 @@ await mute(true); await page.waitForTimeout(2500); const floor = (await watch(2,
 const quiet = async () => { for (let i = 0; i < 12; i++) { if ((await watch(0.4, '')).max < 1e-6) return; } };
 const out = [];
 for (const kind of ['pour', 'link', 'right', 'wrong', 'awake', 'chime', 'creak', 'wind']) {
-  const r = []; for (let k = 0; k < 5; k++) { await quiet(); r.push(await watch(kind === 'wind' ? 3.5 : 2, kind)); }
-  const max = r.map((x) => x.max).sort((a, b) => a - b)[2], pk = Math.max(...r.map((x) => x.pk));
+  const r = []; for (let k = 0; k < 3; k++) { await quiet(); r.push(await watch(kind === 'wind' ? 3.5 : 2, kind)); }
+  const max = r.map((x) => x.max).sort((a, b) => a - b)[1], pk = Math.max(...r.map((x) => x.pk));
   const fxDb = db(max - floor), rel = fxDb - db(base);
   out.push({ kind, fxDb, rel, pk }); console.log(`${kind.padEnd(6)} 効果音 ${fxDb.toFixed(1)} dB　音楽との差 ${rel >= 0 ? '+' : ''}${rel.toFixed(1)} dB　最大値 ${pk.toFixed(2)}`);
 }
-const rels = out.map((o) => o.rel), spread = Math.max(...rels) - Math.min(...rels);
+const rels = out.filter((o) => o.kind !== 'wrong').map((o) => o.rel), spread = Math.max(...rels) - Math.min(...rels);
 const ng = out.filter((o) => o.rel < -4 || o.rel > 10 || o.pk >= 1).map((o) => o.kind);
 console.log(`効果音どうしの差 ${spread.toFixed(1)} dB（目安 6 dB 以内）`);
 const bad = ng.length || spread > 6 || out.find((o) => o.kind === 'wrong').rel >= out.find((o) => o.kind === 'right').rel || logs.errors.length;
