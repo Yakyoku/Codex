@@ -82,6 +82,15 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const body = physical(0xd9a05c, { roughness: 0.45, transmission: 0.3, thickness: 3, transparent: true, opacity: 0.9 });
     const inner = physical(0x4d3f1c, { roughness: 0.6 });
     const ms = await glb('models/creatures/tardigrade.glb', (n) => (n.startsWith('tardigrade_body_LOD0') ? body : n.startsWith('tardigrade_inner_LOD0') ? inner : null));
+    // 2026-12-07：前後が分からないと言われたので、本物の写真（Hara et al. 2021）で頭の先に明るく見える「口の管」をつける。長さは体長の約 9%（記載値）。眼の黒い点は本種では見えないので、つけない
+    { const inn = ms.find((m) => m.name.startsWith('tardigrade_inner_LOD0')), bod = ms.find((m) => m.name.startsWith('tardigrade_body_LOD0'));
+      if (inn && bod) { g.updateMatrixWorld(true);
+        const ib = new THREE.Box3().setFromBufferAttribute(inn.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(inn.matrixWorld), bb = new THREE.Box3().setFromBufferAttribute(bod.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(bod.matrixWorld);
+        const bs = bb.getSize(new THREE.Vector3()), len = Math.max(bs.x, bs.z), alongZ = bs.z >= bs.x, head = ib.getCenter(new THREE.Vector3());
+        const front = alongZ ? bb.min.z : bb.min.x; if (alongZ) head.z = front + len * 0.045; else head.x = front + len * 0.045;
+        const tubeM = physical(0xfff2d6, { roughness: 0.25, emissive: 0x5a4a30, transparent: true, opacity: 0.95, depthTest: false });
+        const tube = new THREE.Mesh(new THREE.CylinderGeometry(len * 0.012, len * 0.014, len * 0.09, 16), tubeM); tube.renderOrder = 6; tube.position.copy(head);
+        if (alongZ) tube.rotation.x = Math.PI / 2; else tube.rotation.z = Math.PI / 2; g.add(tube); } }
     // 正面からだと小さな丸にしか見えない。体の長い軸を横に、少し上から見下ろして、8 本の脚と爪が見える向き
     { const sz = posBox().getSize(new THREE.Vector3()); if (sz.z > sz.x) g.rotation.y = Math.PI / 2; g.rotateX(0.45); }
     const KEYS = ['walk_a', 'walk_b', 'walk_c', 'walk_d'];
