@@ -64,7 +64,7 @@
    "src": "photos/tardigrade-v2",
    "video": true,
    "method": "光学（こうがく）顕微鏡（けんびきょう）・動画",
-   "caption": "乾眠（かんみん）から戻（もど）り、動き出すクマムシ。種は不明。背景の紫は顕微鏡（けんびきょう）のフィルターの色",
+   "caption": "乾眠（かんみん）から戻（もど）り、動き出すクマムシ。種は不明。背景の紫（むらさき）は顕微鏡（けんびきょう）のフィルターの色",
    "credit": "B. A. Segura Torres & P. Vieto Bonilla / Wikimedia Commons / CC BY-SA 4.0"
   },
   {
@@ -146,13 +146,13 @@
   {
    "src": "photos/bacillus-2.webp",
    "method": "位相差（いそうさ）顕微鏡（けんびきょう）",
-   "caption": "枯草菌（こそうきん）の鎖",
+   "caption": "枯草菌（こそうきん）の鎖（くさり）",
    "credit": "Pandey et al. 2013, PLoS ONE / CC BY"
   },
   {
    "src": "photos/bacillus-1.webp",
    "method": "暗視野（あんしや）顕微鏡（けんびきょう）",
-   "caption": "暗い背景で、細胞（さいぼう）が光って見える撮り方",
+   "caption": "暗い背景で、細胞（さいぼう）が光って見える撮（と）り方",
    "credit": "Josef Reischig / Wikimedia Commons / CC BY-SA 3.0"
   }
  ],
@@ -256,7 +256,7 @@
   {
    "src": "photos/amf-1.webp",
    "method": "位相差（いそうさ）顕微鏡（けんびきょう）・時間の経過（0・6・12 時間）",
-   "caption": "胞子（ほうし）から菌糸（きんし）が伸（の）びていく（目盛り 0.1 mm）。胞子の中の粒々は、油の粒（つぶ）など",
+   "caption": "胞子（ほうし）から菌糸（きんし）が伸（の）びていく（目盛り 0.1 mm）。胞子の中の粒々（つぶつぶ）は、油の粒（つぶ）など",
    "credit": "Richter et al. 2024, Lab on a Chip, Fig. 2a（一部を切り抜き）/ CC BY 3.0",
    "parts": [
     {
@@ -286,7 +286,7 @@
  "acanthamoeba": [
   {
    "src": "photos/acanthamoeba-1.webp",
-   "method": "透過（とうか）電子顕微鏡",
+   "method": "透過（とうか）電子顕微鏡（でんしけんびきょう）",
    "caption": "アカントアメーバの体の断面。まん中の丸が核（かく）",
    "credit": "Siddiqui R & Khan NA (2012) Parasites & Vectors / CC BY 2.0"
   },
@@ -301,7 +301,7 @@
   {
    "src": "photos/acrobeloides-1.webp",
    "method": "光学（こうがく）顕微鏡（けんびきょう）",
-   "caption": "育てられたアクロベロイデス・ナヌス（Acrobeloides nanus）。韓国の畑の土から（元の図の文字と線を消して切り出し）",
+   "caption": "育てられたアクロベロイデス・ナヌス（Acrobeloides nanus）。韓国（かんこく）の畑の土から（元の図の文字と線を消して切り出し）",
    "credit": "Song T, Khan F, Kim Y (2025) Biology / CC BY 4.0"
   },
   {
@@ -314,13 +314,13 @@
  "nitrosospira": [
   {
    "src": "photos/nitrosospira-1.webp",
-   "method": "走査（そうさ）電子顕微鏡",
+   "method": "走査（そうさ）電子顕微鏡（でんしけんびきょう）",
    "caption": "同じ属（ぞく）の Nitrosospira briensis。表面のしわまで見える",
    "credit": "Rice MC ほか (2016) Stand. Genomic Sci. / CC BY 4.0"
   },
   {
    "src": "photos/nitrosospira-2.webp",
-   "method": "透過（とうか）電子顕微鏡",
+   "method": "透過（とうか）電子顕微鏡（でんしけんびきょう）",
    "caption": "同じ属（ぞく）の Nitrosospira briensis。細い線は、泳ぐための毛（べん毛）と思われる",
    "credit": "Rice MC ほか (2016) Stand. Genomic Sci. / CC BY 4.0"
   }
@@ -328,13 +328,13 @@
  "streptomyces": [
   {
    "src": "photos/streptomyces-1.webp",
-   "method": "走査（そうさ）電子顕微鏡",
+   "method": "走査（そうさ）電子顕微鏡（でんしけんびきょう）",
    "caption": "ストレプトマイセスの一種（S. antimicrobicus）の、数珠（じゅず）のようにつながった胞子（ほうし）",
    "credit": "Chanama M ほか (2023) PLoS ONE / CC BY 4.0"
   },
   {
    "src": "photos/streptomyces-2.webp",
-   "method": "走査（そうさ）電子顕微鏡",
+   "method": "走査（そうさ）電子顕微鏡（でんしけんびきょう）",
    "caption": "ストレプトマイセスの一種（S. sporangiiformans）の、胞子（ほうし）の入った袋（胞子のう）。この属（ぞく）ではめずらしい形",
    "credit": "Zhao J ほか (2019) Microorganisms / CC BY 4.0"
   }
@@ -348,7 +348,7 @@
   },
   {
    "src": "photos/roothair-2.webp",
-   "method": "走査（そうさ）電子顕微鏡",
+   "method": "走査（そうさ）電子顕微鏡（でんしけんびきょう）",
    "caption": "シロツメクサの根の表面にくっついた根粒菌（こんりゅうきん）と、それが作る細い糸（セルロース）",
    "credit": "Robledo M ほか (2012) Microb. Cell Fact. / CC BY 2.0"
   }
