@@ -130,11 +130,11 @@ export function makeNotebook(base: string, open: (id: string) => void, play?: (z
     dlg.innerHTML = `<h2>部分（ぶぶん）の名前クイズ <small>のこり ${queue.length} 問</small></h2>${two ? `<p class="nb-turn t${turn}">いま答える人：<b>${turn ? '2ばんの人' : '1ばんの人'}</b>　（1ばん ${score[0]} ／ 2ばん ${score[1]}）</p>` : ''}
       <p class="nb-lead">${SPECIES[cur.id]?.title ?? SPECIES[cur.id]?.nameJa ?? ''}：光っている <b>○</b> の所は、なんでしょう？</p>
       <div class="nb-q"><img src="${base}${cur.m.src}" alt=""><i style="left:${cur.p.x}%;top:${cur.p.y}%"></i></div>
-      <div class="nb-choices">${choices.map((c) => `<button type="button" class="btn nb-choice">${c}</button>`).join('')}</div>
+      <div class="nb-choices">${choices.map((c) => `<button type="button" class="btn nb-choice" data-v="${c}">${c}</button>`).join('')}</div>
       <p class="nb-res" aria-live="polite"></p>`;
     dlg.querySelectorAll<HTMLButtonElement>('.nb-choice').forEach((b) => b.addEventListener('click', () => {
-      const ok = b.textContent === cur.p.label; const res = dlg.querySelector('.nb-res')!;
-      dlg.querySelectorAll<HTMLButtonElement>('.nb-choice').forEach((x) => { x.disabled = true; if (x.textContent === cur.p.label) x.classList.add('ok'); });
+      const ok = b.dataset.v === cur.p.label; const res = dlg.querySelector('.nb-res')!;
+      dlg.querySelectorAll<HTMLButtonElement>('.nb-choice').forEach((x) => { x.disabled = true; if (x.dataset.v === cur.p.label) x.classList.add('ok'); });
       if (ok) { res.textContent = 'せいかい！'; queue.shift(); if (two) score[turn]++; }
       else { b.classList.add('ng'); res.textContent = `ざんねん。正しくは「${cur.p.label}」。あとでもう一度出ます。`; wrongOnce++; queue.push(queue.shift()!); }
       if (two) turn = 1 - turn;
