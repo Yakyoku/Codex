@@ -22,7 +22,9 @@ export function clearMat(col: [number, number, number], face: number, edge: numb
   if (opts.speck) { const s = smoothstep(0.55, 0.9, mx_noise_float(positionLocal.mul(22.0)).add(0.5)); c = c.mul(oneMinus(s.mul(0.25))); op = op.add(s.mul(opts.speck)); }
   // 進む側の透明な仮足（頂点色 G）は、さらに薄い
   if (opts.hyaline) op = op.mul(oneMinus(vertexColor().g.mul(0.55)));
-  m.colorNode = c; m.opacityNode = op; m.roughnessNode = float(0.5); m.metalnessNode = float(0); m.emissiveNode = vec3(...col).mul(0.02); m.specularIntensityNode = float(0.4);
+  // 2026-12-07：半透明の土粒の中で生き物が背景にとけていたので、位相差の顕微鏡で見える「明るい光の輪（ハロー）」のように、暗いふちのすぐ内側を少し光らせる
+  const halo = smoothstep(0.15, 0.4, rim).mul(smoothstep(0.75, 0.45, rim)).mul(0.7);
+  m.colorNode = c; m.opacityNode = op; m.roughnessNode = float(0.5); m.metalnessNode = float(0); m.emissiveNode = vec3(...col).mul(0.02).add(vec3(...col).mul(halo)); m.specularIntensityNode = float(0.4);
   if (opts.bend) m.positionNode = opts.pump ? opts.bend.pumpNode : opts.bend.node;
   return m;
 }
