@@ -36,8 +36,8 @@ const bases = []; for (let k = 0; k < 3; k++) bases.push((await watch(3, '')).me
 console.log(`音楽だけ：${db(base).toFixed(1)} dB（K 特性）`);
 const mute = (on) => page.evaluate((on) => { const b = window.__audioBus, t = 0.05; b.music.gain.setTargetAtTime(on ? 0 : 0.9, b.music.context.currentTime, t); b.bedBus.gain.setTargetAtTime(on ? 0 : 1, b.music.context.currentTime, t); }, on);
 await mute(true); await page.waitForTimeout(2500); const floor = (await watch(2, '')).mean; console.log(`音楽を止めた時（残りの音）：${db(floor).toFixed(1)} dB（K 特性）`);
-// 前の音の残り（残響）が次の測定に混ざらないように、毎回、静かになる（音楽を止めた時の +10 dB 以下）まで待ってから鳴らす
-const quiet = async () => { for (let i = 0; i < 20; i++) { if ((await watch(0.4, '')).max < floor * 10) return; } };
+// 前の音の残り（残響）が次の測定に混ざらないように、毎回、静かになる（−60 dB 以下。最長 約 8 秒）まで待ってから鳴らす
+const quiet = async () => { for (let i = 0; i < 12; i++) { if ((await watch(0.4, '')).max < 1e-6) return; } };
 const out = [];
 for (const kind of ['pour', 'link', 'right', 'wrong', 'awake', 'chime', 'creak', 'wind']) {
   const r = []; for (let k = 0; k < 5; k++) { await quiet(); r.push(await watch(kind === 'wind' ? 3.5 : 2, kind)); }
