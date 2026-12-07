@@ -8,7 +8,8 @@ import { makeModel } from './zukanModel';
 import { introMode, narrate } from './card';
 import { makeEarthworm, makePillbug } from './bigBugs';
 
-type Step = { w: number; at: [number, number]; title: string; text: string; q: string; pick: string[]; a: string };
+// pred：次の段へ進む前の「予想」（はじめが本当の答え。点はつけず、次の段で答え合わせ）
+type Step = { w: number; at: [number, number]; title: string; text: string; q: string; pick: string[]; a: string; pred?: { q: string; pick: string[] } };
 // um：いちばん長い所をこの長さ（µm）にそろえる。0 はモデルがもともと µm の単位で作ってあるもの（細菌）。枯草菌は 3 つつながった鎖のうち、まん中の 1 つだけを見せる。lab：名札の位置（物の中心からのずれ、µm）
 const PUT: { id: string; um: number; at: [number, number, number]; name: string; len: number; lab: [number, number] }[] = [
   { id: 'paramacrobiotus-metropolitanus', um: 500, at: [0, -20, 0], name: 'クマムシ', len: 500, lab: [0, -105] },
@@ -19,9 +20,11 @@ const PUT: { id: string; um: number; at: [number, number, number]; name: string;
 const HAIR_Y = 175;
 const STEPS: Step[] = [
   { w: 1000, at: [60, 40], title: '横はば 1 mm の世界', text: 'クマムシ（トウキョウチョウメイムシ）の体の長さは、約（やく）0.5 mm。上の茶色い帯（おび）は、髪（かみ）の毛の太さ（約 0.08 mm）。右下の小さな粒（つぶ）に気づいたかな？',
-    q: 'クマムシの体の長さは、髪の毛の太さの、だいたい何本分？', pick: ['6 本分くらい', '60 本分くらい', '1 本分くらい'], a: '0.5 mm ÷ 0.08 mm で、約 6 本分。髪の毛を 6 本ならべると、クマムシの長さになるよ。' },
-  { w: 100, at: [348, -40], title: '横はば 100 µm の世界（10 分の 1）', text: '1 mm の 10 分の 1 が 100 µm（マイクロメートル）。さっきの粒は、繊毛虫（せんもうちゅう）のコルポダ。長さは約 60 µm。コルポダの右にも、もっと小さな点があるよ。',
-    q: 'コルポダの長さは、クマムシのだいたい何分の 1？', pick: ['約 8 分の 1', '約 2 分の 1', '約 100 分の 1'], a: '60 µm ÷ 500 µm で、約 8 分の 1。人の背の高さを 1.6 m とすると、20 cm くらいの大きさ。' },
+    q: 'クマムシの体の長さは、髪の毛の太さの、だいたい何本分？', pick: ['6 本分くらい', '60 本分くらい', '1 本分くらい'], a: '0.5 mm ÷ 0.08 mm で、約 6 本分。髪の毛を 6 本ならべると、クマムシの長さになるよ。',
+    pred: { q: '10 倍に大きくして見る前に、予想しよう。右下の小さな粒は、何だと思う？', pick: ['小さな生き物', '砂の粒', '水のしずく'] } },
+  { w: 100, at: [348, -40], title: '横はば 100 µm の世界（10 分の 1）', text: '1 mm の 10 分の 1 が 100 µm（マイクロメートル）。さっきの粒は、繊毛虫（せんもうちゅう）のコルポダ。長さは約 60 µm。右の青い玉は、主人公（約 20 µm）の大きさの目安。主人公は、ちょうどこの段の世界の住人。コルポダの右にも、もっと小さな点があるよ。',
+    q: 'コルポダの長さは、クマムシのだいたい何分の 1？', pick: ['約 8 分の 1', '約 2 分の 1', '約 100 分の 1'], a: '60 µm ÷ 500 µm で、約 8 分の 1。人の背の高さを 1.6 m とすると、20 cm くらいの大きさ。',
+    pred: { q: 'さらに 10 倍に大きくする前に、予想しよう。コルポダの右の小さな点は、何だと思う？', pick: ['もっと小さな生き物', '水の中のあわ', '土の粒'] } },
   { w: 10, at: [366, -40.2], title: '横はば 10 µm の世界（さらに 10 分の 1）', text: '小さな点は、細菌（さいきん）だった。長い方が枯草菌（こそうきん、長さ約 3 µm）、短い方がシュードモナスの仲間（なかま、約 2.5 µm）。細い糸は、泳ぐための べん毛（もう）。',
     q: 'コルポダの長さだけ、枯草菌を一列にならべると、何こくらい？', pick: ['20 こくらい', '2 こくらい', '200 こくらい'], a: '60 µm ÷ 3 µm で、約 20 こ。細菌は、コルポダのえさにもなる大きさ。' },
   { w: 1000, at: [60, 40], title: 'もう一度、横はば 1 mm へ', text: 'もとの広さにもどってきた。枯草菌は、ここではもう見えないほど小さい。でも土の中には、こんな細菌が数え切れないほどいる。',
@@ -52,6 +55,7 @@ export function openZoomTrip(base: string, onOpenChange: (open: boolean) => void
   const canvas = dlg.querySelector('canvas')!, view = dlg.querySelector<HTMLElement>('.zt-view')!, labels = dlg.querySelector<HTMLElement>('.zt-labels')!;
   const bar = dlg.querySelector<HTMLElement>('.zt-scale i')!, barT = dlg.querySelector<HTMLElement>('.zt-scale span')!, widthT = dlg.querySelector<HTMLElement>('.zt-width')!;
   const nextB = dlg.querySelector<HTMLButtonElement>('[data-next]')!, backB = dlg.querySelector<HTMLButtonElement>('[data-back]')!;
+  let guess: { from: number; t: string; hit: boolean } | null = null;
   let alive = true, step = 0, solved = new Set<number>(), mode: 'zoom' | 'eye' = 'zoom', eye = 0;
   const eyeSolved = new Set<number>(), eyeObjs: THREE.Object3D[] = [];
   let cw = STEPS[0].w * 3, cx = STEPS[0].at[0], cy = STEPS[0].at[1];
@@ -72,8 +76,11 @@ export function openZoomTrip(base: string, onOpenChange: (open: boolean) => void
   const tag = (name: string, p: THREE.Vector3, um: number, lo = 6, hi = Infinity, cls = '') => { const el = document.createElement('span'); el.className = 'zt-tag ' + cls; el.textContent = name; labels.append(el); tags.push({ el, p, um, lo, hi }); return el; };
   tag('髪の毛（太さ 80 µm）', new THREE.Vector3(-320, HAIR_Y - 62, 0), 80);
 
-  // 細菌 2 つは、小さく見えている間は 1 つの名札にまとめる
-  tag('細菌（2〜3 µm）', new THREE.Vector3(366.5, -45, 70), 3, 6, 90);
+  // 主人公の大きさの目安（20 µm の玉）を、100 µm の段に置く（2026-12-07）。1 mm の段では「右下の小さな粒」とまぎれるので、ある程度近づいてから見せる
+  let heroBall: THREE.Object3D | null = null;
+  { const hm = new THREE.Mesh(new THREE.SphereGeometry(10, 24, 16), new THREE.MeshStandardMaterial({ color: 0x6fd6cf, roughness: 0.4, emissive: 0x1a4a46 })); hm.position.set(386, -45, 60); scene.add(hm); heroBall = hm; tag('主人公（20 µm）', new THREE.Vector3(386, -29, 60), 20, 30); }
+  // 細菌 2 つは、小さく見えている間は 1 つの名札にまとめる。コルポダと細菌の名札は、近づくまで出さない（「予想してみよう」の答えが先に見えないように）
+  tag('細菌（2〜3 µm）', new THREE.Vector3(366.5, -45, 70), 3, 40, 90);
   const place = async () => {
     for (const o of PUT) {
       const m = await makeModel(base, o.id); if (!alive) return;
@@ -84,7 +91,7 @@ export function openZoomTrip(base: string, onOpenChange: (open: boolean) => void
       if (o.um) { m.group.position.sub(c); holder.scale.setScalar(o.um / Math.max(sz.x, sz.y, sz.z)); holder.rotation.x = 0.25; }
       else if (o.id === 'bacillus-subtilis') m.group.traverse((x) => { const me = x as THREE.Mesh; if (!me.isMesh) return; tb.setFromBufferAttribute(me.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(me.matrix); if (Math.abs(tb.getCenter(new THREE.Vector3()).x) > 1.6) me.visible = false; });
       holder.position.set(...o.at); scene.add(holder); if (m.animate) anims.push(m.animate);
-      tag(`${o.name}（${o.len} µm）`, new THREE.Vector3(o.at[0] + o.lab[0], o.at[1] + o.lab[1], o.at[2]), o.len, o.um ? 6 : 90);
+      tag(`${o.name}（${o.len} µm）`, new THREE.Vector3(o.at[0] + o.lab[0], o.at[1] + o.lab[1], o.at[2]), o.len, o.id === 'colpoda' ? 80 : o.um ? 6 : 90);
     }
     // 目線くらべの物：砂の粒（図鑑と同じ石英の粒、0.2 mm）を 4 か所に、主人公の目安の玉、ダンゴムシとミミズ
     const sand = await makeModel(base, 'sand'); if (!alive) return;
@@ -113,7 +120,9 @@ export function openZoomTrip(base: string, onOpenChange: (open: boolean) => void
     if (mode === 'eye') { eyeCaption(); return; }
     const s = STEPS[step];
     dlg.querySelector('.zt-steps')!.innerHTML = STEPS.map((x, i) => `<i class="${i === step ? 'on' : solved.has(i) ? 'done' : ''}">${fmtLen(x.w)}</i>`).join('');
-    dlg.querySelector('h3')!.textContent = s.title; dlg.querySelector('.zt-text')!.textContent = s.text;
+    dlg.querySelector('h3')!.textContent = s.title;
+    const gs = guess && guess.from === step - 1 ? `予想は「${guess.t}」。${guess.hit ? '当たり！' : 'さて、本当は？'}　` : '';
+    dlg.querySelector('.zt-text')!.textContent = gs + s.text;
     const ask = dlg.querySelector<HTMLElement>('.zt-ask')!;
     ask.innerHTML = `<b>考えてみよう</b><p>${s.q}</p><div class="zt-pick"></div><p class="zt-msg"></p>`;
     const pk = ask.querySelector('.zt-pick')!, msg = ask.querySelector<HTMLElement>('.zt-msg')!;
@@ -164,7 +173,17 @@ export function openZoomTrip(base: string, onOpenChange: (open: boolean) => void
     nextB.textContent = step === STEPS.length - 1 ? 'もう一度はじめから ▶' : step === STEPS.length - 2 ? 'もとの広さへもどる ▶' : 'もっと小さく ▶';
     nextB.title = solved.has(step) ? '' : '「考えてみよう」に答えると進めます';
   };
-  nextB.addEventListener('click', () => { if (!solved.has(step)) return; if (step === STEPS.length - 1) { solved = new Set(); goto(0); } else goto(step + 1); });
+  // 次の段へ進む前に予想させる（2026-12-07）。どれを選んでも進み、次の段の説明で答え合わせ
+  const predict = () => {
+    const pr = STEPS[step].pred!, ask = dlg.querySelector<HTMLElement>('.zt-ask')!;
+    ask.innerHTML = `<b>予想してみよう</b><p>${pr.q}</p><div class="zt-pick"></div>`; nextB.disabled = true;
+    for (const o of shuffle(pr.pick)) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn zt-opt'; b.textContent = o; ask.querySelector('.zt-pick')!.append(b);
+      b.addEventListener('click', () => { guess = { from: step, t: o, hit: o === pr.pick[0] }; goto(step + 1); });
+    }
+    if (introMode() !== 'off') narrate(pr.q);
+  };
+  nextB.addEventListener('click', () => { if (!solved.has(step)) return; if (step === STEPS.length - 1) { solved = new Set(); guess = null; goto(0); } else if (STEPS[step].pred && guess?.from !== step) predict(); else goto(step + 1); });
   backB.addEventListener('click', () => { if (step > 0) goto(step - 1); });
 
   const v = new THREE.Vector3();
@@ -175,6 +194,7 @@ export function openZoomTrip(base: string, onOpenChange: (open: boolean) => void
     cw = Math.exp(Math.log(from.w) + (Math.log(to.w) - Math.log(from.w)) * k);
     const kc = Math.min(1, k * 1.25); cx = from.x + (to.x - from.x) * kc; cy = from.y + (to.y - from.y) * kc;
     const hh = cw * h / w / 2; camera.left = cx - cw / 2; camera.right = cx + cw / 2; camera.top = cy + hh; camera.bottom = cy - hh; camera.updateProjectionMatrix();
+    if (heroBall) heroBall.visible = mode === 'zoom' && cw < 300;
     const tt = performance.now() / 1000; for (const a of anims) a(tt);
     renderer.render(scene, camera);
     // 目盛り：画面の横はばの 2〜5 分の 1 くらいになる、きりのよい長さ（1・2・5 × 10 の何乗）
