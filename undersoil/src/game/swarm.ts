@@ -146,7 +146,8 @@ export function buildSwarm(colliders: Collider[], cellOf: (p: THREE.Vector3) => 
     // 鞭毛の太さは 0.02µm で、本物では光学顕微鏡でもほぼ見えない。遠くでは消し、すぐそば（約 20µm 以内）でだけ、ごく淡く見せる
     // （2026-11-25：iPad で、粒のまわりに白い糸くずが大量に見えるとの指摘。前は距離に関係なく不透明度 0.38 だった）
     const near = smoothstep(2.0, 0.6, positionWorld.sub(cameraPosition).length());
-    fm.colorNode = vec3(0.42, 0.42, 0.40); fm.opacityNode = float(0.12).mul(oneMinus(sv.mul(0.6))).mul(fL).mul(near); }
+    // 2026-12-08：べん毛が根毛の白い線とまぎれると言われたので、白をやめて体と同じ色味にし、近くでだけ少し濃くする（遠くは今までどおり見えない）
+    fm.colorNode = species === 'bacillus' ? vec3(0.46, 0.42, 0.2) : vec3(0.34, 0.58, 0.40); fm.opacityNode = float(species === 'bacillus' ? 0.1 : 0.15).mul(oneMinus(sv.mul(0.6))).mul(fL).mul(near); }
   const flag = new THREE.InstancedMesh(fg, fm, n2 * NF); flag.name = 'swarm_flagella_' + species; flag.frustumCulled = false; mesh.add(flag);
   const liveArr = liveAttr.array as Float32Array;
   const find = (from: THREE.Vector3, fwd: THREE.Vector3) => {
