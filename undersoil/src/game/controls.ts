@@ -82,8 +82,9 @@ export function makeFreeControls(camera: THREE.Camera, dom: HTMLElement, collide
     // 歩く ⇄ 泳ぐ：水の量でなめらかに切り替える
     c.swimming = c.water > 0.45; swimK += ((c.swimming ? 1 : 0) - swimK) * (1 - Math.exp(-dt * 2.5));
     const speed = (4.6 + 2.4 * swimK) * c.speedK;                                   // 歩き 46µm/秒、泳ぎ 70µm/秒
+    // 2026-12-07：歩きの動き出しと止まり方を数で測って詰めた（scripts/check-feel.mjs）。90% の速さまで 0.33 → 0.22 秒、止まるまで 0.40 → 0.23 秒。泳ぎ（swimK＝1）の値は前のまま
     const dart = c.swimStyle === 'dart' ? 1 : 0;   // 細菌は体が小さく、水のねばりが勝つので、止めるとすぐ止まる（慣性がほとんどない）
-    const accel = c.moving ? 7 - 3.5 * swimK * (1 - dart) + 5 * dart * swimK : 6 - 4.8 * swimK * (1 - dart) + 8 * dart * swimK;        // 泳ぎは動き出しがゆるく、止めても滑る
+    const accel = c.moving ? (10.5 - 3.5 * swimK) - 3.5 * swimK * (1 - dart) + 5 * dart * swimK : (10 - 4 * swimK) - 4.8 * swimK * (1 - dart) + 8 * dart * swimK;        // 泳ぎは動き出しがゆるく、止めても滑る
     vel.lerp(want.multiplyScalar(speed), 1 - Math.exp(-dt * accel));
     camera.position.addScaledVector(vel, dt);
     camera.position.y -= (1 - swimK) * 1.6 * dt * (my > 0 ? 0 : 1);     // 歩きのときは、足もとの粒へ引かれる（登っている間は効かせない）

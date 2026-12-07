@@ -206,7 +206,7 @@ export function createAudio(): AudioEngine {
       else if (kind === 'link') { [[587.33, 0], [739.99, 0.1], [880, 0.2], [1174.66, 0.32]].forEach(([f, d]) => bell(f, t + d, 0.12, 1.8, sfx)); }           // 上っていく 4 音：つながった
       // 「考えてみよう」の予想（2026-12-06）：正解は明るく上がる 3 音。まちがいは責めない、低くやわらかい 1 音
       else if (kind === 'right') { [[1046.5, 0], [1318.5, 0.08], [1568, 0.16]].forEach(([f, d]) => bell(f, t + d, 0.08, 1.2, sfx)); }
-      else if (kind === 'wrong') { bell(392, t, 0.025, 0.6, sfx); }
+      else if (kind === 'wrong') { bell(392, t, 0.08, 0.6, sfx); }
       else if (kind === 'awake') { [[440, 0], [659.25, 0.18]].forEach(([f, d]) => bell(f, t + d, 0.08, 2.6, sfx)); }
       else { const src = ctx.createBufferSource(); src.buffer = noiseBuffer(ctx, 3, 'pink'); const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(500, t); bp.frequency.linearRampToValueAtTime(1500, t + 1.4); bp.frequency.linearRampToValueAtTime(600, t + 3); bp.Q.value = 0.8;
         const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 1.2); g.gain.linearRampToValueAtTime(0.0001, t + 3); src.connect(bp); bp.connect(g); g.connect(sfx); src.start(t); src.stop(t + 3.1); }   // 吹きこむ風
