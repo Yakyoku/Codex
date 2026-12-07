@@ -369,3 +369,11 @@ dialog.zoomtrip::backdrop { background: rgba(0, 0, 0, .6); }
 .zt-eyes { display: none; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; } .zt-eyes .btn { min-height: 36px; padding: 4px 12px; font-size: var(--fs-s); }
 dialog.zoomtrip.eye .zt-eyes { display: flex; } dialog.zoomtrip.eye .zt-steps, dialog.zoomtrip.eye .zt-nav { display: none; }
 .zt-tag.pin::before { content: '◎ '; color: var(--amber); }
+/* ごほうびカード「10 倍のはしご」（2026-12-07） */
+.zt-reward { margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: linear-gradient(135deg, rgba(255, 210, 122, .14), rgba(111, 214, 207, .1)); border: 1px solid rgba(255, 210, 122, .45); }
+.zt-reward > b { color: var(--gold); letter-spacing: .08em; }
+.zt-reward ol { list-style: none; margin: .5em 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.zt-reward li { display: flex; gap: 10px; align-items: baseline; padding-left: calc(var(--k) * 14px); }
+.zt-reward li em { font-style: normal; min-width: 4.2em; color: var(--hero); font-weight: 700; }
+.zt-reward li + li::before { content: '↓ ×1/10'; font-size: var(--fs-s); color: var(--dim); margin-right: 4px; }
+.zt-reward small { color: var(--ink-soft); }

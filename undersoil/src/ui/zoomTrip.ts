@@ -48,6 +48,9 @@ const EYES: Eye[] = [
   { key: 'worm', name: 'フトミミズの仲間', w: 260000, at: [402000, 0], grain: [452500, -4000], lab: [452500, -12000], ok: 3,
     text: 'フトミミズの仲間（約 10 cm）。体は 100 こ前後の輪（体節）でできていて、頭の近くの太い帯を環帯（かんたい）という。砂の粒は、ここでは小さすぎて点にもならない。', a: '0.2 mm ÷ 100 mm で 500 分の 1。人の背の 500 分の 1 は 約 3 mm、ゴマ粒くらい。だからミミズは、砂の粒ごと土を飲みこんで進める。' },
 ];
+// ごほうびカード「10 倍のはしご」（2026-12-07）：最後の問いに正解すると出る。もらったことは localStorage の undersoil.zoomCard に残す
+const LADDER: [string, string][] = [['1 mm', 'クマムシ 0.5 mm・髪の毛の太さ 0.08 mm'], ['100 µm', 'コルポダ 60 µm・主人公 20 µm'], ['10 µm', '枯草菌 3 µm・シュードモナス 2.5 µm'], ['1 µm', '枯草菌の体の太さ 0.8 µm'], ['0.1 µm', 'べん毛の太さ 0.02 µm']];
+const rewardHtml = () => `<div class="zt-reward"><b>ごほうびカード「10 倍のはしご」</b><ol>${LADDER.map(([w, t], i) => `<li style="--k:${i}"><em>${w}</em><span>${t}</span></li>`).join('')}</ol><small>1 段おりるごとに 10 分の 1。4 段で 1 万分の 1。つぎは「目線くらべ」で、ダンゴムシやミミズの目線も体験しよう。</small></div>`;
 const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const fmtLen = (um: number) => (um >= 10000 ? `${+(um / 10000).toPrecision(3)} cm` : um >= 1000 ? `${um / 1000} mm` : `${um} µm`);
 
@@ -132,13 +135,13 @@ export function openZoomTrip(base: string, onOpenChange: (open: boolean) => void
     ask.innerHTML = `<b>考えてみよう</b><p>${s.q}</p><div class="zt-pick"></div><p class="zt-msg"></p>`;
     const pk = ask.querySelector('.zt-pick')!, msg = ask.querySelector<HTMLElement>('.zt-msg')!;
     const okText = s.pick[0];
-    const done = () => { msg.innerHTML = `<b class="zt-ok">○ そのとおり！</b>${s.a}`; pk.querySelectorAll('button').forEach((b) => { b.disabled = true; if (b.textContent === okText) b.classList.add('yes'); }); };
+    const done = () => { msg.innerHTML = `<b class="zt-ok">○ そのとおり！</b>${s.a}${step === STEPS.length - 1 ? rewardHtml() : ''}`; pk.querySelectorAll('button').forEach((b) => { b.disabled = true; if (b.textContent === okText) b.classList.add('yes'); }); };
     for (const o of shuffle(s.pick)) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn zt-opt'; b.textContent = o; pk.append(b);
       b.addEventListener('click', () => {
         const ok = o === okText; window.dispatchEvent(new CustomEvent('undersoil:ask', { detail: { ok } }));
         if (!ok) { b.classList.add('no'); b.disabled = true; msg.textContent = 'ちがうみたい。もう一度考えてみよう'; return; }
-        solved.add(step); done(); nav(); if (introMode() !== 'off') narrate('そのとおり。' + s.a);
+        solved.add(step); if (step === STEPS.length - 1) { try { localStorage.setItem('undersoil.zoomCard', '1'); } catch { /* noop */ } } done(); nav(); if (introMode() !== 'off') narrate('そのとおり。' + s.a);
       });
     }
     if (solved.has(step)) done();
