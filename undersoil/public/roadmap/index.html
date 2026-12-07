@@ -55,7 +55,7 @@
   .sc-avg { font-size: 14px; color: var(--dim); margin-bottom: 8px; } .sc-avg b { font-size: 22px; color: var(--ink); }
   .sc { padding: 10px 0; border-top: 1px solid var(--line); } .sc-h { display: flex; justify-content: space-between; align-items: baseline; } .sc-v { font-size: 20px; font-weight: 600; color: var(--accent); } .sc-v.full { color: var(--done); } .sc-v small { font-size: 12px; color: var(--dim); font-weight: 400; }
   .sc-bar { height: 6px; border-radius: 3px; background: var(--todo); margin: 6px 0; overflow: hidden; } .sc-bar i { display: block; height: 100%; background: var(--accent); }
-  .sc p { margin: 3px 0; font-size: 13.5px; line-height: 1.6; } .sc-why { color: var(--ink); } .sc-next { color: var(--dim); } .sc-wait { color: #e0b070; font-size: 12.5px; }
+  .sc p { margin: 3px 0; font-size: 13.5px; line-height: 1.6; } .sc-why { color: var(--ink); } .sc-next { color: var(--dim); } .sc-wait { color: #e0b070; font-size: 12.5px; } .sc-method { color: #8fd0ff; font-size: 12.5px; }
   .hist { list-style: none; margin: 0; padding: 0; } .hist li { padding: 5px 0; border-top: 1px solid var(--line); font-size: 14px; } .hist b { color: var(--dim); font-weight: 500; margin-right: 10px; }
   @media (max-width: 640px) { .hero { grid-template-columns: 1fr; justify-items: center; text-align: center; } .ms > summary { grid-template-columns: 48px 1fr 70px; } .track > div span { font-size: 9px; } }
 </style>
@@ -98,7 +98,7 @@ fetch('./data.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
   $('track').innerHTML = d.milestones.map((m) => `<div class="${m.id === curId ? 'cur' : ''}" style="flex:${m.weight}"><i style="width:${(pctOf(m) * 100).toFixed(0)}%"></i><span>${m.id}</span></div>`).join('');
   $('next').innerHTML = d.next.map((t) => `<li>${t}</li>`).join('');
   if (d.scores) { $('scUpd').textContent = '最終更新 ' + (d.scoresUpdated || d.updated); const avg = d.scores.reduce((x, c) => x + c.s, 0) / d.scores.length;
-    $('scores').innerHTML = `<div class="sc-avg">平均 <b>${avg.toFixed(1)}</b> / 10</div>` + d.scores.map((c) => `<div class="sc"><div class="sc-h"><b>${c.k}</b><span class="sc-v ${c.s >= 10 ? 'full' : ''}">${c.s} <small>/ 10</small></span></div><div class="sc-bar"><i style="width:${c.s * 10}%"></i></div><p class="sc-why">根拠：${c.why}</p>${c.s < 10 ? `<p class="sc-next">10 点にするには：${c.next}</p>` : ''}${c.wait ? `<p class="sc-wait">持ち主待ち：${c.wait}</p>` : ''}</div>`).join(''); }
+    $('scores').innerHTML = `<div class="sc-avg">平均 <b>${avg.toFixed(1)}</b> / 10</div>` + d.scores.map((c) => `<div class="sc"><div class="sc-h"><b>${c.k}</b><span class="sc-v ${c.s >= 10 ? 'full' : ''}">${c.s} <small>/ 10</small></span></div><div class="sc-bar"><i style="width:${c.s * 10}%"></i></div><p class="sc-why">根拠：${c.why}</p>${c.s < 10 ? `<p class="sc-next">10 点にするには：${c.next}</p>` : ''}${c.method ? `<p class="sc-method">手法（${c.methodSince ?? ''} に変更）：${c.method}</p>` : ''}${c.wait ? `<p class="sc-wait">持ち主待ち：${c.wait}</p>` : ''}</div>`).join(''); }
   let chk = {}; try { chk = JSON.parse(localStorage.getItem('undersoil.checks') || '{}'); } catch (e) {}
   const drawWait = () => { $('wait').innerHTML = d.waiting.map((t, i) => `<li class="w ${chk[t] ? 'ok' : ''}" data-i="${i}"><i></i>${t}</li>`).join(''); };
   drawWait();
