@@ -6,7 +6,8 @@ import { ciliaMaterial } from '../game/creatures';
 
 const makeRngZ = (seed: number) => { let x = seed * 9301 + 49297; return () => ((x = (x * 9301 + 49297) % 233280) / 233280); };
 export type Model = { group: THREE.Object3D; animate?: (t: number) => void; cut?: (on: boolean) => void };
-const physical = (c: number, o: Partial<THREE.MeshPhysicalMaterialParameters> = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.55, ...o });
+// 2026-12-07：生き物の輪郭が暗い背景にとけないよう、ふちが白く光る「つや（sheen）」を全部の材質に入れる
+const physical = (c: number, o: Partial<THREE.MeshPhysicalMaterialParameters> = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.55, sheen: 0.7, sheenColor: new THREE.Color(0xfff6e8), sheenRoughness: 0.35, ...o });
 
 export async function makeModel(base: string, id: string): Promise<Model> {
   const g = new THREE.Group();
@@ -68,8 +69,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       }
     }
   } else if (id === 'colpoda') {
-    const body = physical(0x9a9264, { roughness: 0.35, transmission: 0.45, thickness: 1.5, transparent: true, opacity: 0.8 });
-    const vac = physical(0x6f6440, { roughness: 0.5 }), nuc = physical(0x8a8676, { roughness: 0.5 });
+    // 2026-12-07：図鑑では、生き物どうしを見分けやすいよう 1 種ずつ色を変える（本物の多くは無色に近い。クマムシ＝こはく色、コルポダ＝うすい紅色、アメーバ＝クリーム色、線虫＝うす桃色、ストレプトマイセス＝白い糸と紫がかった灰色の胞子）
+    const body = physical(0xd8a99c, { roughness: 0.35, transmission: 0.45, thickness: 1.5, transparent: true, opacity: 0.8 });
+    const vac = physical(0x9a6a52, { roughness: 0.5 }), nuc = physical(0xb9958a, { roughness: 0.5 });
     // 繊毛虫の見分けどころ：体のふち全体に毛羽立つ短い繊毛。列に沿って波が伝わるように順に打つ（メタクロナル波）。図鑑ではゲームより少し濃く見せる
     const cil = ciliaMaterial(0.4);
     const cm = await glb('models/creatures/colpoda.glb', (n) => (n === 'colpoda_body_LOD0' ? body : n === 'colpoda_vacuoles_LOD0' ? vac : n === 'colpoda_macronucleus' ? nuc : n === 'colpoda_cilia_LOD0' ? cil : null));
@@ -77,7 +79,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // そら豆（腎臓）の形と口のくぼみが分かる向き（平たい面をカメラへ）
     faceUp(0.15);
   } else if (id === 'paramacrobiotus-metropolitanus') {
-    const body = physical(0xa5926c, { roughness: 0.45, transmission: 0.3, thickness: 3, transparent: true, opacity: 0.9 });
+    const body = physical(0xd9a05c, { roughness: 0.45, transmission: 0.3, thickness: 3, transparent: true, opacity: 0.9 });
     const inner = physical(0x4d3f1c, { roughness: 0.6 });
     const ms = await glb('models/creatures/tardigrade.glb', (n) => (n.startsWith('tardigrade_body_LOD0') ? body : n.startsWith('tardigrade_inner_LOD0') ? inner : null));
     // 正面からだと小さな丸にしか見えない。体の長い軸を横に、少し上から見下ろして、8 本の脚と爪が見える向き
@@ -90,7 +92,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     g.add(new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), wall));
     const lip = physical(0xe6cf8c, { roughness: 0.2 }); const r = makeRngZ(5);
     for (let i = 0; i < 90; i++) { const v = new THREE.Vector3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1); if (v.length() > 1) continue; const m = new THREE.Mesh(new THREE.SphereGeometry(0.08 + r() * 0.04, 10, 8), lip); m.position.copy(v.multiplyScalar(0.8)); g.add(m); }
-    const hy = physical(0xe0dccb, { roughness: 0.2, transmission: 0.6, thickness: 0.1, transparent: true, opacity: 0.7 });
+    const hy = physical(0xf2eedc, { roughness: 0.3, transparent: true, opacity: 0.9, emissive: 0x3a3428 });
     const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.6, 16), wall); stub.rotation.z = Math.PI / 2; stub.position.x = 1.25; g.add(stub);
     const pts: THREE.Vector3[] = []; for (let i = 0; i <= 40; i++) { const s = i / 40; pts.push(new THREE.Vector3(1.5 + s * 5, Math.sin(s * 9) * 0.18 + s * 0.3, Math.cos(s * 7) * 0.12)); }
     const main = new THREE.CatmullRomCurve3(pts); g.add(new THREE.Mesh(new THREE.TubeGeometry(main, 120, 0.09, 10), hy));
@@ -121,7 +123,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     await glb('models/plants/clover_seedling.glb', (n) => (n === 'clover_seedling' ? physical(0x7fa24a, { roughness: 0.6, side: THREE.DoubleSide }) : n === 'clover_leaf1' ? physical(0x4f8a3e, { roughness: 0.7, side: THREE.DoubleSide }) : null));
   } else if (id === 'acanthamoeba') {
     // ステージ2：活動している姿（とげ状の突起つき）。体の流れ（シェイプキー flow）を動かす
-    const body = physical(0xa9a48e, { roughness: 0.4, transmission: 0.4, thickness: 1.2, transparent: true, opacity: 0.75 });
+    const body = physical(0xe2d3a8, { roughness: 0.4, transmission: 0.4, thickness: 1.2, transparent: true, opacity: 0.75 });
     const inner = physical(0x7c7660, { roughness: 0.5 }), nuc = physical(0x9a957f, { roughness: 0.4 });
     const ms = await glb('models/creatures/acanthamoeba.glb', (n) => (n === 'acanthamoeba_body_LOD0' || n === 'acanthamoeba_spines' ? body : n === 'acanthamoeba_vacuoles' || n === 'acanthamoeba_granules' ? inner : n === 'acanthamoeba_nucleus' || n === 'acanthamoeba_cv' ? nuc : null));
     // アカントアメーバの見分けどころ：細胞の約 6 分の 1 の大きさの核が 1 つ、そのまん中に濃い大きな核小体（Khan 2006 ほか）。
@@ -134,8 +136,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     { const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); if (sz.y < sz.x && sz.y < sz.z) g.rotation.x = Math.PI / 2 - 0.35; else if (sz.x < sz.z) g.rotation.y = Math.PI / 2 - 0.35; else g.rotation.x = -0.35; }
     return { group: g, animate: (t) => { for (const m of ms) { const d = m.morphTargetDictionary, inf = m.morphTargetInfluences; if (d && inf && d.flow !== undefined) inf[d.flow] = 0.5 - 0.5 * Math.cos((t / 8) * Math.PI * 2); } } };
   } else if (id === 'acrobeloides') {
-    const body = physical(0xc4c0b0, { roughness: 0.3, transmission: 0.6, thickness: 1, transparent: true, opacity: 0.62, clearcoat: 0.4 });
-    const gut = physical(0x8a8068, { roughness: 0.6 }), ph = physical(0xa29d8c, { roughness: 0.4 });
+    const body = physical(0xe8c4b6, { roughness: 0.3, transmission: 0.6, thickness: 1, transparent: true, opacity: 0.62, clearcoat: 0.4 });
+    const gut = physical(0x9a5e48, { roughness: 0.6 }), ph = physical(0xa29d8c, { roughness: 0.4 });
     const wm = await glb('models/creatures/acrobeloides.glb', (n) => (n === 'acrobeloides_body_LOD0' || n === 'acrobeloides_lips' ? body : n === 'acrobeloides_gut' || n === 'acrobeloides_intestine' ? gut : n === 'acrobeloides_pharynx' || n === 'acrobeloides_egg' ? ph : null));
     // 体は GLB の奥行き（z）方向にのびている。泳ぐ・はう時の姿（ゆるい S 字。ゲームのくねりと同じ波長 26・振れ幅 2.4 µm 単位）に曲げ、全身が画面の面に入るよう立てる
     // 線虫らしい動き：体の背と腹の向きにくねる波が、頭から尾へ流れていく（線虫はこの波で水の膜の中を進む）
@@ -152,7 +154,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     for (let i = 0; i < 7; i++) { const c = new THREE.Mesh(geo, m); c.position.set(r() * 2 - 1, r() * 1.6 - 0.8, r() * 1.2 - 0.6); c.rotation.set(r() * 6, r() * 6, r() * 6); g.add(c); }
   } else if (id === 'streptomyces') {
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
-    const hy = physical(0xd6d4cb, { roughness: 0.35, transmission: 0.3, thickness: 0.2 }), spM = physical(0xbdbbb2, { roughness: 0.5 }); const r = makeRngZ(23);
+    const hy = physical(0xf0ece2, { roughness: 0.35, transmission: 0.3, thickness: 0.2 }), spM = physical(0xa597c4, { roughness: 0.5 }); const r = makeRngZ(23);
     const branch = (o: THREE.Vector3, d: THREE.Vector3, len: number, depth: number) => {
       // 本物の糸はぎざぎざに折れず、ゆるく弧を描く。向きではなく「曲がり具合」を少しずつ変えて、なめらかな曲線にする
       const pts = [o.clone()], p = o.clone(), dd = d.clone(); let bend = (r() - 0.5) * 0.06;
