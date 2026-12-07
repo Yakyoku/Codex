@@ -38,7 +38,8 @@ export async function createStage2(renderer: THREE.WebGPURenderer, base: string,
   const pSrc: THREE.Vector3[] = []; { const v = new THREE.Vector3(), step = Math.max(1, Math.floor(swarm2.count / 400));
     for (let i = 0; i < swarm2.count && pSrc.length < 24; i += step) { swarm2.posAt(i, v); if (v.lengthSq() > 0 && nearRoot(v) < root.radius + 22) pSrc.push(v.clone()); } }
   const flows = buildFlows({ hairs: root.hairSegs(), phosphate: pSrc, ammonium: () => dwellers.spots().map((s) => new THREE.Vector3(s[0], s[1], s[2])), count: lite ? 160 : 320 }); scene.add(flows.group);
-  scene.environment = makeEnvironment(renderer); scene.environmentIntensity = 0.55;
+  // 2026-12-08：まわりの映り込みで半透明の土粒が明るい灰色にかすみ、生き物がとけていたので、映り込みを弱めて背景を一段暗くする（生き物は自分の光の輪で浮く）
+  scene.environment = makeEnvironment(renderer); scene.environmentIntensity = 0.32;
   const lights = addLights(scene, camera, { shadows: q.shadows });
   // 区域 2：線虫の行き先＝根のまわりのシュードモナスの集まりに、道がいちばん近づく所（GDD 10.3.1 の 2）
   if (zone === 2 && pSrc.length) { const c = pSrc.reduce((a, v) => a.add(v), new THREE.Vector3()).divideScalar(pSrc.length), q = new THREE.Vector3(); let bu = 0.5, bd = 1e9;
