@@ -107,7 +107,9 @@ export function buildSwarm(colliders: Collider[], cellOf: (p: THREE.Vector3) => 
   const near = smoothstep(2.2, 0.8, aPos.distance(uHi)).mul(uHiOn);
   // シュードモナスは色素（ピオベルジン）にちなみ、ほんのかすかに黄緑に光らせる
   const glow = species === 'bacillus' ? vec3(0, 0, 0) : vec3(0.02, 0.06, 0.03);
-  m.emissiveNode = col.mul(0.06).add(glow).add(vec3(0.55, 0.38, 0.16).mul(rim.mul(0.7).add(0.3)).mul(near));
+  // 2026-12-07：茶色の土の前で細菌がとけないよう、ステージ2 と同じく、暗いふちのすぐ内側に位相差のような明るい光の輪をつける
+  const halo = base.mul(smoothstep(0.1, 0.32, rim).mul(smoothstep(0.7, 0.4, rim)).mul(0.9));
+  m.emissiveNode = col.mul(0.06).add(glow).add(halo).add(vec3(0.55, 0.38, 0.16).mul(rim.mul(0.7).add(0.3)).mul(near));
   m.opacityNode = mix(float(0.62), float(0.95), rim).max(near.mul(0.9));
   m.roughnessNode = float(0.5); m.metalnessNode = float(0);
   void hash; void instanceIndex;
