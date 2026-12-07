@@ -94,7 +94,8 @@ export function buildSwarm(colliders: Collider[], cellOf: (p: THREE.Vector3) => 
   const R0 = species === 'bacillus' ? 0.04 : 0.045, HL = species === 'bacillus' ? 0.11 : 0.12;
   const grain = smoothstep(0.55, 0.85, mx_noise_float(lp.mul(90.0).add(aPh.mul(13.0))).add(0.5));
   // 2026-11-26：遠くでは白い棒（糸くず）に見えていたので、本物の写真（位相差：暗い灰色の棒）に合わせて暗く、光らせない
-  const base = species === 'bacillus' ? vec3(0.27, 0.265, 0.25) : vec3(0.25, 0.25, 0.20);
+  // 2026-12-07：2 種がどちらも同じ灰色で見分けられなかったので、暗さはそのままに、図鑑と同じ向きの色味をつける（枯草菌＝黄土、シュードモナス＝うす緑）
+  const base = species === 'bacillus' ? vec3(0.31, 0.27, 0.19) : vec3(0.20, 0.28, 0.20);
   let col = base.mul(mix(float(1.0), float(0.72), grain));
   // 芽胞：細胞の長軸上、中ほど（やや端寄り）に楕円
   const so = aPh.sub(0.5).mul(HL * 0.6), sd = vec3(lp.x.div(R0 * 0.62), lp.y.sub(so).div(HL * 0.55), lp.z.div(R0 * 0.62)).length();
@@ -104,7 +105,9 @@ export function buildSwarm(colliders: Collider[], cellOf: (p: THREE.Vector3) => 
   col = mix(col, vec3(0.07, 0.07, 0.065), smoothstep(0.35, 0.8, rim).mul(0.85));   // 細い暗い輪郭線（明視野では縁が暗く見える）
   m.colorNode = col;
   const near = smoothstep(2.2, 0.8, aPos.distance(uHi)).mul(uHiOn);
-  m.emissiveNode = col.mul(0.06).add(vec3(0.55, 0.38, 0.16).mul(rim.mul(0.7).add(0.3)).mul(near));
+  // シュードモナスは色素（ピオベルジン）にちなみ、ほんのかすかに黄緑に光らせる
+  const glow = species === 'bacillus' ? vec3(0, 0, 0) : vec3(0.02, 0.06, 0.03);
+  m.emissiveNode = col.mul(0.06).add(glow).add(vec3(0.55, 0.38, 0.16).mul(rim.mul(0.7).add(0.3)).mul(near));
   m.opacityNode = mix(float(0.62), float(0.95), rim).max(near.mul(0.9));
   m.roughnessNode = float(0.5); m.metalnessNode = float(0);
   void hash; void instanceIndex;
