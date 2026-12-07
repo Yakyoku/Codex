@@ -14,6 +14,7 @@ import { addVRPad, feel } from '../core/haptics';
 import { makeBridgeSong, voiceOf } from '../game/bridgeSong';
 import { createAudio } from '../audio/engine';
 import { makePanel } from '../vr/panel';
+import { makeZoomVR } from '../vr/zoomVR';
 import { makeEncounters } from '../game/encounters';
 import { makeQuest } from '../game/quest';
 import { SPECIES } from '../game/species';
@@ -161,10 +162,13 @@ async function main() {
       if (!o.ok) { if (!o.no) { o.no = true; if (!vp.wrong) setMiss(vp.id, true); vp.wrong = true; } panel.refresh({ ...c0 }, zkOpen ? 0 : 14); vp.content = panel.content; }
       else { if (!vp.wrong) { setMiss(vp.id, false); addOk(vp.id); } vrPick = null; panel.refresh({ ...c0, picks: undefined, ask: undefined, body: `○ そのとおり！　${vp.a}` }, zkOpen ? 0 : 14); let sy = true; try { sy = localStorage.getItem('undersoil.say') !== 'off'; } catch { /* noop */ } if (sy) narrate(`そのとおり。${vp.a}`); }};
   const pointPanel = () => { const hit = pointHit(); if (!hit || !hit.uv) return false; feel('grab');
+    if (zoomVR.active && panel.content === zoomVR.content) { zoomVR.tap(panel.pickAt(hit.uv)); return true; }
     if (vrPick && panel.content === vrPick.content && panel.pickAt(hit.uv) >= 0) choosePick(panel.pickAt(hit.uv));
     else if (zkOpen) { if (hit.uv.x < 0.33) { zkI--; showZukan(); } else if (hit.uv.x > 0.67) { zkI++; showZukan(); } else { zkOpen = false; panel.hide(); } }
     else { panel.hide(); try { speechSynthesis.cancel(); } catch { /* noop */ } }
     return true; };
+  // 2026-12-07：VR のズームの旅（体が縮んでいく旅）。左手の Y ボタンで始める・おわる
+  const zoomVR = makeZoomVR(rig, camera, panel, (ok) => audio.fx(ok ? 'right' : 'wrong'), (t) => { let sy = true; try { sy = localStorage.getItem('undersoil.say') !== 'off'; } catch { /* noop */ } if (sy) narrate(t); });
   let vrPick: { id: string; a: string; picks: { t: string; ok: boolean; no: boolean }[]; wrong: boolean; content: unknown } | null = null;
   let surfSounds = false, wristSeen = 0, questShown = -1, resultShown = false, zkOpen = false, zkI = 0, zkFlip = true; const padPrev: Record<string, boolean> = {};
   const quest = makeQuest(world, { stats: tools.stats, wind: () => tools.wind, windOk: () => tools.stats.windSurvived, startWind: () => tools.startWind(), retryWind: () => tools.retryWind(), wake: () => game.wake, scanned: () => tools.scans + wristSeen });
@@ -173,7 +177,7 @@ async function main() {
     zkI = (zkI + ids.length) % ids.length; const s = SPECIES[ids[zkI]]; const ask = askOf(s.id);
     // 2026-12-06：画面版の紹介カードや VR の出会いで、はじめの予想をまちがえた問いは、VR の図鑑でも選び直せる（画面版の図鑑と同じ）
     const zp = ask?.pick && missSet().has(s.id) ? ask.pick.map((t, i) => ({ t, ok: i === 0, no: false })).sort(() => Math.random() - 0.5) : undefined;
-    panel.show({ tag: `図鑑　${zkI + 1} / ${ids.length}${s.stage === 2 ? '　ステージ2（準備中）' : ''}`, title: s.title ?? s.nameJa, sub: s.sci, size: `${s.size}　${s.sizeCompare}`, body: `${s.look ?? s.intro}`, ask: ask?.q, picks: zp, ...((p) => ({ img: p.img, credit: p.credit }))(photoOf(s.id)), foot: '左スティック：ページ　右スティック・右グリップ：模型を回す　X：閉じる', accent: 'rgba(143,208,255,.7)' }); vrPick = zp && ask ? { id: s.id, a: ask.a, picks: zp, wrong: false, content: panel.content } : null; void zkShowModel(ids[zkI]); };
+    panel.show({ tag: `図鑑　${zkI + 1} / ${ids.length}${s.stage === 2 ? '　ステージ2（準備中）' : ''}`, title: s.title ?? s.nameJa, sub: s.sci, size: `${s.size}　${s.sizeCompare}`, body: `${s.look ?? s.intro}`, ask: ask?.q, picks: zp, ...((p) => ({ img: p.img, credit: p.credit }))(photoOf(s.id)), foot: '左スティック：ページ　右スティック・右グリップ：模型を回す　X：閉じる　Y：ズームの旅', accent: 'rgba(143,208,255,.7)' }); vrPick = zp && ask ? { id: s.id, a: ask.a, picks: zp, wrong: false, content: panel.content } : null; void zkShowModel(ids[zkI]); };
   // VR の図鑑の 3D（2026-12-03、自己評価「VR 版」）：板の右に、その生き物の模型を浮かべる。右スティックの左右で回り、
   // 右手のグリップをにぎったまま手首をひねると、模型が手と同じだけ回る（手に取って裏側まで見る）。地上の生き物（声の絵）は模型なし
   const zkShowModel = async (id: string) => {
@@ -241,11 +245,13 @@ async function main() {
       for (const src of session.inputSources) { const a = src.gamepad?.axes; if (!a) continue; const x = a[2] ?? a[0] ?? 0, y = a[3] ?? a[1] ?? 0; if (src.handedness === 'left') { mx = Math.abs(x) > 0.15 ? x : 0; mz = Math.abs(y) > 0.15 ? y : 0; } else if (src.handedness === 'right') tx = x; }
       // ボタン：左の X＝図鑑を開く・閉じる、右の B＝板を閉じる。図鑑を開いている間は、左スティックの左右でページをめくり、移動はしない
       for (const src of session.inputSources) { const b = src.gamepad?.buttons; if (!b) continue; const key = (n: number) => `${src.handedness}${n}`, down = (n: number) => { const p = !!b[n]?.pressed, was = !!padPrev[key(n)]; padPrev[key(n)] = p; return p && !was; };
+        if (src.handedness === 'left' && down(5) && where === 'soil') { if (zoomVR.active) zoomVR.close(); else { zkOpen = false; void zoomVR.open(); } feel('grab'); }
         if (src.handedness === 'left' && down(4)) { zkOpen = !zkOpen; if (zkOpen) showZukan(); else panel.hide(); feel('grab'); }
-        if (src.handedness === 'right' && down(5)) { if (zkOpen) zkOpen = false; panel.hide(); try { speechSynthesis.cancel(); } catch { /* noop */ } } }
+        if (src.handedness === 'right' && down(5)) { if (zoomVR.active) zoomVR.close(); if (zkOpen) zkOpen = false; panel.hide(); try { speechSynthesis.cancel(); } catch { /* noop */ } } }
       // 右スティックを押しこむと、目の高さを合わせ直す（座っていても立っていても、粒のすき間で見やすい高さに）
       for (const src of session.inputSources) { const b = src.gamepad?.buttons; if (src.handedness !== 'right' || !b) continue; const p = !!b[3]?.pressed, was = !!padPrev['right3']; padPrev['right3'] = p;
         if (p && !was && where === 'soil') { recenter(); feel('grab'); tools.say('目の高さを合わせました'); } }
+      if (zoomVR.active) { mx = 0; mz = 0; }
       if (zkOpen) { if (Math.abs(mx) > 0.7 && zkFlip) { zkI += Math.sign(mx); zkFlip = false; showZukan(); } else if (Math.abs(mx) < 0.3) zkFlip = true; mx = 0; mz = 0; }
       if (zkModel && !zkOpen) { zkSeq++; zkModel.parent?.remove(zkModel); zkModel = null; zkGrab = null; }
       if (zkModel) {
@@ -293,7 +299,7 @@ async function main() {
       if (f.dot(voice.dir) > Math.cos(0.45) && !panel.open) { const s = SPECIES[voice.id]; meet(voice.id); panel.show({ tag: '聞こえた声', title: s.title ?? s.nameJa, sub: s.sci, body: s.intro, foot: '右手の B ボタンで閉じる', accent: 'rgba(255,214,120,.7)' }, 7); feel('grab'); voice = null; } } }
     touchT = Math.max(0, touchT - dt);
     if (renderer.xr.isPresenting && where === 'soil') { let id: string | null = null; for (const h of [hands.left, hands.right]) { if (!h) continue; id = touchCheck(h.getWorldPosition(new THREE.Vector3())); if (id) break; } touchStep(id, dt); }
-    panel.update(dt, camera);
+    panel.update(dt, camera); zoomVR.update(dt, now);
     if (hands.right) { if (rayLine.parent !== hands.right) hands.right.add(rayLine); rayLine.visible = panel.open && renderer.xr.isPresenting; }
     if (where === 'surface' && !surfSounds) { surfSounds = true; audio.setSurfaceSamples(SOUNDS.play.map((x) => ({ ...x, url: '../' + x.url, kind: x.kind as 'bird' | 'insect' }))); }
     audio.setMode(where); audio.setVitality(world.grid.mean()); bsong.update(camera.getWorldPosition(new THREE.Vector3()), camera, tools.wind === 'on' ? 1 : 0); audio.setGrowth(surface.growth); audio.update(dt);
@@ -301,7 +307,7 @@ async function main() {
     if (fadeT > 0) { renderer.setClearColor(0x000000, 1); renderer.clear(); }   // 切り替えの暗転
     else renderer.render(where === 'soil' ? scene : surface.scene, camera);
     hud.tick(now); frames++;
-    W.__vr = { get vrPick() { return vrPick; }, tools, game, rig, goTo, toggleRide, panel, pointPanel, get zkI() { return zkI; }, set zkI(v: number) { zkI = v; }, touchCheck, showTouched, recenter, get voice() { return voice; }, quest, met, showZukan, get zkOpen() { return zkOpen; }, get zkModel() { return zkModel; }, set zkOpen(v: boolean) { zkOpen = v; }, get riding() { return riding; }, get rideU() { return rideU; }, frame, vig, get where() { return where; }, cam: () => camera.getWorldPosition(new THREE.Vector3()) };   // 確認用
+    W.__vr = { zoomVR, get vrPick() { return vrPick; }, tools, game, rig, goTo, toggleRide, panel, pointPanel, get zkI() { return zkI; }, set zkI(v: number) { zkI = v; }, touchCheck, showTouched, recenter, get voice() { return voice; }, quest, met, showZukan, get zkOpen() { return zkOpen; }, get zkModel() { return zkModel; }, set zkOpen(v: boolean) { zkOpen = v; }, get riding() { return riding; }, get rideU() { return rideU; }, frame, vig, get where() { return where; }, cam: () => camera.getWorldPosition(new THREE.Vector3()) };   // 確認用
     W.__state = { ready: frames > 3, frames, isWebGPU, supported, presenting: renderer.xr.isPresenting, errors, stats: world.stats };
   });
 }

@@ -11,14 +11,14 @@ import { makeEarthworm, makePillbug } from './bigBugs';
 // pred：次の段へ進む前の「予想」（はじめが本当の答え。点はつけず、次の段で答え合わせ）
 type Step = { w: number; at: [number, number]; title: string; text: string; q: string; pick: string[]; a: string; pred?: { q: string; pick: string[] } };
 // um：いちばん長い所をこの長さ（µm）にそろえる。0 はモデルがもともと µm の単位で作ってあるもの（細菌）。枯草菌は 3 つつながった鎖のうち、まん中の 1 つだけを見せる。lab：名札の位置（物の中心からのずれ、µm）
-const PUT: { id: string; um: number; at: [number, number, number]; name: string; len: number; lab: [number, number] }[] = [
+export const PUT: { id: string; um: number; at: [number, number, number]; name: string; len: number; lab: [number, number] }[] = [
   { id: 'paramacrobiotus-metropolitanus', um: 500, at: [0, -20, 0], name: 'クマムシ', len: 500, lab: [0, -105] },
   { id: 'colpoda', um: 60, at: [330, -40, 60], name: 'コルポダ', len: 60, lab: [0, -36] },
   { id: 'bacillus-subtilis', um: 0, at: [364, -39.2, 70], name: '枯草菌', len: 3, lab: [0, -0.75] },
   { id: 'pseudomonas-fluorescens', um: 0, at: [369, -41.2, 70], name: 'シュードモナス', len: 2.5, lab: [0.2, 0.75] },
 ];
-const HAIR_Y = 175;
-const STEPS: Step[] = [
+export const HAIR_Y = 175;
+export const STEPS: Step[] = [
   { w: 1000, at: [60, 40], title: '横はば 1 mm の世界', text: 'クマムシ（トウキョウチョウメイムシ）の体の長さは、約（やく）0.5 mm。上の茶色い帯（おび）は、髪（かみ）の毛の太さ（約 0.08 mm）。右下の小さな粒（つぶ）に気づいたかな？',
     q: 'クマムシの体の長さは、髪の毛の太さの、だいたい何本分？', pick: ['6 本分くらい', '60 本分くらい', '1 本分くらい'], a: '0.5 mm ÷ 0.08 mm で、約 6 本分。髪の毛を 6 本ならべると、クマムシの長さになるよ。',
     pred: { q: '10 倍に大きくして見る前に、予想しよう。右下の小さな粒は、何だと思う？', pick: ['小さな生き物', '砂の粒', '水のしずく'] } },
@@ -51,8 +51,8 @@ const EYES: Eye[] = [
 // ごほうびカード「10 倍のはしご」（2026-12-07）：最後の問いに正解すると出る。もらったことは localStorage の undersoil.zoomCard に残す
 const LADDER: [string, string][] = [['1 mm', 'クマムシ 0.5 mm・髪の毛の太さ 0.08 mm'], ['100 µm', 'コルポダ 60 µm・主人公 20 µm'], ['10 µm', '枯草菌 3 µm・シュードモナス 2.5 µm'], ['1 µm', '枯草菌の体の太さ 0.8 µm'], ['0.1 µm', 'べん毛の太さ 0.02 µm']];
 const rewardHtml = () => `<div class="zt-reward"><b>ごほうびカード「10 倍のはしご」</b><ol>${LADDER.map(([w, t], i) => `<li style="--k:${i}"><em>${w}</em><span>${t}</span></li>`).join('')}</ol><small>1 段おりるごとに 10 分の 1。4 段で 1 万分の 1。つぎは「目線くらべ」で、ダンゴムシやミミズの目線も体験しよう。</small></div>`;
-const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
-const fmtLen = (um: number) => (um >= 10000 ? `${+(um / 10000).toPrecision(3)} cm` : um >= 1000 ? `${um / 1000} mm` : `${um} µm`);
+export const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+export const fmtLen = (um: number) => (um >= 10000 ? `${+(um / 10000).toPrecision(3)} cm` : um >= 1000 ? `${um / 1000} mm` : `${um} µm`);
 
 export function openZoomTrip(base: string, onOpenChange: (open: boolean) => void = () => {}) {
   const dlg = document.createElement('dialog'); dlg.className = 'zoomtrip'; document.body.append(dlg);
