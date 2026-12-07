@@ -43,12 +43,15 @@ function wrapR(g: CanvasRenderingContext2D, text: string, w: number, fs: number)
 }
 function drawR(g: CanvasRenderingContext2D, line: Unit[], x: number, y: number, fs: number, tail = '') {
   const f0 = g.font, small = f0.replace(/\d+px/, Math.round(fs * 0.45) + 'px');
+  let run = '';
+  const flush = () => { if (run) { g.fillText(run, x, y); x += g.measureText(run).width; run = ''; } };
   for (const u of line) {
-    if (!u.r) { g.fillText(u.k, x, y); x += u.w; continue; }
+    if (!u.r) { run += u.k; continue; }
+    flush();
     const bw = g.measureText(u.k).width; g.fillText(u.k, x + (u.w - bw) / 2, y);
     g.font = small; g.textAlign = 'center'; g.fillText(u.r, x + u.w / 2, y - fs * 0.92); g.textAlign = 'left'; g.font = f0; x += u.w;
   }
-  if (tail) g.fillText(tail, x, y);
+  flush(); if (tail) g.fillText(tail, x, y);
 }
 
 export function makePanel(parent0: THREE.Object3D) {
@@ -70,10 +73,10 @@ export function makePanel(parent0: THREE.Object3D) {
       for (let k = 0; k < ls.length; k++) { if (y + lh > maxY && k < ls.length - 1) { drawR(g, ls[k].slice(0, -1), x, y, FS.m, '…'); y += lh; break; } drawR(g, ls[k], x, y, FS.m); y += lh; } }
     pickRects = [];
     if (c.ask && c.picks) { y = H - 205; g.fillStyle = C.askBg; g.fillRect(x - 12, y - 36, W - 96 + 24, 168); g.fillStyle = C.ask; g.font = font(FS.xs, 'bold'); g.fillText('考えてみよう　右手で指して、引き金で選ぶ', x, y - 6); g.fillStyle = C.askInk; g.font = font(FS.m); drawR(g, wrapR(g, c.ask, W - 96, FS.m)[0], x, y + 38, FS.m);
-      let fs = FS.s; g.font = font(fs, 'bold'); const pad = 40, gap = 16; let tot = c.picks.reduce((a, p) => a + g.measureText(p.t).width + pad + gap, -gap); if (tot > W - 96) { fs = Math.max(FS.xs, Math.floor(fs * (W - 96) / tot)); g.font = font(fs, 'bold'); }
+      let fs = FS.s; g.font = font(fs, 'bold'); const pad = 40, gap = 16; const pw = (t: string) => wrapR(g, t, 1e9, fs)[0]?.reduce((q, u) => q + u.w, 0) ?? 0; let tot = c.picks.reduce((a, p) => a + pw(p.t) + pad + gap, -gap); if (tot > W - 96) { fs = Math.max(FS.xs, Math.floor(fs * (W - 96) / tot)); g.font = font(fs, 'bold'); }
       let bx = x; const by = y + 60, bh = 54;
-      for (const p of c.picks) { const bw = g.measureText(p.t).width + pad; g.fillStyle = p.no ? 'rgba(255,255,255,.04)' : 'rgba(255,214,120,.18)'; g.beginPath(); g.roundRect(bx, by, bw, bh, 27); g.fill(); g.strokeStyle = p.no ? 'rgba(255,255,255,.15)' : C.ask; g.lineWidth = 2; g.stroke();
-        g.fillStyle = p.no ? C.dim : C.askInk; g.fillText(p.no ? '✕ ' + p.t : p.t, bx + pad / 2 - (p.no ? 14 : 0), by + bh / 2 + fs * 0.36); pickRects.push([bx / W, by / H, (bx + bw) / W, (by + bh) / H]); bx += bw + gap; } }
+      for (const p of c.picks) { const bw = pw(p.t) + pad; g.fillStyle = p.no ? 'rgba(255,255,255,.04)' : 'rgba(255,214,120,.18)'; g.beginPath(); g.roundRect(bx, by, bw, bh, 27); g.fill(); g.strokeStyle = p.no ? 'rgba(255,255,255,.15)' : C.ask; g.lineWidth = 2; g.stroke();
+        g.fillStyle = p.no ? C.dim : C.askInk; drawR(g, wrapR(g, p.no ? '✕ ' + p.t : p.t, 1e9, fs)[0], bx + pad / 2 - (p.no ? 14 : 0), by + bh / 2 + fs * (hasRuby(p.t) ? 0.52 : 0.36), fs); pickRects.push([bx / W, by / H, (bx + bw) / W, (by + bh) / H]); bx += bw + gap; } }
     else if (c.ask) { y = H - 130; g.fillStyle = C.askBg; g.fillRect(x - 12, y - 36, W - 96 + 24, 96); g.fillStyle = C.ask; g.font = font(FS.xs, 'bold'); g.fillText('考えてみよう', x, y - 6); g.fillStyle = C.askInk; g.font = font(FS.m); drawR(g, wrapR(g, c.ask, W - 96, FS.m)[0], x, y + 40, FS.m); }
     if (c.img && c.img.complete && c.img.naturalWidth) { const iw = 352, ih = Math.min(420, iw * c.img.naturalHeight / c.img.naturalWidth); g.drawImage(c.img, W - 48 - iw, 110, iw, ih);
       if (c.credit) { g.fillStyle = C.dim; g.font = font(FS.xs); wrap(g, '出典：' + c.credit, iw).slice(0, 3).forEach((l, k) => g.fillText(l, W - 48 - iw, 110 + ih + 30 + k * 28)); } }
