@@ -27,10 +27,12 @@ s = await ev(() => window.__state);
 ok('スキャン：養分の流れ', s.flows.phosphate > 0 && s.flows.ammonium > 0 && s.flows.level > 0.9, JSON.stringify({ p: s.flows.phosphate, n: s.flows.ammonium }));
 ok('スキャン：糖のしずく', s.flows.sugars === 2, `置いた ${s.flows.placed}`);
 ok('スキャン：根毛にとどいた養分', s.flows.got.phosphate > 0 && s.flows.got.ammonium > 0, JSON.stringify(s.flows.got));
-const n0 = s.flows.ammonium;
-await ev(() => { const st = window.__s2; for (const sp of window.__state.spots.slice(0, 3)) st.sugarAt(new st.camera.position.constructor(sp[0], sp[1], sp[2])); }); await page.waitForTimeout(12000);
-s = await ev(() => window.__state);
-ok('アメーバ・線虫のそばの糖で、アンモニウムが増える', s.flows.fed > 0 && s.flows.ammonium > n0, `食べている ${s.flows.fed}・アンモニウムの粒 ${n0} → ${s.flows.ammonium}`);
+// 2026-12-07：粒の数はその瞬間の数で、根毛にとどくたびに上下するので、1 回だけ比べると時々落ちた。6 秒間の平均どうしで比べる
+const avgAmm = async () => { let t = 0; for (let i = 0; i < 12; i++) { t += (await ev(() => window.__state)).flows.ammonium; await page.waitForTimeout(500); } return t / 12; };
+const n0 = await avgAmm();
+await ev(() => { const st = window.__s2; for (const sp of window.__state.spots.slice(0, 3)) st.sugarAt(new st.camera.position.constructor(sp[0], sp[1], sp[2])); }); await page.waitForTimeout(8000);
+const n1 = await avgAmm(); s = await ev(() => window.__state);
+ok('アメーバ・線虫のそばの糖で、アンモニウムが増える', s.flows.fed > 0 && n1 > n0, `食べている ${s.flows.fed}・アンモニウムの粒（6 秒の平均） ${n0.toFixed(1)} → ${n1.toFixed(1)}`);
 const panel = await ev(() => !document.getElementById('scanNote')?.hidden);
 ok('スキャンの板が出る', panel);
 await page.screenshot({ path: 'shots/s2_check.png' });
