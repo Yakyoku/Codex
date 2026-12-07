@@ -172,7 +172,7 @@ export function createAudio(): AudioEngine {
       if (!ctx) return; const t = ctx.currentTime, v = fin(k);
       // 根がきしむ：細い帯域の雑音が低くゆっくり滑り、こすれる細かい脈（引っかかっては滑る）が重なる
       const src = ctx.createBufferSource(); src.buffer = noiseBuffer(ctx, 1.6, 'brown'); const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 9; bp.frequency.setValueAtTime(260, t); bp.frequency.exponentialRampToValueAtTime(120, t + 1.4);
-      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5 * v, t + 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.7 * v, t + 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
       const am = ctx.createGain(); am.gain.value = 0.5; const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.setValueAtTime(18, t); lfo.frequency.linearRampToValueAtTime(9, t + 1.4); const lg = ctx.createGain(); lg.gain.value = 0.5; lfo.connect(lg).connect(am.gain);
       src.connect(bp).connect(am).connect(g).connect(under); src.start(t); src.stop(t + 1.6); lfo.start(t); lfo.stop(t + 1.6);
       creakN = Math.min(ROOTM.length, creakN + 1); ROOTM.slice(0, creakN).forEach((f, i) => piano(f, t + 1.4 + i * 0.5, 0.1 * (0.6 + v * 0.4), 4));   // きしみのあとに、根の旋律（段ごとに 1 音ずつ長く）
@@ -199,11 +199,11 @@ export function createAudio(): AudioEngine {
       if (!ctx) return; const t = ctx.currentTime;
       [[880, 0], [1318.5, 0.16]].forEach(([f, dt]) => bell(f, t + dt, 0.12, 2.2, sfx));
     },
-    // 2026-12-07：効果音の大きさを数で測ってそろえた（scripts/check-sfx-loudness.mjs）。水をまく音を少し上げ（音楽より約 +1.5 dB）、まちがいの音は正解の音より小さくした（責めない）
+    // 2026-12-07：効果音の大きさを数で測ってそろえた（scripts/check-sfx-loudness.mjs）。水をまく音を少し上げ、根のきしむ音を約 3 dB 上げ、つながる音を約 2.5 dB 下げた。まちがいの音は正解の音より少し小さく（責めない）
     fx(kind) {
       if (!ctx) return; const t = ctx.currentTime;
       if (kind === 'pour') { for (let k = 0; k < 4; k++) bell(1100 + Math.random() * 900, t + k * 0.06 + Math.random() * 0.03, 0.09, 0.35, sfx); }          // ぽたぽたと落ちる水
-      else if (kind === 'link') { [[587.33, 0], [739.99, 0.1], [880, 0.2], [1174.66, 0.32]].forEach(([f, d]) => bell(f, t + d, 0.12, 1.8, sfx)); }           // 上っていく 4 音：つながった
+      else if (kind === 'link') { [[587.33, 0], [739.99, 0.1], [880, 0.2], [1174.66, 0.32]].forEach(([f, d]) => bell(f, t + d, 0.09, 1.8, sfx)); }           // 上っていく 4 音：つながった
       // 「考えてみよう」の予想（2026-12-06）：正解は明るく上がる 3 音。まちがいは責めない、低くやわらかい 1 音
       else if (kind === 'right') { [[1046.5, 0], [1318.5, 0.08], [1568, 0.16]].forEach(([f, d]) => bell(f, t + d, 0.08, 1.2, sfx)); }
       else if (kind === 'wrong') { bell(392, t, 0.08, 0.6, sfx); }
