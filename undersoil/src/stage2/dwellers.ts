@@ -56,7 +56,8 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
     g.applyMatrix4(me.matrix); me.geometry = g; me.position.set(0, 0, 0); me.quaternion.identity(); me.scale.set(1, 1, 1); me.updateMatrix();
   });
   // ---- アカントアメーバ ----
-  const aBody = clearMat([0.80, 0.80, 0.78], 0.1, 0.75, { hyaline: true, speck: 0.12 });
+  // 2026-12-07：アメーバと線虫が同じ灰白色だったので、図鑑と同じ色味を少しだけつける（アメーバ＝あたたかい灰色、線虫＝うすいクリーム色）
+  const aBody = clearMat([0.84, 0.81, 0.70], 0.1, 0.75, { hyaline: true, speck: 0.12 });
   const aSpine = clearMat([0.62, 0.62, 0.6], 0.3, 0.6);
   const aVac = clearMat([0.67, 0.66, 0.61], 0.3, 0.75);
   const aGran = clearMat([0.5, 0.5, 0.47], 0.55, 0.85);
@@ -113,7 +114,7 @@ export async function buildDwellers(base: string, world: World, opts: { lod: 0 |
   for (let k = 0; k < opts.nematodes; k++) {
     const bend = makeBend();
     // 明視野で見る線虫は、体のふちがくっきり暗い 2 本の線になる（本物の写真）。ふちを濃く、体もわずかに濃くして、まわりの粒から浮かせる
-    const body = clearMat([0.86, 0.86, 0.84], 0.12, 0.97, { bend, wideRim: true });
+    const body = clearMat([0.90, 0.87, 0.76], 0.12, 0.97, { bend, wideRim: true });
     const ph = clearMat([0.76, 0.76, 0.73], 0.25, 0.75, { bend, pump: true });
     const gut = clearMat([0.62, 0.58, 0.50], 0.45, 0.85, { bend, speck: 0.15 });
     const gr = clearMat([0.52, 0.48, 0.40], 0.7, 0.9, { bend });
