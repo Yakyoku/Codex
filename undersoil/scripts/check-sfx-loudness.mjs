@@ -36,13 +36,13 @@ const bases = []; for (let k = 0; k < 3; k++) bases.push((await watch(3, '')).me
 console.log(`音楽だけ：${db(base).toFixed(1)} dB（K 特性）`);
 const mute = (on) => page.evaluate((on) => { const b = window.__audioBus, t = 0.05; b.music.gain.setTargetAtTime(on ? 0 : 0.9, b.music.context.currentTime, t); b.bedBus.gain.setTargetAtTime(on ? 0 : 1, b.music.context.currentTime, t); }, on);
 await mute(true); await page.waitForTimeout(2500); const floor = (await watch(2, '')).mean; console.log(`音楽を止めた時（残りの音）：${db(floor).toFixed(1)} dB（K 特性）`);
-// 前の音の残り（残響）が次の測定に混ざらないように、毎回、静かになる（−60 dB 以下。最長 約 8 秒）まで待ってから鳴らす
+// 前の音の残り（残響）が次の測定に混ざらないように、鳴らす直前 0.3 秒の大きさを引く。さらに、いちばん小さいまちがいの音を最初に測る。また、毎回、静かになる（−60 dB 以下。最長 約 8 秒）まで待ってから鳴らす
 const quiet = async () => { for (let i = 0; i < 12; i++) { if ((await watch(0.4, '')).max < 1e-6) return; } };
 const out = [];
-for (const kind of ['pour', 'link', 'right', 'wrong', 'awake', 'chime', 'creak', 'wind']) {
-  const r = []; for (let k = 0; k < 3; k++) { await quiet(); r.push(await watch(kind === 'wind' ? 3.5 : 2, kind)); }
+for (const kind of ['wrong', 'pour', 'right', 'link', 'awake', 'chime', 'creak', 'wind']) {
+  const r = []; for (let k = 0; k < 3; k++) { await quiet(); const pre = await watch(0.3, ''); const x = await watch(kind === 'wind' ? 3.5 : 2, kind); x.max = Math.max(1e-12, x.max - pre.max); r.push(x); }
   const max = r.map((x) => x.max).sort((a, b) => a - b)[1], pk = Math.max(...r.map((x) => x.pk));
-  const fxDb = db(max - floor), rel = fxDb - db(base);
+  const fxDb = db(max), rel = fxDb - db(base);
   out.push({ kind, fxDb, rel, pk }); console.log(`${kind.padEnd(6)} 効果音 ${fxDb.toFixed(1)} dB　音楽との差 ${rel >= 0 ? '+' : ''}${rel.toFixed(1)} dB　最大値 ${pk.toFixed(2)}`);
 }
 const rels = out.filter((o) => o.kind !== 'wrong').map((o) => o.rel), spread = Math.max(...rels) - Math.min(...rels);
