@@ -180,7 +180,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       // 本物の糸はぎざぎざに折れず、ゆるく弧を描く。向きではなく「曲がり具合」を少しずつ変えて、なめらかな曲線にする
       const pts = [o.clone()], p = o.clone(), dd = d.clone(); let bend = (r() - 0.5) * 0.06;
       for (let i = 0; i < 24; i++) { bend = Math.max(-0.07, Math.min(0.07, bend + (r() - 0.5) * 0.03)); dd.applyAxisAngle(new THREE.Vector3(0, 1, 0), bend); p.addScaledVector(dd, len / 24); pts.push(p.clone()); if (depth < 2 && i > 5 && i % 2 === 0 && r() < 0.18) branch(p, dd.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (r() < 0.5 ? 1 : -1) * 1.2), len * 0.55, depth + 1); }
-      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 72, 0.06, 8), hy));
+      // 2026-12-08：「針金の茂み」に見えると言われたので、太さに強弱をつける（元の糸ほど太く、枝ほど細い。太さ 0.5〜1µm の範囲）。先は丸く閉じる（本物の糸の先は丸い）
+      const rad = [0.09, 0.065, 0.048][depth] ?? 0.048;
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 72, rad, 10), hy));
+      { const tip = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 10), hy); tip.position.copy(p); g.add(tip); }
       // 胞子の数珠は、まっすぐな棒ではなく、ゆるくしなう（本物の写真の「ゆらぎ形」の鎖）。数珠ごとに傾きとしなりを変える
       if (depth >= 1) { const ph = r() * 6.28, lean = (r() - 0.5) * 0.5; for (let k = 0; k < 18; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), spM); s.position.copy(p).add(new THREE.Vector3(Math.sin(k * 0.2 + ph) * 0.1 + lean * k * 0.03, 0.08 + k * 0.105, Math.cos(k * 0.2 + ph) * 0.06)); g.add(s); } }
     };
