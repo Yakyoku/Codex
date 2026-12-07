@@ -1,5 +1,5 @@
 // 文の分かりやすさを自動で数える（2026-12-07、「分かりやすさ」の手法の見直し：読んで確かめる代わりに数える。ブラウザは使わない）
-//   紹介文・考えてみよう・写真の説明（src/data の species / asks / photos）の全文を集めて数える。
+//   紹介文・考えてみよう・写真の説明・豆知識・会いに行く方法（src/data の species / asks / photos / facts / meet）の全文を集めて数える。
 //   (1) 1 文の長さ：60 字（読みのかっこを除く）をこえる文
 //   (2) 小学校で習わない漢字（scripts/data/kyoiku-kanji.txt にない字）をふくむ言葉が、その文章の中で一度も読みつきで出てこない所
 //   目安：(2) は 0。(1) は全体の 1 割以下
@@ -14,6 +14,8 @@ const walk = (where, o) => { if (Array.isArray(o)) o.forEach((v) => walk(where, 
 for (const f of readdirSync(new URL('species/', root))) if (f.endsWith('.json')) walk(f.replace('.json', ''), JSON.parse(readFileSync(new URL('species/' + f, root), 'utf8')));
 walk('asks', JSON.parse(readFileSync(new URL('asks.json', root), 'utf8')));
 walk('photos', JSON.parse(readFileSync(new URL('photos.json', root), 'utf8')));
+// 2026-12-07：豆知識（facts）と、本物に会いに行く方法（meet）も数える
+for (const f of ['facts', 'meet']) walk(f, JSON.parse(readFileSync(new URL(f + '.json', root), 'utf8')));
 let sentences = 0; const long = [], noRead = [];
 for (const [where, t] of texts) {
   const plain = t.replace(/（[ぁ-ゖー]+）/g, '');
