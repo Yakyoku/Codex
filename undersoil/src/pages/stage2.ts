@@ -76,7 +76,8 @@ async function main() {
       const now = () => { const v = st.dwellers.spots()[st.dwellers.counts.amoeba]; if (!v) return null; const p = new THREE.Vector3(v[0], v[1], v[2]), h = new THREE.Vector3(v[3], v[4], v[5]); const sd = h.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(), a = p.clone().addScaledVector(sd, 30).add(new THREE.Vector3(0, 8, 0)), b = p.clone().addScaledVector(sd, -30).add(new THREE.Vector3(0, 8, 0)); const v2 = clearTo({ pos: rootGap(a, p) >= rootGap(b, p) ? a : b, look: p }, 7); return v2 && { ...v2, cutTo: p.clone() }; };
       const f = now(); return f && { ...f, track: now };
     }
-    if (id === 'nitrosospira') return clearTo(at(m[0], 1.4), 0.4);
+    // 2026-12-08：手前の粒が主役を隠していると言われたので、少し近づき、視線の上の粒を広めに隠す（いくつかの向きから選ぶ方法は、横の団粒が大きく入ったのでやめた）
+    if (id === 'nitrosospira') return clearTo(at(m[0], 1.2), 0.9);
     if (id === 'streptomyces') return clearTo(bestView(m.slice(nC), 9, 0.8), 2.5);
     return { ...st.root.viewFrom(id === 'root-hair' ? 0.55 : 0.92, id === 'root-hair' ? 70 : 55), fog: 0.008, clear: 16 };
   };
