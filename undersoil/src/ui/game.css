@@ -377,3 +377,9 @@ dialog.zoomtrip.eye .zt-eyes { display: flex; } dialog.zoomtrip.eye .zt-steps, d
 .zt-reward li em { font-style: normal; min-width: 4.2em; color: var(--hero); font-weight: 700; }
 .zt-reward li + li::before { content: '↓ ×1/10'; font-size: var(--fs-s); color: var(--dim); margin-right: 4px; }
 .zt-reward small { color: var(--ink-soft); }
+/* 2026-12-07（色とデザイン）：道具のボタンに、3D の中の同じものの色の印をつける。
+   水＝水の膜が光るときの水色（water.ts の発光 0.45, 0.85, 1.0 を sRGB に）、糖＝糖のしずくの琥珀色（tools.ts の 0.55, 0.36, 0.08 を sRGB に）、スキャン＝活力の高い所の青緑（vitColor の端） */
+#waterBtn::before, #sugarBtn::before, #scanBtn::before { content: ''; width: .62em; height: .62em; border-radius: 50%; margin-right: .45em; flex: none; }
+#waterBtn::before { background: var(--water); box-shadow: 0 0 6px var(--water); }
+#sugarBtn::before { background: radial-gradient(circle at 35% 30%, #fff1c9, var(--sugar) 55%, #8a5a14); box-shadow: 0 0 6px rgba(212, 160, 74, .7); }
+#scanBtn::before { background: conic-gradient(from 200deg, rgb(173, 102, 64), var(--scan), rgb(173, 102, 64)); border-radius: 3px; }
