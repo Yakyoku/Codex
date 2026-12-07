@@ -94,8 +94,8 @@ export function buildSwarm(colliders: Collider[], cellOf: (p: THREE.Vector3) => 
   const R0 = species === 'bacillus' ? 0.04 : 0.045, HL = species === 'bacillus' ? 0.11 : 0.12;
   const grain = smoothstep(0.55, 0.85, mx_noise_float(lp.mul(90.0).add(aPh.mul(13.0))).add(0.5));
   // 2026-11-26：遠くでは白い棒（糸くず）に見えていたので、本物の写真（位相差：暗い灰色の棒）に合わせて暗く、光らせない
-  // 2026-12-07：2 種がどちらも同じ灰色で見分けられなかったので、暗さはそのままに、図鑑と同じ向きの色味をつける（枯草菌＝黄土、シュードモナス＝うす緑）
-  const base = species === 'bacillus' ? vec3(0.31, 0.27, 0.19) : vec3(0.20, 0.28, 0.20);
+  // 2026-12-07：2 種がどちらも同じ灰色で見分けられなかったので、暗さはそのままに、図鑑と同じ向きの色味をつける（枯草菌＝土の茶色とかさならない黄色、シュードモナス＝うす緑）
+  const base = species === 'bacillus' ? vec3(0.40, 0.37, 0.14) : vec3(0.20, 0.28, 0.20);
   let col = base.mul(mix(float(1.0), float(0.72), grain));
   // 芽胞：細胞の長軸上、中ほど（やや端寄り）に楕円
   const so = aPh.sub(0.5).mul(HL * 0.6), sd = vec3(lp.x.div(R0 * 0.62), lp.y.sub(so).div(HL * 0.55), lp.z.div(R0 * 0.62)).length();
