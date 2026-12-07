@@ -244,8 +244,10 @@ async function main() {
     if (where === 'surface') { growT += dt; surface.setGrowth(Math.min(1, growT / 26)); surface.update(dt, now / 1000); }
     if (renderer.xr.isPresenting && session) {
       if (where === 'surface') { /* 地上では移動しない（向きを変えるだけ） */ }
-      let mx = 0, mz = 0, tx = 0;
-      for (const src of session.inputSources) { const a = src.gamepad?.axes; if (!a) continue; const x = a[2] ?? a[0] ?? 0, y = a[3] ?? a[1] ?? 0; if (src.handedness === 'left') { mx = Math.abs(x) > 0.15 ? x : 0; mz = Math.abs(y) > 0.15 ? y : 0; } else if (src.handedness === 'right') tx = x; }
+      let mx = 0, mz = 0, tx = 0, ry = 0;
+      for (const src of session.inputSources) { const a = src.gamepad?.axes; if (!a) continue; const x = a[2] ?? a[0] ?? 0, y = a[3] ?? a[1] ?? 0; if (src.handedness === 'left') { mx = Math.abs(x) > 0.15 ? x : 0; mz = Math.abs(y) > 0.15 ? y : 0; } else if (src.handedness === 'right') { tx = x; ry = Math.abs(y) > 0.5 && Math.abs(y) > Math.abs(x) * 1.5 ? y : 0; } }
+      // 2026-12-07：右手だけでも遊べるように、左スティックをさわっていないときは、右スティックの前後で進む・下がる（左右は今までどおり向きを変える）
+      if (!mx && !mz && ry) mz = ry;
       // ボタン：左の X＝図鑑を開く・閉じる、右の B＝板を閉じる。図鑑を開いている間は、左スティックの左右でページをめくり、移動はしない
       for (const src of session.inputSources) { const b = src.gamepad?.buttons; if (!b) continue; const key = (n: number) => `${src.handedness}${n}`, down = (n: number) => { const p = !!b[n]?.pressed, was = !!padPrev[key(n)]; padPrev[key(n)] = p; return p && !was; };
         if (src.handedness === 'left' && down(5) && where === 'soil') { if (zoomVR.active) zoomVR.close(); else { zkOpen = false; void zoomVR.open(); } feel('grab'); }
