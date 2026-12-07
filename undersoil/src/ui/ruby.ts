@@ -33,6 +33,14 @@ function convert(node: Text) {
   frag.append(t.slice(last)); node.replaceWith(frag);
 }
 
+/** 文を [文字, 読み] の並びに分ける（読みのない所は r なし）。VR の板のように DOM を使わずに描く所で使う */
+export function rubyParts(t: string): { k: string; r?: string }[] {
+  const out: { k: string; r?: string }[] = []; PAT.lastIndex = 0; let m: RegExpExecArray | null, last = 0;
+  while ((m = PAT.exec(t))) { const sp = split(m[1], m[2]); if (!sp) continue; if (m.index > last) out.push({ k: t.slice(last, m.index) }); out.push(...sp); last = m.index + m[0].length; }
+  if (last < t.length) out.push({ k: t.slice(last) });
+  return out;
+}
+
 function walk(root: Node) {
   if (root.nodeType === 3) { const p = root.parentElement; if (p && !p.closest('ruby, script, style, textarea, [data-noruby]')) convert(root as Text); return; }
   if (root.nodeType !== 1) return;
