@@ -369,6 +369,9 @@ dialog.zoomtrip::backdrop { background: rgba(0, 0, 0, .6); }
 .zt-eyes { display: none; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; } .zt-eyes .btn { min-height: 36px; padding: 4px 12px; font-size: var(--fs-s); }
 dialog.zoomtrip.eye .zt-eyes { display: flex; } dialog.zoomtrip.eye .zt-steps, dialog.zoomtrip.eye .zt-nav { display: none; }
 .zt-tag.pin::before { content: '◎ '; color: var(--amber); }
+/* 2026-12-07：主人公と髪の毛の名札は、図鑑の物差し（.zk-legend）と同じ色の印にそろえる */
+.zt-tag.hero, .zt-tag.hair { border: 1px solid currentColor; } .zt-tag.hero { color: var(--hero); } .zt-tag.hair { color: var(--hair); }
+.zt-tag.hero::before, .zt-tag.hair::before { content: ''; display: inline-block; width: .6em; height: .6em; margin-right: .35em; border-radius: 50%; background: currentColor; }
 /* ごほうびカード「10 倍のはしご」（2026-12-07） */
 .zt-reward { margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: linear-gradient(135deg, rgba(255, 210, 122, .14), rgba(111, 214, 207, .1)); border: 1px solid rgba(255, 210, 122, .45); }
 .zt-reward > b { color: var(--gold); letter-spacing: .08em; }

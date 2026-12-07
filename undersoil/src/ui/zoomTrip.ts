@@ -81,11 +81,11 @@ export function openZoomTrip(base: string, onOpenChange: (open: boolean) => void
   hair.rotation.z = Math.PI / 2; hair.position.set(0, HAIR_Y, -200); scene.add(hair);
   const tags: { el: HTMLElement; p: THREE.Vector3; um: number; lo: number; hi: number }[] = [];
   const tag = (name: string, p: THREE.Vector3, um: number, lo = 6, hi = Infinity, cls = '') => { const el = document.createElement('span'); el.className = 'zt-tag ' + cls; el.textContent = name; labels.append(el); tags.push({ el, p, um, lo, hi }); return el; };
-  tag('髪の毛（太さ 80 µm）', new THREE.Vector3(-320, HAIR_Y - 62, 0), 80);
+  tag('髪の毛（太さ 80 µm）', new THREE.Vector3(-320, HAIR_Y - 62, 0), 80, 6, Infinity, 'hair');
 
   // 主人公の大きさの目安（20 µm の玉）を、100 µm の段に置く（2026-12-07）。1 mm の段では「右下の小さな粒」とまぎれるので、ある程度近づいてから見せる
   let heroBall: THREE.Object3D | null = null;
-  { const hm = new THREE.Mesh(new THREE.SphereGeometry(10, 24, 16), new THREE.MeshStandardMaterial({ color: 0x6fd6cf, roughness: 0.4, emissive: 0x1a4a46 })); hm.position.set(386, -45, 60); scene.add(hm); heroBall = hm; tag('主人公（20 µm）', new THREE.Vector3(386, -29, 60), 20, 30); }
+  { const hm = new THREE.Mesh(new THREE.SphereGeometry(10, 24, 16), new THREE.MeshStandardMaterial({ color: 0x6fd6cf, roughness: 0.4, emissive: 0x1a4a46 })); hm.position.set(386, -45, 60); scene.add(hm); heroBall = hm; tag('主人公（20 µm）', new THREE.Vector3(386, -29, 60), 20, 30, Infinity, 'hero'); }
   tag('べん毛', new THREE.Vector3(363.02, -38.6, 70), 0.05, 30); tag('枯草菌の体（太さ 約 0.8 µm）', new THREE.Vector3(363.45, -38.84, 70), 0.8, 400);
   // 細菌 2 つは、小さく見えている間は 1 つの名札にまとめる。コルポダと細菌の名札は、近づくまで出さない（「予想してみよう」の答えが先に見えないように）
   tag('細菌（2〜3 µm）', new THREE.Vector3(366.5, -45, 70), 3, 40, 90);
@@ -108,7 +108,7 @@ export function openZoomTrip(base: string, onOpenChange: (open: boolean) => void
       for (const e of EYES) { const h = new THREE.Group(); h.add(e === EYES[0] ? sand.group : sand.group.clone()); h.scale.setScalar(200 / Math.max(sz.x, sz.y, sz.z)); h.position.set(e.grain[0], e.grain[1], 0); scene.add(h); eyeObjs.push(h);
         eyeObjs.push(tag('砂の粒（0.2 mm）', new THREE.Vector3(e.lab[0], e.lab[1], 0), 200, 0, Infinity, 'pin') as unknown as THREE.Object3D); } }
     const me = new THREE.Mesh(new THREE.SphereGeometry(10, 24, 16), new THREE.MeshStandardMaterial({ color: 0x6fd6cf, roughness: 0.4, emissive: 0x1a4a46 })); me.position.set(-3116, -14, 0); scene.add(me); eyeObjs.push(me);
-    eyeObjs.push(tag('主人公（20 µm）', new THREE.Vector3(-3116, 10, 0), 20, 0) as unknown as THREE.Object3D);
+    eyeObjs.push(tag('主人公（20 µm）', new THREE.Vector3(-3116, 10, 0), 20, 0, Infinity, 'hero') as unknown as THREE.Object3D);
     const pb = makePillbug(); pb.position.set(100000, 0, 0); pb.rotation.set(0.55, -0.35, 0); scene.add(pb); eyeObjs.push(pb);
     eyeObjs.push(tag('オカダンゴムシ（約 1 cm）', new THREE.Vector3(100000, -5200, 0), 10000) as unknown as THREE.Object3D);
     const ew = makeEarthworm(); ew.position.set(400000, 0, 0); ew.rotation.set(1.1, 0, 0); scene.add(ew); eyeObjs.push(ew);
