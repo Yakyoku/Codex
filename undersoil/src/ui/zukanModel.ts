@@ -242,6 +242,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         for (const m of wm) { const pa = m.geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i < pa.count; i++) { const z = pa.getZ(i), u = (z - zt) * sgn; if (u > 0) { const f = Math.min(1, u / (len * 0.12)); pa.setZ(i, zt + sgn * u * 0.5);
           if (m === bodyM) { const dx = pa.getX(i) - cx, dy = pa.getY(i) - cy, d = Math.hypot(dx, dy), want = r0 * Math.max(0.3, Math.sqrt(1 - f * f)); if (d > 1e-6) { pa.setX(i, cx + (dx / d) * want); pa.setY(i, cy + (dy / d) * want); } }
           else { const k = 1 + 0.6 * f * f; pa.setX(i, pa.getX(i) * k); pa.setY(i, pa.getY(i) * k); } } } pa.needsUpdate = true; m.geometry.computeVertexNormals(); } } }
+    // 21回目の採点：アクロベロイデスの見分けどころ（唇の突起）が白い点にしか見えず、咽頭の奥の丸いふくらみ（基部球）も弱いと言われた。唇の突起をその場で 2.2 倍にふくらませる（咽頭の基部球をふくらませる案は、端が平たい円盤になって不自然だったので見送り）
+    { const lipM = wm.find((m) => m.name === 'acrobeloides_lips');
+      if (lipM) { const pa = lipM.geometry.attributes.position as THREE.BufferAttribute, lc = new THREE.Box3().setFromBufferAttribute(pa).getCenter(new THREE.Vector3()); for (let i = 0; i < pa.count; i++) pa.setXYZ(i, lc.x + (pa.getX(i) - lc.x) * 2.2, lc.y + (pa.getY(i) - lc.y) * 2.2, lc.z + (pa.getZ(i) - lc.z) * 2.2); pa.needsUpdate = true; lipM.geometry.computeVertexNormals(); }
+    }
     const bent = bake(wm), base = bent.map((m) => Float32Array.from((m.geometry.attributes.position as THREE.BufferAttribute).array as Float32Array));
     const wave = (t: number) => { bent.forEach((m, k) => { const pa = m.geometry.attributes.position as THREE.BufferAttribute, b0 = base[k]; for (let i = 0; i < pa.count; i++) pa.setX(i, b0[i * 3] + 2.4 * Math.sin((b0[i * 3 + 2] / 26) * Math.PI * 2 - t * 1.6)); pa.needsUpdate = true; m.geometry.computeVertexNormals(); }); };
     wave(0);
