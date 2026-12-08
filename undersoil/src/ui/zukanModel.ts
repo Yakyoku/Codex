@@ -219,7 +219,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     { const ro = makeRngZ(55); for (let i = 0; i < 240; i++) { const v = new THREE.Vector3(ro() * 2 - 1, ro() * 2 - 1, ro() * 2 - 1); if (v.length() > 1) continue; const m = new THREE.Mesh(new THREE.SphereGeometry(0.045 + ro() * 0.03, 8, 6), lip); m.position.copy(v.multiplyScalar(0.84)); g.add(m); } }
     { const outer = new THREE.Mesh(new THREE.SphereGeometry(1.05, 48, 32), physical(0xf4ecd8, { roughness: 0.15, clearcoat: 1, transparent: true, opacity: 0.22, depthWrite: false })); outer.renderOrder = 6; g.add(outer); }
     const hy = physical(0xf2eedc, { roughness: 0.3, transparent: true, opacity: 0.9, emissive: 0x3a3428 });
-    const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.6, 16), wall); stub.rotation.z = Math.PI / 2; stub.position.x = 1.25; g.add(stub);
+    const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.3, 16), wall); stub.rotation.z = Math.PI / 2; stub.position.x = 1.1; g.add(stub);
+    // 31回目の採点（3人）：胞子が柄の上にのった風船（キノコやカビの胞子のう）に見えると言われた。本物の胞子は、土の中を走る菌糸の途中から出た短い枝（付着菌糸）の先にできる。胞子の付け根に、左右へ走る菌糸を 1 本通し、胞子が菌糸の横についている形にする
+    { const ru = makeRngZ(57), rp: THREE.Vector3[] = []; for (let i = 0; i <= 30; i++) { const s = i / 30; rp.push(new THREE.Vector3(1.3 + Math.sin(s * 5 + ru()) * 0.06 + (s - 0.3) * (s - 0.3) * 1.2, (s - 0.3) * 4.6, Math.cos(s * 6) * 0.1)); }
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rp), 90, 0.09, 10), hy)); for (const e of [rp[0], rp[30]]) { const tp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), hy); tp.position.copy(e); g.add(tp); } }
     const pts: THREE.Vector3[] = []; for (let i = 0; i <= 40; i++) { const s = i / 40; pts.push(new THREE.Vector3(1.5 + s * 5, Math.sin(s * 9) * 0.18 + s * 0.3, Math.cos(s * 7) * 0.12)); }
     const main = new THREE.CatmullRomCurve3(pts); g.add(new THREE.Mesh(new THREE.TubeGeometry(main, 120, 0.09, 10), hy));
     // 2026-12-07：アーバスキュラー菌根菌の菌糸は、太い走る菌糸から細い枝を左右に出し、さらに細かく分かれて土に広がる。1 本だけだと分かりにくいので、細い枝を 4 本、その先に小枝を足す
