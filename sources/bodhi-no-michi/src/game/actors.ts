@@ -327,6 +327,32 @@ function amidaRobe(h: Humanoid): void {
     put(new THREE.Mesh(lo, robe), sx > 0 ? 'foreL' : 'foreR');
   }
 }
+/**
+ * 菩薩の天衣（てんね）：両肩にかけて体の前で U 字に垂れる薄い布と、肩の後ろから足もとへ流れ落ちる二本の端。
+ * 曲線にそって平たい帯を作り（幅は端ほど細く）、胸の骨に付ける
+ */
+function ribbon(points: [number, number, number][], width: number, cz = 0.035): THREE.BufferGeometry {
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+  const n = 48, pos: number[] = [], idx: number[] = [], t = new THREE.Vector3(), out = new THREE.Vector3(), w = new THREE.Vector3();
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, p = curve.getPointAt(u); curve.getTangentAt(u, t);
+    out.set(p.x, 0, p.z - cz).normalize();          // 体の外向き
+    w.crossVectors(t, out).normalize().multiplyScalar(width * (0.65 + 0.35 * Math.sin(Math.PI * u)) / 2);
+    pos.push(p.x - w.x, p.y - w.y, p.z - w.z, p.x + w.x, p.y + w.y, p.z + w.z);
+    if (i < n) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+function bodhiTenne(h: Humanoid, tint: number): void {
+  const mat = wcMaterial({ tint, noiseScale: 1.6, bands: [0.4, 0.74], dens: [1.3, 0.95, 0.5], mottle: 0.5, grain: 0.3, dry: 0.2, line: 0.7, rim: 0.7, emph: 1, side: THREE.DoubleSide });
+  const root = h.rig.root; root.updateMatrixWorld(true);
+  const put = (o: THREE.Object3D): void => { root.add(o); o.updateMatrixWorld(true); h.rig.b('chest').attach(o); };
+  // 前の U 字：左肩 → 胸の脇 → 膝の上で体の前を横切る → 右肩
+  put(new THREE.Mesh(ribbon([[0.19, 1.67, -0.05], [0.27, 1.56, 0.1], [0.29, 1.28, 0.22], [0.22, 0.98, 0.28], [0, 0.84, 0.3], [-0.22, 0.98, 0.28], [-0.29, 1.28, 0.22], [-0.27, 1.56, 0.1], [-0.19, 1.67, -0.05]], 0.11), mat));
+  // 肩の後ろから、腕の外を通って足もとへ流れ落ちる端
+  for (const sx of [1, -1]) put(new THREE.Mesh(ribbon([[sx * 0.19, 1.67, -0.07], [sx * 0.32, 1.52, -0.12], [sx * 0.4, 1.15, -0.1], [sx * 0.44, 0.7, -0.05], [sx * 0.47, 0.3, 0.02]], 0.09), mat));
+}
 /** 造形を金の身色に染め直す（色の濃淡と衣の差は残す）。遠景用の軽い造形も同じ色を使う */
 function goldBody(src: THREE.BufferGeometry): THREE.BufferGeometry {
   const g = src.clone(), c = g.getAttribute('color') as THREE.BufferAttribute, a = c.array as Uint8Array;
@@ -375,6 +401,7 @@ export async function createBodhi(kind: BodhiKind): Promise<Bodhi> {
   let halo: THREE.Group | null = null;
   if (kind === 'dainichi') dainichiAttire(h);
   if (kind === 'amida') amidaRobe(h);
+  if (kind === 'monju' || kind === 'fugen' || kind === 'miroku') bodhiTenne(h, kind === 'monju' ? 0xa8c8d8 : kind === 'fugen' ? 0xe8c8d0 : 0xc0d8b8);
   if (kind === 'dainichi') {
     // 大日の光背：頭光（二重の輪）と、全身を包む大きな身光（舟形ではなく円）。光の筋は 32 本
     halo = new THREE.Group();
