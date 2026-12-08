@@ -657,6 +657,17 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
 
     heading('歩み方');
     seg('難しさ', 'difficulty', [['story', '物語を味わう'], ['standard', '標準'], ['ascetic', r('修行', 'しゅぎょう')]]);
+    {
+      const DIF_NOTE: Record<string, string> = {
+        story: `${r('連打', 'れんだ')}は${r('二', 'ふた')}つまで、${r('間外', 'まはず')}しは${r('浅', 'あさ')}く。${r('受', 'う')}けの${r('間', 'ま')}が${r('広', 'ひろ')}い`,
+        standard: `${r('師', 'し')}ごとの${r('型', 'かた')}そのまま`,
+        ascetic: `${r('連打', 'れんだ')}が${r('一', 'ひと')}つ${r('重', 'かさ')}なり、${r('偽', 'にせ')}の${r('溜', 'た')}めが${r('混', 'ま')}じる。${r('手引', 'てび')}きなし`,
+      };
+      const note = el('p', 'bd-set-note', DIF_NOTE[cur.difficulty]);
+      body.appendChild(note);
+      body.lastElementChild?.previousElementSibling?.querySelectorAll('.bd-opt').forEach((b, i) =>
+        b.addEventListener('click', () => { note.innerHTML = DIF_NOTE[(['story', 'standard', 'ascetic'] as const)[i]]; }));
+    }
     heading('絵');
     seg('画質', 'quality', [['auto', '自動'], ['low', '低'], ['mid', '中'], ['high', '高']]);
     heading('音');

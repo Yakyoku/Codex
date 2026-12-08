@@ -783,7 +783,7 @@ button.bd-tnode { font: inherit; background: none; border: 0; cursor: pointer; t
 .bd-tnode.is-pick.is-carry .bd-tnode-dot { background: var(--shu); box-shadow: 0 0 0 5px rgba(181, 67, 46, 0.16), 0 0 0 9px rgba(181, 67, 46, 0.06); }
 .bd-tnode.is-pick.is-carry .bd-tnode-name::after { content: '持'; margin-left: 0.5em; padding: 0 0.3em; font-size: 0.6em; letter-spacing: 0; color: var(--paper); background: var(--shu); border-radius: 2px; vertical-align: 0.3em; }
 .bd-tnode.is-passive .bd-tnode-name::after { content: '常'; margin-left: 0.5em; padding: 0 0.3em; font-size: 0.6em; letter-spacing: 0; color: var(--shu); border: 1px solid var(--shu); border-radius: 2px; vertical-align: 0.3em; }
-.bd-carry-head { position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; gap: 2px; padding: 8px 4px 10px; text-align: center; background: linear-gradient(var(--paper) 75%, transparent); }
+.bd-carry-head { position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; gap: 2px; padding: 8px 4px 12px; margin-bottom: 6px; text-align: center; background: var(--paper); box-shadow: 0 8px 10px -6px var(--paper); border-bottom: 1px solid rgba(var(--ink-rgb), 0.12); }
 .bd-carry-head b { color: var(--shu); letter-spacing: 0.2em; font-weight: 600; }
 .bd-carry-head span { font-size: 0.78em; opacity: 0.75; }
 
@@ -1299,3 +1299,5 @@ button.bd-tnode { font: inherit; background: none; border: 0; cursor: pointer; t
 @keyframes bd-mdl-now { 0%, 100% { fill: rgba(181, 67, 46, 0.1); } 50% { fill: rgba(181, 67, 46, 0.42); } }
 .bd-mdl-cap { margin: 0; font-size: clamp(15px, 2.6vmin, 21px); letter-spacing: 0.18em; text-shadow: 0 0 6px var(--paper); text-align: center; padding: 0 16px; max-width: 92vw; box-sizing: border-box; }
 .bd-mdl-cap b { color: var(--shu); }
+
+.bd-set-note { margin: -4px 0 8px; font-size: 0.8em; line-height: 1.9; opacity: 0.72; text-align: right; }

@@ -541,7 +541,16 @@ export class Prologue {
     if (this.phase === 1 && d.pat < 2) combo = 1;
     if (rebuke) { move = isA ? 'smash' : 'palm'; combo = 1; feint = 0; }
     if (force) { move = force; combo = 1; feint = 0; }
-    else d.pat++;
+    else {
+      d.pat++;
+      // 難しさで型の組み立てを変える：物語は連打を短く間外しを浅く、修行は連打を一つ重ね、偽の溜め（間外し）を混ぜる
+      const dif = this.hooks.difficulty();
+      if (dif === 'story') { combo = Math.min(combo, 2); feint *= 0.6; }
+      else if (dif === 'ascetic' && this.phase >= 2) {
+        if (combo > 1) combo = Math.min(combo + 1, 4);
+        if (feint === 0 && move !== 'stomp' && move !== 'sweep' && d.pat % 3 === 1) feint = 0.55;
+      }
+    }
     const base = rebuke ? 0.85 : this.phase === 1 ? 1.6 : this.phase === 2 ? 1.35 : 1.15;
     d.big = !rebuke && this.phase >= 2 && move !== 'stomp' && move !== 'sweep' && d.pat % 4 === 0;
     if (d.big) { combo = 1; feint = 0; }
