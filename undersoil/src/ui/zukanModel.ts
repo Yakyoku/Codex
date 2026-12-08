@@ -100,7 +100,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
   } else if (id === 'paramacrobiotus-metropolitanus') {
     // 2026-12-08：つるつるのプラスチックに見えると言われたので、つやを落とし、透けを増やして、細胞らしいやわらかさに
     // 2026-12-08（7回目の採点）：一色の粘土のようで中が見えないと言われた。本物は体がすきとおり、中に丸い貯蔵細胞がたくさん浮いて見える（Hara et al. 2021 の写真）。体を半透明にし、中に貯蔵細胞の粒を入れる
-    const body = physical(0xd9a05c, { roughness: 0.7, sheen: 0.4, transparent: true, opacity: 0.72, depthWrite: false });
+    const body = physical(0xd9a05c, { roughness: 0.7, sheen: 0.4, transparent: true, opacity: 0.5, depthWrite: true });
     const inner = physical(0x4d3f1c, { roughness: 0.6 });
     const ms = await glb('models/creatures/tardigrade.glb', (n) => (n.startsWith('tardigrade_body_LOD0') ? body : n.startsWith('tardigrade_inner_LOD0') ? inner : null));
     // 2026-12-07：前後が分からないと言われたので、本物の写真（Hara et al. 2021）で頭の先に明るく見える「口の管」をつける。長さは体長の約 9%（記載値）。眼の黒い点は本種では見えないので、つけない
@@ -118,6 +118,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 12回目の採点：体の中の消化管が「平らな板」に見えると言われた。板の形の内臓は隠し、咽頭球のうしろから体の後ろへ通る丸い管（中腸）にする
         // 15回目の採点：中腸が「横を斜めに通る半透明の帯」に見え、脚も半透明の板に見えると言われたので、中腸を細くうすくし、体の透け具合を下げる
         inn.visible = false;
+        // 24回目の採点：体が不透明で中の貯蔵細胞が見えないと言われた。体をうすく（不透明度 0.5）し、奥行きを書きこむようにして、脚の付け根が板に透ける問題も消す。体は中腸と貯蔵細胞のあとに描き、皮ごしに中身が見えるようにする
+        bod.renderOrder = 5;
         { const bc0 = bb.getCenter(new THREE.Vector3()), gp: THREE.Vector3[] = []; for (let i = 0; i <= 12; i++) { const t = 0.13 + (i / 12) * 0.75, q = bc0.clone(); if (alongZ) q.z = front + len * t; else q.x = front + len * t; q.y = bc0.y + bs.y * (0.02 - 0.04 * Math.sin(t * Math.PI * 3)); gp.push(q); }
           const gut = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp), 60, len * 0.035, 14), physical(0x9a6a30, { roughness: 0.6, transparent: true, opacity: 0.22, depthWrite: false })); gut.renderOrder = 4; g.add(gut); }
         // 18回目の採点：背中の粒々が本物にない模様に見えると言われた。貯蔵細胞は体の中に浮かぶものなので、背の皮から離して体の芯の高さに置き、うすくする
