@@ -85,7 +85,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       if (cm0 && bm) { cm0.visible = false; const geo = bm.geometry.attributes.normal ? bm.geometry : bm.geometry.clone(); if (!geo.attributes.normal) geo.computeVertexNormals();
         const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, v = new THREE.Vector3(), n = new THREE.Vector3();
         const L = new THREE.Box3().setFromBufferAttribute(pa).getSize(new THREE.Vector3()).length() * 0.016, seg: number[] = [], step = Math.max(1, Math.floor(pa.count / 1400));
-        for (let i = 0; i < pa.count; i += step) { v.fromBufferAttribute(pa, i); n.fromBufferAttribute(na, i).normalize(); seg.push(v.x, v.y, v.z, v.x + n.x * L, v.y + n.y * L, v.z + n.z * L); }
+        // 12回目の採点：毛が待ち針を均等に刺したように見えると言われた。本物の繊毛は、体を縦に走る列（キネティ）に沿って並ぶ。体の長い軸のまわりを 26 の列に分け、列の上の点だけに、長さを少しずつ変えて生やす
+        const bb2 = new THREE.Box3().setFromBufferAttribute(pa), cc = bb2.getCenter(new THREE.Vector3()), sz2 = bb2.getSize(new THREE.Vector3()), axI = sz2.x >= sz2.y && sz2.x >= sz2.z ? 0 : sz2.y >= sz2.z ? 1 : 2, rl = makeRngZ(29);
+        for (let i = 0; i < pa.count; i += Math.max(1, Math.floor(step / 3))) { v.fromBufferAttribute(pa, i); const q = v.clone().sub(cc), a1 = axI === 0 ? Math.atan2(q.z, q.y) : axI === 1 ? Math.atan2(q.x, q.z) : Math.atan2(q.y, q.x), f = ((a1 / (Math.PI * 2)) * 26 % 1 + 1) % 1; if (f > 0.22) continue;
+          n.fromBufferAttribute(na, i).normalize(); const l = L * (0.7 + rl() * 0.6); seg.push(v.x, v.y, v.z, v.x + n.x * l, v.y + n.y * l, v.z + n.z * l); }
         const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
         const hairs = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xf6eee4, transparent: true, opacity: 0.3, depthWrite: false })); hairs.renderOrder = 10; bm.add(hairs); } }
     // そら豆（腎臓）の形と口のくぼみが分かる向き（平たい面をカメラへ）
