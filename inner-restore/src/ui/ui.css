@@ -406,3 +406,7 @@ body:has(#card.on) #dx, body:has(#card.on) #tags { opacity: 0 !important; }
 #record .rh { color: #b7e8de; font-size: .86em; margin-top: .3em; }
 @keyframes recPop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #record .rb { animation: none; } }
+/* 左上の小さな説明は、動いている間は隠し、止まると出す（main.ts の hudQuiet） */
+#hud .small { transition: opacity .5s; }
+#hud.quiet .small { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { #hud .small { transition: none; } }

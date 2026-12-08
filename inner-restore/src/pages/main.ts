@@ -759,6 +759,9 @@ async function main() {
         const sb = subs.classList.contains('on') ? subs.getBoundingClientRect() : null; el.style.top = sb && sb.height > 0 && sb.top < innerHeight * 0.5 ? `${Math.round(sb.bottom + 8)}px` : ''; }
     } else $('tut').classList.remove('on');
     if (firing) firedT += dt; lookMoved += Math.abs(look.dx) + Math.abs(look.dy);
+    // 左上の小さな説明（知覚加速・実際の時間・大きさの比べ）は、最初の操作の案内の間と、動いている・光を当てている間は薄く隠す。
+    //   止まって 1.2 秒たつと出る（遊びやすさ⑤：子どもには最初から読む量が多かった。区域の名前・回復の％・目盛りはいつも出す）
+    { stillT = curSpeed < 0.4 && !firing ? stillT + dt : 0; const q = (tut < 2 && t - recT0 < 40) || stillT < 1.2; if (q !== hudQuiet) { hudQuiet = q; $('hud').classList.toggle('quiet', q); } }
     { const talk = isSpeaking(); subs.classList.toggle('talk', talk); diver.comm.value += ((talk ? 1 : 0) - diver.comm.value) * Math.min(1, dt * 6); diver.moodT -= dt; Diver.mood.value += ((diver.moodT > 0 ? 1 : 0) - Diver.mood.value) * Math.min(1, dt * 8); }   // 話している間：しるしが脈打ち、ヘルメットの通信の灯りがともる
     if (subT > 0) { subT -= dt; if (subPages.length && (subPageT -= dt) <= 0) { const p = subPages.shift()!; subTx.textContent = p; subPageT = pageTime(p); } if (subT <= 0) { subs.classList.remove('on'); subs.dataset.mood = ''; }; }
     const prog = stage.progress();
@@ -801,6 +804,7 @@ async function main() {
   // ---- 区域の回復 → 患者の変化 ----
   // 治療の記録（手ごたえ・面白さ③）：区域を治しきった時間と、光が病んだ所に当たった割合（ていねいさ）で、星を1〜3つ。いちばんの記録を残す
   let recT0 = 0, recFire = 0, recSick = 0;
+  let stillT = 0, hudQuiet = false;
   let weakTold = store.get('ir.weak') === '1';   // 弱いところの知らせは、初めての1回だけ
   function showRecord(): void {
     const sec = Math.max(1, Math.round(t - recT0)), parMin = Math.ceil((60 + 50 * stage.plugs.length) / 60), prec = recFire > 0.5 ? Math.round((recSick / recFire) * 100) : 100;
