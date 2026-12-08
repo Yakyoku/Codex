@@ -107,7 +107,7 @@ export async function buildRetina(renderer: THREE.WebGPURenderer, tier: Tier, op
     const cloud = n2.b;
     const sick = float(1).sub(H);
     // 虚血の網膜は乳白色に濁るが、光は通す（砂のような不透明にはしない）
-    const haze = sick.mul(mix(float(0.3), float(0.52), cloud));
+    const haze = sick.mul(mix(float(0.16), float(0.44), cloud.mul(cloud)));   // 映像：雲の濃淡を強めて、乳白色の一様な膜にしない
     ilmMat.colorNode = mix(mix(color(0xdfe3e8), color(0xe8ddd2), H), color(0xf6eee6), cloud).mul(mix(float(0.92), float(1.0), fibers));
     ilmMat.roughnessNode = mix(float(0.22), float(0.5), sick);
     ilmMat.metalnessNode = float(0);
