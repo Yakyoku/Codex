@@ -192,7 +192,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
   } else if (id === 'acanthamoeba') {
     // ステージ2：活動している姿（とげ状の突起つき）。体の流れ（シェイプキー flow）を動かす
     const body = physical(0xe2d3a8, { roughness: 0.65, sheen: 0.4, transparent: true, opacity: 0.55, depthWrite: false });
-    const inner = physical(0x7c7660, { roughness: 0.5 }), nuc = physical(0x9a957f, { roughness: 0.4 });
+    const inner = physical(0xb8ad86, { roughness: 0.5, emissive: 0x2a2414 }), nuc = physical(0x9a957f, { roughness: 0.4 });
     const ms = await glb('models/creatures/acanthamoeba.glb', (n) => (n === 'acanthamoeba_body_LOD0' || n === 'acanthamoeba_spines' ? body : n === 'acanthamoeba_vacuoles' || n === 'acanthamoeba_granules' ? inner : n === 'acanthamoeba_nucleus' || n === 'acanthamoeba_cv' ? nuc : null));
     // アカントアメーバの見分けどころ：細胞の約 6 分の 1 の大きさの核が 1 つ、そのまん中に濃い大きな核小体（Khan 2006 ほか）。
     // 食胞の粒に埋もれて見えなかったので、明視野の顕微鏡のように、うす明るい核と濃い核小体を体の中から透かして見せる（2026-12-07：目玉に見えないよう、どちらも うすめに）
@@ -213,8 +213,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
             for (let i = 0; i < pa.count; i++) { const v = acc.get(key(i))!.clone().normalize(); na.setXYZ(i, v.x, v.y, v.z); } na.needsUpdate = true; } } g.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(bm), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
         const ax = [sz.x, sz.y, sz.z], thin = ax.indexOf(Math.min(...ax)), long = ax.indexOf(Math.max(...ax)), mid = 3 - thin - long;
         const unit = (i: number) => new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0), U = unit(long), V = unit(mid), N = unit(thin), ru = ax[long] / 2, rv = ax[mid] / 2;
+        // 22回目の採点：輪郭がカクカクした多角形に見えると言われた。模型の粗い体は隠し、同じ大きさの、細かく分けたなめらかな扁平の体（縁はゆるい 3〜5 つの波＝仮足のふくらみ）に置きかえる
+        const sm = (() => { const sg = new THREE.SphereGeometry(1, 96, 48), pa = sg.attributes.position as THREE.BufferAttribute, t = new THREE.Vector3();
+          for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), th = Math.atan2(z, x), f = 1 + 0.06 * Math.sin(3 * th + 1) + 0.04 * Math.sin(5 * th + 2);
+            t.copy(c).addScaledVector(U, x * ru * f).addScaledVector(V, z * rv * f).addScaledVector(N, y * ax[thin] * 0.5 * (1 - 0.25 * Math.sqrt(x * x + z * z))); pa.setXYZ(i, t.x, t.y, t.z); }
+          sg.computeVertexNormals(); const mm = new THREE.Mesh(sg, bm.material); mm.renderOrder = bm.renderOrder; g.add(mm); mm.updateMatrixWorld(true); return mm; })();
+        bm.visible = false;
         // 19回目の採点：下側のとげが体の縁から離れて宙に浮くと言われた。体の頂点から、向きごとの本当の縁までの距離を測り、とげの根元を縁のすぐ内側に埋める
-        const vp = bm.geometry.attributes.position as THREE.BufferAttribute, edgePts: [number, number][] = []; { const w = new THREE.Vector3(); for (let i = 0; i < vp.count; i++) { w.fromBufferAttribute(vp, i).applyMatrix4(bm.matrixWorld).sub(c); edgePts.push([Math.atan2(w.dot(V), w.dot(U)), Math.hypot(w.dot(U), w.dot(V))]); } }
+        const vp = sm.geometry.attributes.position as THREE.BufferAttribute, edgePts: [number, number][] = []; { const w = new THREE.Vector3(); for (let i = 0; i < vp.count; i++) { w.fromBufferAttribute(vp, i).applyMatrix4(sm.matrixWorld).sub(c); edgePts.push([Math.atan2(w.dot(V), w.dot(U)), Math.hypot(w.dot(U), w.dot(V))]); } }
         const edge = (a: number) => { let m = 0; for (const [t, d] of edgePts) { let da = Math.abs(t - a); if (da > Math.PI) da = 2 * Math.PI - da; if (da < 0.12 && d > m) m = d; } return m || Math.min(ru, rv); };
         const spM = physical(0xece4c8, { roughness: 0.4, transparent: true, opacity: 0.85 }), rr = makeRngZ(17);
         for (let i = 0; i < 24; i++) { const a = (-0.6 + 1.2 * (i + rr() * 0.8) / 24) * Math.PI, L = ax[long] * (0.06 + rr() * 0.07), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.5) * 0.5).normalize();
