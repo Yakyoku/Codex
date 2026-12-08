@@ -181,7 +181,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const ax = [sz.x, sz.y, sz.z], thin = ax.indexOf(Math.min(...ax)), long = ax.indexOf(Math.max(...ax)), mid = 3 - thin - long;
         const unit = (i: number) => new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0), U = unit(long), V = unit(mid), N = unit(thin), ru = ax[long] / 2, rv = ax[mid] / 2;
         const spM = physical(0xece4c8, { roughness: 0.4, transparent: true, opacity: 0.85 }), rr = makeRngZ(17);
-        for (let i = 0; i < 22; i++) { const a = i < 18 ? (rr() - 0.5) * Math.PI * 0.9 : Math.PI * (0.5 + rr()), L = ax[long] * (0.1 + rr() * 0.07), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.5) * 0.3).normalize();
+        for (let i = 0; i < 24; i++) { const a = i < 12 ? (rr() - 0.5) * Math.PI : rr() * Math.PI * 2, L = ax[long] * (0.1 + rr() * 0.07), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.3) * 1.2).normalize();
           const base = c.clone().addScaledVector(U, Math.cos(a) * ru * 0.78).addScaledVector(V, Math.sin(a) * rv * 0.78);
           const cone = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.009, L, 8), spM); cone.position.copy(base).addScaledVector(dir, L / 2); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone); }
         const cv = ms.find((m) => m.name === 'acanthamoeba_cv'); if (cv) { cv.material = physical(0xf8fbff, { roughness: 0.1, transmission: 0.9, thickness: 0.3, transparent: true, opacity: 0.55, depthTest: false }); cv.renderOrder = 5; } } }
