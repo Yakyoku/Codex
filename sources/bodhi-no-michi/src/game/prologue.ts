@@ -84,7 +84,7 @@ export class Prologue {
   protected cineWalk = false;
   /** VR：頭の向き（移動の基準）と外部入力 */
   vrYaw: number | null = null;
-  stats = { perfect: 0, guard: 0, hits: 0, hurt: 0, sat: 0, counter: 0, evade: 0 };
+  stats = { perfect: 0, guard: 0, hits: 0, hurt: 0, sat: 0, counter: 0, evade: 0, twin: 0 };
   // 手応え：時間の止め・遅回し・揺れ・判定の文字・墨しぶき
   hitstop = 0; slow = 0; shake = 0; punch = 0; chain = 0; judgeQ: Judge[] = [];
   /** 最初の一回だけ時間を止めて教える */
@@ -460,6 +460,22 @@ export class Prologue {
       // 息が続くほど返しは深くなる（見事の連続：2連 ×1.25、3連以上 ×1.5）。二尊同時の隙なら ×1.3
       const chainMul = this.chain >= 3 ? 1.5 : this.chain >= 2 ? 1.25 : 1;
       const twin = this.nio.filter(x => x.st === 'open').length >= 2 ? 1.3 : 1;
+      // 双返し：二尊同時の隙に強く打つと、錫杖を大きく薙いで二尊へ一振りで返す（もう一尊も間合いの内にいるとき）
+      const other = heavy && twin > 1 ? this.nio.find(x => x !== d && x.st === 'open' && Math.hypot(x.h.pos.x - mk.pos.x, x.h.pos.z - mk.pos.z) < 6.5) : undefined;
+      if (other) {
+        const g = 0.34 * chainMul * 1.3 * df.inka * 1.15;   // 返し二つ分に、一振りで決めた分の上乗せ
+        this.inka = Math.min(1, this.inka + g * ((d.bigOpen || other.bigOpen) ? (this.has('yudaneru') ? 1.7 : 1.5) : 1) * 2); this.stats.counter += 2;
+        this.hitstop = 0.24; this.shake = 0.8; this.punch = 1.3; this.slow = 0.5;
+        this.audio.sfx('hit', { pos: [_v.x, _v.y, _v.z], gain: 1.4 }); this.audio.sfx('bell', { gain: 0.8 }); this.audio.sfx('bell', { gain: 0.5, pitch: 1.5 });
+        for (const x of [d, other]) {
+          const pv = new THREE.Vector3().copy(x.h.pos).lerp(mk.pos, 0.4).setY(mk.pos.y + 1.8);
+          this.splash(1, pv, 22, 7); this.splash(2, pv, 10, 5);
+          x.bigOpen = false; x.st = 'receive'; x.t = -0.45; x.push = 3; x.cool = 1.8;
+        }
+        this.judge('双返し', '二尊へ一振り ― 返しが二つ重なった', 'counter'); this.stats.twin++;
+        this.flash.position.copy(_v); this.flashT = 0;
+        return;
+      }
       this.inka = Math.min(1, this.inka + (heavy ? 0.34 : 0.26) * (d.bigOpen ? (this.has('yudaneru') ? 1.7 : 1.5) : 1) * chainMul * twin * df.inka); this.stats.counter++; d.bigOpen = false;
       this.hitstop = 0.16; this.shake = 0.55; this.punch = 1;
       this.audio.sfx('hit', { pos: [_v.x, _v.y, _v.z], gain: 1.2 }); this.audio.sfx('bell', { gain: 0.5 });
@@ -752,7 +768,7 @@ export class Prologue {
       if (d.pincer && this.nio.some(x => x !== d && x.st === 'open')) {
         // 挟み撃ちを「受けて、躱す」で越えた：踏み込んだ吽形にも隙が生まれ、二尊同時の隙になる
         d.st = 'open'; d.t = -0.4; this.slow = 0.6;
-        this.judge('二尊の隙', '受けて躱した ― どちらへ返しても深く届く', 'great');
+        this.judge('二尊の隙', '受けて躱した ― 強く打てば二尊へ一振り（双返し）', 'great');
       } else this.judge('見切り', '波を跳んだ', 'great');
       d.pincer = false;
     } else if (this.ps === 'guard') this.parried(d, false);
@@ -946,6 +962,7 @@ export class Prologue {
     const mk = this.monk, df = DIFF[this.hooks.difficulty()];
     { const [a2, u2] = this.nio; const busy = (x: Deity) => (x.st === 'windup' || x.st === 'strike') && !x.struck;
       if (a2.active && u2.active && busy(a2) && busy(u2) && u2.move === 'stomp' && a2.impactIn > DIFF[this.hooks.difficulty()].perfect) return { text: '挟み撃ち', sub: '阿形を受け → 吽形の波を躱す', action: 'guard', urgent: false }; }
+    if (this.nio.filter(x => x.st === 'open').length >= 2) return { text: '双返し！', sub: '二尊同時の隙 ―「重」で一振りに', action: 'heavy', urgent: true };
     for (const d of this.nio) {
       if (d.st === 'open') return d.bigOpen ? { text: '大返し！', sub: '大きな隙 ―「重」', action: 'heavy', urgent: true } : { text: '返す！', sub: '隙あり ―「攻」', action: 'light', urgent: true };
       if (d.st === 'wave' && !d.waveHit) {
@@ -1001,7 +1018,7 @@ export class Prologue {
       const wave = this.nio.find(x => x.st === 'wave' && !x.waveHit);
       if (wave && (wave.h.pos.distanceTo(mk.pos) - wave.waveR) / 8.5 < 0.18) { o.pressed.dodge = true; return o; }
       const waveSoon = this.nio.some(x => x.pincer || (x.st === 'wave' && !x.waveHit) || ((x.st === 'windup' || x.st === 'strike') && x.move === 'stomp' && !x.struck));
-      { const op = this.nio.find(x => x.st === 'open' && x.t > 0); if (op && this.ps === 'free' && !waveSoon) { if (op.bigOpen) o.pressed.heavy = true; else o.pressed.light = true; return o; } }
+      { const op = this.nio.find(x => x.st === 'open' && x.t > 0); if (op && this.ps === 'free' && !waveSoon) { if (op.bigOpen || this.nio.filter(x => x.st === 'open').length >= 2) o.pressed.heavy = true; else o.pressed.light = true; return o; } }
       const sw = this.nio.find(x => (x.st === 'windup' || x.st === 'strike') && !x.struck && x.move === 'sweep');
       if (sw && sw.impactIn < 0.2 && this.ps === 'free') { o.pressed.dodge = true; return o; }
       const threat = this.nio.filter(x => (x.st === 'windup' || x.st === 'strike') && !x.struck && x.move !== 'stomp' && x.move !== 'sweep').sort((a, b) => a.impactIn - b.impactIn)[0];
