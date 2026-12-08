@@ -1,21 +1,22 @@
 // 画面の大きさごとに、情報の表示（左上の表示・字幕・患者の窓・上のボタン・お知らせ・診断の枠）が重ならないか・はみ出さないかを確かめる
+//   字幕は、ふわっと出る途中（不透明度 0 付近）でも出ているものとして測る（この環境は描画が遅く、出る動きが進まないため）
 //   （その他④、2026-12-08）npm run build のあと node scripts/check-layout-sizes.mjs　画面写真は out/layout-sizes/
 import { mkdirSync } from 'node:fs';
 import { launch, ORIGIN, waitReady } from './lib-browser.mjs';
 const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
-const ONLY = process.argv[2]; const sizes0 = [['スマホ縦（タッチ）', 390, 844, true], ['スマホ縦', 390, 844], ['スマホ横', 667, 375], ['タブレット', 1024, 768], ['ノート', 1280, 657], ['フルHD', 1920, 1080], ['4K', 3840, 2160]];
+const ONLY = process.argv[2]; const sizes0 = [['小さい横', 640, 360], ['スマホ縦（タッチ）', 390, 844, true], ['スマホ縦', 390, 844], ['スマホ横', 667, 375], ['タブレット', 1024, 768], ['ノート', 1280, 657], ['フルHD', 1920, 1080], ['4K', 3840, 2160]];
 const sizes = ONLY ? sizes0.filter((s) => s[0].includes(ONLY)) : sizes0;
 mkdirSync('out/layout-sizes', { recursive: true });
 let bad = 0;
 for (const [name, w, h, touch] of sizes) {
   const { browser, page, logs } = await launch({ width: w, height: h, ...(touch ? { ctxOpts: { hasTouch: true, isMobile: true, userAgent: IOS } } : {}), initScripts: ["try{localStorage.setItem('ir.tts','off');localStorage.setItem('ir.tut','9');localStorage.setItem('ir.intro','off')}catch{}"] });
-  await page.goto(ORIGIN + '/?zone=retina&noentry&post=off'); await waitReady(page);
-  await page.evaluate(() => { window.__begin(); window.__force = { x: 0, y: 0 }; window.__advance(60); });
+  await page.goto(ORIGIN + '/?zone=photo&noentry&post=off'); await waitReady(page);
+  await page.evaluate(() => { window.__begin(); window.__force = { x: 0, y: 0 }; window.__advance(30); for (let i = 0; i < 20 && !document.querySelector('#subs.on'); i++) window.__advance(15); });   // 字幕が出ている間を測る
   await page.waitForTimeout(600);
   const r = await page.evaluate(() => {
     const vis = (el) => { if (!el) return null; const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05 || el.closest('.hide')) return null; const b = el.getBoundingClientRect(); return b.width > 4 && b.height > 4 ? b : null; };
     // 字幕は文字の部分だけ（枠は画面の幅いっぱいの透明な帯）
-    const pick = (s) => { const el = document.querySelector(s); if (!el) return null; if (s === '#subs') { const t = el.querySelector('.stx'); return vis(el) ? vis(t) ?? vis(el) : null; } if (s === '#hud') { const kids = [...el.children].map(vis).filter(Boolean); if (!kids.length) return null; return { left: Math.min(...kids.map((b) => b.left)), top: Math.min(...kids.map((b) => b.top)), right: Math.max(...kids.map((b) => b.right)), bottom: Math.max(...kids.map((b) => b.bottom)) }; } return vis(el); };
+    const pick = (s) => { const el = document.querySelector(s); if (!el) return null; if (s === '#subs') { const t = el.querySelector('.stx'); if (!el.classList.contains('on') || getComputedStyle(el).display === 'none') return null; const b = t.getBoundingClientRect(); return b.width > 4 ? b : null; } if (s === '#hud') { const kids = [...el.children].map(vis).filter(Boolean); if (!kids.length) return null; return { left: Math.min(...kids.map((b) => b.left)), top: Math.min(...kids.map((b) => b.top)), right: Math.max(...kids.map((b) => b.right)), bottom: Math.max(...kids.map((b) => b.bottom)) }; } return vis(el); };
     const ids = ['#hud', '#subs', '#patient', '#topbtns', '#toast', '#hint', '#dx', '#goal', '#touch .tb-s'];
     const els = ids.map((s) => ({ id: s, b: pick(s) })).filter((x) => x.b);
     const ov = (a, c) => Math.max(0, Math.min(a.right, c.right) - Math.max(a.left, c.left)) * Math.max(0, Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top));
