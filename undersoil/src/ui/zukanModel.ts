@@ -116,8 +116,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           for (let q = -1; q <= 1; q += 2) { const pl = new THREE.Mesh(new THREE.CapsuleGeometry(len * 0.006, len * 0.025, 4, 8), plM); pl.renderOrder = 7; pl.position.copy(bulb.position); if (alongZ) { pl.rotation.x = Math.PI / 2; pl.position.y += q * len * 0.012; } else { pl.rotation.z = Math.PI / 2; pl.position.y += q * len * 0.012; } g.add(pl); } }
         // 12回目の採点：体の中の消化管が「平らな板」に見えると言われた。板の形の内臓は隠し、咽頭球のうしろから体の後ろへ通る丸い管（中腸）にする
         inn.visible = false;
-        { const bc0 = bb.getCenter(new THREE.Vector3()), gp: THREE.Vector3[] = []; for (let i = 0; i <= 12; i++) { const t = 0.13 + (i / 12) * 0.75, q = bc0.clone(); if (alongZ) q.z = front + len * t; else q.x = front + len * t; q.y = bc0.y + bs.y * (0.08 - 0.06 * Math.sin(t * Math.PI * 3)); gp.push(q); }
-          const gut = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp), 60, len * 0.045, 14), physical(0x8a5a24, { roughness: 0.6, transparent: true, opacity: 0.55, depthWrite: false })); gut.renderOrder = 4; g.add(gut); }
+        { const bc0 = bb.getCenter(new THREE.Vector3()), gp: THREE.Vector3[] = []; for (let i = 0; i <= 12; i++) { const t = 0.13 + (i / 12) * 0.75, q = bc0.clone(); if (alongZ) q.z = front + len * t; else q.x = front + len * t; q.y = bc0.y + bs.y * (0.02 - 0.04 * Math.sin(t * Math.PI * 3)); gp.push(q); }
+          const gut = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp), 60, len * 0.045, 14), physical(0x8a5a24, { roughness: 0.6, transparent: true, opacity: 0.4, depthWrite: false })); gut.renderOrder = 4; g.add(gut); }
         const cellM = physical(0xf0c27a, { roughness: 0.5, emissive: 0x3a2808, transparent: true, opacity: 0.75 }), rc = makeRngZ(41), bc = bb.getCenter(new THREE.Vector3());
         for (let i = 0; i < 30; i++) { const u = (rc() - 0.5) * 0.65, v = (rc() - 0.5) * 0.35, w = (rc() - 0.5) * 0.2 + 0.08; const cm = new THREE.Mesh(new THREE.SphereGeometry(len * (0.01 + rc() * 0.006), 10, 8), cellM);
           cm.position.set(bc.x + (alongZ ? v * bs.x : u * bs.x), bc.y + w * bs.y, bc.z + (alongZ ? u * bs.z : v * bs.z)); g.add(cm); } } }
@@ -188,9 +188,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const ax = [sz.x, sz.y, sz.z], thin = ax.indexOf(Math.min(...ax)), long = ax.indexOf(Math.max(...ax)), mid = 3 - thin - long;
         const unit = (i: number) => new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0), U = unit(long), V = unit(mid), N = unit(thin), ru = ax[long] / 2, rv = ax[mid] / 2;
         const spM = physical(0xece4c8, { roughness: 0.4, transparent: true, opacity: 0.85 }), rr = makeRngZ(17);
-        for (let i = 0; i < 24; i++) { const a = i < 12 ? (rr() - 0.5) * Math.PI : rr() * Math.PI * 2, L = ax[long] * (0.1 + rr() * 0.07), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.3) * 1.2).normalize();
+        for (let i = 0; i < 24; i++) { const a = i < 12 ? (rr() - 0.5) * Math.PI : rr() * Math.PI * 2, L = ax[long] * (0.12 + rr() * 0.08), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.3) * 1.2).normalize();
           const base = c.clone().addScaledVector(U, Math.cos(a) * ru * 0.78).addScaledVector(V, Math.sin(a) * rv * 0.78);
-          const cone = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.009, L, 8), spM); cone.position.copy(base).addScaledVector(dir, L / 2); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone); }
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.0055, L, 8), spM); cone.position.copy(base).addScaledVector(dir, L / 2); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone); }
         const cv = ms.find((m) => m.name === 'acanthamoeba_cv'); if (cv) { cv.material = physical(0xf8fbff, { roughness: 0.1, transmission: 0.9, thickness: 0.3, transparent: true, opacity: 0.55, depthTest: false }); cv.renderOrder = 5; } } }
     // 平たい細胞なので、横からだと薄い線にしか見えない。いちばん薄い軸をカメラ（z）に向け、上から見た姿（顕微鏡で見る向き）で見せる
     { const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); if (sz.y < sz.x && sz.y < sz.z) g.rotation.x = Math.PI / 2 - 0.35; else if (sz.x < sz.z) g.rotation.y = Math.PI / 2 - 0.35; else g.rotation.x = -0.35; }
