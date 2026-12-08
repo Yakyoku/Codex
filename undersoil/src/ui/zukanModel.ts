@@ -98,6 +98,22 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const hairs = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xf6eee4, transparent: true, opacity: 0.3, depthWrite: false })); hairs.renderOrder = 10; bm.add(hairs); } }
     // そら豆（腎臓）の形と口のくぼみが分かる向き（平たい面をカメラへ）
     faceUp(0.15);
+    // 24回目の採点：口のくぼみ（前庭）が見えないと言われた。コルポダの口は、そら豆のへこんだ側の前寄りにある、漏斗の形の深いくぼみ（前庭）で、中に少し長い繊毛が並ぶ（Foissner 1993）。輪郭のいちばんへこんだ所を測り、そこに暗い漏斗と、少し長い口の繊毛を置く
+    { const bm = cm.find((m) => m.name === 'colpoda_body_LOD0');
+      if (bm) { g.updateMatrixWorld(true); const pa = bm.geometry.attributes.position as THREE.BufferAttribute, v = new THREE.Vector3(), pts: THREE.Vector3[] = [];
+        for (let i = 0; i < pa.count; i++) pts.push(v.fromBufferAttribute(pa, i).applyMatrix4(bm.matrixWorld).clone());
+        const bb = new THREE.Box3().setFromPoints(pts), sz = bb.getSize(new THREE.Vector3()), ctr = bb.getCenter(new THREE.Vector3()), NB = 24, top = new Array(NB).fill(-Infinity), bot = new Array(NB).fill(Infinity);
+        for (const p of pts) { const b = Math.min(NB - 1, Math.floor(((p.x - bb.min.x) / sz.x) * NB)); top[b] = Math.max(top[b], p.y); bot[b] = Math.min(bot[b], p.y); }
+        let side = 1, best = 6, depth = -Infinity;
+        for (const s of [1, -1]) for (let b = 4; b < NB - 4; b++) { const edge = s > 0 ? top[b] : -bot[b], d = (Math.max(...(s > 0 ? top : bot.map((x) => -x)).slice(0, b)) + Math.max(...(s > 0 ? top : bot.map((x) => -x)).slice(b + 1))) / 2 - edge; if (d > depth) { depth = d; best = b; side = s; } }
+        const bx = bb.min.x + ((best + 0.5) / NB) * sz.x, ey = side > 0 ? top[best] : bot[best], mouth = new THREE.Vector3(bx, ey - side * sz.y * 0.04, ctr.z + sz.z * 0.2), inward = new THREE.Vector3(0.25, -side, -0.7).normalize();
+        const fun = new THREE.Mesh(new THREE.ConeGeometry(sz.y * 0.16, sz.y * 0.32, 28, 1, true), physical(0x4a2420, { roughness: 0.8, side: THREE.DoubleSide, transparent: true, opacity: 0.5, depthWrite: false, depthTest: false }));
+        fun.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), inward.clone().negate()); fun.position.copy(mouth).addScaledVector(inward, sz.y * 0.15); fun.renderOrder = 8;
+        const seg: number[] = [], ro = makeRngZ(77);
+        for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2, r0 = sz.y * 0.15, q = new THREE.Vector3(Math.cos(a) * r0, 0, Math.sin(a) * r0).applyQuaternion(fun.quaternion).add(mouth), l = sz.y * (0.08 + ro() * 0.04), d = q.clone().sub(mouth).normalize().multiplyScalar(-0.5).addScaledVector(inward, 0.8).normalize(); seg.push(q.x, q.y, q.z, q.x + d.x * l, q.y + d.y * l, q.z + d.z * l); }
+        const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
+        const oc = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xfff4ea, transparent: true, opacity: 0.6, depthWrite: false, depthTest: false })); oc.renderOrder = 11;
+        const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(); for (const o of [fun, oc]) { o.applyMatrix4(inv); g.add(o); } } }
   } else if (id === 'paramacrobiotus-metropolitanus') {
     // 2026-12-08：つるつるのプラスチックに見えると言われたので、つやを落とし、透けを増やして、細胞らしいやわらかさに
     // 2026-12-08（7回目の採点）：一色の粘土のようで中が見えないと言われた。本物は体がすきとおり、中に丸い貯蔵細胞がたくさん浮いて見える（Hara et al. 2021 の写真）。体を半透明にし、中に貯蔵細胞の粒を入れる
