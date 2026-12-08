@@ -511,9 +511,23 @@ export class Prologue {
       const on = Prologue.VIRTUE_FX.filter(([id]) => this.has(id)).map(([, n]) => n);
       if (on.length) this.judge('徳が働く', on.join('・') + ' ― これまでの印可が、この戦いを支える', 'good');
     }
+    // 奥義：第三段の終わり、印可が満ちる手前で、二尊が同時に溜めの大技を放つ（受けきるまで印可は満ちない）
+    if (Object.getPrototypeOf(this) === Prologue.prototype && this.phase === 3 && this.nio.every(x => x.active) && this.ougi < 2) {
+      if (this.inka > 0.9) this.inka = 0.9;
+      const idle = (x: Deity): boolean => x.st !== 'windup' && x.st !== 'strike' && x.st !== 'wave' && x.st !== 'open';
+      if (this.ougi === 0 && this.inka >= 0.9 && this.nio.every(idle)) {
+        this.ougi = 1;
+        const [a, un] = this.nio;
+        this.startAttack(a, false, 'smash'); this.startAttack(un, false, 'palm');
+        for (const [x, lag] of [[a, 0], [un, 0.45]] as const) { x.big = true; x.wind = x.wind * 1.9 + lag; x.impactIn = x.wind; }
+        this.audio.sfx('bell', { gain: 0.7, pitch: 0.7 }); this.slow = 0.4;
+        this.judge('奥義', '二尊が同時に溜める ― 朱の瞬間に「受」を二度', 'great');
+      } else if (this.ougi === 1 && this.nio.every(x => x.struck || idle(x)) && this.nio.every(x => x.st !== 'windup' && x.st !== 'strike')) this.ougi = 2;
+    }
     if (this.inka >= 1) void this.phaseCleared();
     else if (this.body <= 0) void this.sitAgain();
   }
+  protected ougi = 0;
 
   /** 構えに入る。段と尊格ごとに、攻めの型を順に変える */
   protected startAttack(d: Deity, rebuke = false, force?: Deity['move']): void {
