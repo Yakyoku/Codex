@@ -265,6 +265,7 @@ P = [
  [r"いちばんの記録 (.+)", "Best record $1"],
  # 終わりの目印（HUD）
  [r"(.+) ([●○]+)（あと(\d+)つ）", "{1} $2 ($3 left)"],
+ [r"この(.+?)のせいで、仕事ができなくて困っているんだ。ほぐしてくれる？", "This {1} is stopping us from doing our job. Can you clear it for us?"],
  [r"(.+) (●+)　あとは まわりを治しきろう", "{1} $2   Now heal everything around them"],
  [r"右クリック（または (.+)）でスキャン。病んでいる所がわかります", "Right click (or {1}) to scan. It shows you where things are sick"],
  # 全身マップ

@@ -1503,6 +1503,10 @@
 "{1} $2 ($3 left)"
 ],
 [
+"この(.+?)のせいで、仕事ができなくて困っているんだ。ほぐしてくれる？",
+"This {1} is stopping us from doing our job. Can you clear it for us?"
+],
+[
 "(.+) (●+)　あとは まわりを治しきろう",
 "{1} $2   Now heal everything around them"
 ],

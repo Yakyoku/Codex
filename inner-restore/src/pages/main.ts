@@ -238,13 +238,23 @@ async function main() {
   const resident = (i: number, n: number) => {
     const r = RESIDENTS[M.id]?.[Math.min(n, 2)], e = r && ATLAS.find((x) => x.id === r[0]); const pl = stage.plugs[i]; if (!r || !e || !pl) return;
     rbub.innerHTML = `<span class="av"><img src="/static/img/atlas/${e.id}.webp" alt=""></span><span class="tx"><b>${tr(e.ja)}</b><span>${tr(r[1])}</span></span>`;
-    rbAt.set(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z) + 1.6, pl.p.z); rbDelay = 0.9; rbT = 7.5; rbub.className = '';
+    rbAt.set(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z) + 1.6, pl.p.z); rbDelay = 0.9; rbT = 7.5; rbub.className = ''; rbub.dataset.ask = '';
     // 大きさくらべ（2026-12-05）：潜行士とならべた小さな図と倍率。大きすぎて仲間が来られない住人も、どれくらい大きいかがわかる
     void sizeInfo(e.id).then((si) => { if (!si || rbub.dataset.id !== e.id) return; rbub.querySelector('.tx')!.insertAdjacentHTML('beforeend', `<span class="sz">${si.svg}<i>${tr(si.word)}</i></span>`); });
     rbub.dataset.id = e.id; hideQuiz();
     audio.cheer(motionOf(e.id), zi);   // 住人のお祝いの音（動き方で音色、区域ごとに1音）
     // 住人の仲間が集まる（キャラクター⑬）。動き方は住人ごとに本物に合わせる。集まりきったら「いくつ集まった？」
     void parade.play(e.id, new THREE.Vector3(pl.p.x, 0, pl.p.z)).then((r) => { if (r && r.quiz && !finished) { quizFor = { id: e.id, n: r.n, kind: r.kind }; quizIn = r.n > 4 || r.n < 2 ? 3.8 : 4.4; parade.hold = true; } });
+  };
+  // キャラクター②（2026-12-08）：住人はお祝いのときにしか出てこなかった。閉塞点に初めて近づいたとき、その区域の住人が困った顔で助けを求める
+  //   （目指す理由を、人物から伝える）。区域ごとに1回だけ
+  let askDone = false;
+  const residentAsk = (i: number) => {
+    const r = RESIDENTS[M.id]?.[0], e = r && ATLAS.find((x) => x.id === r[0]); const pl = stage.plugs[i]; if (!r || !e || !pl || askDone) return false;
+    askDone = true;
+    rbub.innerHTML = `<span class="av"><img src="/static/img/atlas/${e.id}.webp" alt=""></span><span class="tx"><b>${tr(e.ja)}</b><span>${tr(`この${M.plugName}のせいで、仕事ができなくて困っているんだ。ほぐしてくれる？`)}</span></span>`;
+    rbAt.set(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z) + 1.6, pl.p.z); rbDelay = 0.3; rbT = 6.5; rbub.className = ''; rbub.dataset.id = e.id; rbub.dataset.ask = '1';
+    return true;
   };
   // 数あてクイズ（2026-12-05）：集まった仲間の数を3つから選ぶ。数も選択肢の並びも毎回かわる。まちがえたらその答えを消して、正解まで数え直せる。
   //   正解すると図鑑にスタンプ（数えた住人）。マウス・タッチで選べる（キーボードなら 1・2・3）。
@@ -280,9 +290,10 @@ async function main() {
   const parade = new Parade((x, z) => stage.floorHeight(x, z)); stage.scene.add(parade.group); preloadParade((RESIDENTS[M.id] ?? []).map((r) => r[0]));
   const tickRes = (dt: number) => {
     if (rbT <= 0) return;
-    if (rbDelay > 0) { rbDelay -= dt; if (rbDelay <= 0) { void rbub.offsetWidth; rbub.className = 'on'; } else return; }
+    const ask = rbub.dataset.ask === '1' ? 'ask ' : '';
+    if (rbDelay > 0) { rbDelay -= dt; if (rbDelay <= 0) { void rbub.offsetWidth; rbub.className = ask + 'on'; } else return; }
     rbT -= dt; if (rbT <= 0) { rbub.className = ''; return; }
-    if (rbT < 0.7) rbub.className = 'on out';
+    if (rbT < 0.7) rbub.className = ask + 'on out';
     const w = innerWidth, h = innerHeight; rbV.copy(rbAt).project(camera);
     let x = (rbV.x * 0.5 + 0.5) * w, y = (0.5 - rbV.y * 0.5) * h - (7.5 - rbT) * 6;
     if (rbV.z > 1) { x = w / 2; y = h * 0.3; }   // カメラの後ろ：画面の上の方に
@@ -749,7 +760,7 @@ async function main() {
       for (const e of stage.encounters(pos, t, walked)) enqueue(e.id, e.at);
       if (cardCur) { cardT += dt; (card.querySelector('.p i') as HTMLElement).style.width = `${Math.min(100, (cardT / cardDur) * 100)}%`; { const tp = stage.track?.(cardCur); if (tp) focus.copy(tp); } if (cardT > cardDur) hideCard(); }
       // 図鑑のカードは、最初の2つの操作の案内（進む・見回す）が済むまで待たせる（カードの間は案内が隠れ、初めての人が8秒以上操作がわからなかった）。20秒たてば出す
-      else if ((cardGap -= dt) <= 0 && queue.length && !firing && subT <= 0 && t > 1.5 && (tut >= 2 || t - recT0 > 20)) { const q = queue.shift()!; showCard(q.id, q.at); }
+      else if ((cardGap -= dt) <= 0 && queue.length && !firing && subT <= 0 && rbT <= 0 && t > 1.5 && (tut >= 2 || t - recT0 > 20)) { const q = queue.shift()!; showCard(q.id, q.at); }
     }
     // 初めて遊ぶ人への、操作の案内（一度できたら次へ。全部できたら二度と出さない）
     // 判断（2026-12-01）：語りが終わるまで待つと、初めての人が20秒以上歩き方もわからないまま待つことになる。語りの最中でも出し、字幕の下に重ならないよう置く
@@ -797,7 +808,8 @@ async function main() {
     if ((rtT -= dt) <= 0) { rtT = 0.5; const real = t / (M.perception ?? tuning.flow.perceptionFactor); $('rt').textContent = `　実際の体では ${real < 10 ? real.toFixed(2) : real.toFixed(0)}秒`; }
     $('hv').textContent = String(Math.round(prog * 100)); $('hm').style.width = `${prog * 100}%`;
     // 終わりの目印（遊びやすさ⑥）：％だけでは何をすれば終わりか分からなかった。塊（閉塞点など）の残りを ●○ で出し、すべて片づいたら「あとは まわりを治しきろう」
-    { const n = stage.plugs.length, left = stage.plugs.filter((p) => !p.cleared).length, key = `${left}/${n}`;
+    if (!askDone && started && !cardCur && subT <= 0 && !quizFor && rbT <= 0) { const k = stage.plugs.findIndex((p) => !p.cleared && Math.hypot(p.p.x - pos.x, p.p.z - pos.z) < 22); if (k >= 0) residentAsk(k); }
+  { const n = stage.plugs.length, left = stage.plugs.filter((p) => !p.cleared).length, key = `${left}/${n}`;
       if (n && key !== goalKey) { goalKey = key; let g = document.getElementById('goal'); if (!g) { g = document.createElement('div'); g.id = 'goal'; $('hm').parentElement!.after(g); }
         g.textContent = left ? `${M.plugName} ${'●'.repeat(n - left)}${'○'.repeat(left)}（あと${left}つ）` : `${M.plugName} ${'●'.repeat(n)}　あとは まわりを治しきろう`; g.classList.toggle('all', !left); } }
     // 拍子（線毛の波）：照準の輪が脈打つ
@@ -982,7 +994,7 @@ async function main() {
   // 読み上げの台本（AI の声を前もって録る道具が使う）
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }
   if (Q.has('tune')) tunePanel(tuning as unknown as Record<string, unknown>);
-  W.__renderer = renderer; W.__weak = weak; W.__healfx = healfx; W.__resident = resident; W.__parade = parade; W.__camera = camera; W.__sizeInfo = sizeInfo; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
+  W.__residentAsk = residentAsk; W.__renderer = renderer; W.__weak = weak; W.__healfx = healfx; W.__resident = resident; W.__parade = parade; W.__camera = camera; W.__sizeInfo = sizeInfo; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
   // WebGPU で不具合が出て WebGL 2 に切り替えたときは、一度だけ知らせる（設定の「描画方式」で戻せる）
   try { if (sessionStorage.getItem('ir.fellback') === '1' && !sessionStorage.getItem('ir.fellbackShown')) { sessionStorage.setItem('ir.fellbackShown', '1'); setTimeout(() => toast('表示の不具合を避けるため、描画方式を WebGL 2 に切り替えました（設定で戻せます）'), 1500); } } catch { /* 保存領域が使えない */ }
   // WebGPU の見張り：WebGPU 関係のエラー（Instance dropped など）が続く、または画面が真っ黒のままでエラーも出ている → 確かめ済みの WebGL 2 に切り替えて読み込み直す（1回だけ）
