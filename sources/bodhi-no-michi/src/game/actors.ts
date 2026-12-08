@@ -297,12 +297,20 @@ function dainichiAttire(h: Humanoid): void {
     const t = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.01, 6, 24).rotateY(Math.PI / 2), gold); t.position.set(sx * 0.36, 1.63, 0.01); put(t, b);
   }
 }
+/** 揺れやすさ（頂点色のα）を高さで付ける：yTop より上は 0、yBot で 1。色は白（材質の色をそのまま使う） */
+function loose(g: THREE.BufferGeometry, yTop: number, yBot: number, max = 1): THREE.BufferGeometry {
+  const p = g.getAttribute('position'), c = new Float32Array(p.count * 4);
+  for (let i = 0; i < p.count; i++) { const k = Math.min(1, Math.max(0, (yTop - p.getY(i)) / (yTop - yBot))); c.set([1, 1, 1, Math.sqrt(k) * max], i * 4); }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 4));
+  return g;
+}
 /**
  * 阿弥陀の衲衣（のうえ）：両肩を覆って胸から腰までを包む衣（通肩）と、二の腕・前腕の袖。
  * 造形の体の幅と厚みを測った値に少し余裕を足した楕円の輪を重ねて作り、胸・腕の骨に付ける
  */
 function amidaRobe(h: Humanoid): void {
-  const robe = wcMaterial({ tint: 0xb4643e, noiseScale: 1.4, bands: [0.38, 0.7], dens: [1.45, 1.0, 0.5], mottle: 0.6, grain: 0.35, dry: 0.2, line: 0.9, rim: 0.6, emph: 1, side: THREE.DoubleSide });
+  const robe = wcMaterial({ tint: 0xb4643e, vertexColors: true, sway: 1, wind: 0.1, noiseScale: 1.4, bands: [0.38, 0.7], dens: [1.45, 1.0, 0.5], mottle: 0.6, grain: 0.35, dry: 0.2, line: 0.9, rim: 0.6, emph: 1, side: THREE.DoubleSide }) as THREE.ShaderMaterial;
+  h.mats.push(robe);   // 裾と袂を、体の揺れもの（ばね）に乗せる
   const root = h.rig.root; root.updateMatrixWorld(true);
   const put = (o: THREE.Object3D, bone: Parameters<typeof h.rig.b>[0]): void => { root.add(o); o.updateMatrixWorld(true); h.rig.b(bone).attach(o); };
   // 胴：[高さ, 横の半幅, 前, 後ろ]（体の寸法 + 余裕 0.03）。首まわりは丸く、裾は腰の下まで
@@ -317,13 +325,13 @@ function amidaRobe(h: Humanoid): void {
       if (r > 0 && i < N) { const p0 = (r - 1) * (N + 1) + i, p1 = p0 + N + 1; idx.push(p0, p1, p0 + 1, p0 + 1, p1, p1 + 1); }
     }
   });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); loose(g, 1.25, 0.8);
   put(new THREE.Mesh(g, robe), 'chest');
   // 袖：二の腕は細く、前腕は手首へ向けて広がり、下へ垂れる（袂）
   for (const sx of [1, -1] as const) {
-    const up = new THREE.CylinderGeometry(0.08, 0.095, 0.4, 20, 1, true).rotateZ(Math.PI / 2); up.scale(1, 1.05, 1.1); up.translate(sx * 0.39, 1.603, -0.04);
+    const up = new THREE.CylinderGeometry(0.08, 0.095, 0.4, 20, 1, true).rotateZ(Math.PI / 2); up.scale(1, 1.05, 1.1); up.translate(sx * 0.39, 1.603, -0.04); loose(up, 9, 8, 0);
     put(new THREE.Mesh(up, robe), sx > 0 ? 'armL' : 'armR');
-    const lo = new THREE.CylinderGeometry(sx > 0 ? 0.13 : 0.09, sx > 0 ? 0.09 : 0.13, 0.26, 20, 1, true).rotateZ(Math.PI / 2); lo.scale(1, 1.35, 1.05); lo.translate(sx * 0.71, 1.585, -0.045);
+    const lo = new THREE.CylinderGeometry(sx > 0 ? 0.13 : 0.09, sx > 0 ? 0.09 : 0.13, 0.26, 20, 1, true).rotateZ(Math.PI / 2); lo.scale(1, 1.35, 1.05); lo.translate(sx * 0.71, 1.585, -0.045); loose(lo, 1.6, 1.45, 0.6);
     put(new THREE.Mesh(lo, robe), sx > 0 ? 'foreL' : 'foreR');
   }
 }
@@ -342,10 +350,11 @@ function ribbon(points: [number, number, number][], width: number, cz = 0.035): 
     if (i < n) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  return g;
+  return loose(g, 1.55, 0.35);
 }
 function bodhiTenne(h: Humanoid, tint: number): void {
-  const mat = wcMaterial({ tint, noiseScale: 1.6, bands: [0.4, 0.74], dens: [1.3, 0.95, 0.5], mottle: 0.5, grain: 0.3, dry: 0.2, line: 0.7, rim: 0.7, emph: 1, side: THREE.DoubleSide });
+  const mat = wcMaterial({ tint, vertexColors: true, sway: 1.2, wind: 0.16, noiseScale: 1.6, bands: [0.4, 0.74], dens: [1.3, 0.95, 0.5], mottle: 0.5, grain: 0.3, dry: 0.2, line: 0.7, rim: 0.7, emph: 1, side: THREE.DoubleSide }) as THREE.ShaderMaterial;
+  h.mats.push(mat);   // 天衣も揺れもの（動くと遅れて付いてくる、風にそよぐ）
   const root = h.rig.root; root.updateMatrixWorld(true);
   const put = (o: THREE.Object3D): void => { root.add(o); o.updateMatrixWorld(true); h.rig.b('chest').attach(o); };
   // 前の U 字：左肩 → 胸の脇 → 膝の上で体の前を横切る → 右肩
