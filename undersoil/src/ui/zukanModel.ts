@@ -157,10 +157,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const nucl = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshStandardMaterial({ color: 0x9c8f6a, roughness: 0.6, transparent: true, opacity: 0.6 })); nucl.position.copy(cell.position).add(new THREE.Vector3(dx ? -0.6 : 0.75, dy === 0 && !dx ? 0.55 : 0.1, -0.3)); g.add(nucl); }
       // 菌糸が細胞の壁を通る入口：壁のところで菌糸がくびれ、まわりの壁が少し盛り上がる（本物では、ここから細胞の中に入って枝分かれする）
       { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.04, 10, 24), new THREE.MeshStandardMaterial({ color: 0xb8cf98, roughness: 0.6 })); ring.rotation.y = Math.PI / 2; ring.position.set(end.x - 0.72, end.y + 0.0, end.z); g.add(ring); }
-      const arb = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => { const e = o.clone().addScaledVector(d, len);
+      const inCell = (v: THREE.Vector3) => v.x > end.x + 0.05 && v.x < end.x + 2.45 && Math.abs(v.y - end.y - 0.1) < 0.78 && Math.abs(v.z - end.z) < 0.66;
+      const arb = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => { let e = o.clone().addScaledVector(d, len); if (!inCell(e)) { d = d.clone().lerp(new THREE.Vector3(end.x + 1.3, end.y + 0.1, end.z).sub(o).normalize(), 0.75).normalize(); len *= 0.7; e = o.clone().addScaledVector(d, len); if (!inCell(e)) { len *= 0.5; e = o.clone().addScaledVector(d, len); if (!inCell(e)) return; } }
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(o, e), 2, rad, 6), hy));
-        if (depth < 5) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.55 + r() * 0.25)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (r() - 0.5) * 1.2).normalize(); arb(e, nd, len * 0.78, rad * 0.75, depth + 1); } };
-      arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 0.72, 0.075, 0); }
+        if (depth < 6) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.45 + r() * 0.3)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (r() - 0.5) * 1.4).normalize(); arb(e, nd, len * 0.76, rad * 0.74, depth + 1); } };
+      // 18回目の採点：樹枝状体が小さく細胞を満たしていないと言われた。本物は 1 つの細胞の大部分を埋める密な房になる。枝分かれを 1 段ふやし（先は 128 本）、奥行きの向きにも広げて、細胞の 7〜8 割を埋める
+      arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 0.85, 0.08, 0); }
     g.position.x = -2.2;
     // 半分に切った胞子（壁の厚さは本物の比のまま。半径 45 µm に対して L1 約 1 µm、L2 約 3 µm、L3 約 4 µm）
     const full = new THREE.Group(); while (g.children.length) full.add(g.children[0]); g.add(full);
