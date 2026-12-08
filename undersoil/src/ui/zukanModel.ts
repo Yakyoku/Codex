@@ -324,6 +324,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       if (bodyM) { const pa = bodyM.geometry.attributes.position as THREE.BufferAttribute, bb = new THREE.Box3().setFromBufferAttribute(pa), c0 = bb.getCenter(new THREE.Vector3()), len = bb.max.z - bb.min.z;
         for (let i = 0; i < pa.count; i++) { const u = (pa.getZ(i) - bb.min.z) / len, k = 1 - 0.06 * Math.pow(0.5 + 0.5 * Math.cos(u * 46 * Math.PI * 2), 3) * Math.min(1, Math.min(u, 1 - u) * 12);
           pa.setX(i, c0.x + (pa.getX(i) - c0.x) * k); pa.setY(i, c0.y + (pa.getY(i) - c0.y) * k); } pa.needsUpdate = true; bodyM.geometry.computeVertexNormals(); } }
+    // 27回目の採点（3人）：腸の縞が体節に見え、ミミズのようだと言われた（線虫には体節がない）。縞のある腸は、色をうすくして、なめらかな一本の管に見えるようにする
+    for (const m of wm) if (m.name === 'acrobeloides_gut' || m.name === 'acrobeloides_intestine') m.material = physical(0xb07a5e, { roughness: 0.7, transparent: true, opacity: 0.55, depthWrite: false });
     const bent = bake(wm), base = bent.map((m) => Float32Array.from((m.geometry.attributes.position as THREE.BufferAttribute).array as Float32Array));
     const wave = (t: number) => { bent.forEach((m, k) => { const pa = m.geometry.attributes.position as THREE.BufferAttribute, b0 = base[k]; for (let i = 0; i < pa.count; i++) pa.setX(i, b0[i * 3] + 2.4 * Math.sin((b0[i * 3 + 2] / 26) * Math.PI * 2 - t * 1.6)); pa.needsUpdate = true; m.geometry.computeVertexNormals(); }); };
     wave(0);
