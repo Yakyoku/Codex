@@ -18,6 +18,8 @@ T = {
 "なめらか（ゆっくり）": "Smooth (slow)",
 "目の高さ": "Eye height",
 "座って（標準）": "Seated (standard)",
+"自動（頭の高さを測る）": "Auto (measure head height)",
+"目の高さを合わせました（左スティックを押しこむと、もう一度合わせます）": "Eye height set (press the left stick in to set it again)",
 "立って": "Standing",
 "区域": "Zone",
 "続きから": "Continue",

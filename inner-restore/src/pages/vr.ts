@@ -183,7 +183,7 @@ async function main() {
   const xr = (navigator as Navigator & { xr?: XRSystem }).xr;
   const supported = !!xr && (await xr.isSessionSupported('immersive-vr').catch(() => false));
   btn.disabled = !supported;
-  msg.textContent = supported ? '左スティック：移動　右スティック：向きを変える　右トリガー：浄化　左手首を見る：スキャン　握って引く：泳ぐ　（水晶体では）左トリガー：導きの光'
+  msg.textContent = supported ? '左スティック：移動　右スティック：向きを変える　右トリガー：浄化　左手首を見る：スキャン　握って引く：泳ぐ　左スティックを押しこむ：目の高さを合わせる　（水晶体では）左トリガー：導きの光'
     : 'このブラウザは VR に対応していません。Meta Quest 3 の標準ブラウザで開いてください。下は確認用の画面表示です（ドラッグで見回し、WASD で移動、F で浄化）。';
   if (!supported) { $('vrui').classList.add('min'); const m2 = document.createElement('div'); m2.className = 'ir-nav'; m2.innerHTML = '<span style="color:var(--dim);font-size:12px">確認モード：ドラッグ＝見回す　WASD＝移動　F＝浄化　Q＝スキャン</span>'; document.body.appendChild(m2); }
   let started = !supported; let t = 0;
@@ -193,7 +193,7 @@ async function main() {
       session = await xr!.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] });
       session.addEventListener('end', () => { session = null; btn.textContent = 'VR で遊ぶ'; W.__irXR = false; });
       await renderer.xr.setSession(session);
-      btn.textContent = 'VR を終了'; W.__irXR = true; audio.start(); void audio.bed(`/static/audio/${M.id}.m4a`);
+      btn.textContent = 'VR を終了'; W.__irXR = true; recalib(); audio.start(); void audio.bed(`/static/audio/${M.id}.m4a`);
       if (!started) { started = true; say(M.arrive, 12, undefined, 'worry'); }
     } catch (e) { msg.textContent = 'VR を開始できませんでした：' + String(e); errors.push(String(e)); }
   });
@@ -221,7 +221,11 @@ async function main() {
     const el = $(id) as HTMLSelectElement; try { const v = localStorage.getItem('ir.' + id); if (v) el.value = v; } catch { /* 保存できない */ }
     el.addEventListener('change', () => { try { localStorage.setItem('ir.' + id, el.value); } catch { /* 保存できない */ } });
   }
-  const turnMode = () => ($('v-turn') as HTMLSelectElement).value, eyeLift = () => Number(($('v-eye') as HTMLSelectElement).value), handSwim = () => ($('v-swim') as HTMLSelectElement).value === 'on';
+  // 目の高さ「自動」：VR を始めた直後と左スティックを押しこんだときに、本当の頭の高さを測り、座った標準の目の高さ（1.25）にそろえる。
+  //   座っても立っても、寝ころび気味でも、見える高さが同じになる（低すぎる視点・高すぎる視点は酔いのもと）
+  let autoLift = 0, calibT = -1, calibSum = 0, calibN = 0, stickWas = false;
+  const recalib = () => { calibT = 0; calibSum = 0; calibN = 0; };
+  const turnMode = () => ($('v-turn') as HTMLSelectElement).value, eyeLift = () => { const ev = ($('v-eye') as HTMLSelectElement).value; return ev === 'auto' ? autoLift : Number(ev); }, handSwim = () => ($('v-swim') as HTMLSelectElement).value === 'on';
   // 手で泳ぐ：握った手を引くと、その反対へ体が進む（水をかく）。体液の中では高さも変えられる
   let alt = 0; const swimV = new THREE.Vector3(); const prevHand = [new THREE.Vector3(), new THREE.Vector3()]; const gripOn = [false, false];
   hands.forEach((h, i) => { h.ray.addEventListener('squeezestart', () => { gripOn[i] = true; h.grip.getWorldPosition(prevHand[i]); }); h.ray.addEventListener('squeezeend', () => (gripOn[i] = false)); });
@@ -286,11 +290,14 @@ async function main() {
     let mx = 0, my = 0, turn = 0, fire = right.on;
     if (session) for (const src of session.inputSources) {
       const a = src.gamepad?.axes; if (!a) continue; const x = a[2] ?? a[0] ?? 0, y = a[3] ?? a[1] ?? 0;
-      if (src.handedness === 'left') { mx = Math.abs(x) > 0.15 ? x : 0; my = Math.abs(y) > 0.15 ? -y : 0; } else if (src.handedness === 'right') turn = x;
+      if (src.handedness === 'left') { mx = Math.abs(x) > 0.15 ? x : 0; my = Math.abs(y) > 0.15 ? -y : 0; const st = !!src.gamepad?.buttons[3]?.pressed; if (st && !stickWas) recalib(); stickWas = st; } else if (src.handedness === 'right') turn = x;
     } else {
       if (keys.has('KeyW')) my += 1; if (keys.has('KeyS')) my -= 1; if (keys.has('KeyD')) mx += 1; if (keys.has('KeyA')) mx -= 1; fire = keys.has('KeyF');
       camera.rotation.set(pitchD, yawD, 0, 'YXZ');
     }
+    if (calibT >= 0) {   // 頭の高さを 1.2 秒ぶん平均して測る（測っている間は前の高さのまま）
+      calibT += dt; if (session && camera.position.y > 0.3) { calibSum += camera.position.y; calibN++; }
+      if (calibT > 1.2) { calibT = -1; if (calibN > 5) { autoLift = Math.max(-0.8, Math.min(0.6, 1.25 - calibSum / calibN)); if (($('v-eye') as HTMLSelectElement).value === 'auto') say('目の高さを合わせました（左スティックを押しこむと、もう一度合わせます）', 5); } } }
     // 向き：一定の角度ずつ変える（なめらかに回さない）
     if (turnMode() === 'smooth') { if (Math.abs(turn) > 0.2) rig.rotation.y -= turn * 1.2 * dt; }
     else { if (Math.abs(turn) > 0.6 && snapReady) { rig.rotation.y -= Math.sign(turn) * THREE.MathUtils.degToRad(Number(turnMode()) || tuning.vr.snapDeg); snapReady = false; } if (Math.abs(turn) < 0.3) snapReady = true; }
@@ -410,7 +417,7 @@ async function main() {
     renderer.render(stage.scene, camera);
     hud.tick(); W.__irFrames = ((W.__irFrames as number) || 0) + 1;
   });
-  W.__stage = stage; W.__rig = rig; W.__palm = showPalm; W.__say = say; W.__subCanvas = subP.canvas; W.__akCanvas = akP.canvas;
+  W.__stage = stage; W.__rig = rig; W.__calib = (y: number) => { autoLift = Math.max(-0.8, Math.min(0.6, 1.25 - y)); return autoLift; }; W.__palm = showPalm; W.__say = say; W.__subCanvas = subP.canvas; W.__akCanvas = akP.canvas;
   W.__irReady = { backend: backendLabel, supported };
 }
 main().catch((e) => { errors.push(String(e)); console.error(e); });
