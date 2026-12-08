@@ -98,8 +98,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const ib = new THREE.Box3().setFromBufferAttribute(inn.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(inn.matrixWorld), bb = new THREE.Box3().setFromBufferAttribute(bod.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(bod.matrixWorld);
         const bs = bb.getSize(new THREE.Vector3()), len = Math.max(bs.x, bs.z), alongZ = bs.z >= bs.x, head = ib.getCenter(new THREE.Vector3());
         const front = alongZ ? bb.min.z : bb.min.x; if (alongZ) head.z = front + len * 0.045; else head.x = front + len * 0.045;
-        const tubeM = physical(0xfff2d6, { roughness: 0.25, emissive: 0x5a4a30, transparent: true, opacity: 0.95, depthTest: false });
-        const tube = new THREE.Mesh(new THREE.CylinderGeometry(len * 0.012, len * 0.014, len * 0.09, 16), tubeM); tube.renderOrder = 6; tube.position.copy(head);
+        // 2026-12-08：白い棒が上に貼りついたように見えると言われたので、体の中に透けて見えるよう、色を体に近づけ、半透明にし、細くする
+        const tubeM = physical(0xffe9c4, { roughness: 0.3, emissive: 0x4a3418, transparent: true, opacity: 0.5, depthTest: false });
+        const tube = new THREE.Mesh(new THREE.CylinderGeometry(len * 0.007, len * 0.009, len * 0.09, 16), tubeM); tube.renderOrder = 6; tube.position.copy(head);
         if (alongZ) tube.rotation.x = Math.PI / 2; else tube.rotation.z = Math.PI / 2; g.add(tube); } }
     // 正面からだと小さな丸にしか見えない。体の長い軸を横に、少し上から見下ろして、8 本の脚と爪が見える向き
     { const sz = posBox().getSize(new THREE.Vector3()); if (sz.z > sz.x) g.rotation.y = Math.PI / 2; g.rotateX(0.45); }
