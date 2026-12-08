@@ -64,10 +64,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const rf = makeRngZ(31 + k * 7 + f * 3), pts: THREE.Vector3[] = []; const a = (f / flags) * Math.PI * 2 + (bac ? (rf() - 0.5) * 1.6 : 0);
         const o = bac ? new THREE.Vector3(c.position.x + (rf() - 0.5) * (L - 2 * R), Math.cos(a) * R, Math.sin(a) * R) : new THREE.Vector3(c.position.x - L / 2, 0, 0);
         const lean = bac ? (rf() - 0.5) * 2.2 : 0, len = bac ? 2.2 + rf() * 1.6 : 5, ph = f + rf() * 6;
-        for (let i = 0; i <= 30; i++) { const s = i / 30; const d = bac ? new THREE.Vector3(lean, Math.cos(a), Math.sin(a)).normalize() : new THREE.Vector3(-1, 0, 0);
-          pts.push(o.clone().addScaledVector(d, s * len).add(new THREE.Vector3(0, Math.sin(s * 8 + ph) * 0.24 * Math.min(1, s * 3), Math.cos(s * 8 + ph) * 0.24 * Math.min(1, s * 3)))); }
-        // べん毛はなめらかなバネ形に（太さも上げて、小さな画面でも見えるように。2026-12-08：細すぎると言われ 0.035 → 0.05）
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.05, 6), flagM));
+        for (let i = 0; i <= 60; i++) { const s = i / 60; const d = bac ? new THREE.Vector3(lean, Math.cos(a), Math.sin(a)).normalize() : new THREE.Vector3(-1, 0, 0);
+          pts.push(o.clone().addScaledVector(d, s * len).add(new THREE.Vector3(0, Math.sin(s * 5 + ph) * 0.17 * Math.min(1, s * 3), Math.cos(s * 5 + ph) * 0.17 * Math.min(1, s * 3)))); }
+        // べん毛はなめらかなバネ形に（2026-12-08：折れ線に見えると言われたので、点を倍にし、巻きをゆるく大きくした。太さも上げて、小さな画面でも見えるように。2026-12-08：細すぎると言われ 0.035 → 0.05）
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.042, 8), flagM));
       }
     }
   } else if (id === 'colpoda') {
@@ -89,7 +89,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     faceUp(0.15);
   } else if (id === 'paramacrobiotus-metropolitanus') {
     // 2026-12-08：つるつるのプラスチックに見えると言われたので、つやを落とし、透けを増やして、細胞らしいやわらかさに
-    const body = physical(0xd9a05c, { roughness: 0.7, sheen: 0.4, transmission: 0.45, thickness: 3, transparent: true, opacity: 0.9 });
+    // 2026-12-08（7回目の採点）：一色の粘土のようで中が見えないと言われた。本物は体がすきとおり、中に丸い貯蔵細胞がたくさん浮いて見える（Hara et al. 2021 の写真）。体を半透明にし、中に貯蔵細胞の粒を入れる
+    const body = physical(0xd9a05c, { roughness: 0.7, sheen: 0.4, transparent: true, opacity: 0.55, depthWrite: false });
     const inner = physical(0x4d3f1c, { roughness: 0.6 });
     const ms = await glb('models/creatures/tardigrade.glb', (n) => (n.startsWith('tardigrade_body_LOD0') ? body : n.startsWith('tardigrade_inner_LOD0') ? inner : null));
     // 2026-12-07：前後が分からないと言われたので、本物の写真（Hara et al. 2021）で頭の先に明るく見える「口の管」をつける。長さは体長の約 9%（記載値）。眼の黒い点は本種では見えないので、つけない
@@ -101,7 +102,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 2026-12-08：白い棒が上に貼りついたように見えると言われたので、体の中に透けて見えるよう、色を体に近づけ、半透明にし、細くする
         const tubeM = physical(0xffe9c4, { roughness: 0.3, emissive: 0x4a3418, transparent: true, opacity: 0.5, depthTest: false });
         const tube = new THREE.Mesh(new THREE.CylinderGeometry(len * 0.007, len * 0.009, len * 0.09, 16), tubeM); tube.renderOrder = 6; tube.position.copy(head);
-        if (alongZ) tube.rotation.x = Math.PI / 2; else tube.rotation.z = Math.PI / 2; g.add(tube); } }
+        if (alongZ) tube.rotation.x = Math.PI / 2; else tube.rotation.z = Math.PI / 2; g.add(tube);
+        const cellM = physical(0xf0c27a, { roughness: 0.5, emissive: 0x3a2808 }), rc = makeRngZ(41), bc = bb.getCenter(new THREE.Vector3());
+        for (let i = 0; i < 60; i++) { const u = (rc() - 0.5) * 0.7, v = (rc() - 0.5) * 0.5, w = (rc() - 0.5) * 0.3 + 0.08; const cm = new THREE.Mesh(new THREE.SphereGeometry(len * (0.014 + rc() * 0.008), 10, 8), cellM);
+          cm.position.set(bc.x + (alongZ ? v * bs.x : u * bs.x), bc.y + w * bs.y, bc.z + (alongZ ? u * bs.z : v * bs.z)); g.add(cm); } } }
     // 正面からだと小さな丸にしか見えない。体の長い軸を横に、少し上から見下ろして、8 本の脚と爪が見える向き
     { const sz = posBox().getSize(new THREE.Vector3()); if (sz.z > sz.x) g.rotation.y = Math.PI / 2; g.rotateX(0.45); }
     const KEYS = ['walk_a', 'walk_b', 'walk_c', 'walk_d'];
