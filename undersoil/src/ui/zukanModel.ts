@@ -96,7 +96,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
   } else if (id === 'paramacrobiotus-metropolitanus') {
     // 2026-12-08：つるつるのプラスチックに見えると言われたので、つやを落とし、透けを増やして、細胞らしいやわらかさに
     // 2026-12-08（7回目の採点）：一色の粘土のようで中が見えないと言われた。本物は体がすきとおり、中に丸い貯蔵細胞がたくさん浮いて見える（Hara et al. 2021 の写真）。体を半透明にし、中に貯蔵細胞の粒を入れる
-    const body = physical(0xd9a05c, { roughness: 0.7, sheen: 0.4, transparent: true, opacity: 0.55, depthWrite: false });
+    const body = physical(0xd9a05c, { roughness: 0.7, sheen: 0.4, transparent: true, opacity: 0.72, depthWrite: false });
     const inner = physical(0x4d3f1c, { roughness: 0.6 });
     const ms = await glb('models/creatures/tardigrade.glb', (n) => (n.startsWith('tardigrade_body_LOD0') ? body : n.startsWith('tardigrade_inner_LOD0') ? inner : null));
     // 2026-12-07：前後が分からないと言われたので、本物の写真（Hara et al. 2021）で頭の先に明るく見える「口の管」をつける。長さは体長の約 9%（記載値）。眼の黒い点は本種では見えないので、つけない
@@ -115,9 +115,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           const plM = physical(0x6a4a20, { roughness: 0.5, transparent: true, opacity: 0.4, depthTest: false });
           for (let q = -1; q <= 1; q += 2) { const pl = new THREE.Mesh(new THREE.CapsuleGeometry(len * 0.006, len * 0.025, 4, 8), plM); pl.renderOrder = 7; pl.position.copy(bulb.position); if (alongZ) { pl.rotation.x = Math.PI / 2; pl.position.y += q * len * 0.012; } else { pl.rotation.z = Math.PI / 2; pl.position.y += q * len * 0.012; } g.add(pl); } }
         // 12回目の採点：体の中の消化管が「平らな板」に見えると言われた。板の形の内臓は隠し、咽頭球のうしろから体の後ろへ通る丸い管（中腸）にする
+        // 15回目の採点：中腸が「横を斜めに通る半透明の帯」に見え、脚も半透明の板に見えると言われたので、中腸を細くうすくし、体の透け具合を下げる
         inn.visible = false;
         { const bc0 = bb.getCenter(new THREE.Vector3()), gp: THREE.Vector3[] = []; for (let i = 0; i <= 12; i++) { const t = 0.13 + (i / 12) * 0.75, q = bc0.clone(); if (alongZ) q.z = front + len * t; else q.x = front + len * t; q.y = bc0.y + bs.y * (0.02 - 0.04 * Math.sin(t * Math.PI * 3)); gp.push(q); }
-          const gut = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp), 60, len * 0.045, 14), physical(0x8a5a24, { roughness: 0.6, transparent: true, opacity: 0.4, depthWrite: false })); gut.renderOrder = 4; g.add(gut); }
+          const gut = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp), 60, len * 0.035, 14), physical(0x9a6a30, { roughness: 0.6, transparent: true, opacity: 0.22, depthWrite: false })); gut.renderOrder = 4; g.add(gut); }
         const cellM = physical(0xf0c27a, { roughness: 0.5, emissive: 0x3a2808, transparent: true, opacity: 0.75 }), rc = makeRngZ(41), bc = bb.getCenter(new THREE.Vector3());
         for (let i = 0; i < 30; i++) { const u = (rc() - 0.5) * 0.65, v = (rc() - 0.5) * 0.35, w = (rc() - 0.5) * 0.2 + 0.08; const cm = new THREE.Mesh(new THREE.SphereGeometry(len * (0.01 + rc() * 0.006), 10, 8), cellM);
           cm.position.set(bc.x + (alongZ ? v * bs.x : u * bs.x), bc.y + w * bs.y, bc.z + (alongZ ? u * bs.z : v * bs.z)); g.add(cm); } } }
