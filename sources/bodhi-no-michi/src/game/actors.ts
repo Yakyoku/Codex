@@ -464,6 +464,22 @@ export function mirokuStool(): THREE.Group {
   g.scale.setScalar(BODHI_SCALE);
   return g;
 }
+/** 大日の結跏趺坐：両足を組んで蓮台に坐る。腰の高さは低く、膝は左右へ開く */
+export const DAINICHI_SEAT = { seatY: 0.42, legs: { thighL: [-1.45, 0, 0.7], shinL: [2.5, 0, 0], footL: [0, 0, 0], thighR: [-1.45, 0, -0.7], shinR: [2.5, 0, 0], footR: [0, 0, 0] } } as NonNullable<Humanoid['seat']>;
+/** 蓮台：反り返った花弁を二重に重ねた蓮華座。上面は造形の座標で y≈0.35 */
+export function lotusSeat(): THREE.Group {
+  const g = new THREE.Group();
+  const petal = wcMaterial({ tint: 0xf0d8c0, noiseScale: 1.6, bands: [0.42, 0.76], dens: [1.3, 0.95, 0.5], mottle: 0.5, grain: 0.3, dry: 0.2, line: 0.8, rim: 0.7, emph: 1, side: THREE.DoubleSide });
+  const gold = wcMaterial({ tint: 0xe0b860, noiseScale: 2, dens: [1.5, 1.0, 0.4], mottle: 0.5, grain: 0.3, dry: 0.2, line: 0.8, rim: 0.8, emph: 1 });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.08, 32), gold); base.position.y = 0.04; g.add(base);
+  for (let ring = 0; ring < 2; ring++) for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2 + ring * 0.26, p = new THREE.Mesh(new THREE.SphereGeometry(0.16 - ring * 0.03, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(0.75, 1.3, 0.3), petal);
+    p.rotation.set(0.9 - ring * 0.35, -a + Math.PI / 2, 0, 'YXZ'); p.position.set(Math.cos(a) * (0.36 - ring * 0.1), 0.08 + ring * 0.06, Math.sin(a) * (0.36 - ring * 0.1)); g.add(p);
+  }
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.32, 0.06, 32), gold); top.position.y = 0.19; g.add(top);
+  g.scale.set(1.6 * BODHI_SCALE, 1.6 * BODHI_SCALE, 1.6 * BODHI_SCALE);   // 膝を組んだ幅より大きく、花弁が膝の外にのぞく（上面 y≈0.35）
+  return g;
+}
 /** 弥勒の思惟の手：右の指先をそっと頬に寄せ、左手は下ろして膝の上のように前へ。首をわずかに傾ける */
 export const MIROKU_THINK = (s: number): Pose => {
   const b = Math.sin(s * 0.6);

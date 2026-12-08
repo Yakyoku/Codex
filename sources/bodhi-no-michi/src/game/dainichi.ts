@@ -7,7 +7,7 @@ import { blotMaterial } from '../engine/watercolor';
 import { N_CALM, N_RECEIVE_U, N_PALM, N_SWEEP, N_STOMP, type Prologue } from './prologue';
 import { AmidaChapter } from './amida';
 import { buildDainichi, dainichiGroundY, PETAL_TEACHERS, type DainichiScene } from '../scenes/dainichi';
-import { createMonk, createNio, createBodhi, BODHI_STAND, BODHI_ARM, MONK_IDLE } from './actors';
+import { createMonk, createNio, createBodhi, BODHI_STAND, BODHI_ARM, MONK_IDLE, DAINICHI_SEAT, lotusSeat } from './actors';
 import type { Pose } from '../engine/humanoid';
 import type { PrologueScene } from '../scenes/prologue';
 import type { HudState } from './contracts';
@@ -21,6 +21,13 @@ const PETAL_GOAL = [0, 3, 6, 8];
 export class DainichiChapter extends AmidaChapter {
   private ds!: DainichiScene;
   petals = 0; petalLog: string[] = [];
+  /** 蓮台。章の始まりと印可のときだけ、師はこれに結跏趺坐する */
+  private seatMesh!: THREE.Group;
+  private sit(on: boolean): void {
+    const h = this.d.h;
+    if (on) { this.seatMesh.position.set(h.pos.x, h.groundY(h.pos.x, h.pos.z), h.pos.z); this.seatMesh.rotation.y = h.yaw; }
+    this.seatMesh.visible = on; h.seat = on ? DAINICHI_SEAT : null;
+  }
 
   override update(rdt: number, inp: Parameters<AmidaChapter['update']>[1]): void {
     super.update(rdt, inp);
@@ -80,6 +87,7 @@ export class DainichiChapter extends AmidaChapter {
     };
     const m = dn as unknown as Deity['h']; m.kind = 'a';
     dn.aimProps(BODHI_STAND('dainichi', 0));
+    this.seatMesh = lotusSeat(); root.add(this.seatMesh);
     this.nio = [mk(m, home, true), mk(spare, far.clone(), false)];
     (this as unknown as { burst: unknown }).burst = PETAL_TEACHERS.filter((_, i) => i % 3 === 0).map(t => t.color).map(col => {
       const n = 36, mat = blotMaterial({ color: col, opacity: 0.9, soft: 0.45, edge: 0.6, billboard: true });
@@ -98,6 +106,7 @@ export class DainichiChapter extends AmidaChapter {
     super.start();
     this.petals = 0; this.petalLog = [];
     this.monk.place(0, 11.5, Math.PI);
+    this.d.h.place(this.d.home.x, this.d.home.z, 0); this.sit(true);
     this.audio.playChapter('amida');
     this.setHint('曼荼羅の壇。中央の蓮で、光の師が待つ');
   }
@@ -121,6 +130,7 @@ export class DainichiChapter extends AmidaChapter {
   }
 
   protected override async beginPhase(n: number): Promise<void> {
+    if (this.d.h.seat) this.sit(false);   // 蓮台から立ち上がって、手合わせへ
     await super.beginPhase(n);
     this.phaseName = ['', '第一段　光明 ― 八葉を灯す', '第二段　束ねる ― 受けて、任せる', '第三段　一如 ― 八つの光を一つに'][n];
     this.setHint(n === 1 ? '見事に応えるたび、花弁が一枚灯る。三枚灯すまで' : n === 2 ? '金の光には何もせず任せる。六枚まで灯す' : '八枚すべてを灯して、一つの光に', 9);
@@ -149,7 +159,9 @@ export class DainichiChapter extends AmidaChapter {
     const toM = new THREE.Vector3(mk.x - h.x, 0, mk.z - h.z).normalize(), side = new THREE.Vector3(-toM.z, 0, toM.x);
     const P = (v: THREE.Vector3): [number, number, number] => [v.x, v.y, v.z];
     void this.cineTo(P(mk.clone().addScaledVector(toM, 2.4).addScaledVector(side, 1.2).setY(1.3)), P(mk.clone().addScaledVector(toM, 1.8).addScaledVector(side, 0.6).setY(1.2)), P(h.clone().setY(3.6)), P(h.clone().setY(3.9)), 4.6);
-    await this.wait(1.4);
+    await this.wait(0.6);
+    this.sit(true);   // ふたたび蓮台に坐る
+    await this.wait(0.8);
     this.monk.yaw = Math.atan2(h.x - mk.x, h.z - mk.z); this.ps = 'pray';
     await this.wait(1.8);
     await this.ui.subtitle('八つの光は、はじめから一つだった。<br>おまえと、わたしも。', NAME, 4800);
