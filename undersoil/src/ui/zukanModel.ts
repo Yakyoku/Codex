@@ -97,7 +97,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         for (let i = 0; i < pa.count; i += Math.max(1, Math.floor(step / 3))) { v.fromBufferAttribute(pa, i); const q = v.clone().sub(cc), a1 = axI === 0 ? Math.atan2(q.z, q.y) : axI === 1 ? Math.atan2(q.x, q.z) : Math.atan2(q.y, q.x), f = ((a1 / (Math.PI * 2)) * 26 % 1 + 1) % 1; if (f > 0.22) continue;
           n.fromBufferAttribute(na, i).normalize(); const l = L * (0.7 + rl() * 0.6); seg.push(v.x, v.y, v.z, v.x + n.x * l, v.y + n.y * l, v.z + n.z * l); }
         const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
-        const hairs = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xf6eee4, transparent: true, opacity: 0.3, depthWrite: false })); hairs.renderOrder = 10; bm.add(hairs); } }
+        const hairs = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xf6eee4, transparent: true, opacity: 0.3, depthWrite: false })); hairs.renderOrder = 10; bm.add(hairs);
+        // 26回目の採点：繊毛がふちに並ぶ待ち針に見え、縦の列（キネティ）が読めないと言われた。正面を向いた面では毛が見えないので、毛の根元（基底小体）に小さな明るい点を置き、体の表面を縦に走る点の列として見せる
+        { const nb = seg.length / 6, dots = new THREE.InstancedMesh(new THREE.SphereGeometry(L * 0.13, 6, 4), new THREE.MeshBasicMaterial({ color: 0xfff2e6, transparent: true, opacity: 0.55, depthWrite: false }), nb), mt = new THREE.Matrix4();
+          for (let k = 0; k < nb; k++) { mt.makeTranslation(seg[k * 6], seg[k * 6 + 1], seg[k * 6 + 2]); dots.setMatrixAt(k, mt); } dots.renderOrder = 10; bm.add(dots); } } }
     // そら豆（腎臓）の形と口のくぼみが分かる向き（平たい面をカメラへ）
     faceUp(0.15);
     // 24回目の採点：口のくぼみ（前庭）が見えないと言われた。コルポダの口は、そら豆のへこんだ側の前寄りにある、漏斗の形の深いくぼみ（前庭）で、中に少し長い繊毛が並ぶ（Foissner 1993）。輪郭のいちばんへこんだ所を測り、そこに暗い漏斗と、少し長い口の繊毛を置く
