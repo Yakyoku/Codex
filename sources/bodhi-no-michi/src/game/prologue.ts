@@ -887,7 +887,17 @@ export class Prologue {
       // 尊格の全身と蓮が美しく収まる構図を保つ：尊格→蓮の延長線上、蓮の後ろへ
       const f = this.focusPoint(_v2); const act = this.nio.filter(d => d.active);
       const cx = act.reduce((s, d) => s + d.h.pos.x, 0) / (act.length || 1), cz = act.reduce((s, d) => s + d.h.pos.z, 0) / (act.length || 1);
-      const want = Math.atan2(mk.pos.x - cx, mk.pos.z - cz);
+      let want = Math.atan2(mk.pos.x - cx, mk.pos.z - cz);
+      // 蓮が二尊のあいだに立っているとき（挟み撃ち・奥義）は、二尊を結ぶ線の真横から見る（手前の尊格が蓮に重ならない）
+      if (act.length === 2) {
+        const [p, q] = act, ax = q.h.pos.x - p.h.pos.x, az = q.h.pos.z - p.h.pos.z, L2 = ax * ax + az * az || 1;
+        const t = ((mk.pos.x - p.h.pos.x) * ax + (mk.pos.z - p.h.pos.z) * az) / L2;
+        const off = Math.abs((mk.pos.x - p.h.pos.x) * az - (mk.pos.z - p.h.pos.z) * ax) / Math.sqrt(L2);
+        if (t > 0.1 && t < 0.9 && off < 3.5) {
+          const side = Math.atan2(-az, ax), alt = side + Math.PI;
+          want = Math.abs(angDiff(this.camYaw, side)) < Math.abs(angDiff(this.camYaw, alt)) ? side : alt;
+        }
+      }
       this.camOff = damp(this.camOff + inp.lookX * -1, 0, 0.6, dt); this.camOff = Math.max(-1.3, Math.min(1.3, this.camOff));
       this.camYaw += angDiff(this.camYaw, want + this.camOff) * (1 - Math.exp(-2.6 * dt));
       const sep = Math.hypot(mk.pos.x - cx, mk.pos.z - cz);
@@ -941,13 +951,13 @@ export class Prologue {
         const t = ((d.h.pos.x - A.x) * ax + (d.h.pos.z - A.z) * az) / L2;
         if (t < 0.05 || t > 1.1) continue;
         const px = A.x + ax * t, pz = A.z + az * t, dd = Math.hypot(d.h.pos.x - px, d.h.pos.z - pz);
-        const need = 2.2;                                         // 尊格の体の太さ（像高 5m）
+        const need = 2.8;                                         // 尊格の体の太さ（像高 5m）＋腰布の広がり
         if (dd < need) { push = Math.max(push, (need - dd) / need); side = Math.sign((d.h.pos.x - px) * az - (d.h.pos.z - pz) * ax) || 1; }
       }
-      this.dodgeCam = damp(this.dodgeCam, push * side, 3, dt);
+      this.dodgeCam = damp(this.dodgeCam, push * side, 5, dt);
       if (Math.abs(this.dodgeCam) > 0.01) {
         const ax = _v2.x - A.x, az = _v2.z - A.z, L = Math.hypot(ax, az) || 1;
-        _v2.x += (-az / L) * this.dodgeCam * -3.2; _v2.z += (ax / L) * this.dodgeCam * -3.2; _v2.y += Math.abs(this.dodgeCam) * 2.4;
+        _v2.x += (-az / L) * this.dodgeCam * -4.6; _v2.z += (ax / L) * this.dodgeCam * -4.6; _v2.y += Math.abs(this.dodgeCam) * 3.2;
       }
     }
     // カメラが尊格の体そのものに重なったら（蓮が二尊のあいだに入ったときなど）、体の外へ押し出して少し上げる
