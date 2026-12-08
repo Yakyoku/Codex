@@ -976,7 +976,7 @@ async function main() {
     if (kind === 'pulse') { shake = Math.max(shake, 0.7); rumble(0.6 * F.rumble, 0.3 * F.rumble, 260); audio.hit(); return; }
     const left = stage.plugs.filter((p) => !p.cleared).length;
     hitStop = 0.16; shake = 1; glow = 1.2; rumble(0.9 * F.rumble, 0.9 * F.rumble, 320); buzz(60); audio.resolve(); purify.burst(); healAt(i);
-    say(M.plugCleared(left), 7, true, 'joy'); resident(i, stage.plugs.length - left - 1);
+    say(M.plugCleared(left), 7, true, 'joy'); resident(i, stage.plugs.length - left - 1); diver.wave();
   });
   // 読み上げの台本（AI の声を前もって録る道具が使う）
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }

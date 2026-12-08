@@ -183,6 +183,8 @@ export class Diver {
   }
   // 安静の姿勢（MakeHuman の標準の姿勢）は腕を斜め下に開いている。構えの補正に使う
   static ARM_DOWN = 0.62;
+  /** 手を振るときの左腕の目標（確かめて決める） */
+  static WAVE_X = -0.3; static WAVE_Z = -2.4; static WAVE_F = -0.6;
   /** 頭・胸を『体の向きが増える側』へ回すときの、骨の y 軸の回転の符号（確かめて決める） */
   static YAW = 1;
   // ---- Blender で作ったアニメーション（idle・walk・run・squat・crouch）を、重みで滑らかに混ぜる ----
@@ -203,6 +205,10 @@ export class Diver {
   kick() { this.pulseT = 0; this.pulseLen = 0.32; this.pulseAmp = 0.65; }
   /** 泳ぎから床に降りた瞬間に呼ぶ。v：降りる速さ（速いほど深く受け止める） */
   landHit(v: number) { this.pulseT = 0; this.pulseLen = 0.28 + 0.12 * Math.min(1, v); this.pulseAmp = Math.min(0.9, 0.3 + 0.45 * v); }
+  // キャラクター①：ふだんは後ろ姿しか見えないので、少し立ち止まると肩ごしにこちら（カメラ）を振り返る。閉塞点をほぐすと手を振る
+  private lbS = 0; private lbSide = 1; private waveT = 9; private waveWait = -1;
+  /** 閉塞点をほぐしたときなどに呼ぶ：左手を上げて、こちらへ手を振る（約1.8秒） */
+  wave() { this.waveWait = 0; }   // 光を当てている間は、離してから振る（4秒まで待つ）
   private qa2 = new THREE.Quaternion(); private qt = new THREE.Quaternion();
   /** speed: 進む速さ（µm/s）, aiming: 道具を構えているか, pitch: 視点の上下, turn: 向きの変わる速さ（rad/s）, scanning: スキャン中か */
   update(dt: number, speed: number, aiming: boolean, pitch: number, turn = 0, scanning = false, aimTwist = 0) {
@@ -258,6 +264,20 @@ export class Diver {
     // 振り向き：曲がる方へ、頭が先に向き、胸が少し遅れてついていく（人は目で先を見てから体を回す）
     this.headLeadS += (Math.max(-0.35, Math.min(0.35, turn * 0.09)) - this.headLeadS) * Math.min(1, dt * 10);
     this.addRot('chest', lean * 0.6, this.headLeadS * 0.35 * Diver.YAW, bank * 0.8); this.addRot('head', -lean * 0.3, this.headLeadS * Diver.YAW, -bank * 0.3);
+    // 振り返り：止まって 2.2 秒たつと、頭が大きく・胸が少し、肩ごしに後ろへ回る（止まるたびに左右を入れかえる）
+    if (this.still < dt * 1.5 && this.lbS < 0.05) this.lbSide = -this.lbSide;
+    const wantLB = this.still > 2.2 && !this.swimming && !scanning ? 1 : this.waveT < 1.8 ? 0.6 : 0;
+    this.lbS += (wantLB - this.lbS) * Math.min(1, dt * (wantLB > this.lbS ? 2.2 : 5));
+    const LB = this.lbS * this.lbS * (3 - 2 * this.lbS);
+    if (LB > 0.001) { this.addRot('chest', 0, 0.62 * LB * this.lbSide * Diver.YAW, 0); this.addRot('head', -0.12 * LB, 1.25 * LB * this.lbSide * Diver.YAW, 0.12 * LB * this.lbSide); }
+    // 手を振る：左腕を高く上げ、前腕を左右にふる
+    this.waveT += dt;
+    if (this.waveWait >= 0) { this.waveWait += dt; if (!aiming) { this.waveT = 0; this.waveWait = -1; } else if (this.waveWait > 4) this.waveWait = -1; }
+    if (this.waveT < 1.8 && !aiming) {
+      const Wv = Math.min(1, this.waveT / 0.25, (1.8 - this.waveT) / 0.3);
+      this.blendTo('upperArmL', Diver.WAVE_X, 0, Diver.WAVE_Z, Wv);
+      this.blendTo('foreArmL', 0, 0, Diver.WAVE_F + Math.sin(this.waveT * 13) * 0.45, Wv);
+    }
     // 上乗せ：構えると右腕を前へ伸ばし、胴と頭を道具の方へ向ける（アニメーションの上に重ねる）
     const A = this.aimS.step(aiming ? 1 : 0, dt);
     if (A > 0.001) {
