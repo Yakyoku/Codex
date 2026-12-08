@@ -47,7 +47,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
   for (const g of [gl, nl]) g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.updateWorldMatrix(true, false); geos[m.name] = m.geometry.clone().applyMatrix4(m.matrixWorld); } });
   const scene = new THREE.Scene();
   // 腸の中：湿って温かく、粘膜の桃色。大腸は少し黄みを帯びる
-  scene.background = new THREE.Color(variant === 'B' ? 0x3a2a22 : 0x3a2426); scene.fog = new THREE.FogExp2(variant === 'B' ? 0x8a7258 : 0x946a64, 0.008);
+  scene.background = new THREE.Color(variant === 'B' ? 0x3a2a22 : 0x3a2426); scene.fog = new THREE.FogExp2(variant === 'B' ? 0x8a7258 : 0x946a64, variant === 'A' ? 0.005 : 0.008);
   scene.environment = makeEnvironment(renderer, new THREE.Color(0.95, 0.65, 0.58)); scene.environmentIntensity = 0.4;
   const hc = tuning.health;
   const health = new HealthField(hc.gridW, Math.round(hc.gridW * D / W), W, D, 0.2);
@@ -87,7 +87,8 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
   if (variant === 'A') {   // となりの絨毛：葉の形の先が、すき間なく並ぶ（実物の走査電顕の写真：舌の形の絨毛が縁を接して敷きつめられる）
     const nm = new THREE.MeshPhysicalNodeMaterial(); nm.colorNode = color(0xe2a094).mul(texture(noiseTex, positionWorld.xz.mul(1 / 7)).r.mul(0.12).add(0.9)); nm.roughnessNode = float(0.28); nm.clearcoatNode = float(0.6); nm.clearcoatRoughnessNode = float(0.15);
     const nb: [number, number, number][] = [[1, 0, 0], [-1, 0, 0], [0.5, 1, 0.25], [-0.5, 1, -0.2], [0.5, -1, 0.15], [-0.5, -1, -0.25], [1.5, 1, 0.3], [-1.5, 1, 0.1], [1.5, -1, -0.1], [-1.5, -1, 0.3], [0, 2, 0], [0, -2, 0.2]];
-    nb.forEach(([ix, iz, rot], i) => { const m = new THREE.Mesh(geos.vtip, nm); const k = 0.92 + (i % 3) * 0.05; m.scale.set(VA * k, VR_ * k, VB * k); m.rotation.y = rot; m.position.set(ix * VA * 2.02, -VR_ - 6 - (i % 3) * 5, iz * VB * 2.02); scene.add(m); });
+    // 映像（2026-12-08）：となりの絨毛は、つやのある一色の面で、遠くでは乳白色の風船のように見えた。足もとと同じ面（細胞の石畳・びろうど・光の透け・病の色）にそろえる
+    void nm; nb.forEach(([ix, iz, rot], i) => { const m = new THREE.Mesh(geos.vtip, fm); const k = 0.92 + (i % 3) * 0.05; m.scale.set(VA * k, VR_ * k, VB * k); m.rotation.y = rot; m.position.set(ix * VA * 2.02, -VR_ - 6 - (i % 3) * 5, iz * VB * 2.02); scene.add(m); });
   }
   if (variant === 'B') {   // 内側の粘液ごしに透ける上皮
     const g = new THREE.PlaneGeometry(W * 2.8, D * 2.8); g.rotateX(-Math.PI / 2); const m = new THREE.MeshStandardNodeMaterial(); m.colorNode = mix(color(0xb86860), color(0xd89488), H); const e = new THREE.Mesh(g, m); e.position.y = -26; scene.add(e);
