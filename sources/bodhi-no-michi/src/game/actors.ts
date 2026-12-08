@@ -335,23 +335,35 @@ function loose(g: THREE.BufferGeometry, yTop: number, yBot: number, max = 1): TH
  * 造形の体の幅と厚みを測った値に少し余裕を足した楕円の輪を重ねて作り、胸・腕の骨に付ける
  */
 function amidaRobe(h: Humanoid): void {
-  const robe = wcMaterial({ tint: 0xb4643e, vertexColors: true, sway: 1, wind: 0.1, noiseScale: 1.4, bands: [0.38, 0.7], dens: [1.45, 1.0, 0.5], mottle: 0.6, grain: 0.35, dry: 0.2, line: 0.9, rim: 0.6, emph: 1, side: THREE.DoubleSide }) as THREE.ShaderMaterial;
+  const robe = wcMaterial({ tint: 0xb4643e, vertexColors: true, sway: 1, wind: 0.1, noiseScale: 1.4, bands: [0.38, 0.7], dens: [1.45, 1.0, 0.5], mottle: 0.38, grain: 0.35, dry: 0.2, line: 0.9, rim: 0.6, emph: 1, side: THREE.DoubleSide }) as THREE.ShaderMaterial;
   h.mats.push(robe);   // 裾と袂を、体の揺れもの（ばね）に乗せる
   const root = h.rig.root; root.updateMatrixWorld(true);
   const put = (o: THREE.Object3D, bone: Parameters<typeof h.rig.b>[0]): void => { root.add(o); o.updateMatrixWorld(true); h.rig.b(bone).attach(o); };
   // 胴：[高さ, 横の半幅, 前, 後ろ]（体の寸法 + 余裕 0.03）。首まわりは丸く、裾は腰の下まで
   const prof: [number, number, number, number][] = [[1.7, 0.11, 0.1, -0.08], [1.67, 0.19, 0.15, -0.12], [1.635, 0.25, 0.16, -0.135], [1.58, 0.28, 0.18, -0.145], [1.5, 0.285, 0.21, -0.155], [1.4, 0.275, 0.22, -0.14], [1.3, 0.235, 0.215, -0.125], [1.2, 0.225, 0.225, -0.13], [1.1, 0.255, 0.225, -0.165], [0.95, 0.28, 0.24, -0.185], [0.8, 0.3, 0.26, -0.2]];
-  const N = 40, pos: number[] = [], idx: number[] = [];
-  prof.forEach(([y, rx, zf, zb], r) => {
+  // 輪の段を細かく補間し（襞を彫れるように）、通肩の衲衣らしい襞を付ける：
+  // 胸から腹へ、両肩から垂れ下がる同心の U 字の襞（下ほど深く間隔も広い）と、裾の縦の波。襞の谷は色も少し沈める
+  const rows: [number, number, number, number][] = [];
+  for (let r = 0; r < prof.length - 1; r++) for (let k = 0; k < 4; k++) { const t = k / 4, A = prof[r], B = prof[r + 1]; rows.push(A.map((v, j) => v + (B[j] - v) * t) as [number, number, number, number]); }
+  rows.push(prof[prof.length - 1]);
+  const N = 56, pos: number[] = [], col: number[] = [], idx: number[] = [];
+  rows.forEach(([y, rx, zf, zb], r) => {
     for (let i = 0; i <= N; i++) {
       const a = (i / N) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), z = sn > 0 ? zf * sn : -zb * sn;
-      // 衣の襞：前と裾に、縦のゆるい波
-      const fold = (r > 3 ? 0.006 + (r - 3) * 0.003 : 0) * Math.sin(a * 9 + r * 0.4);
-      pos.push(c * (rx + fold), y, 0.035 + z + (sn > 0 ? fold : 0));
+      const x = c * rx, front = Math.max(0, sn);
+      // U 字の襞：中心ほど低く垂れる弧。肩の近く（上）は浅く、腹へ下るほど深い
+      const drop = 1.58 - y - 3.2 * x * x, depth = Math.min(1, Math.max(0, (1.6 - y) / 0.5));
+      const u = Math.sin(drop * 44) * 0.016 * depth * front * front;
+      const hem = (y < 1.05 ? (1.05 - y) / 0.25 : 0) * 0.012 * Math.sin(a * 11 + 0.5);
+      const f = u + hem;
+      pos.push(c * (rx + Math.abs(c) * f), y, 0.035 + z + (sn > 0 ? f * sn : 0));
+      const shade = 1 + 0.1 * Math.max(0, Math.sin(drop * 44 + 0.9)) * depth * front - 0.32 * Math.pow(Math.max(0, -Math.sin(drop * 44 + 0.9)), 2) * depth * front - (hem < 0 ? 0.12 * -hem / 0.012 : 0);
+      col.push(shade, shade * 0.98, shade * 0.97);
       if (r > 0 && i < N) { const p0 = (r - 1) * (N + 1) + i, p1 = p0 + N + 1; idx.push(p0, p1, p0 + 1, p0 + 1, p1, p1 + 1); }
     }
   });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); loose(g, 1.25, 0.8);
+  { const ca = g.getAttribute('color') as THREE.BufferAttribute; for (let i = 0; i < ca.count; i++) ca.setXYZ(i, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]); }
   put(new THREE.Mesh(g, robe), 'chest');
   // 袖：二の腕は細く、前腕は手首へ向けて広がり、下へ垂れる（袂）
   for (const sx of [1, -1] as const) {
