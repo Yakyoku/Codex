@@ -171,10 +171,11 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const twig = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => {
       const q: THREE.Vector3[] = [], p = o.clone(), dd = d.clone().normalize();
       for (let i = 0; i <= 16; i++) { q.push(p.clone()); dd.applyAxisAngle(new THREE.Vector3(0, 0, 1), (r() - 0.5) * 0.25); p.addScaledVector(dd, len / 16); }
-      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q), 40, rad, 6), hy));
-      if (depth < 1) for (const t of [0.5, 0.8]) twig(q[Math.round(t * 16)], dd.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), (r() < 0.5 ? 1 : -1) * 0.8), len * 0.45, rad * 0.65, depth + 1);
+      // 26回目の採点：外の菌糸が先細りの小枝に見えると言われた。この菌の菌糸は、隔壁がなく太さがほぼ一定で、広い角度（60〜90°）で枝分かれし、先は丸い。太さを保ち、枝は広い角度で出し、先を半球で閉じる
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q), 40, rad, 8), hy)); { const tp = new THREE.Mesh(new THREE.SphereGeometry(rad, 10, 8), hy); tp.position.copy(q[16]); g.add(tp); }
+      if (depth < 1) for (const t of [0.5, 0.8]) twig(q[Math.round(t * 16)], dd.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), (r() < 0.5 ? 1 : -1) * (1.15 + r() * 0.4)), len * 0.45, rad * 0.85, depth + 1);
     };
-    [[0.3, 1], [0.5, -1], [0.7, 1], [0.88, -1]].forEach(([t, side]) => { const o = main.getPoint(t), tan = main.getTangent(t); twig(o, tan.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), side * 0.9), 1.5, 0.055, 0); });
+    [[0.25, 1, 1.5], [0.45, -1, 1.5], [0.65, 1, 1.3], [0.8, -1, 0.9]].forEach(([t, side, tl]) => { const o = main.getPoint(t), tan = main.getTangent(t); twig(o, tan.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), side * 1.1), tl, 0.05, 0); });
     // 2026-12-08（7回目の採点）：名前の由来の「樹枝状体（アーバスキュル）」がないと言われた（9回目：小さくて読めないと言われ、細胞と樹枝状体を約 1.7 倍に。図鑑では見やすさを優先して胞子との大きさの比をくずしている）。菌糸の先に、根の細胞（うすい箱。幅 約 50 µm）を置き、その中で菌糸が二つに分かれることをくり返して、細かい木のような形になる様子を見せる（Parniske 2008：細胞の中で何度も二またに分かれる）
     { const cellM = physical(0xd9e6c8, { roughness: 0.5, transparent: true, opacity: 0.18, depthWrite: false }); const end = main.getPoint(1);
       // 11回目の採点：針金の箱だけでは「細胞の中」と読めないと言われた。根の皮層の細胞を 3 つ縦に並べ、それぞれに半透明の細胞壁（少し厚い殻）をつけ、まん中の細胞に樹枝状体を詰める
