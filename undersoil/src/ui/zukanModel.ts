@@ -263,18 +263,19 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 17回目の採点：溝が深すぎて「ねじ・いも虫」に見え、端のふくらみも大きいと言われた。溝の深さを約 1/3 にして巻きを細かく（12 巻き）し、ばらばらの小じわを重ね、体を少し曲げる。長さの違う 3 つの細胞が寄り集まった姿にする（この菌は小さなかたまりで見つかる）
     const m = physical(0xa9c6d2, { roughness: 0.8, sheen: 0.5 }), rz = makeRngZ(9);
     const cellGeo = (len: number, bend: number, seed: number) => { const pts: THREE.Vector3[] = [];
-      for (let i = 0; i <= 120; i++) { const t = i / 120, hr = 0.085 * Math.min(1, Math.min(t, 1 - t) * 10), q = t * (len / 0.27) * Math.PI * 2 + seed; pts.push(new THREE.Vector3(hr * Math.cos(q) + bend * Math.sin(t * Math.PI), hr * Math.sin(q), t * len - len / 2)); }
-      const curve = new THREE.CatmullRomCurve3(pts), SEG = 400, RAD = 32, geo = new THREE.TubeGeometry(curve, SEG, 0.13, RAD, false);
+      for (let i = 0; i <= 120; i++) { const t = i / 120, hr = 0.14 * Math.min(1, Math.min(t, 1 - t) * 10), q = t * (len / 0.24) * Math.PI * 2 + seed; pts.push(new THREE.Vector3(hr * Math.cos(q) + bend * Math.sin(t * Math.PI), hr * Math.sin(q), t * len - len / 2)); }
+      const curve = new THREE.CatmullRomCurve3(pts), SEG = 400, RAD = 32, geo = new THREE.TubeGeometry(curve, SEG, 0.07, RAD, false);
       const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, P = new THREE.Vector3(), n = new THREE.Vector3(), L = curve.getLength();
-      for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, Math.min(u, 1 - u) * L / 0.13), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
+      for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, Math.min(u, 1 - u) * L / 0.07), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
         for (let j = 0; j <= RAD; j++) { const k = i * (RAD + 1) + j; n.fromBufferAttribute(na, k); const ang = (j / RAD) * Math.PI * 2;
-          const gr = 0.5 + 0.5 * Math.cos(ang - u * 12 * Math.PI * 2), wr = Math.sin(ang * 5 + u * 31 + seed) * Math.sin(ang * 3 - u * 47 + seed * 2), w = (0.004 * wr + 0 * gr) * e * e;
-          pa.setXYZ(k, P.x + n.x * (0.13 + w) * prof, P.y + n.y * (0.13 + w) * prof, P.z + n.z * (0.13 + w) * prof); } }
+          const gr = 0.5 + 0.5 * Math.cos(ang - u * 12 * Math.PI * 2), wr = Math.sin(ang * 5 + u * 31 + seed) * Math.sin(ang * 3 - u * 47 + seed * 2), w = (0.003 * wr + 0 * gr) * e * e;
+          pa.setXYZ(k, P.x + n.x * (0.07 + w) * prof, P.y + n.y * (0.07 + w) * prof, P.z + n.z * (0.07 + w) * prof); } }
       geo.computeVertexNormals(); return geo; };
+    // 22回目の採点：太いロープをねじった「ねじりパスタ」に見えると言われた。細胞の太さを約半分にし、らせんの直径を太さの約 3 倍、巻きを 2〜3 回の短い細胞にして、向きもばらばらな 5 つを小さなかたまりにする
     // 20回目の採点：芯を太い管で巻いたら「玉がつながった鎖」に見えると言われた。管を細く（太さ一定）、巻きの間をほぼすき間なく（間隔＝管の太さ）して、外から見ると「らせんの溝のある短い棒」になるようにし、6 つを接するくらいに寄せる
     // 19回目の採点：輪の溝が平行に並んで「いも虫」に見え、太く長すぎると言われた。本物は「固く巻いたらせん」の細胞で、巻きの間隔は太さと同じくらい（Bergey's Manual：tightly coiled spirals）。体の芯そのものを、太さとほぼ同じ間隔の固いらせんに巻き（溝は描かない）、長さを太さの 3 倍ほどに短くし、5 つを寄せた小さなかたまりにする
-    for (const [len, bend, x, y, rot] of [[1.2, 0.03, 0, 0, 0.15], [0.95, 0.02, 0.32, 0.5, 0.35], [1.3, -0.03, 0.15, -0.48, 0.0], [1.0, 0.02, -0.5, 0.38, 0.5], [0.9, -0.02, -0.42, -0.42, -0.2], [1.1, 0.02, 0.62, -0.05, 0.25]] as const) {
-      const c = new THREE.Mesh(cellGeo(len, bend, rz() * 6), m); c.rotation.set(0.35, Math.PI / 2, 0.15); c.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), rot); c.position.set(x, y, 0); g.add(c); }
+    for (const [len, bend, x, y, rot] of [[0.62, 0, 0, 0, 0.2], [0.5, 0, 0.42, 0.36, 1.1], [0.7, 0, 0.1, -0.44, -0.5], [0.55, 0, -0.45, 0.3, 2.0], [0.6, 0, -0.38, -0.3, 0.9]] as const) {
+      const c = new THREE.Mesh(cellGeo(len, bend, rz() * 6), m); c.rotation.set(0.35 + rot * 0.4, Math.PI / 2 + rot * 0.6, 0.15); c.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), rot); c.position.set(x, y, (rot - 0.7) * 0.15); g.add(c); }
   } else if (id === 'streptomyces') {
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
     const hy = physical(0xf0ece2, { roughness: 0.35, transmission: 0.3, thickness: 0.2 }), spM = physical(0xa597c4, { roughness: 0.5 }); const r = makeRngZ(23);
