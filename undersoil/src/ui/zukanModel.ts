@@ -300,7 +300,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     { const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); if (sz.y < sz.x && sz.y < sz.z) g.rotation.x = Math.PI / 2 - 0.35; else if (sz.x < sz.z) g.rotation.y = Math.PI / 2 - 0.35; else g.rotation.x = -0.35; }
     return { group: g, animate: (t) => { for (const m of ms) { const d = m.morphTargetDictionary, inf = m.morphTargetInfluences; if (d && inf && d.flow !== undefined) inf[d.flow] = 0.5 - 0.5 * Math.cos((t / 8) * Math.PI * 2); } } };
   } else if (id === 'acrobeloides') {
-    const body = physical(0xe8c4b6, { roughness: 0.3, transmission: 0.6, thickness: 1, transparent: true, opacity: 0.62, clearcoat: 0.4 });
+    // 28回目の採点（3人）：体が細く暗く、図鑑の大きさで背景に沈むと言われた。明るい色にし、つやを強めて皮の縁が光るようにする（透け具合は、中の咽頭と腸が見える程度に残す。下げすぎると中が見えなくなった）
+    const body = physical(0xf2d8cc, { roughness: 0.28, transmission: 0.5, thickness: 1, transparent: true, opacity: 0.55, clearcoat: 0.7, emissive: 0x1e120e });
     // 2026-12-08：頭がどちらか分からないと言われたので、アクロベロイデスの見分けどころの頭の先の突起（唇・プロボラエ）を、体より明るい色で見せる
     const lips = physical(0xfff0e6, { roughness: 0.3, emissive: 0x5a3a30, transparent: true, opacity: 0.95 });
     const gut = physical(0x9a5e48, { roughness: 0.6 }), ph = physical(0xa29d8c, { roughness: 0.4 });
