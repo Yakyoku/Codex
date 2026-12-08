@@ -153,7 +153,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       for (let k = 0; k < 4; k++) { const eg = new RoundedBoxGeometry(0.62, 1.42, 1.6, 2, 0.18), ep = new THREE.Mesh(eg, wallM); ep.position.set(end.x - 0.4, end.y + 0.1 - 2.2 + k * 1.47, end.z); g.add(ep);
         const ee = new THREE.LineSegments(new THREE.EdgesGeometry(eg, 30), new THREE.LineBasicMaterial({ color: 0xb8cf98, transparent: true, opacity: 0.6 })); ee.position.copy(ep.position); g.add(ee); }
       { const skin = new THREE.Mesh(new RoundedBoxGeometry(6.4, 6.4, 1.9, 4, 0.45), new THREE.MeshStandardMaterial({ color: 0xc8d8b0, roughness: 0.6, transparent: true, opacity: 0.07, depthWrite: false })); skin.position.set(end.x + 2.45, end.y + 0.1, end.z); g.add(skin); }
-      for (const [dx, dy] of [[0, -1.95], [0, 0], [0, 1.95], [2.65, -1.95], [2.65, 0], [2.65, 1.95]] as const) { const cg = new RoundedBoxGeometry(2.6, 1.85, 1.6, 3, 0.25); const cell = new THREE.Mesh(cg, wallM); cell.position.set(end.x + 1.3 + dx, end.y + 0.1 + dy, end.z); g.add(cell);
+      // 23回目の採点：「引き出しのある棚」に見えると言われた。外側の列の細胞を半分ずらして互い違いに積み、細胞ごとに大きさを少し変える
+      for (const [dx, dy, cw, ch] of [[0, -1.95, 2.6, 1.85], [0, 0, 2.6, 1.85], [0, 1.95, 2.6, 1.85], [2.62, -2.2, 2.5, 1.8], [2.62, -0.28, 2.55, 1.9], [2.62, 1.66, 2.45, 1.82]] as const) { const cg = new RoundedBoxGeometry(cw, ch, 1.6, 3, 0.3); const cell = new THREE.Mesh(cg, wallM); cell.position.set(end.x + 1.3 + dx, end.y + 0.1 + dy, end.z); g.add(cell);
         const edge = new THREE.LineSegments(new THREE.EdgesGeometry(cg, 30), new THREE.LineBasicMaterial({ color: 0xb8cf98, transparent: true, opacity: 0.8 })); edge.position.copy(cell.position); g.add(edge);
         // 14回目の採点：中身のない箱に見えると言われた。細胞の壁を、縁ほど濃く見える厚い殻（内側の面を濃い色で描く）にし、細胞ごとに核を 1 つ置く
         const inner = new THREE.Mesh(new RoundedBoxGeometry(2.42, 1.67, 1.42, 3, 0.2), new THREE.MeshStandardMaterial({ color: 0x8fa874, roughness: 0.7, transparent: true, opacity: 0.32, side: THREE.BackSide, depthWrite: false })); inner.position.copy(cell.position); g.add(inner);
@@ -161,7 +162,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       // 菌糸が細胞の壁を通る入口：壁のところで菌糸がくびれ、まわりの壁が少し盛り上がる（本物では、ここから細胞の中に入って枝分かれする）
       { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.04, 10, 24), new THREE.MeshStandardMaterial({ color: 0xb8cf98, roughness: 0.6 })); ring.rotation.y = Math.PI / 2; ring.position.set(end.x - 0.72, end.y + 0.0, end.z); g.add(ring); }
       // 21回目の採点：根に入る入口（付着器）・細胞のすき間を走る菌糸・袋（嚢状体）がないと言われた。入口に平たいふくらみ（付着器）を置き、皮層の 2 列の細胞のすき間を縦に走る菌糸と、その先の楕円の嚢状体（養分をためる袋。Rhizophagus はつくる）を加える
-      { const app = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), hy); app.scale.set(0.55, 1, 1); app.position.set(end.x - 0.82, end.y, end.z); g.add(app);
+      { const app = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 12), physical(0xead39a, { roughness: 0.4, emissive: 0x3a3010 })); app.scale.set(0.45, 1, 1); app.position.set(end.x - 0.82, end.y, end.z); g.add(app);
         const gx = end.x + 2.625, ip: THREE.Vector3[] = []; for (let k = 0; k <= 16; k++) { const t = k / 16; ip.push(new THREE.Vector3(gx + Math.sin(t * 7) * 0.025, end.y + 0.1 - 2.6 + t * 5.2, end.z + Math.cos(t * 5) * 0.12)); }
         const feed: THREE.Vector3[] = []; for (let k = 0; k <= 8; k++) { const t = k / 8; feed.push(new THREE.Vector3(end.x + 2.1 + t * 0.525, end.y - 0.55 + t * 0.15, end.z + 0.4 * (1 - t))); }
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ip), 48, 0.055, 8), hy)); g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(feed), 16, 0.05, 8), hy));
