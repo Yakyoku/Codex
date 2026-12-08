@@ -60,7 +60,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     for (let k = 0; k < n; k++) {
       const c = new THREE.Mesh(new THREE.CapsuleGeometry(R, L - 2 * R, 8, 20), cellM); c.rotation.z = Math.PI / 2; c.position.x = (k - (n - 1) / 2) * (L + 0.05); g.add(c);
       if (bac && k === 1) { const sp = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), physical(0xe8e4d2, { roughness: 0.2 })); sp.scale.set(0.5, 0.26, 0.26); sp.position.copy(c.position); g.add(sp); }
-      const flags = bac ? 7 : 4;
+      // 20回目の採点：芽胞をつくっている細胞にもべん毛があるのはおかしいと言われた（芽胞をつくり始めた細胞は泳ぐのをやめ、べん毛をつくらなくなる）。芽胞のある 2 つ目の細胞にはべん毛をつけない
+      const flags = bac ? (k === 1 ? 0 : 9) : 4;
       for (let f = 0; f < flags; f++) {
         // 枯草菌：体のまわりから数本。シュードモナス・フルオレッセンス：片方の端から 1 本より多い毛が束で出る（Bergey's Manual：polar tuft、>1 本）。17回目の採点で「2 本がねじれているだけ」と言われたので、端の丸みの中のすこしずつずれた点から 4 本、すこし開き、長さもばらばらに
         // 2026-12-08：枯草菌の毛は、等間隔だとムカデの脚に見えると言われたので、生える位置・向き・長さをばらばらにする
