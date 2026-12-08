@@ -52,22 +52,23 @@ export async function makeModel(base: string, id: string): Promise<Model> {
   } else if (id === 'bacillus-subtilis' || id === 'pseudomonas-fluorescens') {
     const bac = id === 'bacillus-subtilis', R = bac ? 0.4 : 0.36, L = bac ? 3.2 : 2.2;
     // 2026-12-07：灰色で背景にとけていたので、明るい色に。シュードモナスは、出す色素（ピオベルジン）が紫外線で黄緑に光るのにちなみ、かすかに光らせる
-    const cellM = physical(bac ? 0xc9b98e : 0xb4c49a, { roughness: 0.35, transmission: 0.3, thickness: 0.6, transparent: true, opacity: 0.92, emissive: bac ? 0x000000 : 0x6fd38a, emissiveIntensity: bac ? 0 : 0.18, clearcoat: 0.5 });
+    const cellM = physical(bac ? 0xc9b98e : 0xb4c49a, { roughness: 0.6, transmission: 0.3, thickness: 0.6, transparent: true, opacity: 0.85, emissive: bac ? 0x000000 : 0x6fd38a, emissiveIntensity: bac ? 0 : 0.18 });
     const flagM = new THREE.MeshStandardMaterial({ color: 0xd6cfbb, roughness: 0.5 });
-    const n = bac ? 3 : 1;
+    // 2026-12-08（10回目の採点）：枯草菌の鞭毛が短く少ないと言われた。本物は体のまわりから 1 細胞に 10 本前後、体の 2〜3 倍の長さ（5〜10 µm）。毛が多いと 3 つの細胞では絡まって見えるので、2 つつながった姿にして、1 細胞 7 本・体の約 1.5 倍の長さにする。泳ぐときは毛が後ろへなびいて束になるので、どの毛も後ろ向きに傾ける（図鑑の枠に細胞が小さくならないように）
+    const n = bac ? 2 : 1;
     for (let k = 0; k < n; k++) {
       const c = new THREE.Mesh(new THREE.CapsuleGeometry(R, L - 2 * R, 8, 20), cellM); c.rotation.z = Math.PI / 2; c.position.x = (k - (n - 1) / 2) * (L + 0.05); g.add(c);
       if (bac && k === 1) { const sp = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), physical(0xe8e4d2, { roughness: 0.2 })); sp.scale.set(0.5, 0.26, 0.26); sp.position.copy(c.position); g.add(sp); }
-      const flags = bac ? 4 : 2;
+      const flags = bac ? 7 : 2;
       for (let f = 0; f < flags; f++) {   // 枯草菌：体のまわりから数本　シュードモナス：片方の端から 1〜2 本
         // 2026-12-08：枯草菌の毛は、等間隔だとムカデの脚に見えると言われたので、生える位置・向き・長さをばらばらにする
         const rf = makeRngZ(31 + k * 7 + f * 3), pts: THREE.Vector3[] = []; const a = (f / flags) * Math.PI * 2 + (bac ? (rf() - 0.5) * 1.6 : 0);
         const o = bac ? new THREE.Vector3(c.position.x + (rf() - 0.5) * (L - 2 * R), Math.cos(a) * R, Math.sin(a) * R) : new THREE.Vector3(c.position.x - L / 2, 0, 0);
-        const lean = bac ? (rf() - 0.5) * 2.2 : 0, len = bac ? 2.2 + rf() * 1.6 : 5, ph = f + rf() * 6;
-        for (let i = 0; i <= 60; i++) { const s = i / 60; const d = bac ? new THREE.Vector3(lean, Math.cos(a), Math.sin(a)).normalize() : new THREE.Vector3(-1, 0, 0);
+        const lean = bac ? -(0.6 + rf() * 1.4) : 0, len = bac ? L * (1.4 + rf() * 0.5) : 5, ph = f + rf() * 6;
+        for (let i = 0; i <= 90; i++) { const s = i / 90; const d = bac ? new THREE.Vector3(lean, Math.cos(a), Math.sin(a)).normalize() : new THREE.Vector3(-1, 0, 0);
           pts.push(o.clone().addScaledVector(d, s * len).add(new THREE.Vector3(0, Math.sin(s * len * 2.6 + ph) * 0.2 * Math.min(1, s * 3), Math.cos(s * len * 2.6 + ph) * 0.2 * Math.min(1, s * 3)))); }
         // べん毛はなめらかなバネ形に（2026-12-08：9回目の採点で「曲がった棒」に見えると言われたので、波の長さを長さによらず一定（約 2.4）にし、どの毛にも 1 波以上入るようにした。その前は、折れ線に見えると言われたので、点を倍にし、巻きをゆるく大きくした。太さも上げて、小さな画面でも見えるように。2026-12-08：細すぎると言われ 0.035 → 0.05）
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.036, 8), flagM));
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 220, bac ? 0.03 : 0.036, 8), flagM));
       }
     }
   } else if (id === 'colpoda') {
@@ -104,6 +105,11 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const tubeM = physical(0xffe9c4, { roughness: 0.3, emissive: 0x4a3418, transparent: true, opacity: 0.5, depthTest: false });
         const tube = new THREE.Mesh(new THREE.CylinderGeometry(len * 0.007, len * 0.009, len * 0.09, 16), tubeM); tube.renderOrder = 6; tube.position.copy(head);
         if (alongZ) tube.rotation.x = Math.PI / 2; else tube.rotation.z = Math.PI / 2; g.add(tube);
+        // 2026-12-08（10回目の採点）：口の器官が見えないと言われた。口の管のうしろに、筋肉の球（咽頭球。中に硬い板＝プラコイドが並ぶ。Macrobiotidae の特徴）を透かして見せる
+        { const bulb = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), physical(0xc48a40, { roughness: 0.6, transparent: true, opacity: 0.32, depthTest: false })); bulb.renderOrder = 6;
+          bulb.scale.set(len * 0.045, len * 0.04, len * 0.04); if (alongZ) bulb.scale.set(len * 0.04, len * 0.04, len * 0.045); bulb.position.copy(head); if (alongZ) bulb.position.z += len * 0.09; else bulb.position.x += len * 0.09; g.add(bulb);
+          const plM = physical(0x6a4a20, { roughness: 0.5, transparent: true, opacity: 0.4, depthTest: false });
+          for (let q = -1; q <= 1; q += 2) { const pl = new THREE.Mesh(new THREE.CapsuleGeometry(len * 0.006, len * 0.025, 4, 8), plM); pl.renderOrder = 7; pl.position.copy(bulb.position); if (alongZ) { pl.rotation.x = Math.PI / 2; pl.position.y += q * len * 0.012; } else { pl.rotation.z = Math.PI / 2; pl.position.y += q * len * 0.012; } g.add(pl); } }
         const cellM = physical(0xf0c27a, { roughness: 0.5, emissive: 0x3a2808 }), rc = makeRngZ(41), bc = bb.getCenter(new THREE.Vector3());
         for (let i = 0; i < 60; i++) { const u = (rc() - 0.5) * 0.7, v = (rc() - 0.5) * 0.5, w = (rc() - 0.5) * 0.3 + 0.08; const cm = new THREE.Mesh(new THREE.SphereGeometry(len * (0.014 + rc() * 0.008), 10, 8), cellM);
           cm.position.set(bc.x + (alongZ ? v * bs.x : u * bs.x), bc.y + w * bs.y, bc.z + (alongZ ? u * bs.z : v * bs.z)); g.add(cm); } } }
