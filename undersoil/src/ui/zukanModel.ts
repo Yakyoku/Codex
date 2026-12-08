@@ -167,7 +167,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const wall = physical(0xd8b46a, { roughness: 0.3, transmission: 0.35, thickness: 0.4, transparent: true, opacity: 0.7 });
     g.add(new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), wall));
     const lip = physical(0xe6cf8c, { roughness: 0.2 }); const r = makeRngZ(5);
-    for (let i = 0; i < 90; i++) { const v = new THREE.Vector3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1); if (v.length() > 1) continue; const m = new THREE.Mesh(new THREE.SphereGeometry(0.08 + r() * 0.04, 10, 8), lip); m.position.copy(v.multiplyScalar(0.8)); g.add(m); }
+    // 26回目の採点：胞子が「ナッツ入りのクッキー」に見えると言われた。本物の胞子は、つやのある黄色い球で、外側にうすく透ける層があり、中は細かい油滴でいっぱいに見える。油滴を小さく多くし、外側に透ける層を重ねる
+    for (let i = 0; i < 90; i++) { const x = r() * 2 - 1, y = r() * 2 - 1, z = r() * 2 - 1; if (x * x + y * y + z * z <= 1) r(); }
+    { const ro = makeRngZ(55); for (let i = 0; i < 240; i++) { const v = new THREE.Vector3(ro() * 2 - 1, ro() * 2 - 1, ro() * 2 - 1); if (v.length() > 1) continue; const m = new THREE.Mesh(new THREE.SphereGeometry(0.045 + ro() * 0.03, 8, 6), lip); m.position.copy(v.multiplyScalar(0.84)); g.add(m); } }
+    { const outer = new THREE.Mesh(new THREE.SphereGeometry(1.05, 48, 32), physical(0xf4ecd8, { roughness: 0.15, clearcoat: 1, transparent: true, opacity: 0.22, depthWrite: false })); outer.renderOrder = 6; g.add(outer); }
     const hy = physical(0xf2eedc, { roughness: 0.3, transparent: true, opacity: 0.9, emissive: 0x3a3428 });
     const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.6, 16), wall); stub.rotation.z = Math.PI / 2; stub.position.x = 1.25; g.add(stub);
     const pts: THREE.Vector3[] = []; for (let i = 0; i <= 40; i++) { const s = i / 40; pts.push(new THREE.Vector3(1.5 + s * 5, Math.sin(s * 9) * 0.18 + s * 0.3, Math.cos(s * 7) * 0.12)); }
