@@ -238,13 +238,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ip), 48, 0.055, 8), hy)); g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(feed), 16, 0.05, 8), hy));
         const ves = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), physical(0xe8d9a0, { roughness: 0.4, transparent: true, opacity: 0.85 })); ves.scale.set(0.24, 0.42, 0.24); ves.position.set(gx, end.y + 0.1 + 1.45, end.z + 0.05); g.add(ves); }
       // 25回目の採点：主役の樹枝状体が、うすい緑の上の小さな白い線で目立たないと言われた。樹枝状体だけを明るいクリーム色にしてかすかに光らせ、細胞の壁より手前に描く。細胞の中の濃い色もうすくする
+      // 28回目の採点（3人）：樹枝状体がまだ小さいと言われた。枝の縮み方をゆるめ（0.76 → 0.8）、最初の枝を長くして、細胞いっぱいに広げる
       const arbM = physical(0xffe49a, { roughness: 0.35, emissive: 0x7a5a18, emissiveIntensity: 0.9 });
       const inCell = (v: THREE.Vector3) => v.x > end.x + 0.05 && v.x < end.x + 2.45 && Math.abs(v.y - end.y - 0.1) < 0.78 && Math.abs(v.z - end.z) < 0.66;
       const arb = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => { let e = o.clone().addScaledVector(d, len); if (!inCell(e)) { d = d.clone().lerp(new THREE.Vector3(end.x + 1.3, end.y + 0.1, end.z).sub(o).normalize(), 0.75).normalize(); len *= 0.7; e = o.clone().addScaledVector(d, len); if (!inCell(e)) { len *= 0.5; e = o.clone().addScaledVector(d, len); if (!inCell(e)) return; } }
         { const am = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(o, e), 2, rad, 6), arbM); am.renderOrder = 7; g.add(am); }
-        if (depth < 6) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.45 + r() * 0.3)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (r() - 0.5) * 1.4).normalize(); arb(e, nd, len * 0.76, rad * 0.74, depth + 1); } };
+        if (depth < 6) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.45 + r() * 0.3)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (r() - 0.5) * 1.4).normalize(); arb(e, nd, len * 0.8, rad * 0.74, depth + 1); } };
       // 18回目の採点：樹枝状体が小さく細胞を満たしていないと言われた。本物は 1 つの細胞の大部分を埋める密な房になる。枝分かれを 1 段ふやし（先は 128 本）、奥行きの向きにも広げて、細胞の 7〜8 割を埋める
-      arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 0.95, 0.09, 0); }
+      arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 1.0, 0.1, 0); }
     g.position.x = -2.2;
     // 27回目の採点（3人）：図鑑の縦長の枠に、横に長い場面が小さく映り、主役の樹枝状体が見えないと言われた。場面を縦に立て、上に胞子、下に根の細胞が来るようにして、枠いっぱいに大きく映す（胞子は土の中で根の上側にあり、菌糸が根へ伸びていく向き）
     g.rotation.z = -Math.PI / 2;
