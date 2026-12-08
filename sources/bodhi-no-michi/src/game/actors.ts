@@ -404,14 +404,29 @@ function bodhiTenne(h: Humanoid, tint: number): void {
 function goldBody(src: THREE.BufferGeometry): THREE.BufferGeometry {
   const g = src.clone(), c = g.getAttribute('color') as THREE.BufferAttribute, a = c.array as Uint8Array;
   const out = new Uint8Array(a.length);
+  // 色ごとに塗り分ける：肌は金の身色、弥勒の薄紫の裳は大日の深い青緑、赤い帯は条帛と同じ藍。髪・冠・縁取りはそのまま
+  const near = (i: number, c: number[]): boolean => Math.abs(a[i] - c[0]) + Math.abs(a[i + 1] - c[1]) + Math.abs(a[i + 2] - c[2]) < 24;
+  const recolor: [number[], number[]][] = [[[133, 128, 158], [52, 112, 106]], [[199, 102, 77], [62, 95, 134]]];
   for (let i = 0; i < a.length; i += 4) {
-    const l = (a[i] * 0.3 + a[i + 1] * 0.55 + a[i + 2] * 0.15) / 255, k = 0.62;
+    out[i + 3] = a[i + 3];
+    const rc = recolor.find(([from]) => near(i, from));
+    if (rc) { for (let j = 0; j < 3; j++) out[i + j] = rc[1][j]; continue; }
+    const skin = a[i] > 180 && a[i + 1] > 140 && a[i] - a[i + 2] > 60 && a[i + 1] - a[i + 2] > 30;
+    const l = (a[i] * 0.3 + a[i + 1] * 0.55 + a[i + 2] * 0.15) / 255, k = skin ? 0.62 : 0.2;
     const gold = [0.93 * (0.55 + l * 0.6), 0.74 * (0.55 + l * 0.6), 0.38 * (0.55 + l * 0.6)];
     for (let j = 0; j < 3; j++) out[i + j] = Math.min(255, Math.round(a[i + j] * (1 - k) + gold[j] * 255 * k));
-    out[i + 3] = a[i + 3];
   }
   const col = new THREE.BufferAttribute(out, 4, true);
   g.setAttribute('color', col);
+  // 如来の体つき：胸を厚く、肩を丸く広く（獅子のような上半身）、腰は細いまま。腕（胴の幅より外）は動かさない
+  const ps = g.getAttribute('position') as THREE.BufferAttribute, pa = new Float32Array(ps.array as Float32Array);
+  const sm = (a: number, b: number, v: number): number => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < ps.count; i++) {
+    const x = pa[i * 3], y = pa[i * 3 + 1], z = pa[i * 3 + 2];
+    const w = sm(1.25, 1.45, y) * (1 - sm(1.66, 1.74, y)) * (1 - sm(0.24, 0.34, Math.abs(x)));
+    pa[i * 3] = x * (1 + 0.06 * w); pa[i * 3 + 2] = 0.03 + (z - 0.03) * (1 + 0.07 * w);
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(pa, 3));
   g.userData = { ...src.userData };
   const lo = src.userData.lod as THREE.BufferGeometry | undefined;
   if (lo) { const l2 = lo.clone(); l2.setAttribute('color', col); for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) l2.setAttribute(k, g.getAttribute(k)); l2.userData = g.userData; g.userData.lod = l2; }
