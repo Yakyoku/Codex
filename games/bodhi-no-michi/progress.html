@@ -32,7 +32,7 @@ fetch('./progress.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{
   document.getElementById('app').innerHTML=`
   <p class="meta">${esc(d.title)}｜更新：${esc(d.updated)}</p>
   <div class="sum"><span>平均 <b>${avg}</b> / 10</span><span>最低 ${min} 点</span><span>${c.filter(x=>x.score>=10).length} / ${c.length} 観点が満点</span></div>
-  <p class="meta">${esc(d.method)}</p><p class="meta">${esc(d.rule)}</p>
+  <p class="meta">${esc(d.method)}</p><p class="meta">${esc(d.rule)}</p>${(d.humanChecks||[]).length ? `<p class="meta"><b>人の確認待ち：</b>${d.humanChecks.map(esc).join(' ／ ')}</p>` : ''}
   <h2>観点ごとの採点</h2>
   <table><thead><tr><th>観点</th><th>点数</th><th>理由</th><th>10点に上げる具体策</th></tr></thead><tbody>
   ${c.map(x=>`<tr class="${x.score===min?'low':''}"><th data-h="観点">${esc(x.name)}</th><td class="s" data-h="点数">${x.score}<div class="bar"><i style="width:${x.score*10}%"></i></div></td><td data-h="理由">${esc(x.reason)}</td><td data-h="10点に上げる具体策">${esc(x.plan)}</td></tr>`).join('')}
