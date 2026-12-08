@@ -72,8 +72,8 @@ async function main() {
     const at = (v: number[] | undefined, dist: number) => { if (!v) return null; const p = new THREE.Vector3(v[0], v[1], v[2]), n = new THREE.Vector3(v[3], v[4], v[5]); const side = new THREE.Vector3(1, 0, 0).cross(n).normalize(); return { pos: p.clone().addScaledVector(n, dist).addScaledVector(side, dist * 0.5), look: p }; };
     if (id === 'acanthamoeba') return clearTo(bestView(d.slice(0, nA), 5, 2.2), 1.2);
     if (id === 'acrobeloides') {
-      // 線虫は粒の上ではなく通り道の水の中にいるので、隠す線は線虫の体まで（体のまわりの粒も隠す）。線虫は通り道を往復して動くので、カメラが横からついていく（体長 40 単位が入る 30 単位の距離。根にさえぎられない側。隠す粒は 0.5 秒ごとに更新）
-      const now = () => { const v = st.dwellers.spots()[st.dwellers.counts.amoeba]; if (!v) return null; const p = new THREE.Vector3(v[0], v[1], v[2]), h = new THREE.Vector3(v[3], v[4], v[5]); const sd = h.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(), a = p.clone().addScaledVector(sd, 30).add(new THREE.Vector3(0, 8, 0)), b = p.clone().addScaledVector(sd, -30).add(new THREE.Vector3(0, 8, 0)); const v2 = clearTo({ pos: rootGap(a, p) >= rootGap(b, p) ? a : b, look: p }, 7); return v2 && { ...v2, cutTo: p.clone() }; };
+      // 線虫は粒の上ではなく通り道の水の中にいるので、隠す線は線虫の体まで（体のまわりの粒も隠す）。線虫は通り道を往復して動くので、カメラが横からついていく（2026-12-08：左の紹介カードと右の写真のあいだに体全体が入るよう、30 → 46 単位に下げた。根にさえぎられない側。隠す粒は 0.5 秒ごとに更新）
+      const now = () => { const v = st.dwellers.spots()[st.dwellers.counts.amoeba]; if (!v) return null; const p = new THREE.Vector3(v[0], v[1], v[2]), h = new THREE.Vector3(v[3], v[4], v[5]); const sd = h.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(), a = p.clone().addScaledVector(sd, 46).add(new THREE.Vector3(0, 12, 0)), b = p.clone().addScaledVector(sd, -46).add(new THREE.Vector3(0, 12, 0)); const v2 = clearTo({ pos: rootGap(a, p) >= rootGap(b, p) ? a : b, look: p }, 7); return v2 && { ...v2, cutTo: p.clone() }; };
       const f = now(); return f && { ...f, track: now };
     }
     // 2026-12-08：手前の粒が主役を隠していると言われたので、少し近づき、視線の上の粒を広めに隠す（いくつかの向きから選ぶ方法は、横の団粒が大きく入ったのでやめた）
