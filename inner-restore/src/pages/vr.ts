@@ -208,6 +208,8 @@ async function main() {
   addEventListener('pointermove', (e) => { if (drag && !session) { yawD -= e.movementX * 0.004; pitchD = Math.max(-1.2, Math.min(1.2, pitchD - e.movementY * 0.004)); } });
 
   const v = new THREE.Vector3(), d = new THREE.Vector3(), hit = new THREE.Vector3(), q = new THREE.Quaternion(), vel = new THREE.Vector3();
+  const FLOOR_TAPS: [number, number, number][] = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [0.7, 0.7, 0.7], [-0.7, 0.7, 0.7], [0.7, -0.7, 0.7], [-0.7, -0.7, 0.7]];
+  let rigVY = 0, rigF: number | null = null;   // ならした床の高さと、その上下の速さ（ばねで追う）
   let snapReady = true, stepReady = true, finished = false, wristT = 0, scanOn = false, lastProg = -1;
   // 区域を選ぶ（画面版と同じ進み具合を使う）
   { const zs = $('v-zone') as HTMLSelectElement; zs.value = Qv.get('zone') ?? ''; zs.onchange = () => { location.href = `${location.pathname}${zs.value ? `?zone=${zs.value}` : ''}`; }; }
@@ -312,8 +314,20 @@ async function main() {
     rig.position.x += swimV.x * dt; rig.position.z += swimV.z * dt; alt = Math.max(0, Math.min(M.swimCeil ?? tuning.player.swimCeil, alt + swimV.y * dt)); if (alt <= 0 && swimV.y < 0) swimV.y = 0;
     for (let i = 0; i < 2; i++) if (gripOn[i]) hands[i].grip.getWorldPosition(prevHand[i]);   // 体が動いたぶんを差し引く
     // 足場は急に上下させない（床の起伏＋泳いだ高さ＋目の高さの設定）
-    const wantY = stage.floorHeight(rig.position.x, rig.position.z) + alt + eyeLift() * K;
-    rig.position.y += (wantY - rig.position.y) * Math.min(1, dt * 6);
+    //   VR 酔い②（2026-12-08）：床の凸凹をそのまま追うと、歩くだけで視界が上下に揺れていた（視細胞の区域で上下の速さ 最大 1.9m/秒相当）。
+    //   足もとのまわり（半径 2.2m 相当）の床の高さをならした値を目指し、ばねのように穏やかに追う（上下の速さは 0.4m/秒相当まで）。
+    //   床より下がりすぎるとき（急な上り）は、遅れに応じて追う速さを上げる（急に止めると、かえって揺れる）。
+    //   絨毛の区域だけは、背の高い絨毛の山をならすと遅れが大きく、かえって揺れが増えたので、これまでの追い方のまま（scripts は Docs の記録を参照）
+    const fx0 = rig.position.x, fz0 = rig.position.z, fh = stage.floorHeight(fx0, fz0), R = 2.2 * K; let fs = fh * 2, fw = 2;
+    if (M.id === 'villi') { rigF = rigF === null ? fh : rigF + (fh - rigF) * Math.min(1, dt * 6); rigVY = 0; }
+    else {
+      for (const [ox, oz, ww] of FLOOR_TAPS) { fs += stage.floorHeight(fx0 + ox * R, fz0 + oz * R) * ww; fw += ww; }
+      const wantF = Math.max(fs / fw, fh - 0.6 * K);   // 泳いだ高さ（alt）はならさず、床の分だけをならす（上下に泳ぐ速さは変えない）
+      if (rigF === null || Math.abs(wantF - rigF) > 6 * K) { rigF = wantF; rigVY = 0; }   // 区域の始めや大きな飛びは、すぐ合わせる
+      else { const k = 3.0, lag = Math.max(0, fh - rigF) / (0.6 * K), cap = 0.4 * K * (1 + 6 * Math.max(0, lag - 0.4));
+        rigVY = Math.max(-cap, Math.min(cap, rigVY + (k * k * (wantF - rigF) - 2 * k * rigVY) * dt)); rigF = Math.max(rigF + rigVY * dt, fh - 1.2 * K); }
+    }
+    rig.position.y = rigF + alt + eyeLift() * K;
     vigMat.opacity += (Math.min(1, (vel.length() + swimV.length()) / (tuning.vr.moveSpeed * K)) * vigMax() - vigMat.opacity) * Math.min(1, dt * 6);
     rig.updateMatrixWorld(true);
     // 浄化：右手の向きの先の床
