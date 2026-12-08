@@ -171,14 +171,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
   } else if (id === 'nitrosospira') {
     // ばね形の細胞（太さ 0.3µm の帯を 5 回巻いた長さ 約 1.3µm）が寄り集まったかたまり。ステージ2 の形と同じ値
     // 2026-12-08：写真（しわのある、少し曲がった短い棒）と食いちがって「ばね・パスタ」に見えると言われたので、巻きの軸をゆるく曲げ、巻きの少ない短い細胞もまぜる（資料：短い曲がった棒から長いらせんまで、形に幅がある。Sanders et al. 2019、Tomiyama et al. 2001）
-    const coil = (turns: number, len: number) => { const pts: THREE.Vector3[] = [], n = turns * 14; for (let i = 0; i <= n; i++) { const t = i / n, a = t * turns * Math.PI * 2, bend = Math.sin(t * Math.PI) * 0.1; pts.push(new THREE.Vector3(Math.cos(a) * 0.25 + bend, Math.sin(a) * 0.25, t * len - len / 2)); }
-      return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, 0.15, 8, false); };
-    const geos = [coil(5, 1.25), coil(3, 0.75), coil(4, 1.0)];
-    const geo = geos[0], m = physical(0xa9c6d2, { roughness: 0.35, transmission: 0.25, thickness: 0.3, clearcoat: 0.5 }); const r = makeRngZ(11);
-    // 2026-12-07：14 本だと毛玉に見えたので、7 本にへらして間をあけ、1 本ずつのばね形が見えるように（色も灰色から、ほかの細菌と見分けやすい水色へ）
-    const lens = [1.25, 0.75, 1.0];
-    // 巻きのすき間から向こうが見えると「ばね」に見えるので、中に細胞の芯（同じ色の棒）を入れ、しわのある短い棒として読めるようにする
-    for (let i = 0; i < 7; i++) { const c = new THREE.Mesh(geos[i % 3] ?? geo, m); const core = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, lens[i % 3] - 0.3, 6, 12), m); core.rotation.x = Math.PI / 2; core.position.x = 0.07; c.add(core); c.position.set(r() * 2 - 1, r() * 1.6 - 0.8, r() * 1.2 - 0.6); c.rotation.set(r() * 6, r() * 6, r() * 6); g.add(c); }
+    // 2026-12-08（7回目の採点）：まだ「輪を積んだばね・フジッリ」に見えると言われたので作り直す。1 本の帯を、すき間がないほど固く巻いた（巻きの間隔＝帯の太さ）「少し曲がった、しわのある短い棒」にする。つやを消し、数も 3 個にへらす
+    const coil = (turns: number, len: number, bendK: number) => { const pts: THREE.Vector3[] = [], n = turns * 20; for (let i = 0; i <= n; i++) { const t = i / n, a = t * turns * Math.PI * 2, z = t * len - len / 2; pts.push(new THREE.Vector3(Math.cos(a) * 0.17 + bendK * z * z, Math.sin(a) * 0.17, z)); }
+      return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, 0.15, 10, false); };
+    const m = physical(0xa9c6d2, { roughness: 0.75, sheen: 0.5 }), r = makeRngZ(11);
+    const cells = [[5, 1.5, 0.25], [4, 1.2, 0.35], [4, 1.2, -0.2]];
+    cells.forEach(([turns, len, bk], i) => { const c = new THREE.Mesh(coil(turns, len, bk), m);
+      const core = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, len - 0.35, 6, 12), m); core.rotation.x = Math.PI / 2; core.position.x = bk * len * len / 12; c.add(core);
+      c.position.set(i * 0.9 - 0.9, r() * 0.6 - 0.3, r() * 0.4 - 0.2); c.rotation.set(0.3 + r() * 0.5, Math.PI / 2 + r() * 0.6 - 0.3, r() * 0.6); g.add(c); });
   } else if (id === 'streptomyces') {
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
     const hy = physical(0xf0ece2, { roughness: 0.35, transmission: 0.3, thickness: 0.2 }), spM = physical(0xa597c4, { roughness: 0.5 }); const r = makeRngZ(23);
