@@ -261,6 +261,9 @@ P = [
  [r"時間 (\d+)分(\d+)秒（めやす (\d+)分）", "Time $1 min $2 s (target $3 min)"],
  [r"ていねいさ (\d+)%（光が病んだ所に当たった割合）", "Precision $1% (how much of your beam hit sick tissue)"],
  [r"いちばんの記録 (.+)", "Best record $1"],
+ # 終わりの目印（HUD）
+ [r"(.+) ([●○]+)（あと(\d+)つ）", "{1} $2 ($3 left)"],
+ [r"(.+) (●+)　あとは まわりを治しきろう", "{1} $2   Now heal everything around them"],
  [r"右クリック（または (.+)）でスキャン。病んでいる所がわかります", "Right click (or {1}) to scan. It shows you where things are sick"],
  # 全身マップ
  [r"(.+)（ステージ(\d+)）", "{1} (Stage $2)"],

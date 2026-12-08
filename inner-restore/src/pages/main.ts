@@ -795,6 +795,10 @@ async function main() {
     // 実際の体の中で流れた時間（ゲームの時間 ÷ 知覚加速）。ゆっくり見ている、ということを数字でも示す
     if ((rtT -= dt) <= 0) { rtT = 0.5; const real = t / (M.perception ?? tuning.flow.perceptionFactor); $('rt').textContent = `　実際の体では ${real < 10 ? real.toFixed(2) : real.toFixed(0)}秒`; }
     $('hv').textContent = String(Math.round(prog * 100)); $('hm').style.width = `${prog * 100}%`;
+    // 終わりの目印（遊びやすさ⑥）：％だけでは何をすれば終わりか分からなかった。塊（閉塞点など）の残りを ●○ で出し、すべて片づいたら「あとは まわりを治しきろう」
+    { const n = stage.plugs.length, left = stage.plugs.filter((p) => !p.cleared).length, key = `${left}/${n}`;
+      if (n && key !== goalKey) { goalKey = key; let g = document.getElementById('goal'); if (!g) { g = document.createElement('div'); g.id = 'goal'; $('hm').parentElement!.after(g); }
+        g.textContent = left ? `${M.plugName} ${'●'.repeat(n - left)}${'○'.repeat(left)}（あと${left}つ）` : `${M.plugName} ${'●'.repeat(n)}　あとは まわりを治しきろう`; g.classList.toggle('all', !left); } }
     // 拍子（線毛の波）：照準の輪が脈打つ
     if (stage.beat) { const b = stage.beat(); $('reticle').style.transform = `scale(${(1 + 0.45 * Math.exp(-b * 9)).toFixed(3)})`; $('reticle').classList.toggle('beat', b < 0.3); }
     if (!patientDone) patientView((si + prog) / SZS.length); $('reticle').classList.toggle('on', firing);
@@ -804,7 +808,7 @@ async function main() {
   // ---- 区域の回復 → 患者の変化 ----
   // 治療の記録（手ごたえ・面白さ③）：区域を治しきった時間と、光が病んだ所に当たった割合（ていねいさ）で、星を1〜3つ。いちばんの記録を残す
   let recT0 = 0, recFire = 0, recSick = 0;
-  let stillT = 0, hudQuiet = false;
+  let stillT = 0, hudQuiet = false; let goalKey = '';
   let weakTold = store.get('ir.weak') === '1';   // 弱いところの知らせは、初めての1回だけ
   function showRecord(): void {
     const sec = Math.max(1, Math.round(t - recT0)), parMin = Math.ceil((60 + 50 * stage.plugs.length) / 60), prec = recFire > 0.5 ? Math.round((recSick / recFire) * 100) : 100;

@@ -1495,6 +1495,14 @@
 "Best record $1"
 ],
 [
+"(.+) ([●○]+)（あと(\\d+)つ）",
+"{1} $2 ($3 left)"
+],
+[
+"(.+) (●+)　あとは まわりを治しきろう",
+"{1} $2   Now heal everything around them"
+],
+[
 "右クリック（または (.+)）でスキャン。病んでいる所がわかります",
 "Right click (or {1}) to scan. It shows you where things are sick"
 ],

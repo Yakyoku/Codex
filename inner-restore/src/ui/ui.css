@@ -410,3 +410,6 @@ body:has(#card.on) #dx, body:has(#card.on) #tags { opacity: 0 !important; }
 #hud .small { transition: opacity .5s; }
 #hud.quiet .small { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { #hud .small { transition: none; } }
+/* 終わりの目印（塊の残り ●○） */
+#goal { font-size: .82em; color: #f2d2a8; letter-spacing: .08em; margin: -.25em 0 .45em; }
+#goal.all { color: #9fe8d6; }
