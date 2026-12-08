@@ -423,3 +423,10 @@ body:has(#card.on) #dx, body:has(#card.on) #tags { opacity: 0 !important; }
   #topbtns { flex-direction:column; align-items:stretch; gap:.4em; }
   #topbtns button { padding:.4em .8em; }
 }
+/* 遊びやすさ（2026-12-08）：紹介カードが縦に長いと、右上の患者の窓にかぶっていた。少し幅を広げて背を低くし、
+   下の端を 22%→16% に下げ（字幕・操作の説明の上）、高さの上限を「患者の窓の下から、その位置まで」にする（はみ出す説明は、ほかの行を残して省く） */
+@media (min-height: 521px) {
+  #card { width:min(92vw,27em); bottom:16%; max-height:calc(84vh - max(14px, env(safe-area-inset-top)) - min(30vw, 300px) * .5625 - 12px); overflow:hidden; }
+  #card .d { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:5; overflow:hidden; }
+}
+@media (min-height: 521px) and (max-height: 700px) { #card { font-size:.9em; padding:.8em 1.1em .9em; } }
