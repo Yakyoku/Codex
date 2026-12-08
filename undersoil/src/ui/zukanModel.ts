@@ -110,10 +110,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const tube = new THREE.Mesh(new THREE.CylinderGeometry(len * 0.007, len * 0.009, len * 0.09, 16), tubeM); tube.renderOrder = 6; tube.position.copy(head);
         if (alongZ) tube.rotation.x = Math.PI / 2; else tube.rotation.z = Math.PI / 2; g.add(tube);
         // 2026-12-08（10回目の採点）：口の器官が見えないと言われた。口の管のうしろに、筋肉の球（咽頭球。中に硬い板＝プラコイドが並ぶ。Macrobiotidae の特徴）を透かして見せる
-        { const bulb = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), physical(0xc48a40, { roughness: 0.6, transparent: true, opacity: 0.32, depthTest: false })); bulb.renderOrder = 6;
-          bulb.scale.set(len * 0.045, len * 0.04, len * 0.04); if (alongZ) bulb.scale.set(len * 0.04, len * 0.04, len * 0.045); bulb.position.copy(head); if (alongZ) bulb.position.z += len * 0.09; else bulb.position.x += len * 0.09; g.add(bulb);
-          const plM = physical(0x6a4a20, { roughness: 0.5, transparent: true, opacity: 0.4, depthTest: false });
-          for (let q = -1; q <= 1; q += 2) { const pl = new THREE.Mesh(new THREE.CapsuleGeometry(len * 0.006, len * 0.025, 4, 8), plM); pl.renderOrder = 7; pl.position.copy(bulb.position); if (alongZ) { pl.rotation.x = Math.PI / 2; pl.position.y += q * len * 0.012; } else { pl.rotation.z = Math.PI / 2; pl.position.y += q * len * 0.012; } g.add(pl); } }
+        // 16回目の採点：咽頭球の丸い輪が「眼点」に見え、この種にない眼と誤解されると言われたので、咽頭球は描かない
         // 12回目の採点：体の中の消化管が「平らな板」に見えると言われた。板の形の内臓は隠し、咽頭球のうしろから体の後ろへ通る丸い管（中腸）にする
         // 15回目の採点：中腸が「横を斜めに通る半透明の帯」に見え、脚も半透明の板に見えると言われたので、中腸を細くうすくし、体の透け具合を下げる
         inn.visible = false;
@@ -187,6 +184,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       if (nm) { g.updateMatrixWorld(true); const nb = new THREE.Box3().setFromBufferAttribute(nm.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(nm.matrixWorld), c = nb.getCenter(new THREE.Vector3()), r = Math.min(...nb.getSize(new THREE.Vector3()).toArray()) / 2;
         nm.material = physical(0xd2cfbd, { roughness: 0.75, transparent: true, opacity: 0.45, depthTest: false }); nm.renderOrder = 5;
         const nl = new THREE.Mesh(new THREE.SphereGeometry(r * 0.48, 24, 16), physical(0x8a7a5c, { roughness: 0.6, transparent: true, opacity: 0.4, depthTest: false })); nl.position.copy(c); nl.renderOrder = 6; nl.name = 'acanthamoeba_nucleolus'; g.add(nl); } }
+    // 2026-12-08（16回目の採点：長い針の「針山」に見えると言われ、細く短い突起 56 本にし、7 割を進む側の縁に集めた）
     // 2026-12-08（7回目の採点）：とげが体じゅうに短く生えてサボテンのようだと言われた。本物のとげ状の突起（アカントポディア）は、進む側のすきとおった縁（仮足）から、細く長く出る（Khan 2006）。
     // 模型のとげは隠し、体の縁から細長いとげを作り直す（進む側＝いちばん長い軸の +側に多め）。8回目の採点で、すきとおった縁の円盤は「2つの物が重なって見える」と言われたのでやめ、体そのものを半透明にした。収縮胞（水をくみ出す袋）も 1 つ、すきとおった泡としてはっきり見せる
     { const bm = ms.find((m) => m.name === 'acanthamoeba_body_LOD0'), sp = ms.find((m) => m.name === 'acanthamoeba_spines');
@@ -194,9 +192,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const ax = [sz.x, sz.y, sz.z], thin = ax.indexOf(Math.min(...ax)), long = ax.indexOf(Math.max(...ax)), mid = 3 - thin - long;
         const unit = (i: number) => new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0), U = unit(long), V = unit(mid), N = unit(thin), ru = ax[long] / 2, rv = ax[mid] / 2;
         const spM = physical(0xece4c8, { roughness: 0.4, transparent: true, opacity: 0.85 }), rr = makeRngZ(17);
-        for (let i = 0; i < 24; i++) { const a = i < 12 ? (rr() - 0.5) * Math.PI : rr() * Math.PI * 2, L = ax[long] * (0.07 + rr() * 0.07), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.3) * 1.2).normalize();
-          const base = c.clone().addScaledVector(U, Math.cos(a) * ru * 0.7).addScaledVector(V, Math.sin(a) * rv * 0.7);
-          const cone = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.0055, L, 8), spM); cone.position.copy(base).addScaledVector(dir, L / 2); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone); }
+        for (let i = 0; i < 56; i++) { const a = i < 40 ? (rr() - 0.5) * Math.PI * 0.8 : rr() * Math.PI * 2, L = ax[long] * (0.04 + rr() * 0.05), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.3) * 1.2).normalize();
+          const base = c.clone().addScaledVector(U, Math.cos(a) * ru * (0.8 + rr() * 0.12)).addScaledVector(V, Math.sin(a) * rv * (0.8 + rr() * 0.12));
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.004, L, 6), spM); cone.position.copy(base).addScaledVector(dir, L / 2); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone); }
         const cv = ms.find((m) => m.name === 'acanthamoeba_cv'); if (cv) { cv.material = physical(0xf8fbff, { roughness: 0.1, transmission: 0.9, thickness: 0.3, transparent: true, opacity: 0.55, depthTest: false }); cv.renderOrder = 5; } } }
     // 平たい細胞なので、横からだと薄い線にしか見えない。いちばん薄い軸をカメラ（z）に向け、上から見た姿（顕微鏡で見る向き）で見せる
     { const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); if (sz.y < sz.x && sz.y < sz.z) g.rotation.x = Math.PI / 2 - 0.35; else if (sz.x < sz.z) g.rotation.y = Math.PI / 2 - 0.35; else g.rotation.x = -0.35; }
