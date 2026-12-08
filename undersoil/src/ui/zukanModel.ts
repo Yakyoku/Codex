@@ -276,12 +276,17 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         bm.visible = false;
         // 24回目の採点：真ん中の濃い部分（内質）と外側の透明な部分（外質）の区別がないと言われた。体の内側に、ひとまわり小さい、すこし濃い粒っぽい層を重ねる（本物は、粒の多い内質のまわりを透明な外質が囲む）
         { const en = new THREE.Mesh(sm.geometry.clone(), physical(0xb9a878, { roughness: 0.8, transparent: true, opacity: 0.35, depthWrite: false })); const cc = c.clone(); en.geometry.translate(-cc.x, -cc.y, -cc.z); en.scale.setScalar(0.72); en.position.copy(cc).addScaledVector(U, -ru * 0.08); en.renderOrder = 1; g.add(en); }
+        // 28回目の採点（3人）：透明な前の縁（仮足・ラメリポディア）がなく、とげがそこから出ていないと言われた。本物は、進む側に粒のないすきとおった薄い縁が広がり、とげ状の突起はそこから出る（Khan 2006）。体の外側に、進む側（とげの出る側）ほど広がる、うすく透明な縁を重ね、とげの根元をその縁に置く
+        const hyal = (a: number) => 1 + 0.2 * Math.pow(Math.max(0, Math.cos(a)), 1.4);
+        { const hg = sm.geometry.clone(), hp = hg.attributes.position as THREE.BufferAttribute, w = new THREE.Vector3();
+          for (let i = 0; i < hp.count; i++) { w.fromBufferAttribute(hp, i).sub(c); const pu = w.dot(U), pv = w.dot(V), pn = w.dot(N), k = hyal(Math.atan2(pv, pu)); w.copy(c).addScaledVector(U, pu * k).addScaledVector(V, pv * k).addScaledVector(N, pn * (0.55 + 0.45 / k)); hp.setXYZ(i, w.x, w.y, w.z); }
+          hg.computeVertexNormals(); const hm = new THREE.Mesh(hg, physical(0xf4f0e2, { roughness: 0.2, clearcoat: 0.6, transparent: true, opacity: 0.22, depthWrite: false })); hm.renderOrder = 2; g.add(hm); }
         // 19回目の採点：下側のとげが体の縁から離れて宙に浮くと言われた。体の頂点から、向きごとの本当の縁までの距離を測り、とげの根元を縁のすぐ内側に埋める
         const vp = sm.geometry.attributes.position as THREE.BufferAttribute, edgePts: [number, number][] = []; { const w = new THREE.Vector3(); for (let i = 0; i < vp.count; i++) { w.fromBufferAttribute(vp, i).applyMatrix4(sm.matrixWorld).sub(c); edgePts.push([Math.atan2(w.dot(V), w.dot(U)), Math.hypot(w.dot(U), w.dot(V))]); } }
         const edge = (a: number) => { let m = 0; for (const [t, d] of edgePts) { let da = Math.abs(t - a); if (da > Math.PI) da = 2 * Math.PI - da; if (da < 0.12 && d > m) m = d; } return m || Math.min(ru, rv); };
         const spM = physical(0xece4c8, { roughness: 0.4, transparent: true, opacity: 0.85 }), rr = makeRngZ(17), rf = makeRngZ(18);
         for (let i = 0; i < 24; i++) { const a = (-0.62 + 1.24 * Math.pow((i + rr() * 1.6) / 25.6, 0.9 + 0.2 * rr())) * Math.PI, L = ax[long] * (0.04 + rr() * rr() * 0.12), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.5) * 0.5).normalize();
-          const base = c.clone().addScaledVector(U, Math.cos(a) * edge(a) * (0.9 + rr() * 0.05)).addScaledVector(V, Math.sin(a) * edge(a) * (0.9 + rr() * 0.05));
+          const eh = edge(a) * hyal(a), base = c.clone().addScaledVector(U, Math.cos(a) * eh * (0.94 + rr() * 0.03)).addScaledVector(V, Math.sin(a) * eh * (0.94 + rr() * 0.03));
           // 25回目の採点：とげが同じ太さの細い直線で、針に見えると言われた。本物のとげ状の突起は、根元が太く先へ細くなり、ときどき先が二またに分かれる（Khan 2006 の電顕写真）。根元を太くし、3 本に 1 本ほど、6 割の所から短い枝を出す
           const cone = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.007, L, 10), spM); cone.position.copy(base).addScaledVector(dir, L / 2); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone);
           if (rf() < 0.35) { const bl = L * (0.35 + rf() * 0.2), bd = dir.clone().applyAxisAngle(N, (rf() < 0.5 ? 1 : -1) * (0.45 + rf() * 0.25)), bo = base.clone().addScaledVector(dir, L * 0.6);
