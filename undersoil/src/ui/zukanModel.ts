@@ -411,9 +411,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         c.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fp), 80, 0.011, 6), fM)); } }
   } else if (id === 'streptomyces') {
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
-    const hy = physical(0xa8946a, { roughness: 0.5, transmission: 0.15, thickness: 0.2 }), spM = physical(0xa597c4, { roughness: 0.5 }); const r = makeRngZ(23), r2 = makeRngZ(91);
+    const hy = physical(0xc4ac78, { roughness: 0.45, transmission: 0.1, thickness: 0.2 }), spM = physical(0xa597c4, { roughness: 0.5 }); const r = makeRngZ(23), r2 = makeRngZ(91);
     // 25回目の採点：地をはう基底菌糸と、立ち上がる気中菌糸が同じ色で 2 段の作りが読めないと言われた。基底菌糸は土になじむ黄土がかった色に、気中菌糸は白くかすかに光らせる（本物のコロニーも、気中菌糸が出ると表面が白い粉をふいたように見える）
-    const hyA = physical(0xfffcf4, { roughness: 0.3, emissive: 0x4a463c });
+    const hyA = physical(0xfffcf4, { roughness: 0.3, emissive: 0x4a463c }), hy1 = physical(0x8c7a56, { roughness: 0.55 }), hy2 = physical(0x6e5f44, { roughness: 0.6, transparent: true, opacity: 0.8 });
     // 14回目の採点：胞子の鎖が団子のようにからまると言われたので、鎖は 7 本までにし、1 本ずつのゆるいらせん（胞子 14 個）として読めるようにする
     let chains = 0;
     const branch = (o: THREE.Vector3, d: THREE.Vector3, len: number, depth: number) => {
@@ -421,9 +421,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       const pts = [o.clone()], p = o.clone(), dd = d.clone(); let bend = (r() - 0.5) * 0.06;
       for (let i = 0; i < 24; i++) { bend = Math.max(-0.06, Math.min(0.06, bend + (r() - 0.5) * 0.035)); dd.applyAxisAngle(new THREE.Vector3(0, 1, 0), bend); p.addScaledVector(dd, len / 24); pts.push(p.clone()); if (depth < 2 && i > 4 && i % 2 === 0 && r() < (depth === 0 ? 0.42 : 0.3)) branch(p, dd.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (r() < 0.5 ? 1 : -1) * 1.2), len * 0.55, depth + 1); }
       // 2026-12-08：「針金の茂み」に見えると言われたので、太さに強弱をつける（元の糸ほど太く、枝ほど細い。太さ 0.5〜1µm の範囲。11回目の採点で「太い木の枝」と言われ、胞子（直径 約 0.7µm）と同じくらいまで細くした）。先は丸く閉じる（本物の糸の先は丸い）
-      const rad = [0.055, 0.045, 0.036][depth] ?? 0.036;
-      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 72, rad, 10), hy));
-      { const tip = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 10), hy); tip.position.copy(p); g.add(tip); }
+      // 29回目の採点（3人）：基底菌糸がわらの山で、枝分かれの順が読めないと言われた。並びは変えずに、幹ほど太く明るく、枝ほど細く暗くして、太い幹から細い枝が出る順が見えるようにする
+      const rad = [0.064, 0.04, 0.026][depth] ?? 0.026, hm = depth === 0 ? hy : depth === 1 ? hy1 : hy2;
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 72, rad, 10), hm));
+      { const tip = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 10), hm); tip.position.copy(p); g.add(tip); }
       // 胞子の数珠は、まっすぐな棒ではなく、ゆるくしなう（本物の写真の「ゆらぎ形」の鎖）。数珠ごとに傾きとしなりを変える
       // 2026-12-08（7回目の採点）：鎖がまっすぐ縦に並ぶだけと言われた。この仲間の胞子の鎖は、種によって「ゆらぐ鎖」と「らせんに巻く鎖」がある（Bergey's Manual の分け方）ので、半分ほどをらせん（3 巻きほど）にする。枝分かれも増やし、糸の曲がりをおさえて「輪になった針金」に見えないようにする
       if (depth >= 1 && chains < 7 && p.length() > 1.6 && r() < 0.3) { chains++; const ph = r() * 6.28, lean = (r() - 0.5) * 0.5, spiral = r() < 0.8;
