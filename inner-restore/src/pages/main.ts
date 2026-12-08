@@ -349,7 +349,7 @@ async function main() {
   const kbmHint = () => `${K('fwd')}${K('left')}${K('back')}${K('right')}：移動　${K('dash')}：走る　${K('up')}／${K('down')}：上へ／下へ泳ぐ　マウス：視点　左クリック長押し（${K('fire')}）：浄化　右クリック／${K('scan')}：スキャン　Tab：図鑑　${K('view')}：視点　Esc／${K('pause')}：一時停止`;
   const PB = (a: PadAct) => padLabels(input.padBinds[a]);
   const padHint = () => `左スティック：移動　${PB('up')}／${PB('down')}：上へ／下へ泳ぐ　右スティック：視点　${PB('fire')}：浄化　${PB('scan')}：スキャン　${PB('dash')}：速く　${PB('atlas')}：図鑑　${PB('pause')}：一時停止`;
-  const refreshHints = () => { hints.pad = padHint(); hints.kbm = kbmHint(); TUT[0].kbm = `${K('fwd')} ${K('left')} ${K('back')} ${K('right')} で歩いてみましょう`; TUT[2].kbm = `右クリック（または ${K('scan')}）でスキャン。病んでいる所がわかります`; if (input.kind === 'kbm') $('hint').textContent = hints.kbm; };
+  const refreshHints = () => { hints.pad = padHint(); hints.kbm = kbmHint(); TUT[0].kbm = `${K('fwd')} ${K('left')} ${K('back')} ${K('right')} で進んでみましょう`; TUT[2].kbm = `右クリック（または ${K('scan')}）でスキャン。病んでいる所がわかります`; if (input.kind === 'kbm') $('hint').textContent = hints.kbm; };
   const setKind = (k: string) => { $('hint').textContent = hints[k]; document.body.classList.toggle('tch', k === 'touch'); $('touch').classList.toggle('hide', k !== 'touch' || !started); $('reticle').classList.toggle('hide', !started); };
   input.onKind = setKind;
   input.onStick = (on, ox, oy, dx, dy) => { const s = $('stick'); s.classList.toggle('hide', !on); if (on) { s.style.left = ox + 'px'; s.style.top = oy + 'px'; (s.firstElementChild as HTMLElement).style.transform = `translate(${dx}px,${dy}px)`; } };
@@ -570,7 +570,7 @@ async function main() {
 
   // ---- 操作の案内（初めての人向け）----
   const TUT: Record<'kbm' | 'pad' | 'touch', string>[] = [
-    { kbm: 'W A S D で歩いてみましょう', pad: '左スティックで歩いてみましょう', touch: '画面の左側に触れて、指を動かすと歩けます' },
+    { kbm: 'W A S D で進んでみましょう', pad: '左スティックで進んでみましょう', touch: '画面の左側に触れて、指を動かすと進めます' },
     { kbm: 'マウスを動かすと、まわりを見回せます', pad: '右スティックで、まわりを見回せます', touch: '画面の右側をドラッグすると、まわりを見回せます' },
     { kbm: '右クリック（または Q）でスキャン。病んでいる所がわかります', pad: 'LT でスキャン。病んでいる所がわかります', touch: '「スキャン」を押すと、病んでいる所がわかります' },
     { kbm: '左クリックを押し続けると、浄化の光で治せます', pad: 'RT を押し続けると、浄化の光で治せます', touch: '「浄化」を押し続けると、光で治せます' },
@@ -753,7 +753,9 @@ async function main() {
         const inView = !behind && Math.abs(gx) < 0.85 && Math.abs(gy) < 0.8; const d = Math.round(guideP.distanceTo(pos));
         if (inView || d < 8) g.style.opacity = '0'; else { const a = Math.atan2(gy, gx), m = Math.max(Math.abs(Math.cos(a)) / 0.9, Math.abs(Math.sin(a)) / 0.82);
           // iPhone の切り欠き・角の丸み（safe area）の内側に収める
-          const L = safe.l + 24, R = innerWidth - safe.r - 24, T = safe.t + 24, B = innerHeight - safe.b - 24;
+          const L = safe.l + 24, R = innerWidth - safe.r - 24, T = safe.t + 24; let B = innerHeight - safe.b - 24;
+          // 字幕が下に出ている間は、矢印と距離を字幕の上に置く（字幕の文字に重ねない）
+          if (subs.classList.contains('on')) { const sr = subs.getBoundingClientRect(); if (sr.height > 0 && sr.top > innerHeight * 0.5) B = Math.min(B, sr.top - 30); }
           g.style.left = `${Math.min(R, Math.max(L, (0.5 + Math.cos(a) / m * 0.5) * innerWidth))}px`; g.style.top = `${Math.min(B, Math.max(T, (0.5 - Math.sin(a) / m * 0.5) * innerHeight))}px`; g.style.opacity = '1';
           (g.firstElementChild as HTMLElement).style.transform = `rotate(${-a}rad)`; (g.lastElementChild as HTMLElement).textContent = `${d}µm`; } }
       else g.style.opacity = '0'; }

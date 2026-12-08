@@ -151,9 +151,9 @@ T = {
 "食欲": "Appetite",
 "正常の目安 呼吸 12〜20回/分・酸素 96〜99%": "Normal range: breathing 12–20 /min · oxygen 96–99%",
 "この近くに大きな病巣はありません": "No big sick spots nearby",
-"W A S D で歩いてみましょう": "Try walking with W A S D",
-"左スティックで歩いてみましょう": "Try walking with the left stick",
-"画面の左側に触れて、指を動かすと歩けます": "Touch the left side of the screen and move your finger to walk",
+"W A S D で進んでみましょう": "Try moving with W A S D",
+"左スティックで進んでみましょう": "Try moving with the left stick",
+"画面の左側に触れて、指を動かすと進めます": "Touch the left side of the screen and move your finger to move around",
 "マウスを動かすと、まわりを見回せます": "Move the mouse to look around",
 "右スティックで、まわりを見回せます": "Use the right stick to look around",
 "画面の右側をドラッグすると、まわりを見回せます": "Drag on the right side of the screen to look around",
@@ -251,7 +251,7 @@ P = [
  # 操作の案内（キーの割り当てに合わせて変わる）
  [r"(.+?)：移動　(.+?)：走る　(.+?)／(.+?)：上へ／下へ泳ぐ　マウス：視点　左クリック長押し（(.+?)）：浄化　右クリック／(.+?)：スキャン　Tab：図鑑　(.+?)：視点　Esc／(.+?)：一時停止",
   "$1: move   {2}: run   {3} / {4}: swim up / down   Mouse: look   Hold left click ({5}): cleanse   Right click / {6}: scan   Tab: atlas   {7}: view   Esc / {8}: pause"],
- [r"(.+) で歩いてみましょう", "Try walking with $1"],
+ [r"(.+) で進んでみましょう", "Try moving with $1"],
  [r"右クリック（または (.+)）でスキャン。病んでいる所がわかります", "Right click (or {1}) to scan. It shows you where things are sick"],
  # 全身マップ
  [r"(.+)（ステージ(\d+)）", "{1} (Stage $2)"],
