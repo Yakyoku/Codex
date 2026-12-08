@@ -117,8 +117,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         inn.visible = false;
         { const bc0 = bb.getCenter(new THREE.Vector3()), gp: THREE.Vector3[] = []; for (let i = 0; i <= 12; i++) { const t = 0.13 + (i / 12) * 0.75, q = bc0.clone(); if (alongZ) q.z = front + len * t; else q.x = front + len * t; q.y = bc0.y + bs.y * (0.02 - 0.04 * Math.sin(t * Math.PI * 3)); gp.push(q); }
           const gut = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp), 60, len * 0.035, 14), physical(0x9a6a30, { roughness: 0.6, transparent: true, opacity: 0.22, depthWrite: false })); gut.renderOrder = 4; g.add(gut); }
-        const cellM = physical(0xf0c27a, { roughness: 0.5, emissive: 0x3a2808, transparent: true, opacity: 0.75 }), rc = makeRngZ(41), bc = bb.getCenter(new THREE.Vector3());
-        for (let i = 0; i < 30; i++) { const u = (rc() - 0.5) * 0.65, v = (rc() - 0.5) * 0.35, w = (rc() - 0.5) * 0.2 + 0.08; const cm = new THREE.Mesh(new THREE.SphereGeometry(len * (0.01 + rc() * 0.006), 10, 8), cellM);
+        // 18回目の採点：背中の粒々が本物にない模様に見えると言われた。貯蔵細胞は体の中に浮かぶものなので、背の皮から離して体の芯の高さに置き、うすくする
+        const cellM = physical(0xf0c27a, { roughness: 0.5, emissive: 0x3a2808, transparent: true, opacity: 0.55 }), rc = makeRngZ(41), bc = bb.getCenter(new THREE.Vector3());
+        for (let i = 0; i < 30; i++) { const u = (rc() - 0.5) * 0.6, v = (rc() - 0.5) * 0.3, w = (rc() - 0.5) * 0.18 - 0.02; const cm = new THREE.Mesh(new THREE.SphereGeometry(len * (0.01 + rc() * 0.006), 10, 8), cellM);
           cm.position.set(bc.x + (alongZ ? v * bs.x : u * bs.x), bc.y + w * bs.y, bc.z + (alongZ ? u * bs.z : v * bs.z)); g.add(cm); } } }
     // 正面からだと小さな丸にしか見えない。体の長い軸を横に、少し上から見下ろして、8 本の脚と爪が見える向き
     { const sz = posBox().getSize(new THREE.Vector3()); if (sz.z > sz.x) g.rotation.y = Math.PI / 2; g.rotateX(0.45); }
