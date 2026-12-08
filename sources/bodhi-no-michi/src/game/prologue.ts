@@ -517,19 +517,31 @@ export class Prologue {
       if (this.inka > 0.9) this.inka = 0.9;
       const idle = (x: Deity): boolean => x.st !== 'windup' && x.st !== 'strike' && x.st !== 'wave' && x.st !== 'open' && x.st !== 'receive';
       if (this.ougi === 0 && this.inka >= 0.9 && act.every(idle)) {
-        this.ougi = 1;
+        const st = this.ougiStyle(act.length);
+        this.ougi = 1; this.ougiRound++;
+        const last = this.ougiRound >= st.rounds;
+        const round = this.ougiRound - 1;
         act.forEach((x, i) => {
           const mv = this.attackPattern(x).map(p => p[0]).find(m => m !== 'stomp' && m !== 'sweep') ?? 'smash';
-          this.startAttack(x, false, mv); x.big = true; x.wind = x.wind * 1.9 + i * 0.45; x.impactIn = x.wind;
+          this.startAttack(x, false, mv); x.big = last || st.allBig; x.wind = x.wind * Math.max(1, st.wind - round * st.speedUp) + i * st.stagger; x.impactIn = x.wind;
+          if (st.feintIdx === i) x.feint = 0.7;   // 幻の溜め：輪が止まっても、まだ来ない
         });
-        this.audio.sfx('bell', { gain: 0.7, pitch: 0.7 }); this.slow = 0.4;
-        this.judge('奥義', act.length > 1 ? '二尊が同時に溜める ― 朱の瞬間に「受」を二度' : '師が奥義を溜める ― 朱の瞬間に「受」', 'great');
-      } else if (this.ougi === 1 && act.every(x => x.st !== 'windup' && x.st !== 'strike')) this.ougi = 2;
+        this.audio.sfx('bell', { gain: 0.7, pitch: 0.7 + round * 0.12 }); this.slow = 0.4;
+        this.judge(st.rounds > 1 ? `奥義・${'一二三四'[round]}の型` : '奥義', st.text[Math.min(round, st.text.length - 1)], 'great');
+      } else if (this.ougi === 1 && act.every(x => x.st !== 'windup' && x.st !== 'strike')) {
+        this.ougi = this.ougiRound < this.ougiStyle(act.length).rounds ? 0 : 2;
+      }
     }
     if (this.inka >= 1) void this.phaseCleared();
     else if (this.body <= 0) void this.sitAgain();
   }
   protected ougi = 0;
+  protected ougiRound = 0;
+  /** 奥義の型。章ごとに上書きして形を変える（何度続くか・溜めの長さ・遅れ・幻の溜め・言葉） */
+  protected ougiStyle(n: number): { rounds: number; wind: number; speedUp: number; stagger: number; feintIdx: number; allBig: boolean; text: string[] } {
+    return { rounds: 1, wind: 1.9, speedUp: 0, stagger: 0.45, feintIdx: -1, allBig: true,
+      text: [n > 1 ? '二尊が同時に溜める ― 朱の瞬間に「受」を二度' : '師が奥義を溜める ― 朱の瞬間に「受」'] };
+  }
   /** 奥義を置く段（0 なら置かない）。教えが「動かない」「委ねる」の章や、特別な最終段をもつ章では 0 にする */
   protected ougiPhase(): number { return 3; }
 

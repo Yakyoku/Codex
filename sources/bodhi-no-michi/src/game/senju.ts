@@ -141,6 +141,12 @@ export class SenjuChapter extends Prologue {
     }
   }
 
+  /** この章の奥義の型 */
+  protected override ougiStyle(n: number): ReturnType<Prologue['ougiStyle']> {
+    void n;
+    return { rounds: 2, wind: 1.7, speedUp: 0.3, stagger: 0.45, feintIdx: -1, allBig: true, text: ['千の手が溜める ― 一の型', '脇手がもう一度 ― 二の型、受けきれば大きな隙'] };
+  }
+
   protected override attackPattern(): [Deity['move'], number, number][] {
     if (this.phase === 2) return [['smash', 1, 0], ['palm', 2, 0], ['smash', 1, 0], ['sweep', 1, 0], ['palm', 1, 0], ['smash', 2, 0]];
     if (this.phase === 3) return [['smash', 2, 0], ['palm', 2, 0], ['sweep', 1, 0], ['smash', 3, 0], ['palm', 1, 0], ['smash', 2, 0], ['sweep', 1, 0]];

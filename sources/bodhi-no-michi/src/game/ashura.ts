@@ -94,6 +94,12 @@ export class AshuraChapter extends Prologue {
   }
 
   /** 阿修羅の型：第一段は六臂の連打（雨）、第二段は間外しで誘う（挑発）、第三段は払いも交える */
+  /** この章の奥義の型 */
+  protected override ougiStyle(n: number): ReturnType<Prologue['ougiStyle']> {
+    void n;
+    return { rounds: 3, wind: 1.35, speedUp: 0.2, stagger: 0.45, feintIdx: -1, allBig: false, text: ['六臂が続けて溜める ― 一の型、受けて返す', '二の型 ― 間が詰まる', '三の型 ― 最後は大技、朱の瞬間に「受」'] };
+  }
+
   protected override attackPattern(): [Deity['move'], number, number][] {
     if (this.phase === 2) return [['smash', 1, 0.8], ['palm', 1, 0], ['smash', 2, 0.9], ['palm', 1, 0.7]];
     if (this.phase === 3) return [['smash', 2, 0], ['sweep', 1, 0], ['palm', 2, 0.6], ['sweep', 1, 0], ['smash', 3, 0]];

@@ -172,6 +172,12 @@ export class FudoChapter extends Prologue {
     this.inka = Math.min(1, this.inka + add);
   }
 
+  /** この章の奥義の型 */
+  protected override ougiStyle(n: number): ReturnType<Prologue['ougiStyle']> {
+    void n;
+    return { rounds: 1, wind: 2.6, speedUp: 0, stagger: 0.45, feintIdx: -1, allBig: true, text: ['炎を背に、長く深く溜める ― 動きたい心を抑え、朱の一瞬に「受」'] };
+  }
+
   protected override attackPattern(): [Deity['move'], number, number][] {
     if (this.phase === 2) return [['sweep', 1, 0], ['palm', 1, 0], ['sweep', 1, 0], ['smash', 2, 0], ['sweep', 1, 0], ['palm', 2, 0]];
     if (this.phase === 3) return [['smash', 2, 0], ['palm', 1, 0], ['stomp', 1, 0], ['smash', 1, 0], ['palm', 2, 0], ['sweep', 1, 0]];

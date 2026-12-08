@@ -95,6 +95,12 @@ export class MonjuChapter extends Prologue {
     this.endIllusion();
   }
 
+  /** この章の奥義の型 */
+  protected override ougiStyle(n: number): ReturnType<Prologue['ougiStyle']> {
+    void n;
+    return { rounds: 1, wind: 1.9, speedUp: 0, stagger: 0, feintIdx: 1, allBig: true, text: ['真と幻が同時に溜める ― 先に朱になる方を受け、止まった輪はまだ待つ'] };
+  }
+
   protected override attackPattern(d: Deity): [Deity['move'], number, number][] {
     const m = this.kindOf(d) === 'monju';
     if (this.phase === 3) return m ? [['smash', 2, 0], ['palm', 1, 0], ['smash', 1, 0], ['sweep', 1, 0]] : [['stomp', 1, 0], ['palm', 2, 0], ['sweep', 1, 0], ['palm', 1, 0]];
