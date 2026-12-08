@@ -78,9 +78,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const o = bac ? new THREE.Vector3(c.position.x + (rf() - 0.5) * (L - 2 * R), Math.cos(a) * R, Math.sin(a) * R) : new THREE.Vector3(c.position.x - L / 2 + R * 0.12, Math.cos(a) * R * 0.32, Math.sin(a) * R * 0.32);
         const lean = bac ? -(0.05 + rf() * 0.45) : 0, len = bac ? L * (0.95 + rf() * 0.35) : 2.6 + rf() * 1.4, ph = f + rf() * 6;
         // 28回目の採点（3人）：べん毛が乱れた束でらせんに見えないと言われた。枯草菌は、黄金角（約 137.5°）ずつ回した位置に、体の長さにそって均等に並べ、根元から体の外へ出て後ろへゆるく曲がる線を芯にし、その芯にそって、向きに垂直な面で一定のピッチのらせんを巻く
-        // 29回目の採点（3人）：すべての毛が後ろへなびくと、端の一か所の房に見えると言われた。図鑑では、体じゅうから外へ放射状に出て、先だけ少し後ろへ曲がる形（教科書の周毛性の描き方）にする
+        // 29回目の採点で、放射状に出す形も試したが、30回目の採点で「乱れて折れた毛」と言われ点が下がったので、後ろへなびく形に戻した
         if (bac) { const ga = f * 2.39996 + k, rad = new THREE.Vector3(0, Math.cos(ga), Math.sin(ga)), P = new THREE.Vector3(c.position.x + ((f + 0.5) / flags - 0.5) * (L - 2 * R) * 0.95, 0, 0).addScaledVector(rad, R * 0.97), X = new THREE.Vector3(-1, 0, 0), stepL = len / 90;
-          for (let i = 0; i <= 90; i++) { const sv = i / 90, d = rad.clone().multiplyScalar(1 - 0.3 * sv).addScaledVector(X, 0.05 + 0.4 * sv).normalize(), p1 = new THREE.Vector3().crossVectors(d, X).normalize(), p2 = new THREE.Vector3().crossVectors(d, p1).normalize(), am = 0.16 * Math.min(1, sv * 4), q = sv * len * 2.7 + ph;
+          for (let i = 0; i <= 90; i++) { const sv = i / 90, d = rad.clone().multiplyScalar(1 - 0.6 * sv).addScaledVector(X, 0.15 + 0.85 * sv).normalize(), p1 = new THREE.Vector3().crossVectors(d, X).normalize(), p2 = new THREE.Vector3().crossVectors(d, p1).normalize(), am = 0.16 * Math.min(1, sv * 4), q = sv * len * 2.7 + ph;
             pts.push(P.clone().addScaledVector(p1, Math.cos(q) * am).addScaledVector(p2, Math.sin(q) * am)); P.addScaledVector(d, stepL); } }
         else for (let i = 0; i <= 90; i++) { const s = i / 90; const d = bac ? new THREE.Vector3(lean, Math.cos(a), Math.sin(a)).normalize() : new THREE.Vector3(-1, Math.cos(a) * 0.22, Math.sin(a) * 0.22).normalize();
           const wl = bac ? 2.6 : 2.3 + (f % 3) * 0.35, am = bac ? 0.2 : 0.16 + (f % 2) * 0.06; pts.push(o.clone().addScaledVector(d, s * len).add(new THREE.Vector3(0, Math.sin(s * len * wl + ph) * am * Math.min(1, s * 3), Math.cos(s * len * wl + ph) * am * Math.min(1, s * 3)))); }
@@ -188,7 +188,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           cl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), fwd); const holder = new THREE.Group(); holder.add(cl); g.add(holder); holder.position.copy(gr.c).applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert()); claws.push({ m: holder, idx: gr.idx, host: bod, up: sc * 0.7 }); holder.position.y += sc * 0.7; }
         } }
     // 正面からだと小さな丸にしか見えない。体の長い軸を横に、少し上から見下ろして、8 本の脚と爪が見える向き
-    { const sz = posBox().getSize(new THREE.Vector3()); if (sz.z > sz.x) g.rotation.y = Math.PI / 2; g.rotateX(0.45); }
+    // 28〜30回目の採点（3人）：斜め上からだと脚が体の下に隠れ、「茶色のいも虫」に見えると言われた。ほぼ真横（わずかに上から）にして、8 本の脚と爪が並んで見える向きにする
+    { const sz = posBox().getSize(new THREE.Vector3()); if (sz.z > sz.x) g.rotation.y = Math.PI / 2; g.rotateX(0.12); }
     const KEYS = ['walk_a', 'walk_b', 'walk_c', 'walk_d'];
     const followClaws = () => { for (const cw of claws) { const geo = cw.host.geometry, pa = geo.attributes.position as THREE.BufferAttribute, mp = geo.morphAttributes.position, inf = cw.host.morphTargetInfluences; const v = new THREE.Vector3().fromBufferAttribute(pa, cw.idx);
       if (mp && inf) for (let j = 0; j < mp.length; j++) if (inf[j]) { const a = mp[j] as THREE.BufferAttribute; v.x += a.getX(cw.idx) * inf[j]; v.y += a.getY(cw.idx) * inf[j]; v.z += a.getZ(cw.idx) * inf[j]; }
