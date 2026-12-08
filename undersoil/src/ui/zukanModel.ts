@@ -311,7 +311,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 2026-12-08（11回目の採点：しわがでたらめな凸凹に見えると言われ、しわを弱め、3.5 巻きの浅いらせんの溝を少しだけ重ねた。溝を深くすると、くびれた「つながった泡」に見えたのでやめた。両端はなめらかな半球）
     // 2026-12-08（10回目の採点）：芯に巻いた帯が「円柱にロープを巻いた」ように見えると言われた。帯をやめ、体そのものを太い棒にして、ゆるいらせん（1.5 巻き）に少し曲げ、表面に細かいしわ（でこぼこ）をつける。SEM 写真の「しわのある短い棒」の見え方に合わせる
     // 17回目の採点：溝が深すぎて「ねじ・いも虫」に見え、端のふくらみも大きいと言われた。溝の深さを約 1/3 にして巻きを細かく（12 巻き）し、ばらばらの小じわを重ね、体を少し曲げる。長さの違う 3 つの細胞が寄り集まった姿にする（この菌は小さなかたまりで見つかる）
-    const m = physical(0xa9c6d2, { roughness: 0.85, sheen: 0.3, transmission: 0.15, thickness: 0.1 }), rz = makeRngZ(9);
+    const m = physical(0xa9c6d2, { roughness: 0.85, sheen: 0.3, transmission: 0.15, thickness: 0.1 }), rz = makeRngZ(9), fM = new THREE.MeshStandardMaterial({ color: 0xd8e2e6, roughness: 0.5 });
     const cellGeo = (len: number, bend: number, seed: number) => { const pts: THREE.Vector3[] = [];
       for (let i = 0; i <= 120; i++) { const t = i / 120, hr = 0.1 * Math.min(1, Math.min(t, 1 - t) * 10), q = t * (len / 0.17) * Math.PI * 2 + seed; pts.push(new THREE.Vector3(hr * Math.cos(q) + bend * Math.sin(t * Math.PI), hr * Math.sin(q), t * len - len / 2)); }
       const curve = new THREE.CatmullRomCurve3(pts), SEG = 400, RAD = 32, TR = 0.042, geo = new THREE.TubeGeometry(curve, SEG, TR, RAD, false);
@@ -326,7 +326,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 19回目の採点：輪の溝が平行に並んで「いも虫」に見え、太く長すぎると言われた。本物は「固く巻いたらせん」の細胞で、巻きの間隔は太さと同じくらい（Bergey's Manual：tightly coiled spirals）。体の芯そのものを、太さとほぼ同じ間隔の固いらせんに巻き（溝は描かない）、長さを太さの 3 倍ほどに短くし、5 つを寄せた小さなかたまりにする
     // 25回目の採点：太く平たいパスタのジグザグに見え、本物（細く固く巻いたコルク抜きのようならせん。Bergey's Manual：tightly coiled spirals）と違うと言われた。管を 6 割の細さに、らせんの半径を 7 割に、巻きの間隔を詰めて、細胞ごとに 3〜4 巻きのコルク抜きにする
     for (const [len, bend, x, y, rot] of [[0.62, 0, 0, 0, 0.2], [0.5, 0, 0.42, 0.36, 1.1], [0.7, 0, 0.1, -0.44, -0.5], [0.55, 0, -0.45, 0.3, 2.0], [0.6, 0, -0.38, -0.3, 0.9]] as const) {
-      const c = new THREE.Mesh(cellGeo(len, bend, rz() * 6), m); c.rotation.set(0.35 + rot * 0.4, Math.PI / 2 + rot * 0.6, 0.15); c.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), rot); c.position.set(x, y, (rot - 0.7) * 0.15); g.add(c); }
+      const c = new THREE.Mesh(cellGeo(len, bend, rz() * 6), m); c.rotation.set(0.35 + rot * 0.4, Math.PI / 2 + rot * 0.6, 0.15); c.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), rot); c.position.set(x, y, (rot - 0.7) * 0.15); g.add(c);
+      // 26回目の採点：べん毛がないと言われた。この仲間は体のまわりから 1〜6 本のべん毛を出して泳ぐ（Bergey's Manual：peritrichous）。細胞ごとに細いべん毛を 2 本、体の長さの 1.2〜1.6 倍で、ゆるく波打たせて出す
+      for (let f = 0; f < 2; f++) { const tz = (f ? 1 : -1) * len * (0.2 + rz() * 0.25), a0 = rz() * 6.28, o = new THREE.Vector3(Math.cos(a0) * 0.1, Math.sin(a0) * 0.1, tz), d = new THREE.Vector3(Math.cos(a0) * 0.8, Math.sin(a0) * 0.8, (f ? 1 : -1) * 0.6).normalize(), fl = len * (1.2 + rz() * 0.4), fp: THREE.Vector3[] = [];
+        const s1 = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 0, 1)).normalize(), s2 = new THREE.Vector3().crossVectors(d, s1);
+        for (let i = 0; i <= 40; i++) { const u = i / 40, am = 0.035 * Math.min(1, u * 4); fp.push(o.clone().addScaledVector(d, u * fl).addScaledVector(s1, Math.sin(u * fl * 26 + a0) * am).addScaledVector(s2, Math.cos(u * fl * 26 + a0) * am)); }
+        c.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fp), 80, 0.011, 6), fM)); } }
   } else if (id === 'streptomyces') {
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
     const hy = physical(0xa8946a, { roughness: 0.5, transmission: 0.15, thickness: 0.2 }), spM = physical(0xa597c4, { roughness: 0.5 }); const r = makeRngZ(23), r2 = makeRngZ(91);
