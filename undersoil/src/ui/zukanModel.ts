@@ -193,7 +193,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         nm.material = physical(0xd2cfbd, { roughness: 0.75, transparent: true, opacity: 0.45, depthTest: false }); nm.renderOrder = 5;
         const nl = new THREE.Mesh(new THREE.SphereGeometry(r * 0.48, 24, 16), physical(0x8a7a5c, { roughness: 0.6, transparent: true, opacity: 0.4, depthTest: false })); nl.position.copy(c); nl.renderOrder = 6; nl.name = 'acanthamoeba_nucleolus'; g.add(nl); } }
     // 2026-12-08（16回目の採点：長い針の「針山」に見えると言われ、細く短い突起 56 本にし、7 割を進む側の縁に集めた）
-    // 18回目の採点：細い針を刺したように見え、本物は根元が太く先が細く短いと言われたので、根元を太く（体の長さの約 1.6%）、長さを体の 6〜13% にした
+    // 18回目の採点：細い針を刺したように見え、本物は根元が太く先が細く短いと言われたので、根元を太く（体の長さの約 1.6%。19回目で「バラのとげ」と言われ 1% に戻した）、長さを体の 6〜13% にした
     // 17回目の採点：下半分に輪のように密集し「繊毛のスカート」に見えると言われた。進む側の縁の半周あまり（約 220°）に、長さのばらばらな細いとげ 24 本を、ほぼ等間隔に放射状に出す
     // 2026-12-08（7回目の採点）：とげが体じゅうに短く生えてサボテンのようだと言われた。本物のとげ状の突起（アカントポディア）は、進む側のすきとおった縁（仮足）から、細く長く出る（Khan 2006）。
     // 模型のとげは隠し、体の縁から細長いとげを作り直す（進む側＝いちばん長い軸の +側に多め）。8回目の採点で、すきとおった縁の円盤は「2つの物が重なって見える」と言われたのでやめ、体そのものを半透明にした。収縮胞（水をくみ出す袋）も 1 つ、すきとおった泡としてはっきり見せる
@@ -205,10 +205,13 @@ export async function makeModel(base: string, id: string): Promise<Model> {
             for (let i = 0; i < pa.count; i++) { const v = acc.get(key(i))!.clone().normalize(); na.setXYZ(i, v.x, v.y, v.z); } na.needsUpdate = true; } } g.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(bm), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
         const ax = [sz.x, sz.y, sz.z], thin = ax.indexOf(Math.min(...ax)), long = ax.indexOf(Math.max(...ax)), mid = 3 - thin - long;
         const unit = (i: number) => new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0), U = unit(long), V = unit(mid), N = unit(thin), ru = ax[long] / 2, rv = ax[mid] / 2;
+        // 19回目の採点：下側のとげが体の縁から離れて宙に浮くと言われた。体の頂点から、向きごとの本当の縁までの距離を測り、とげの根元を縁のすぐ内側に埋める
+        const vp = bm.geometry.attributes.position as THREE.BufferAttribute, edgePts: [number, number][] = []; { const w = new THREE.Vector3(); for (let i = 0; i < vp.count; i++) { w.fromBufferAttribute(vp, i).applyMatrix4(bm.matrixWorld).sub(c); edgePts.push([Math.atan2(w.dot(V), w.dot(U)), Math.hypot(w.dot(U), w.dot(V))]); } }
+        const edge = (a: number) => { let m = 0; for (const [t, d] of edgePts) { let da = Math.abs(t - a); if (da > Math.PI) da = 2 * Math.PI - da; if (da < 0.12 && d > m) m = d; } return m || Math.min(ru, rv); };
         const spM = physical(0xece4c8, { roughness: 0.4, transparent: true, opacity: 0.85 }), rr = makeRngZ(17);
         for (let i = 0; i < 24; i++) { const a = (-0.6 + 1.2 * (i + rr() * 0.8) / 24) * Math.PI, L = ax[long] * (0.06 + rr() * 0.07), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.5) * 0.5).normalize();
-          const base = c.clone().addScaledVector(U, Math.cos(a) * ru * (0.72 + rr() * 0.1)).addScaledVector(V, Math.sin(a) * rv * (0.72 + rr() * 0.1));
-          const cone = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.008, L, 8), spM); cone.position.copy(base).addScaledVector(dir, L / 2); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone); }
+          const base = c.clone().addScaledVector(U, Math.cos(a) * edge(a) * (0.9 + rr() * 0.05)).addScaledVector(V, Math.sin(a) * edge(a) * (0.9 + rr() * 0.05));
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.005, L, 8), spM); cone.position.copy(base).addScaledVector(dir, L / 2); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone); }
         const cv = ms.find((m) => m.name === 'acanthamoeba_cv'); if (cv) { cv.material = physical(0xf8fbff, { roughness: 0.1, transmission: 0.9, thickness: 0.3, transparent: true, opacity: 0.55, depthTest: false }); cv.renderOrder = 5; } } }
     // 平たい細胞なので、横からだと薄い線にしか見えない。いちばん薄い軸をカメラ（z）に向け、上から見た姿（顕微鏡で見る向き）で見せる
     { const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); if (sz.y < sz.x && sz.y < sz.z) g.rotation.x = Math.PI / 2 - 0.35; else if (sz.x < sz.z) g.rotation.y = Math.PI / 2 - 0.35; else g.rotation.x = -0.35; }
