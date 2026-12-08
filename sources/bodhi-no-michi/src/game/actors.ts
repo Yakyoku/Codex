@@ -432,10 +432,30 @@ function goldBody(src: THREE.BufferGeometry): THREE.BufferGeometry {
   if (lo) { const l2 = lo.clone(); l2.setAttribute('color', col); for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) l2.setAttribute(k, g.getAttribute(k)); l2.userData = g.userData; g.userData.lod = l2; }
   return g;
 }
+/**
+ * 裳の下の脚：造形の裳は左右の脚に分かれて付いているので、歩いたり踏み込んだりすると合わせ目が開いて脚の肌がのぞく。
+ * 裳に隠れる高さ（足首より上・腰帯より下）の肌の頂点を、裳と同じ色に塗っておき、開いても裳の色が見えるだけにする
+ */
+function clothLegs(g: THREE.BufferGeometry): void {
+  const c = g.getAttribute('color') as THREE.BufferAttribute, a = c.array as Uint8Array, p = g.getAttribute('position');
+  const count = new Map<string, number>();
+  for (let i = 0; i < a.length; i += 4) { const y = p.getY(i / 4); if (y > 0.3 && y < 1.1) { const k = a[i] + ',' + a[i + 1] + ',' + a[i + 2]; count.set(k, (count.get(k) ?? 0) + 1); } }
+  // 裳の色：その高さで最も多い、肌でない色
+  const isSkin = (r: number, gg: number, b: number): boolean => Math.abs(r - 219) + Math.abs(gg - 178) + Math.abs(b - 133) < 20;
+  const skirt = [...count.entries()].filter(([k]) => !isSkin(...(k.split(',').map(Number) as [number, number, number]))).sort((x, y) => y[1] - x[1])[0]?.[0].split(',').map(Number);
+  if (!skirt) return;
+  for (let i = 0; i < a.length; i += 4) {
+    const y = p.getY(i / 4);
+    if (y > 0.3 && y < 1.1 && isSkin(a[i], a[i + 1], a[i + 2])) { a[i] = skirt[0]; a[i + 1] = skirt[1]; a[i + 2] = skirt[2]; }
+  }
+  c.needsUpdate = true;
+}
 export type Bodhi = Humanoid & { kind: BodhiKind; propR?: THREE.Object3D; propL?: THREE.Object3D; aimProps(stand: Pose): void };
 export async function createBodhi(kind: BodhiKind): Promise<Bodhi> {
   // 大日：宝冠をいただく菩薩の姿の如来。弥勒の造形（高い宝冠）を、金の身色に染め直して使う
-  const body = kind === 'dainichi' ? goldBody(await loadMesh('miroku-bl')) : await loadMesh(kind + '-bl');
+  const raw = await loadMesh(kind === 'dainichi' ? 'miroku-bl' : kind + '-bl');
+  if (kind !== 'amida') clothLegs(raw);
+  const body = kind === 'dainichi' ? goldBody(raw) : raw;
   const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
   const h = new Humanoid(J, BODHI_SCALE) as Bodhi;
   h.kind = kind;
