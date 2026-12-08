@@ -60,10 +60,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       if (bac && k === 1) { const sp = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), physical(0xe8e4d2, { roughness: 0.2 })); sp.scale.set(0.5, 0.26, 0.26); sp.position.copy(c.position); g.add(sp); }
       const flags = bac ? 4 : 2;
       for (let f = 0; f < flags; f++) {   // 枯草菌：体のまわりから数本　シュードモナス：片方の端から 1〜2 本
-        const pts: THREE.Vector3[] = []; const a = (f / flags) * Math.PI * 2;
-        const o = bac ? new THREE.Vector3(c.position.x + (f - 1.5) * 0.5, Math.cos(a) * R, Math.sin(a) * R) : new THREE.Vector3(c.position.x - L / 2, 0, 0);
-        for (let i = 0; i <= 30; i++) { const s = i / 30; const d = bac ? new THREE.Vector3(-0.6, Math.cos(a), Math.sin(a)).normalize() : new THREE.Vector3(-1, 0, 0);
-          pts.push(o.clone().addScaledVector(d, s * (bac ? 3 : 5)).add(new THREE.Vector3(0, Math.sin(s * 8 + f) * 0.24 * Math.min(1, s * 3), Math.cos(s * 8 + f) * 0.24 * Math.min(1, s * 3)))); }
+        // 2026-12-08：枯草菌の毛は、等間隔だとムカデの脚に見えると言われたので、生える位置・向き・長さをばらばらにする
+        const rf = makeRngZ(31 + k * 7 + f * 3), pts: THREE.Vector3[] = []; const a = (f / flags) * Math.PI * 2 + (bac ? (rf() - 0.5) * 1.6 : 0);
+        const o = bac ? new THREE.Vector3(c.position.x + (rf() - 0.5) * (L - 2 * R), Math.cos(a) * R, Math.sin(a) * R) : new THREE.Vector3(c.position.x - L / 2, 0, 0);
+        const lean = bac ? (rf() - 0.5) * 2.2 : 0, len = bac ? 2.2 + rf() * 1.6 : 5, ph = f + rf() * 6;
+        for (let i = 0; i <= 30; i++) { const s = i / 30; const d = bac ? new THREE.Vector3(lean, Math.cos(a), Math.sin(a)).normalize() : new THREE.Vector3(-1, 0, 0);
+          pts.push(o.clone().addScaledVector(d, s * len).add(new THREE.Vector3(0, Math.sin(s * 8 + ph) * 0.24 * Math.min(1, s * 3), Math.cos(s * 8 + ph) * 0.24 * Math.min(1, s * 3)))); }
         // べん毛はなめらかなバネ形に（太さも上げて、小さな画面でも見えるように。2026-12-08：細すぎると言われ 0.035 → 0.05）
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.05, 6), flagM));
       }

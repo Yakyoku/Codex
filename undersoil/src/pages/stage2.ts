@@ -83,18 +83,19 @@ async function main() {
   };
   // 図鑑：出会った 6 つは、ステージ1 と同じ図鑑の「ステージ2（準備中）」に登録される
   const zukan = makeZukan('../', () => {}); $('zukan').addEventListener('click', () => zukan.open());
-  const meet = (id: string) => { const s = SPECIES[id]; if (!s) return; zukan.meet(id); fixed = spotOf(id); setView(fixed); if (fixed && (id === 'acanthamoeba' || id === 'acrobeloides' || id === 'streptomyces')) brightfield(fixed.pos.distanceTo(fixed.look)); showCard(s, { narration: false, holdMs: 600000 }); scope.show(id, s.title ?? s.nameJa); };
+  let meetOn = false;
+  const meet = (id: string) => { const s = SPECIES[id]; if (!s) return; zukan.meet(id); fixed = spotOf(id); meetOn = !!fixed; setView(fixed); if (fixed && (id === 'acanthamoeba' || id === 'acrobeloides' || id === 'streptomyces')) brightfield(fixed.pos.distanceTo(fixed.look)); showCard(s, { narration: false, holdMs: 600000 }); scope.show(id, s.title ?? s.nameJa); };
   const bar = document.createElement('div'); bar.className = 's2-meet';
   bar.innerHTML = '<b>出会う</b>' + IDS.map((id) => `<button class="btn" data-id="${id}">${(SPECIES[id]?.nameJa ?? id).replace(/（.*?）/g, '')}</button>`).join('') + '<button class="btn" data-id="">道にもどる</button>';
-  bar.addEventListener('click', (e) => { const id = (e.target as HTMLElement).closest('button')?.dataset.id; if (id === undefined) return; if (id) meet(id); else { fixed = null; setView(null); hideCard(); scope.hide?.(); } });
+  bar.addEventListener('click', (e) => { const id = (e.target as HTMLElement).closest('button')?.dataset.id; if (id === undefined) return; if (id) meet(id); else { meetOn = false; fixed = null; setView(null); hideCard(); scope.hide?.(); } });
   document.body.appendChild(bar);
   // 墨汁の実験（2026-12-03）：根の先が見える所へ寄って、墨の粒を 2 秒かけて広げる。粘液が、粒のない透明な層として浮かび上がる
   let inkT = Q.get('ink') !== null ? 1 : 0, inkV = 0, inkView: { pos: THREE.Vector3; look: THREE.Vector3 } | null = null; const inkBtn = $('ink'), inkNote = $('inkNote');
-  const setInk = (on: boolean) => { if (on && scanOn) setScan(false); inkT = on ? 1 : 0; inkBtn.textContent = on ? '墨汁をぬく' : '墨汁（ぼくじゅう）を入れる'; inkBtn.setAttribute('aria-pressed', String(on)); inkNote.hidden = !on; if (on) { hideCard(); scope.hide?.(); fixed = spotOf('root-mucilage'); inkView = fixed; setView(fixed); } };
+  const setInk = (on: boolean) => { if (on && scanOn) setScan(false); inkT = on ? 1 : 0; inkBtn.textContent = on ? '墨汁をぬく' : '墨汁（ぼくじゅう）を入れる'; inkBtn.setAttribute('aria-pressed', String(on)); inkNote.hidden = !on; if (on) { meetOn = false; hideCard(); scope.hide?.(); fixed = spotOf('root-mucilage'); inkView = fixed; setView(fixed); } };
   inkBtn.addEventListener('click', () => setInk(inkT === 0));
   // スキャン：養分の流れ（GDD 10.2。スキャン中だけ、スーツの画面の表示として見える）
   let scanOn = false, sugarN = 0, zoneT = Q.get('grown') !== null ? 1 : 0; if (zoneT) st.root.setZone(1); const mP = $('mP'), mN = $('mN'), mDone = $('mDone'); const scanBtn = $('scan'), scanNote = $('scanNote');
-  const setScan = (on: boolean) => { scanOn = on; st.flows.set(on); scanBtn.textContent = on ? 'スキャンを止める' : 'スキャン（養分の流れ）'; scanBtn.setAttribute('aria-pressed', String(on)); scanNote.hidden = !on; if (on) { if (inkT) setInk(false); hideCard(); scope.hide?.(); const c = st.flows.center(); let u0 = 0.45; if (c) { let bd = 1e9; for (let k = 0; k <= 40; k++) { const d = st.root.curve.getPointAt(k / 40).distanceTo(c); if (d < bd) { bd = d; u0 = k / 40; } } } fixed = { ...st.root.viewFrom(u0, 75), fog: 0.005, clear: 14 }; setView(fixed); } };
+  const setScan = (on: boolean) => { scanOn = on; st.flows.set(on); scanBtn.textContent = on ? 'スキャンを止める' : 'スキャン（養分の流れ）'; scanBtn.setAttribute('aria-pressed', String(on)); scanNote.hidden = !on; if (on) { if (inkT) setInk(false); meetOn = false; hideCard(); scope.hide?.(); const c = st.flows.center(); let u0 = 0.45; if (c) { let bd = 1e9; for (let k = 0; k <= 40; k++) { const d = st.root.curve.getPointAt(k / 40).distanceTo(c); if (d < bd) { bd = d; u0 = k / 40; } } } fixed = { ...st.root.viewFrom(u0, 75), fog: 0.005, clear: 14 }; setView(fixed); } };
   scanBtn.addEventListener('click', () => setScan(!scanOn));
   // 区域 2：乾いた所に水をまく（GDD 10.3.1 の (3)。自由に動ける操作は後で。いまは印をタップ）
   let waterOn = false, wetN = 0; const waterBtn = $('water'), waterNote = $('waterNote');
@@ -102,7 +103,7 @@ async function main() {
     el.addEventListener('click', () => { if (st.wetAt(world.cellCenter(c)) >= 0) { wetN++; el.textContent = '水がつながった'; el.classList.add('done'); } }); return { c, el }; });
   const pv = new THREE.Vector3();
   const placeMarks = () => { for (const m of dryMarks) { pv.copy(world.cellCenter(m.c)).project(camera); const vis = waterOn && pv.z < 1 && Math.abs(pv.x) < 1 && Math.abs(pv.y) < 1; m.el.hidden = !vis; if (vis) { m.el.style.left = `${(pv.x * 0.5 + 0.5) * innerWidth}px`; m.el.style.top = `${(-pv.y * 0.5 + 0.5) * innerHeight}px`; } } };
-  const setWater = (on: boolean) => { waterOn = on; waterBtn.textContent = on ? '水まきをやめる' : '水をまく'; waterBtn.setAttribute('aria-pressed', String(on)); waterNote.hidden = !on; if (on) { if (scanOn) setScan(false); if (inkT) setInk(false); hideCard(); scope.hide?.(); const ctr = new THREE.Vector3(); dryMarks.forEach((m) => ctr.add(world.cellCenter(m.c))); ctr.divideScalar(Math.max(1, dryMarks.length)); fixed = { pos: ctr.clone().add(new THREE.Vector3(0, 45, 75)), look: ctr, fog: 0.004, clear: 12 }; setView(fixed); } placeMarks(); };
+  const setWater = (on: boolean) => { waterOn = on; waterBtn.textContent = on ? '水まきをやめる' : '水をまく'; waterBtn.setAttribute('aria-pressed', String(on)); waterNote.hidden = !on; if (on) { if (scanOn) setScan(false); if (inkT) setInk(false); meetOn = false; hideCard(); scope.hide?.(); const ctr = new THREE.Vector3(); dryMarks.forEach((m) => ctr.add(world.cellCenter(m.c))); ctr.divideScalar(Math.max(1, dryMarks.length)); fixed = { pos: ctr.clone().add(new THREE.Vector3(0, 45, 75)), look: ctr, fog: 0.004, clear: 12 }; setView(fixed); } placeMarks(); };
   waterBtn.hidden = st.zone !== 2; waterBtn.addEventListener('click', () => setWater(!waterOn));
   // スキャン中に画面をタップすると、そこに糖のしずくを置ける（根の先から糖がもれ出るのと同じ。細菌が糖からグルコン酸を作り、リンを溶かす）
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -121,7 +122,7 @@ async function main() {
   const controls = makeFreeControls(camera, canvas, world.colliders, $('stick')); controls.enabled = false; W.__controls = controls;
   let free = false, wasFixed = false; const freeBtn = $('free');
   const syncLook = () => { const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); controls.yaw = e.y; controls.pitch = e.x; };
-  const setFree = (on: boolean) => { free = on; controls.enabled = on; freeBtn.textContent = on ? '自動で巡る' : '自分で動く'; freeBtn.setAttribute('aria-pressed', String(on)); if (on) { if (inkT) setInk(false); if (scanOn) setScan(false); if (waterOn) setWater(false); fixed = null; setView(null); hideCard(); scope.hide?.(); syncLook(); } };
+  const setFree = (on: boolean) => { free = on; controls.enabled = on; freeBtn.textContent = on ? '自動で巡る' : '自分で動く'; freeBtn.setAttribute('aria-pressed', String(on)); if (on) { if (inkT) setInk(false); if (scanOn) setScan(false); if (waterOn) setWater(false); meetOn = false; fixed = null; setView(null); hideCard(); scope.hide?.(); syncLook(); } };
   freeBtn.addEventListener('click', () => setFree(!free));
   await renderer.compileAsync(scene, camera);
   let last = 0, frames = 0, tu = 0.02;
@@ -130,6 +131,9 @@ async function main() {
     if (Math.abs(inkT - inkV) > 0.001) { inkV += Math.sign(inkT - inkV) * Math.min(Math.abs(inkT - inkV), dt * 0.5); st.root.setInk(inkV, inkView ?? undefined); }
     if (Math.abs(target - cur) > 0.002) { cur += Math.sign(target - cur) * Math.min(Math.abs(target - cur), dt * 0.12); st.setWetAll(cur); }
     if (fixed?.track) { const t = fixed.track(); if (t) { fixed.pos.copy(t.pos); fixed.look.copy(t.look); trackT += dt; if (trackT > 0.5 && t.clear) { trackT = 0; hide(t.pos, t.cutTo ?? t.look, t.clear); } } }
+    // 2026-12-08：出会う場面では、左の紹介カードと右の写真のあいだの空き（少し左寄り）に生き物を映す（横長の画面だけ）
+    const shift = meetOn && fixed && !dbg && innerWidth > innerHeight * 1.2;
+    if (shift) camera.setViewOffset(innerWidth, innerHeight, innerWidth * 0.04, 0, innerWidth, innerHeight); else if (camera.view?.enabled) camera.clearViewOffset();
     if (fixed && !dbg) { camera.position.lerp(fixed.pos, Math.min(1, dt * 2.5 + (frames < 4 ? 1 : 0))); camera.lookAt(fixed.look); }
     else if (dbg) { const v = dbg.split(',').map(Number); camera.position.set(v[0], v[1], v[2]); camera.lookAt(v[3], v[4], v[5]); }
     else if (free) { if (wasFixed) syncLook(); controls.enabled = true; controls.water = world.grid.cells[world.cellAt(camera.position)]?.water ?? 0; controls.update(dt); }
