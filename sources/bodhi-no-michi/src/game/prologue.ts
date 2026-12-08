@@ -243,8 +243,18 @@ export class Prologue {
 
   protected wait(sec: number): Promise<void> { const end = this.time + sec; return new Promise(res => { const tick = () => (this.time >= end ? res() : requestAnimationFrame(tick)); tick(); }); }
 
+  /** 場面のカメラが尊格の体の中に入らないように、体の外（半径 4、腰布の広がりも含めて）へ押し出す。蓮が尊格のすぐ脇で試練を終えたときなど */
+  protected clearOfDeities(v: THREE.Vector3): THREE.Vector3 {
+    for (const d of this.nio) {
+      const ex = v.x - d.h.pos.x, ez = v.z - d.h.pos.z, e = Math.hypot(ex, ez), R = 4.0;
+      if (e >= R || v.y > d.h.pos.y + 6) continue;
+      const ux = e > 1e-3 ? ex / e : 1, uz = e > 1e-3 ? ez / e : 0;
+      v.x = d.h.pos.x + ux * R; v.z = d.h.pos.z + uz * R;
+    }
+    return v;
+  }
   protected cineTo(from: [number, number, number], to: [number, number, number], lf: [number, number, number], lt: [number, number, number], dur: number): Promise<void> {
-    this.cine = { from: new THREE.Vector3(...from), to: new THREE.Vector3(...to), lf: new THREE.Vector3(...lf), lt: new THREE.Vector3(...lt), t: 0, dur };
+    this.cine = { from: this.clearOfDeities(new THREE.Vector3(...from)), to: this.clearOfDeities(new THREE.Vector3(...to)), lf: new THREE.Vector3(...lf), lt: new THREE.Vector3(...lt), t: 0, dur };
     return this.wait(dur);
   }
 
@@ -925,6 +935,12 @@ export class Prologue {
         const ax = _v2.x - A.x, az = _v2.z - A.z, L = Math.hypot(ax, az) || 1;
         _v2.x += (-az / L) * this.dodgeCam * -3.2; _v2.z += (ax / L) * this.dodgeCam * -3.2; _v2.y += Math.abs(this.dodgeCam) * 2.4;
       }
+    }
+    // カメラが尊格の体そのものに重なったら（蓮が二尊のあいだに入ったときなど）、体の外へ押し出して少し上げる
+    for (const d of this.nio) {
+      if (!d.active) continue;
+      const ex = _v2.x - d.h.pos.x, ez = _v2.z - d.h.pos.z, e = Math.hypot(ex, ez), R = 2.8;
+      if (e < R) { const ux = e > 1e-3 ? ex / e : Math.sin(this.camYaw), uz = e > 1e-3 ? ez / e : Math.cos(this.camYaw); _v2.x = d.h.pos.x + ux * R; _v2.z = d.h.pos.z + uz * R; _v2.y += (R - e) * 0.9; }
     }
     if (!this.camInit) { this.camPos.copy(_v2); this.camLook.copy(_v); this.camInit = true; }
     const k = 1 - Math.exp(-7 * dt);
