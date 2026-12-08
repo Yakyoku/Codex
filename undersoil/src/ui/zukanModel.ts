@@ -217,16 +217,17 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // ばね形の細胞（太さ 0.3µm の帯を 5 回巻いた長さ 約 1.3µm）が寄り集まったかたまり。ステージ2 の形と同じ値
     // 2026-12-08：写真（しわのある、少し曲がった短い棒）と食いちがって「ばね・パスタ」に見えると言われたので、巻きの軸をゆるく曲げ、巻きの少ない短い細胞もまぜる（資料：短い曲がった棒から長いらせんまで、形に幅がある。Sanders et al. 2019、Tomiyama et al. 2001）
     // 2026-12-08（7回目の採点）：まだ「輪を積んだばね・フジッリ」に見えると言われたので作り直す。1 本の帯を、すき間がないほど固く巻いた（巻きの間隔＝帯の太さ）「少し曲がった、しわのある短い棒」にする。つやを消し、数も 3 個にへらす
+    // 2026-12-08（13回目の採点：まだ「くしゃくしゃの饅頭」と言われた。細くして（長さが幅の約 4 倍）、らせんに沿った規則的なうね（6 巻き）にし、でたらめなしわをやめた。軸のらせんもやめて、ゆるく弓なりに曲げるだけにした）
     // 2026-12-08（11回目の採点：しわがでたらめな凸凹に見えると言われ、しわを弱め、3.5 巻きの浅いらせんの溝を少しだけ重ねた。溝を深くすると、くびれた「つながった泡」に見えたのでやめた。両端はなめらかな半球）
     // 2026-12-08（10回目の採点）：芯に巻いた帯が「円柱にロープを巻いた」ように見えると言われた。帯をやめ、体そのものを太い棒にして、ゆるいらせん（1.5 巻き）に少し曲げ、表面に細かいしわ（でこぼこ）をつける。SEM 写真の「しわのある短い棒」の見え方に合わせる
     const pts: THREE.Vector3[] = []; const len = 1.6, turns = 1.5;
-    for (let i = 0; i <= 60; i++) { const t = i / 60, a = t * turns * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * 0.06 + 0.12 * Math.sin(t * Math.PI), Math.sin(a) * 0.06, t * len - len / 2)); }
-    const curve = new THREE.CatmullRomCurve3(pts), SEG = 200, RAD = 48, geo = new THREE.TubeGeometry(curve, SEG, 0.27, RAD, false);
+    for (let i = 0; i <= 60; i++) { const t = i / 60, a = t * turns * Math.PI * 2; pts.push(new THREE.Vector3(0.1 * Math.sin(t * Math.PI), 0, t * len - len / 2)); }
+    const curve = new THREE.CatmullRomCurve3(pts), SEG = 200, RAD = 48, geo = new THREE.TubeGeometry(curve, SEG, 0.21, RAD, false);
     { const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, P = new THREE.Vector3(), n = new THREE.Vector3(), L = curve.getLength();
-      for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, Math.min(u, 1 - u) * L / 0.27), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
+      for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, Math.min(u, 1 - u) * L / 0.21), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
         for (let j = 0; j <= RAD; j++) { const k = i * (RAD + 1) + j; n.fromBufferAttribute(na, k); const ang = (j / RAD) * Math.PI * 2;
-          const gr = 0.5 + 0.5 * Math.cos(ang - u * 3.5 * Math.PI * 2), w = (-0.018 * gr ** 4 + 0.009 * Math.sin(u * 60 + ang * 3) + 0.006 * Math.sin(u * 110 - ang * 5 + 1.3)) * e * e;
-          pa.setXYZ(k, P.x + n.x * (0.27 + w) * prof, P.y + n.y * (0.27 + w) * prof, P.z + n.z * (0.27 + w) * prof); } }
+          const gr = 0.5 + 0.5 * Math.cos(ang - u * 6 * Math.PI * 2), w = (0.022 * gr ** 3 - 0.012 + 0.003 * Math.sin(u * 90 + ang * 4)) * e * e;
+          pa.setXYZ(k, P.x + n.x * (0.21 + w) * prof, P.y + n.y * (0.21 + w) * prof, P.z + n.z * (0.21 + w) * prof); } }
       geo.computeVertexNormals(); }
     const m = physical(0xa9c6d2, { roughness: 0.8, sheen: 0.5 });
     const c = new THREE.Mesh(geo, m); c.rotation.set(0.35, Math.PI / 2, 0.15); g.add(c);
