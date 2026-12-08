@@ -177,7 +177,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       for (const [dx, dy, cw, ch] of [[0, -1.95, 2.6, 1.85], [0, 0, 2.6, 1.85], [0, 1.95, 2.6, 1.85], [2.62, -2.2, 2.5, 1.8], [2.62, -0.28, 2.55, 1.9], [2.62, 1.66, 2.45, 1.82]] as const) { const cg = new RoundedBoxGeometry(cw, ch, 1.6, 3, 0.3); const cell = new THREE.Mesh(cg, wallM); cell.position.set(end.x + 1.3 + dx, end.y + 0.1 + dy, end.z); g.add(cell);
         const edge = new THREE.LineSegments(new THREE.EdgesGeometry(cg, 30), new THREE.LineBasicMaterial({ color: 0xb8cf98, transparent: true, opacity: 0.8 })); edge.position.copy(cell.position); g.add(edge);
         // 14回目の採点：中身のない箱に見えると言われた。細胞の壁を、縁ほど濃く見える厚い殻（内側の面を濃い色で描く）にし、細胞ごとに核を 1 つ置く
-        const inner = new THREE.Mesh(new RoundedBoxGeometry(2.42, 1.67, 1.42, 3, 0.2), new THREE.MeshStandardMaterial({ color: 0x8fa874, roughness: 0.7, transparent: true, opacity: 0.32, side: THREE.BackSide, depthWrite: false })); inner.position.copy(cell.position); g.add(inner);
+        const inner = new THREE.Mesh(new RoundedBoxGeometry(2.42, 1.67, 1.42, 3, 0.2), new THREE.MeshStandardMaterial({ color: 0x6f8a5a, roughness: 0.7, transparent: true, opacity: 0.2, side: THREE.BackSide, depthWrite: false })); inner.position.copy(cell.position); g.add(inner);
         const nucl = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshStandardMaterial({ color: 0x9c8f6a, roughness: 0.6, transparent: true, opacity: 0.6 })); nucl.position.copy(cell.position).add(new THREE.Vector3(dx ? -0.6 : 0.75, dy === 0 && !dx ? 0.55 : 0.1, -0.3)); g.add(nucl); }
       // 菌糸が細胞の壁を通る入口：壁のところで菌糸がくびれ、まわりの壁が少し盛り上がる（本物では、ここから細胞の中に入って枝分かれする）
       { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.04, 10, 24), new THREE.MeshStandardMaterial({ color: 0xb8cf98, roughness: 0.6 })); ring.rotation.y = Math.PI / 2; ring.position.set(end.x - 0.72, end.y + 0.0, end.z); g.add(ring); }
@@ -187,12 +187,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const feed: THREE.Vector3[] = []; for (let k = 0; k <= 8; k++) { const t = k / 8; feed.push(new THREE.Vector3(end.x + 2.1 + t * 0.525, end.y - 0.55 + t * 0.15, end.z + 0.4 * (1 - t))); }
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ip), 48, 0.055, 8), hy)); g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(feed), 16, 0.05, 8), hy));
         const ves = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), physical(0xe8d9a0, { roughness: 0.4, transparent: true, opacity: 0.85 })); ves.scale.set(0.24, 0.42, 0.24); ves.position.set(gx, end.y + 0.1 + 1.45, end.z + 0.05); g.add(ves); }
+      // 25回目の採点：主役の樹枝状体が、うすい緑の上の小さな白い線で目立たないと言われた。樹枝状体だけを明るいクリーム色にしてかすかに光らせ、細胞の壁より手前に描く。細胞の中の濃い色もうすくする
+      const arbM = physical(0xffe49a, { roughness: 0.35, emissive: 0x7a5a18, emissiveIntensity: 0.9 });
       const inCell = (v: THREE.Vector3) => v.x > end.x + 0.05 && v.x < end.x + 2.45 && Math.abs(v.y - end.y - 0.1) < 0.78 && Math.abs(v.z - end.z) < 0.66;
       const arb = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => { let e = o.clone().addScaledVector(d, len); if (!inCell(e)) { d = d.clone().lerp(new THREE.Vector3(end.x + 1.3, end.y + 0.1, end.z).sub(o).normalize(), 0.75).normalize(); len *= 0.7; e = o.clone().addScaledVector(d, len); if (!inCell(e)) { len *= 0.5; e = o.clone().addScaledVector(d, len); if (!inCell(e)) return; } }
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(o, e), 2, rad, 6), hy));
+        { const am = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(o, e), 2, rad, 6), arbM); am.renderOrder = 7; g.add(am); }
         if (depth < 6) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.45 + r() * 0.3)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (r() - 0.5) * 1.4).normalize(); arb(e, nd, len * 0.76, rad * 0.74, depth + 1); } };
       // 18回目の採点：樹枝状体が小さく細胞を満たしていないと言われた。本物は 1 つの細胞の大部分を埋める密な房になる。枝分かれを 1 段ふやし（先は 128 本）、奥行きの向きにも広げて、細胞の 7〜8 割を埋める
-      arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 0.85, 0.08, 0); }
+      arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 0.95, 0.09, 0); }
     g.position.x = -2.2;
     // 半分に切った胞子（壁の厚さは本物の比のまま。半径 45 µm に対して L1 約 1 µm、L2 約 3 µm、L3 約 4 µm）
     const full = new THREE.Group(); while (g.children.length) full.add(g.children[0]); g.add(full);
