@@ -36,7 +36,8 @@ export class WeakSpot {
     this.justHit = false;
     // 光が当たっている閉塞点（7µm 以内）を探す
     let target: Plug | null = null;
-    if (firing) { let bd = 7 * this.scale; for (const pl of plugs) { if (pl.cleared) continue; const d = Math.hypot(pl.p.x - hit.x, pl.p.z - hit.z); if (d < bd) { bd = d; target = pl; } } }
+    if (firing) { let bd = 7;   // 閉塞点がほぐれる範囲（各区域の heal と同じ 7µm。VR の縮尺 scale には合わせない）
+      for (const pl of plugs) { if (pl.cleared) continue; const d = Math.hypot(pl.p.x - hit.x, pl.p.z - hit.z); if (d < bd) { bd = d; target = pl; } } }
     if (target) this.toward = Math.atan2(camera.position.z - target.p.z, camera.position.x - target.p.x);
     if (target !== this.plug) { this.plug = target; this.placed = false; }
     if (this.plug && !this.placed) this.place(floorHeight);
