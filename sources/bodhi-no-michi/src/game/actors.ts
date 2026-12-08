@@ -472,9 +472,13 @@ function hankaGeo(src: THREE.BufferGeometry, seatY: number): THREE.BufferGeometr
     if (y > 1.08 || skin(i) || Math.abs(x) > 0.36) continue;
     const t = sm(1.02, 0.9, y);                    // 腰帯のすぐ下は脚との境をなだらかに
     const u = Math.min(1, Math.max(0, (hipY - y) / (hipY - hem)));   // 腰 0 → 裾 1
-    const spread = 1 + 0.75 * u * u;               // 裾ほど広がって腰掛けを覆う
-    const ys = seatY + (y - hipY) * k + drop;      // 腰が下がったあとに、腰掛けの上から床まで届く高さ
-    pa[i * 3] = x + (x * spread - x) * t; pa[i * 3 + 2] = z + ((0.0 + (z - 0.0) * spread - 0.06 * u) - z) * t; pa[i * 3 + 1] = y + (ys - y) * t;
+    // 腰から腰掛けの縁（半径 0.47）まで布が横に広がって座面を覆い、縁から下は縦の襞をつけて落ちる。裾は波打つ
+    const cz = -0.06, dx = x, dz = z - cz, r0 = Math.hypot(dx, dz) || 1e-4, ang = Math.atan2(dz, dx);
+    const over = sm(0.0, 0.32, u), fall = sm(0.3, 1.0, u);
+    const R = r0 + (0.47 - r0) * over + 0.035 * fall + (0.012 + 0.022 * fall) * Math.sin(ang * 13) * over;
+    const ys = seatY + (y - hipY) * k + drop - over * 0.05 + 0.035 * u * u * Math.sin(ang * 6 + 0.7);
+    const nx = dx / r0 * R, nz = cz + dz / r0 * R;
+    pa[i * 3] = x + (nx - x) * t; pa[i * 3 + 2] = z + (nz - z) * t; pa[i * 3 + 1] = y + (ys - y) * t;
     for (let j = 0; j < 4; j++) sw[i * 4 + j] *= 1 - t;
     let m = 0; for (let j = 1; j < 4; j++) if (sw[i * 4 + j] < sw[i * 4 + m]) m = j;
     si[i * 4 + m] = 0; sw[i * 4 + m] += t;          // 骨 0 = 腰
