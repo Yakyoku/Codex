@@ -326,15 +326,17 @@ async function main() {
     //   VR 酔い②（2026-12-08）：床の凸凹をそのまま追うと、歩くだけで視界が上下に揺れていた（視細胞の区域で上下の速さ 最大 1.9m/秒相当）。
     //   足もとのまわり（半径 2.2m 相当）の床の高さをならした値を目指し、ばねのように穏やかに追う（上下の速さは 0.4m/秒相当まで）。
     //   床より下がりすぎるとき（急な上り）は、遅れに応じて追う速さを上げる（急に止めると、かえって揺れる）。
-    //   絨毛の区域だけは、背の高い絨毛の山をならすと遅れが大きく、かえって揺れが増えたので、これまでの追い方のまま（scripts は Docs の記録を参照）
+    //   絨毛の区域は、背の高い絨毛の山をならすと遅れが大きく、かえって揺れが増えたので、足もとだけを追う（下の VR 酔い⑥）
     const fx0 = rig.position.x, fz0 = rig.position.z, fh = stage.floorHeight(fx0, fz0), R = 2.2 * K; let fs = fh * 2, fw = 2;
-    if (M.id === 'villi') { rigF = rigF === null ? fh : rigF + (fh - rigF) * Math.min(1, dt * 6); rigVY = 0; }
-    else {
-      for (const [ox, oz, ww] of FLOOR_TAPS) { fs += stage.floorHeight(fx0 + ox * R, fz0 + oz * R) * ww; fw += ww; }
-      const wantF = Math.max(fs / fw, fh - 0.6 * K);   // 泳いだ高さ（alt）はならさず、床の分だけをならす（上下に泳ぐ速さは変えない）
+    // VR 酔い⑥（2026-12-08）：絨毛はまわりをならさず足もとの高さだけを、ばねで穏やかに追う（下がってよい量は 0.9）。
+    //   scripts/measure-vr-bob.mjs と同じ式で測ると、上下の加速度は 0.58 → 0.39（約3分の1減る）
+    const villi = M.id === 'villi', LIM = 0.6 * K;
+    {
+      if (!villi) for (const [ox, oz, ww] of FLOOR_TAPS) { fs += stage.floorHeight(fx0 + ox * R, fz0 + oz * R) * ww; fw += ww; }
+      const wantF = Math.max(fs / fw, fh - LIM);   // 泳いだ高さ（alt）はならさず、床の分だけをならす（上下に泳ぐ速さは変えない）
       if (rigF === null || Math.abs(wantF - rigF) > 6 * K) { rigF = wantF; rigVY = 0; }   // 区域の始めや大きな飛びは、すぐ合わせる
-      else { const k = 3.0, lag = Math.max(0, fh - rigF) / (0.6 * K), cap = 0.4 * K * (1 + 6 * Math.max(0, lag - 0.4));
-        rigVY = Math.max(-cap, Math.min(cap, rigVY + (k * k * (wantF - rigF) - 2 * k * rigVY) * dt)); rigF = Math.max(rigF + rigVY * dt, fh - 1.2 * K); }
+      else { const k = 3.0, lag = Math.max(0, fh - rigF) / LIM, cap = 0.4 * K * (1 + 6 * Math.max(0, lag - 0.4));
+        rigVY = Math.max(-cap, Math.min(cap, rigVY + (k * k * (wantF - rigF) - 2 * k * rigVY) * dt)); rigF = Math.max(rigF + rigVY * dt, fh - 2 * LIM); }
     }
     rig.position.y = rigF + alt + eyeLift() * K;
     vigMat.opacity += (Math.min(1, (vel.length() + swimV.length()) / (tuning.vr.moveSpeed * K)) * vigMax() - vigMat.opacity) * Math.min(1, dt * 6);
