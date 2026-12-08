@@ -297,6 +297,36 @@ function dainichiAttire(h: Humanoid): void {
     const t = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.01, 6, 24).rotateY(Math.PI / 2), gold); t.position.set(sx * 0.36, 1.63, 0.01); put(t, b);
   }
 }
+/**
+ * 阿弥陀の衲衣（のうえ）：両肩を覆って胸から腰までを包む衣（通肩）と、二の腕・前腕の袖。
+ * 造形の体の幅と厚みを測った値に少し余裕を足した楕円の輪を重ねて作り、胸・腕の骨に付ける
+ */
+function amidaRobe(h: Humanoid): void {
+  const robe = wcMaterial({ tint: 0xb4643e, noiseScale: 1.4, bands: [0.38, 0.7], dens: [1.45, 1.0, 0.5], mottle: 0.6, grain: 0.35, dry: 0.2, line: 0.9, rim: 0.6, emph: 1, side: THREE.DoubleSide });
+  const root = h.rig.root; root.updateMatrixWorld(true);
+  const put = (o: THREE.Object3D, bone: Parameters<typeof h.rig.b>[0]): void => { root.add(o); o.updateMatrixWorld(true); h.rig.b(bone).attach(o); };
+  // 胴：[高さ, 横の半幅, 前, 後ろ]（体の寸法 + 余裕 0.03）。首まわりは丸く、裾は腰の下まで
+  const prof: [number, number, number, number][] = [[1.7, 0.11, 0.1, -0.08], [1.67, 0.19, 0.15, -0.12], [1.635, 0.25, 0.16, -0.135], [1.58, 0.28, 0.18, -0.145], [1.5, 0.285, 0.21, -0.155], [1.4, 0.275, 0.22, -0.14], [1.3, 0.235, 0.215, -0.125], [1.2, 0.225, 0.225, -0.13], [1.1, 0.255, 0.225, -0.165], [0.95, 0.28, 0.24, -0.185], [0.8, 0.3, 0.26, -0.2]];
+  const N = 40, pos: number[] = [], idx: number[] = [];
+  prof.forEach(([y, rx, zf, zb], r) => {
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), z = sn > 0 ? zf * sn : -zb * sn;
+      // 衣の襞：前と裾に、縦のゆるい波
+      const fold = (r > 3 ? 0.006 + (r - 3) * 0.003 : 0) * Math.sin(a * 9 + r * 0.4);
+      pos.push(c * (rx + fold), y, 0.035 + z + (sn > 0 ? fold : 0));
+      if (r > 0 && i < N) { const p0 = (r - 1) * (N + 1) + i, p1 = p0 + N + 1; idx.push(p0, p1, p0 + 1, p0 + 1, p1, p1 + 1); }
+    }
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  put(new THREE.Mesh(g, robe), 'chest');
+  // 袖：二の腕は細く、前腕は手首へ向けて広がり、下へ垂れる（袂）
+  for (const sx of [1, -1] as const) {
+    const up = new THREE.CylinderGeometry(0.08, 0.095, 0.4, 20, 1, true).rotateZ(Math.PI / 2); up.scale(1, 1.05, 1.1); up.translate(sx * 0.39, 1.603, -0.04);
+    put(new THREE.Mesh(up, robe), sx > 0 ? 'armL' : 'armR');
+    const lo = new THREE.CylinderGeometry(sx > 0 ? 0.13 : 0.09, sx > 0 ? 0.09 : 0.13, 0.26, 20, 1, true).rotateZ(Math.PI / 2); lo.scale(1, 1.35, 1.05); lo.translate(sx * 0.71, 1.585, -0.045);
+    put(new THREE.Mesh(lo, robe), sx > 0 ? 'foreL' : 'foreR');
+  }
+}
 /** 造形を金の身色に染め直す（色の濃淡と衣の差は残す）。遠景用の軽い造形も同じ色を使う */
 function goldBody(src: THREE.BufferGeometry): THREE.BufferGeometry {
   const g = src.clone(), c = g.getAttribute('color') as THREE.BufferAttribute, a = c.array as Uint8Array;
@@ -344,6 +374,7 @@ export async function createBodhi(kind: BodhiKind): Promise<Bodhi> {
   };
   let halo: THREE.Group | null = null;
   if (kind === 'dainichi') dainichiAttire(h);
+  if (kind === 'amida') amidaRobe(h);
   if (kind === 'dainichi') {
     // 大日の光背：頭光（二重の輪）と、全身を包む大きな身光（舟形ではなく円）。光の筋は 32 本
     halo = new THREE.Group();
