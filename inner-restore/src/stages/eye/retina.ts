@@ -340,6 +340,25 @@ export async function buildRetina(renderer: THREE.WebGPURenderer, tier: Tier, op
       cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), sun.position.clone().multiplyScalar(-1).normalize()); cone.renderOrder = 2; scene.add(cone);
     }
   }
+  // 入口の道しるべ：泳いで降りる間だけ、着地する所へ届く瞳の光の柱を見せる（オペレーターの「光の柱をたどって」が画面で分かるように。
+  //   遊びやすさ③：これまでの光の筋はごく淡く、性能の高い端末だけだった）。着地すると、ゆっくり消える
+  const uEntry = uniform(opts.entrance ? 1 : 0); let landed = !opts.entrance;
+  if (opts.entrance) {
+    // 柱は潜行士の真下だとカメラから見えないので、進む向き（区域の中ほど）へ 12µm 先に立てる
+    const LX = -46, LZ = 6, fy0 = floorHeight(LX, LZ), H = 40;
+    const pg = new THREE.CylinderGeometry(2.6, 5.5, H, 40, 1, true); pg.translate(0, H / 2, 0);
+    const pmat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    const facing = pow(saturate(dot(normalView, positionViewDirection).abs()), 3.2);
+    const flow = sin(uv().y.mul(18).add(u.time.mul(1.6))).mul(0.18).add(0.82);   // 上から下へ流れる光のゆらぎ
+    pmat.colorNode = color(0xfff3dc); pmat.opacityNode = facing.mul(flow).mul(smoothstep(0.0, 0.12, uv().y)).mul(smoothstep(1.0, 0.55, uv().y).mul(0.6).add(0.4)).mul(uEntry).mul(0.36);
+    const pillar = new THREE.Mesh(pg, pmat); pillar.position.set(LX, fy0, LZ); pillar.renderOrder = 3; pillar.frustumCulled = false; scene.add(pillar);
+    // 着地する所の光の輪
+    const rg = new THREE.RingGeometry(3.2, 6.2, 48); rg.rotateX(-Math.PI / 2);
+    const rmat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    const rr = uv().x.sub(0.5).mul(2);   // RingGeometry の uv は面の位置そのもの
+    rmat.colorNode = color(0xffd9a8).mul(sin(u.time.mul(2.4)).mul(0.25).add(0.75)).mul(uEntry).mul(0.9).mul(smoothstep(1.0, 0.7, length(vec2(rr, uv().y.sub(0.5).mul(2)))));
+    const ring = new THREE.Mesh(rg, rmat); ring.position.set(LX, fy0 + 0.15, LZ); ring.renderOrder = 3; scene.add(ring);
+  }
   const NEAR = 18; let nearMotes: (cam: THREE.Vector3) => void = () => {};
   // ---- 硝子体：コラーゲンの細い線維（太さ 10〜20nm。この縮尺では糸のように見える）と、ただよう微粒子 ----
   {
@@ -391,6 +410,7 @@ export async function buildRetina(renderer: THREE.WebGPURenderer, tier: Tier, op
     meta: RETINA_META, scene, health, size: [W, D], u, floorHeight, sun, cores, progress,
     // 入口：硝子体の高い所から、瞳の光の柱をたどって泳いで降りる
     // 向き：区域の中ほど（＋x）を向いて始める（以前は外の縁を向いていて、前へ進むとすぐ端で止まった）
+    setDiver(p: THREE.Vector3) { if (!landed && p.y - floorHeight(p.x, p.z) < 0.4) landed = true; const want = landed ? 0 : 1; uEntry.value += (want - (uEntry.value as number)) * 0.025; },
     start: { pos: new THREE.Vector3(-58, opts.entrance ? floorHeight(-58, 6) + 20 : 0, 6), yaw: Math.atan2(58, -6), swimming: !!opts.entrance },
     causeAt(x, z) { const near = vDist(x, z) < 9; return near ? { short: '毛細血管の閉塞', cause: '赤血球が止まって詰まり、この先へ血が届いていません' } : { short: '虚血（血が届かない）', cause: '近くの血管が止まり、酸素が届かず濁っています' }; },
     encounters(pos, t, walked) {
