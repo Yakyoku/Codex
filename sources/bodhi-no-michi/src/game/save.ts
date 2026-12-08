@@ -62,6 +62,7 @@ function merge(raw: unknown): SaveData {
       ? [...new Set(r.cleared.filter((x): x is number => typeof x === 'number' && Number.isFinite(x)))]
       : [],
     virtues: strings(r.virtues),
+    ...(Array.isArray(r.carried) ? { carried: strings(r.carried) } : {}),
     zukan: strings(r.zukan),
     settings: mergeSettings(r.settings),
   };

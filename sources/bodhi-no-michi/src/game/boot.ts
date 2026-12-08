@@ -28,7 +28,13 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
     autoQ = ql === 'auto'; stage.resize();
   };
   let autoQ = true;
-  const ctx = () => ui.setContext({ settings: save.settings, zukan: save.zukan, virtues: save.virtues, reached: save.chapter });
+  // 新しく授かった徳は、持ち枠が空いていればそのまま持っていく
+  const gain = (v: string) => {
+    save.virtues.push(v);
+    const max = save.virtues.includes('ichinyo') ? 4 : 3;
+    if (save.carried && v !== 'ichinyo' && v !== 'jodo' && save.carried.length < max) save.carried.push(v);
+  };
+  const ctx = () => ui.setContext({ settings: save.settings, zukan: save.zukan, virtues: save.virtues, carried: save.carried, reached: save.chapter });
 
   const ui = createUI(uiRoot, {
     onFirstGesture: () => { void audio.unlock().then(() => { if (scr === 'title') audio.playChapter('title'); }); },
@@ -51,6 +57,7 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
       else if (a === 'title') location.reload();
     },
     // 章ごとにゲームの作りが違うので、いま読み込んでいる章と違えば読み込み直す
+    onCarry: ids => { save.carried = ids; writeSave(save); },
     onChapterSelect: ch => { const cur = +(q.get('ch') ?? 0) || 0; if (ch === cur) void begin('begin'); else location.href = './' + (ch >= 1 ? `?ch=${ch}&auto=begin` : '?auto=begin'); },
     onPhotoExit: () => { game.photo = false; ui.setPhotoMode(false); scr = 'pause'; ui.showPause(); input.setEnabled(false); },
   });
@@ -67,22 +74,29 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
     onCheckpoint: id => { save.checkpoint = { chapter: 0, id }; writeSave(save); },
     onZukan: async id => { if (!save.zukan.includes(id)) { save.zukan.push(id); writeSave(save); ctx(); } audio.sfx('page'); if (!game.bot) await ui.showZukanCard(id); },
     onInka: async () => {
-      if (q.get('ch') === '8') { if (!save.virtues.includes('ichinyo')) save.virtues.push('ichinyo'); if (!save.cleared.includes(8)) save.cleared.push(8); save.chapter = Math.max(save.chapter, 9); writeSave(save); ctx(); if (!game.bot) await ui.showInka('一如', 'いちにょ', 'ばらばらに学んだものを、分けずに一つとして観る。受けることも任せることも、もとは一つ。<br>― これまでの徳が、少しずつ強く働く'); return; }
-      if (q.get('ch') === '7') { if (!save.virtues.includes('yudaneru')) save.virtues.push('yudaneru'); if (!save.cleared.includes(7)) save.cleared.push(7); save.chapter = Math.max(save.chapter, 8); writeSave(save); ctx(); if (!game.bot) await ui.showInka('委ねる', 'ゆだねる', 'すべてを自分で背負わず、信じて力を抜く。抜いた力の分だけ、流れが運んでくれる。<br>― 大きな隙に返すとき、印可が深く進む'); return; }
-      if (q.get('ch') === '6') { if (!save.virtues.includes('zenjo')) save.virtues.push('zenjo'); if (!save.cleared.includes(6)) save.cleared.push(6); save.chapter = Math.max(save.chapter, 7); writeSave(save); ctx(); if (!game.bot) await ui.showInka('禅定', 'ぜんじょう', '動きたい心を観て、動かずにいる。静かな心は、最後の一瞬に間に合う。<br>― 早く動いてしまっても、心が乱れにくくなる'); return; }
-      if (q.get('ch') === '5') { if (!save.virtues.includes('chie')) save.virtues.push('chie'); if (!save.cleared.includes(5)) save.cleared.push(5); save.chapter = Math.max(save.chapter, 6); writeSave(save); ctx(); if (!game.bot) await ui.showInka('智慧', 'ちえ', '真と幻を見分け、見分けたら迷わず動く。<br>― 同時に来る二つの技の、真の方が見えやすくなる'); return; }
-      if (q.get('ch') === '4') { if (!save.virtues.includes('fuse')) save.virtues.push('fuse'); if (!save.cleared.includes(4)) save.cleared.push(4); save.chapter = Math.max(save.chapter, 5); writeSave(save); ctx(); if (!game.bot) await ui.showInka('布施', 'ふせ', '惜しまずに与える。受け取ったものを抱えこまず、手放して渡す。<br>― 見事のたびに、心が澄みやすくなる'); return; }
-      if (q.get('ch') === '3') { if (!save.virtues.includes('shojin')) save.virtues.push('shojin'); if (!save.cleared.includes(3)) save.cleared.push(3); save.chapter = Math.max(save.chapter, 4); writeSave(save); ctx(); if (!game.bot) await ui.showInka('精進', 'しょうじん', 'たゆまず続ける。うまくいかなくても、また次の一手に向かう。<br>― 崩されても、すぐに構え直せる'); return; }
-      if (q.get('ch') === '2') { if (!save.virtues.includes('jikai')) save.virtues.push('jikai'); if (!save.cleared.includes(2)) save.cleared.push(2); save.chapter = Math.max(save.chapter, 3); writeSave(save); ctx(); if (!game.bot) await ui.showInka('持戒', 'じかい', '決めた戒めを守りぬく。守ると決めた者は、迷わずに動ける。<br>― 受けの構えが崩れにくくなる'); return; }
-      if (q.get('ch') === '1') { if (!save.virtues.includes('ninniku')) save.virtues.push('ninniku'); if (!save.cleared.includes(1)) save.cleared.push(1); save.chapter = Math.max(save.chapter, 2); writeSave(save); ctx(); if (!game.bot) await ui.showInka('忍辱', 'にんにく', '怒りに流されず、受けとめて耐える。<br>― 怒りの火が上がりにくくなる'); return; }
-      if (!save.virtues.includes('kokyu')) save.virtues.push('kokyu');
+      if (q.get('ch') === '8') { if (!save.virtues.includes('ichinyo')) gain('ichinyo'); if (!save.cleared.includes(8)) save.cleared.push(8); save.chapter = Math.max(save.chapter, 9); writeSave(save); ctx(); if (!game.bot) await ui.showInka('一如', 'いちにょ', 'ばらばらに学んだものを、分けずに一つとして観る。受けることも任せることも、もとは一つ。<br>― これまでの徳が、少しずつ強く働く'); return; }
+      if (q.get('ch') === '7') { if (!save.virtues.includes('yudaneru')) gain('yudaneru'); if (!save.cleared.includes(7)) save.cleared.push(7); save.chapter = Math.max(save.chapter, 8); writeSave(save); ctx(); if (!game.bot) await ui.showInka('委ねる', 'ゆだねる', 'すべてを自分で背負わず、信じて力を抜く。抜いた力の分だけ、流れが運んでくれる。<br>― 大きな隙に返すとき、印可が深く進む'); return; }
+      if (q.get('ch') === '6') { if (!save.virtues.includes('zenjo')) gain('zenjo'); if (!save.cleared.includes(6)) save.cleared.push(6); save.chapter = Math.max(save.chapter, 7); writeSave(save); ctx(); if (!game.bot) await ui.showInka('禅定', 'ぜんじょう', '動きたい心を観て、動かずにいる。静かな心は、最後の一瞬に間に合う。<br>― 早く動いてしまっても、心が乱れにくくなる'); return; }
+      if (q.get('ch') === '5') { if (!save.virtues.includes('chie')) gain('chie'); if (!save.cleared.includes(5)) save.cleared.push(5); save.chapter = Math.max(save.chapter, 6); writeSave(save); ctx(); if (!game.bot) await ui.showInka('智慧', 'ちえ', '真と幻を見分け、見分けたら迷わず動く。<br>― 同時に来る二つの技の、真の方が見えやすくなる'); return; }
+      if (q.get('ch') === '4') { if (!save.virtues.includes('fuse')) gain('fuse'); if (!save.cleared.includes(4)) save.cleared.push(4); save.chapter = Math.max(save.chapter, 5); writeSave(save); ctx(); if (!game.bot) await ui.showInka('布施', 'ふせ', '惜しまずに与える。受け取ったものを抱えこまず、手放して渡す。<br>― 見事のたびに、心が澄みやすくなる'); return; }
+      if (q.get('ch') === '3') { if (!save.virtues.includes('shojin')) gain('shojin'); if (!save.cleared.includes(3)) save.cleared.push(3); save.chapter = Math.max(save.chapter, 4); writeSave(save); ctx(); if (!game.bot) await ui.showInka('精進', 'しょうじん', 'たゆまず続ける。うまくいかなくても、また次の一手に向かう。<br>― 崩されても、すぐに構え直せる'); return; }
+      if (q.get('ch') === '2') { if (!save.virtues.includes('jikai')) gain('jikai'); if (!save.cleared.includes(2)) save.cleared.push(2); save.chapter = Math.max(save.chapter, 3); writeSave(save); ctx(); if (!game.bot) await ui.showInka('持戒', 'じかい', '決めた戒めを守りぬく。守ると決めた者は、迷わずに動ける。<br>― 受けの構えが崩れにくくなる'); return; }
+      if (q.get('ch') === '1') { if (!save.virtues.includes('ninniku')) gain('ninniku'); if (!save.cleared.includes(1)) save.cleared.push(1); save.chapter = Math.max(save.chapter, 2); writeSave(save); ctx(); if (!game.bot) await ui.showInka('忍辱', 'にんにく', '怒りに流されず、受けとめて耐える。<br>― 怒りの火が上がりにくくなる'); return; }
+      if (!save.virtues.includes('kokyu')) gain('kokyu');
       if (!save.cleared.includes(0)) save.cleared.push(0);
       save.chapter = Math.max(save.chapter, 1); save.checkpoint = undefined; writeSave(save); ctx();
       if (!game.bot) await ui.showInka('呼吸', 'こきゅう', '阿で開き、吽で閉じる。息が整えば、心は澄み、一手は冴える。<br>― 調息が深くなった（心と体の戻りが速くなる）');
     },
     onDone: () => { void ending(); },
     difficulty: () => save.settings.difficulty,
-    virtues: () => save.virtues,
+    virtues: () => {
+      // 持っていく徳（三つまで、一如で四つ）＋いつも身についている一如・成道
+      const always = save.virtues.filter(v => v === 'ichinyo' || v === 'jodo');
+      const pool = save.virtues.filter(v => v !== 'ichinyo' && v !== 'jodo');
+      const max = always.includes('ichinyo') ? 4 : 3;
+      const carry = (save.carried ?? pool.slice(-max)).filter(v => pool.includes(v)).slice(0, max);
+      return [...carry, ...always];
+    },
     vr: () => vrActive,
   });
 

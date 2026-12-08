@@ -55,6 +55,7 @@ export interface Settings {
 export interface SaveData {
   version: 1; chapter: number;               // 到達した章（0=序章）
   cleared: number[]; virtues: string[];      // 授かった徳の id
+  carried?: string[];                        // 持っていく徳（三つまで。一如を得ると四つ）
   zukan: string[];                           // 出会った尊格の id
   checkpoint?: { chapter: number; id: string };
   settings: Settings;
@@ -84,6 +85,7 @@ export interface UIHandlers {
   onSettings(s: Settings): void;          // 設定が変わるたび
   onPause(action: 'resume' | 'photo' | 'title' | 'retry'): void;
   onChapterSelect(chapter: number): void;
+  onCarry?(ids: string[]): void;          // 持っていく徳を選び直したとき
   onPhotoExit(): void;
   onFirstGesture(): void;                 // 最初のタップ（音の有効化用）
 }

@@ -3,7 +3,7 @@ import './ui.css';
 import type { HudState, Settings, TitleChoice, TitleOpts, UI, UIHandlers } from '../game/contracts';
 import { ZUKAN } from '../data/zukan';
 
-export interface UIContext { settings: Settings; zukan: string[]; virtues: string[]; reached: number }
+export interface UIContext { settings: Settings; zukan: string[]; virtues: string[]; carried?: string[]; reached: number }
 
 // ───────── 図案（蓮・法輪・宝珠） ─────────
 const LOTUS =
@@ -538,19 +538,47 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
 
   // 成長の木
   function showVirtueTree(virtues: string[]) {
+    const wrap = el('div', 'bd-treewrap');
     const tree = el('div', 'bd-tree');
     tree.innerHTML =
       '<svg class="bd-tree-trunk" viewBox="0 0 40 620" preserveAspectRatio="none" aria-hidden="true">' +
       '<path d="M20 620 C14 560 26 520 21 470 S13 380 20 330 S27 240 19 180 S15 80 20 4" stroke-width="2.4" vector-effect="non-scaling-stroke"/>' +
       '<path d="M23 616 C18 556 29 512 24 466 S17 372 23 322 S30 236 22 176" stroke-width="0.8" opacity=".35" vector-effect="non-scaling-stroke"/></svg>' +
       `<div class="bd-tree-root">${LOTUS}</div>`;
+    const has = (v: (typeof VIRTUE_NODES)[number], list: string[]) => list.includes(v.id) || list.includes(v.name) || v.alias.some((a) => list.includes(a));
+    // 持っていく徳：三つまで（一如を得ると四つ）。一如と成道は、いつも身についている
+    const passive = new Set(['ichinyo', 'jodo']);
+    const max = virtues.includes('ichinyo') ? 4 : 3;
+    const choosable = VIRTUE_NODES.filter((v) => has(v, virtues) && !passive.has(v.id)).map((v) => v.id);
+    let carry = (ctx?.carried ?? choosable.slice(-max)).filter((id) => choosable.includes(id)).slice(0, max);
+    const head = el('div', 'bd-carry-head');
+    const nodes = new Map<string, HTMLElement>();
+    const refresh = () => {
+      head.innerHTML = choosable.length
+        ? `<b>${r('持', 'も')}っていく${r('徳', 'とく')} ${carry.length} / ${max}</b><span>${r('節', 'ふし')}に${r('触', 'ふ')}れて${r('選', 'えら')}ぶ ― ${r('師', 'し')}に${r('合', 'あ')}わせて${r('付', 'つ')}け${r('替', 'か')}えよう</span>`
+        : `<span>${r('章', 'しょう')}を${r('越', 'こ')}えるたびに、${r('徳', 'とく')}が${r('実', 'みの')}る</span>`;
+      nodes.forEach((n, id) => n.classList.toggle('is-carry', carry.includes(id)));
+    };
     VIRTUE_NODES.forEach((v, i) => {
-      const got = virtues.includes(v.id) || virtues.includes(v.name) || v.alias.some((a) => virtues.includes(a));
-      const node = el('div', `bd-tnode ${i % 2 ? 'is-l' : 'is-r'}${got ? ' is-got' : ''}`,
+      const got = has(v, virtues);
+      const pick = got && !passive.has(v.id);
+      const node = el(pick ? 'button' : 'div', `bd-tnode ${i % 2 ? 'is-l' : 'is-r'}${got ? ' is-got' : ''}${pick ? ' is-pick' : ''}${got && passive.has(v.id) ? ' is-passive' : ''}`,
         `<i class="bd-tnode-dot"></i><div><span class="bd-tnode-ch">${v.chapter}</span><span class="bd-tnode-name">${v.html}</span></div>`);
+      if (pick) {
+        nodes.set(v.id, node);
+        node.addEventListener('click', () => {
+          if (carry.includes(v.id)) carry = carry.filter((x) => x !== v.id);
+          else { carry = [...carry, v.id]; if (carry.length > max) carry = carry.slice(1); }
+          if (ctx) ctx.carried = carry;
+          h.onCarry?.(carry);
+          refresh();
+        });
+      }
       tree.appendChild(node);
     });
-    const s = openSheet('成長の木', LOTUS, tree);
+    refresh();
+    wrap.append(head, tree);
+    const s = openSheet('成長の木', LOTUS, wrap);
     // 根（序章）から見えるように、いちばん下へ
     const sc = s.el.querySelector('.bd-sheet-body') as HTMLElement;
     sc.scrollTop = sc.scrollHeight;
