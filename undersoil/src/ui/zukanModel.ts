@@ -240,6 +240,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
   } else if (id === 'streptomyces') {
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
     const hy = physical(0xf0ece2, { roughness: 0.35, transmission: 0.3, thickness: 0.2 }), spM = physical(0xa597c4, { roughness: 0.5 }); const r = makeRngZ(23);
+    // 14回目の採点：胞子の鎖が団子のようにからまると言われたので、鎖は 7 本までにし、1 本ずつのゆるいらせん（胞子 14 個）として読めるようにする
+    let chains = 0;
     const branch = (o: THREE.Vector3, d: THREE.Vector3, len: number, depth: number) => {
       // 本物の糸はぎざぎざに折れず、ゆるく弧を描く。向きではなく「曲がり具合」を少しずつ変えて、なめらかな曲線にする
       const pts = [o.clone()], p = o.clone(), dd = d.clone(); let bend = (r() - 0.5) * 0.06;
@@ -250,9 +252,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       { const tip = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 10), hy); tip.position.copy(p); g.add(tip); }
       // 胞子の数珠は、まっすぐな棒ではなく、ゆるくしなう（本物の写真の「ゆらぎ形」の鎖）。数珠ごとに傾きとしなりを変える
       // 2026-12-08（7回目の採点）：鎖がまっすぐ縦に並ぶだけと言われた。この仲間の胞子の鎖は、種によって「ゆらぐ鎖」と「らせんに巻く鎖」がある（Bergey's Manual の分け方）ので、半分ほどをらせん（3 巻きほど）にする。枝分かれも増やし、糸の曲がりをおさえて「輪になった針金」に見えないようにする
-      if (depth >= 1 && r() < 0.4) { const ph = r() * 6.28, lean = (r() - 0.5) * 0.5, spiral = r() < 0.75;
-        for (let k = 0; k < 18; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), spM);
-          const off = spiral ? new THREE.Vector3(Math.cos(k * 1.1 + ph) * 0.2, 0.1 + k * 0.06, Math.sin(k * 1.1 + ph) * 0.2) : new THREE.Vector3(Math.sin(k * 0.2 + ph) * 0.1 + lean * k * 0.03, 0.08 + k * 0.105, Math.cos(k * 0.2 + ph) * 0.06);
+      if (depth >= 1 && chains < 7 && r() < 0.4) { chains++; const ph = r() * 6.28, lean = (r() - 0.5) * 0.5, spiral = r() < 0.8;
+        for (let k = 0; k < 14; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.066, 12, 10), spM);
+          const off = spiral ? new THREE.Vector3(Math.cos(k * 0.9 + ph) * 0.13, 0.12 + k * 0.1, Math.sin(k * 0.9 + ph) * 0.13) : new THREE.Vector3(Math.sin(k * 0.2 + ph) * 0.1 + lean * k * 0.03, 0.08 + k * 0.105, Math.cos(k * 0.2 + ph) * 0.06);
           s.position.copy(p).add(off); g.add(s); } }
     };
     for (let a = 0; a < 6; a++) branch(new THREE.Vector3(), new THREE.Vector3(Math.cos(a * 1.05), 0, Math.sin(a * 1.05)), 2.8, 0);
