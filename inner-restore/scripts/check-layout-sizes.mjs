@@ -3,7 +3,8 @@
 import { mkdirSync } from 'node:fs';
 import { launch, ORIGIN, waitReady } from './lib-browser.mjs';
 const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
-const sizes = [['スマホ縦（タッチ）', 390, 844, true], ['スマホ縦', 390, 844], ['スマホ横', 667, 375], ['タブレット', 1024, 768], ['ノート', 1280, 657], ['フルHD', 1920, 1080], ['4K', 3840, 2160]];
+const ONLY = process.argv[2]; const sizes0 = [['スマホ縦（タッチ）', 390, 844, true], ['スマホ縦', 390, 844], ['スマホ横', 667, 375], ['タブレット', 1024, 768], ['ノート', 1280, 657], ['フルHD', 1920, 1080], ['4K', 3840, 2160]];
+const sizes = ONLY ? sizes0.filter((s) => s[0].includes(ONLY)) : sizes0;
 mkdirSync('out/layout-sizes', { recursive: true });
 let bad = 0;
 for (const [name, w, h, touch] of sizes) {
