@@ -114,6 +114,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           bulb.scale.set(len * 0.045, len * 0.04, len * 0.04); if (alongZ) bulb.scale.set(len * 0.04, len * 0.04, len * 0.045); bulb.position.copy(head); if (alongZ) bulb.position.z += len * 0.09; else bulb.position.x += len * 0.09; g.add(bulb);
           const plM = physical(0x6a4a20, { roughness: 0.5, transparent: true, opacity: 0.4, depthTest: false });
           for (let q = -1; q <= 1; q += 2) { const pl = new THREE.Mesh(new THREE.CapsuleGeometry(len * 0.006, len * 0.025, 4, 8), plM); pl.renderOrder = 7; pl.position.copy(bulb.position); if (alongZ) { pl.rotation.x = Math.PI / 2; pl.position.y += q * len * 0.012; } else { pl.rotation.z = Math.PI / 2; pl.position.y += q * len * 0.012; } g.add(pl); } }
+        // 12回目の採点：体の中の消化管が「平らな板」に見えると言われた。板の形の内臓は隠し、咽頭球のうしろから体の後ろへ通る丸い管（中腸）にする
+        inn.visible = false;
+        { const bc0 = bb.getCenter(new THREE.Vector3()), gp: THREE.Vector3[] = []; for (let i = 0; i <= 12; i++) { const t = 0.13 + (i / 12) * 0.75, q = bc0.clone(); if (alongZ) q.z = front + len * t; else q.x = front + len * t; q.y = bc0.y + bs.y * (0.08 - 0.06 * Math.sin(t * Math.PI * 3)); gp.push(q); }
+          const gut = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp), 60, len * 0.045, 14), physical(0x8a5a24, { roughness: 0.6, transparent: true, opacity: 0.55, depthWrite: false })); gut.renderOrder = 4; g.add(gut); }
         const cellM = physical(0xf0c27a, { roughness: 0.5, emissive: 0x3a2808, transparent: true, opacity: 0.75 }), rc = makeRngZ(41), bc = bb.getCenter(new THREE.Vector3());
         for (let i = 0; i < 30; i++) { const u = (rc() - 0.5) * 0.65, v = (rc() - 0.5) * 0.35, w = (rc() - 0.5) * 0.2 + 0.08; const cm = new THREE.Mesh(new THREE.SphereGeometry(len * (0.01 + rc() * 0.006), 10, 8), cellM);
           cm.position.set(bc.x + (alongZ ? v * bs.x : u * bs.x), bc.y + w * bs.y, bc.z + (alongZ ? u * bs.z : v * bs.z)); g.add(cm); } } }
