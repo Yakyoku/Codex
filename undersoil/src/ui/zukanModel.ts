@@ -325,7 +325,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const body = physical(0xf2d8cc, { roughness: 0.28, transmission: 0.5, thickness: 1, transparent: true, opacity: 0.55, clearcoat: 0.7, emissive: 0x1e120e });
     // 2026-12-08：頭がどちらか分からないと言われたので、アクロベロイデスの見分けどころの頭の先の突起（唇・プロボラエ）を、体より明るい色で見せる
     const lips = physical(0xfff0e6, { roughness: 0.3, emissive: 0x5a3a30, transparent: true, opacity: 0.95 });
-    const gut = physical(0x9a5e48, { roughness: 0.6 }), ph = physical(0xa29d8c, { roughness: 0.4 });
+    const gut = physical(0x9a5e48, { roughness: 0.6 }), ph = physical(0xf3e2bf, { roughness: 0.35, emissive: 0x4a3a22, clearcoat: 0.5 });
+    // 29回目の採点（3人）：咽頭と基部球がうすくて読めないと言われた。咽頭を明るいクリーム色にしてかすかに光らせ、体ごしにはっきり見えるようにする
     const wm = await glb('models/creatures/acrobeloides.glb', (n) => (n === 'acrobeloides_body_LOD0' ? body : n === 'acrobeloides_lips' ? lips : n === 'acrobeloides_gut' || n === 'acrobeloides_intestine' ? gut : n === 'acrobeloides_pharynx' || n === 'acrobeloides_egg' ? ph : null));
     // 体は GLB の奥行き（z）方向にのびている。泳ぐ・はう時の姿（ゆるい S 字。ゲームのくねりと同じ波長 26・振れ幅 2.4 µm 単位）に曲げ、全身が画面の面に入るよう立てる
     // 線虫らしい動き：体の背と腹の向きにくねる波が、頭から尾へ流れていく（線虫はこの波で水の膜の中を進む）
