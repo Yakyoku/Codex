@@ -324,6 +324,17 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       if (bodyM) { const pa = bodyM.geometry.attributes.position as THREE.BufferAttribute, bb = new THREE.Box3().setFromBufferAttribute(pa), c0 = bb.getCenter(new THREE.Vector3()), len = bb.max.z - bb.min.z;
         for (let i = 0; i < pa.count; i++) { const u = (pa.getZ(i) - bb.min.z) / len, k = 1 - 0.06 * Math.pow(0.5 + 0.5 * Math.cos(u * 46 * Math.PI * 2), 3) * Math.min(1, Math.min(u, 1 - u) * 12);
           pa.setX(i, c0.x + (pa.getX(i) - c0.x) * k); pa.setY(i, c0.y + (pa.getY(i) - c0.y) * k); } pa.needsUpdate = true; bodyM.geometry.computeVertexNormals(); } }
+    // 27回目の採点（3人）：頭の先の唇の突起（プロボラエ）が見えないと言われた。アクロベロイデスの頭には、先が二またに分かれた 3 本の突起が、頭の先から前へ立つ（Cephalobidae の記載、Andrássy 2005）。唇の位置から、120° ずつ 3 本の突起を出し、それぞれの先を 2 つに分ける（本物は小さいので、図鑑では少し大きくして見せる）
+    { const lipM = wm.find((m) => m.name === 'acrobeloides_lips'), bodyM = wm.find((m) => m.name === 'acrobeloides_body_LOD0');
+      if (lipM && bodyM) { g.updateMatrixWorld(true); const lb = new THREE.Box3().setFromBufferAttribute(lipM.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(lipM.matrixWorld), lc = lb.getCenter(new THREE.Vector3()), bb = new THREE.Box3().setFromBufferAttribute(bodyM.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(bodyM.matrixWorld);
+        const sg = Math.abs(lc.z - bb.max.z) < Math.abs(lc.z - bb.min.z) ? 1 : -1, R = (bb.max.x - bb.min.x) * 0.5, parts: THREE.BufferGeometry[] = [];
+        const prong = (o: THREE.Vector3, d: THREE.Vector3, L: number, r0: number) => { const c = new THREE.ConeGeometry(r0, L, 8); c.translate(0, L / 2, 0); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)); c.translate(o.x, o.y, o.z); parts.push(c.toNonIndexed()); };
+        for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2 + 0.5, rad = new THREE.Vector3(Math.cos(a), Math.sin(a), 0), o = lc.clone().addScaledVector(rad, R * 0.4), d = new THREE.Vector3(0, 0, sg).addScaledVector(rad, 0.3).normalize(), L = R * 1.0;
+          prong(o, d, L, R * 0.24); const tip = o.clone().addScaledVector(d, L * 0.7), side = new THREE.Vector3().crossVectors(d, rad).normalize();
+          for (const sd of [1, -1]) prong(tip, d.clone().addScaledVector(side, sd * 0.6).normalize(), L * 0.5, R * 0.14); }
+        const mg = new THREE.BufferGeometry(); const all = parts.map((p0) => (p0.attributes.position as THREE.BufferAttribute).array as Float32Array), tot = all.reduce((n, a) => n + a.length, 0), arr = new Float32Array(tot); let off = 0; for (const a of all) { arr.set(a, off); off += a.length; }
+        mg.setAttribute('position', new THREE.BufferAttribute(arr, 3)); mg.computeVertexNormals();
+        mg.applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert()); const pm = new THREE.Mesh(mg, lipM.material); pm.name = 'acrobeloides_probolae'; g.add(pm); wm.push(pm); } }
     // 27回目の採点（3人）：腸の縞が体節に見え、ミミズのようだと言われた（線虫には体節がない）。縞のある腸は、色をうすくして、なめらかな一本の管に見えるようにする
     for (const m of wm) if (m.name === 'acrobeloides_gut' || m.name === 'acrobeloides_intestine') m.material = physical(0xb07a5e, { roughness: 0.7, transparent: true, opacity: 0.55, depthWrite: false });
     const bent = bake(wm), base = bent.map((m) => Float32Array.from((m.geometry.attributes.position as THREE.BufferAttribute).array as Float32Array));
