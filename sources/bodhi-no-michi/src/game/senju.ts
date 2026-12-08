@@ -144,7 +144,7 @@ export class SenjuChapter extends Prologue {
   /** この章の奥義の型 */
   protected override ougiStyle(n: number): ReturnType<Prologue['ougiStyle']> {
     void n;
-    return { rounds: 2, wind: 1.7, speedUp: 0.3, stagger: 0.45, feintIdx: -1, allBig: true, text: ['千の手が溜める ― 一の型', '脇手がもう一度 ― 二の型、受けきれば大きな隙'] };
+    return { rounds: 2, wind: 1.7, speedUp: 0.3, stagger: 0.45, feintIdx: -1, allBig: true, text: ['千の手が溜める ― 朱の瞬間に「受」', '脇手がもう一度、間を詰めて ― 受けきれば大きな隙'] };
   }
 
   protected override attackPattern(): [Deity['move'], number, number][] {

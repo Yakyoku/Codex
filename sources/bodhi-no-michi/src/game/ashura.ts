@@ -97,7 +97,7 @@ export class AshuraChapter extends Prologue {
   /** この章の奥義の型 */
   protected override ougiStyle(n: number): ReturnType<Prologue['ougiStyle']> {
     void n;
-    return { rounds: 3, wind: 1.35, speedUp: 0.2, stagger: 0.45, feintIdx: -1, allBig: false, text: ['六臂が続けて溜める ― 一の型、受けて返す', '二の型 ― 間が詰まる', '三の型 ― 最後は大技、朱の瞬間に「受」'] };
+    return { rounds: 3, wind: 1.35, speedUp: 0.2, stagger: 0.45, feintIdx: -1, allBig: false, text: ['六臂が続けて溜める ― 受けて返す', '間が詰まる ― まだ続く', '最後は大技 ― 朱の瞬間に「受」'] };
   }
 
   protected override attackPattern(): [Deity['move'], number, number][] {
