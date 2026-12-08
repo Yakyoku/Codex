@@ -237,17 +237,19 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 2026-12-08（13回目の採点：まだ「くしゃくしゃの饅頭」と言われた。細くして（長さが幅の約 4 倍）、らせんに沿った規則的なうね（6 巻き）にし、でたらめなしわをやめた。軸のらせんもやめて、ゆるく弓なりに曲げるだけにした）
     // 2026-12-08（11回目の採点：しわがでたらめな凸凹に見えると言われ、しわを弱め、3.5 巻きの浅いらせんの溝を少しだけ重ねた。溝を深くすると、くびれた「つながった泡」に見えたのでやめた。両端はなめらかな半球）
     // 2026-12-08（10回目の採点）：芯に巻いた帯が「円柱にロープを巻いた」ように見えると言われた。帯をやめ、体そのものを太い棒にして、ゆるいらせん（1.5 巻き）に少し曲げ、表面に細かいしわ（でこぼこ）をつける。SEM 写真の「しわのある短い棒」の見え方に合わせる
-    const pts: THREE.Vector3[] = []; const len = 1.6, turns = 1.5;
-    for (let i = 0; i <= 60; i++) { const t = i / 60, a = t * turns * Math.PI * 2; pts.push(new THREE.Vector3(0.1 * Math.sin(t * Math.PI), 0, t * len - len / 2)); }
-    const curve = new THREE.CatmullRomCurve3(pts), SEG = 200, RAD = 48, geo = new THREE.TubeGeometry(curve, SEG, 0.21, RAD, false);
-    { const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, P = new THREE.Vector3(), n = new THREE.Vector3(), L = curve.getLength();
+    // 17回目の採点：溝が深すぎて「ねじ・いも虫」に見え、端のふくらみも大きいと言われた。溝の深さを約 1/3 にして巻きを細かく（12 巻き）し、ばらばらの小じわを重ね、体を少し曲げる。長さの違う 3 つの細胞が寄り集まった姿にする（この菌は小さなかたまりで見つかる）
+    const m = physical(0xa9c6d2, { roughness: 0.8, sheen: 0.5 }), rz = makeRngZ(9);
+    const cellGeo = (len: number, bend: number, seed: number) => { const pts: THREE.Vector3[] = [];
+      for (let i = 0; i <= 60; i++) { const t = i / 60; pts.push(new THREE.Vector3(bend * Math.sin(t * Math.PI), 0.03 * Math.sin(t * Math.PI * 2 + seed), t * len - len / 2)); }
+      const curve = new THREE.CatmullRomCurve3(pts), SEG = 200, RAD = 48, geo = new THREE.TubeGeometry(curve, SEG, 0.21, RAD, false);
+      const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, P = new THREE.Vector3(), n = new THREE.Vector3(), L = curve.getLength();
       for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, Math.min(u, 1 - u) * L / 0.21), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
         for (let j = 0; j <= RAD; j++) { const k = i * (RAD + 1) + j; n.fromBufferAttribute(na, k); const ang = (j / RAD) * Math.PI * 2;
-          const gr = 0.5 + 0.5 * Math.cos(ang - u * 9 * Math.PI * 2), w = (0.024 * gr * gr - 0.01) * e * e;
+          const gr = 0.5 + 0.5 * Math.cos(ang - u * 12 * Math.PI * 2), wr = Math.sin(ang * 5 + u * 31 + seed) * Math.sin(ang * 3 - u * 47 + seed * 2), w = (0.007 * gr * gr - 0.003 + 0.004 * wr) * e * e;
           pa.setXYZ(k, P.x + n.x * (0.21 + w) * prof, P.y + n.y * (0.21 + w) * prof, P.z + n.z * (0.21 + w) * prof); } }
-      geo.computeVertexNormals(); }
-    const m = physical(0xa9c6d2, { roughness: 0.8, sheen: 0.5 });
-    const c = new THREE.Mesh(geo, m); c.rotation.set(0.35, Math.PI / 2, 0.15); g.add(c);
+      geo.computeVertexNormals(); return geo; };
+    for (const [len, bend, x, y, rot] of [[1.6, 0.12, -0.15, 0.05, 0.1], [1.15, 0.08, 0.55, 0.42, 0.75], [1.9, -0.14, 0.1, -0.4, -0.35]] as const) {
+      const c = new THREE.Mesh(cellGeo(len, bend, rz() * 6), m); c.rotation.set(0.35, Math.PI / 2, 0.15); c.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), rot); c.position.set(x, y, 0); g.add(c); }
   } else if (id === 'streptomyces') {
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
     const hy = physical(0xf0ece2, { roughness: 0.35, transmission: 0.3, thickness: 0.2 }), spM = physical(0xa597c4, { roughness: 0.5 }); const r = makeRngZ(23);
