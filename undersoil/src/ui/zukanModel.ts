@@ -253,9 +253,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       // 胞子の数珠は、まっすぐな棒ではなく、ゆるくしなう（本物の写真の「ゆらぎ形」の鎖）。数珠ごとに傾きとしなりを変える
       // 2026-12-08（7回目の採点）：鎖がまっすぐ縦に並ぶだけと言われた。この仲間の胞子の鎖は、種によって「ゆらぐ鎖」と「らせんに巻く鎖」がある（Bergey's Manual の分け方）ので、半分ほどをらせん（3 巻きほど）にする。枝分かれも増やし、糸の曲がりをおさえて「輪になった針金」に見えないようにする
       if (depth >= 1 && chains < 7 && r() < 0.4) { chains++; const ph = r() * 6.28, lean = (r() - 0.5) * 0.5, spiral = r() < 0.8;
-        for (let k = 0; k < 14; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.066, 12, 10), spM);
-          const off = spiral ? new THREE.Vector3(Math.cos(k * 0.9 + ph) * 0.13, 0.12 + k * 0.1, Math.sin(k * 0.9 + ph) * 0.13) : new THREE.Vector3(Math.sin(k * 0.2 + ph) * 0.1 + lean * k * 0.03, 0.08 + k * 0.105, Math.cos(k * 0.2 + ph) * 0.06);
-          s.position.copy(p).add(off); g.add(s); } }
+        // 17回目へ：らせんの鎖がはっきりしないと言われた。本物は、地をはう糸から「気中菌糸」がまっすぐ立ち上がり、その先が胞子の鎖になってらせんに巻く。先に白い気中菌糸を立て、その上に、すき間なく連なる胞子 20 個のらせん（2 巻き）を置く
+        const up: THREE.Vector3[] = [p.clone()]; for (let k = 1; k <= 10; k++) { const f = k / 10; up.push(p.clone().add(new THREE.Vector3(Math.sin(f * 2 + ph) * 0.08 + lean * f * 0.3, f * 1.1, Math.cos(f * 2 + ph) * 0.06))); }
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(up), 24, 0.03, 8), hy)); const top = up[10];
+        for (let k = 0; k < 20; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 10), spM), a = k * 0.62 + ph, rr = 0.2 * Math.min(1, 0.4 + k * 0.2);
+          const off = spiral ? new THREE.Vector3(Math.cos(a) * rr - Math.cos(ph) * 0.2 * 0.4, 0.05 + k * 0.055, Math.sin(a) * rr - Math.sin(ph) * 0.2 * 0.4) : new THREE.Vector3(Math.sin(k * 0.3 + ph) * 0.06, 0.06 + k * 0.115, Math.cos(k * 0.3 + ph) * 0.04);
+          s.position.copy(top).add(off); g.add(s); } }
     };
     for (let a = 0; a < 6; a++) branch(new THREE.Vector3(), new THREE.Vector3(Math.cos(a * 1.05), 0, Math.sin(a * 1.05)), 2.8, 0);
     // 真横からだと糸が一本の線に重なるので、斜め上から見下ろす
