@@ -413,3 +413,8 @@ body:has(#card.on) #dx, body:has(#card.on) #tags { opacity: 0 !important; }
 /* 終わりの目印（塊の残り ●○） */
 #goal { font-size: .82em; color: #f2d2a8; letter-spacing: .08em; margin: -.25em 0 .45em; }
 #goal.all { color: #9fe8d6; }
+/* その他④（2026-12-08）：幅の狭い画面（スマホ縦・タブレット・小さく開いた窓）では、中央の上のボタンが左上の表示・右上の患者の窓に重なっていた。
+   タッチの画面と同じく、右上の患者の窓のすぐ下へ右寄せでまとめる（高さの低い横向きは、別の決まりのまま） */
+@media (max-width: 1100px) and (min-height: 521px) {
+  #topbtns { left:auto; right:max(18px, env(safe-area-inset-right)); transform:none; top:calc(max(14px, env(safe-area-inset-top)) + min(30vw, 300px) * .5625 + 8px); }
+}
