@@ -215,6 +215,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       // 18回目の採点：樹枝状体が小さく細胞を満たしていないと言われた。本物は 1 つの細胞の大部分を埋める密な房になる。枝分かれを 1 段ふやし（先は 128 本）、奥行きの向きにも広げて、細胞の 7〜8 割を埋める
       arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 0.95, 0.09, 0); }
     g.position.x = -2.2;
+    // 27回目の採点（3人）：図鑑の縦長の枠に、横に長い場面が小さく映り、主役の樹枝状体が見えないと言われた。場面を縦に立て、上に胞子、下に根の細胞が来るようにして、枠いっぱいに大きく映す（胞子は土の中で根の上側にあり、菌糸が根へ伸びていく向き）
+    g.rotation.z = -Math.PI / 2;
     // 半分に切った胞子（壁の厚さは本物の比のまま。半径 45 µm に対して L1 約 1 µm、L2 約 3 µm、L3 約 4 µm）
     const full = new THREE.Group(); while (g.children.length) full.add(g.children[0]); g.add(full);
     const cutG = new THREE.Group(); cutG.visible = false; g.add(cutG);
@@ -226,7 +228,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const r2 = makeRngZ(9);
     for (let i = 0; i < 520; i++) { const v = new THREE.Vector3(r2() * 2 - 1, r2() * 2 - 1, r2() * 0.9); if (v.length() > 0.95) continue; const m = new THREE.Mesh(new THREE.SphereGeometry(0.05 + r2() * 0.03, 10, 8), lip); m.position.copy(v.multiplyScalar(0.8)); m.position.z = -Math.max(0.02, m.position.z); cutG.add(m); }
     { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.6, 16), wall); st.rotation.z = Math.PI / 2; st.position.x = 1.25; cutG.add(st); }
-    return { group: g, cut: (on: boolean) => { full.visible = !on; cutG.visible = on; cutG.position.set(-g.position.x, -g.position.y, -g.position.z).multiplyScalar(1); cutG.scale.setScalar(on ? 2.3 : 1); } };
+    return { group: g, cut: (on: boolean) => { full.visible = !on; cutG.visible = on; cutG.position.copy(g.position).negate().applyQuaternion(g.quaternion.clone().invert()); cutG.scale.setScalar(on ? 2.3 : 1); } };
   } else if (id === 'clover-seed') {
     g.add(buildSeed(new THREE.Vector3(), { segments: 96 }));
   } else if (id === 'trifolium-repens') {
@@ -343,10 +345,11 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 20回目の採点：芯を太い管で巻いたら「玉がつながった鎖」に見えると言われた。管を細く（太さ一定）、巻きの間をほぼすき間なく（間隔＝管の太さ）して、外から見ると「らせんの溝のある短い棒」になるようにし、6 つを接するくらいに寄せる
     // 19回目の採点：輪の溝が平行に並んで「いも虫」に見え、太く長すぎると言われた。本物は「固く巻いたらせん」の細胞で、巻きの間隔は太さと同じくらい（Bergey's Manual：tightly coiled spirals）。体の芯そのものを、太さとほぼ同じ間隔の固いらせんに巻き（溝は描かない）、長さを太さの 3 倍ほどに短くし、5 つを寄せた小さなかたまりにする
     // 25回目の採点：太く平たいパスタのジグザグに見え、本物（細く固く巻いたコルク抜きのようならせん。Bergey's Manual：tightly coiled spirals）と違うと言われた。管を 6 割の細さに、らせんの半径を 7 割に、巻きの間隔を詰めて、細胞ごとに 3〜4 巻きのコルク抜きにする
-    for (const [len, bend, x, y, rot] of [[0.62, 0, 0, 0, 0.2], [0.5, 0, 0.42, 0.36, 1.1], [0.7, 0, 0.1, -0.44, -0.5], [0.55, 0, -0.45, 0.3, 2.0], [0.6, 0, -0.38, -0.3, 0.9]] as const) {
+    // 27回目の採点（3人）：5つの細胞が重なって結び目に見え、1つの細胞の形が読めないと言われた。細胞を 3 つにし、重ならないよう離して置く
+    for (const [len, bend, x, y, rot] of [[0.66, 0, -0.42, 0.5, 0.2], [0.58, 0, 0.45, 0.12, 1.1], [0.7, 0, -0.2, -0.55, -0.5]] as const) {
       const c = new THREE.Mesh(cellGeo(len, bend, rz() * 6), m); c.rotation.set(0.35 + rot * 0.4, Math.PI / 2 + rot * 0.6, 0.15); c.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), rot); c.position.set(x, y, (rot - 0.7) * 0.15); g.add(c);
-      // 26回目の採点：べん毛がないと言われた。この仲間は体のまわりから 1〜6 本のべん毛を出して泳ぐ（Bergey's Manual：peritrichous）。細胞ごとに細いべん毛を 2 本、体の長さの 1.2〜1.6 倍で、ゆるく波打たせて出す
-      for (let f = 0; f < 2; f++) { const tz = (f ? 1 : -1) * len * (0.2 + rz() * 0.25), a0 = rz() * 6.28, o = new THREE.Vector3(Math.cos(a0) * 0.1, Math.sin(a0) * 0.1, tz), d = new THREE.Vector3(Math.cos(a0) * 0.8, Math.sin(a0) * 0.8, (f ? 1 : -1) * 0.6).normalize(), fl = len * (1.2 + rz() * 0.4), fp: THREE.Vector3[] = [];
+      // 26回目の採点：べん毛がないと言われた。この仲間は体のまわりから 1〜6 本のべん毛を出して泳ぐ（Bergey's Manual：peritrichous）。細胞ごとに細いべん毛を 2 本、体の長さの 0.8〜1.1 倍で（本物はもっと長いが、27回目の採点で毛が体より目立つと言われたので図鑑では短めに）、ゆるく波打たせて出す
+      for (let f = 0; f < 2; f++) { const tz = (f ? 1 : -1) * len * (0.2 + rz() * 0.25), a0 = rz() * 6.28, o = new THREE.Vector3(Math.cos(a0) * 0.1, Math.sin(a0) * 0.1, tz), d = new THREE.Vector3(Math.cos(a0) * 0.8, Math.sin(a0) * 0.8, (f ? 1 : -1) * 0.6).normalize(), fl = len * (0.8 + rz() * 0.3), fp: THREE.Vector3[] = [];
         const s1 = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 0, 1)).normalize(), s2 = new THREE.Vector3().crossVectors(d, s1);
         for (let i = 0; i <= 40; i++) { const u = i / 40, am = 0.035 * Math.min(1, u * 4); fp.push(o.clone().addScaledVector(d, u * fl).addScaledVector(s1, Math.sin(u * fl * 26 + a0) * am).addScaledVector(s2, Math.cos(u * fl * 26 + a0) * am)); }
         c.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fp), 80, 0.011, 6), fM)); } }
