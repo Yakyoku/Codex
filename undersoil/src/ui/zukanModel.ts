@@ -160,6 +160,20 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       if (nm) { g.updateMatrixWorld(true); const nb = new THREE.Box3().setFromBufferAttribute(nm.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(nm.matrixWorld), c = nb.getCenter(new THREE.Vector3()), r = Math.min(...nb.getSize(new THREE.Vector3()).toArray()) / 2;
         nm.material = physical(0xd2cfbd, { roughness: 0.75, transparent: true, opacity: 0.45, depthTest: false }); nm.renderOrder = 5;
         const nl = new THREE.Mesh(new THREE.SphereGeometry(r * 0.48, 24, 16), physical(0x8a7a5c, { roughness: 0.6, transparent: true, opacity: 0.4, depthTest: false })); nl.position.copy(c); nl.renderOrder = 6; nl.name = 'acanthamoeba_nucleolus'; g.add(nl); } }
+    // 2026-12-08（7回目の採点）：とげが体じゅうに短く生えてサボテンのようだと言われた。本物のとげ状の突起（アカントポディア）は、進む側のすきとおった縁（仮足）から、細く長く出る（Khan 2006）。
+    // 模型のとげは隠し、進む側（いちばん長い軸の +側）の半周だけに、すきとおった縁と細長いとげを作り直す。収縮胞（水をくみ出す袋）も 1 つ、すきとおった泡としてはっきり見せる
+    { const bm = ms.find((m) => m.name === 'acanthamoeba_body_LOD0'), sp = ms.find((m) => m.name === 'acanthamoeba_spines');
+      if (bm) { if (sp) sp.visible = false; g.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(bm), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
+        const ax = [sz.x, sz.y, sz.z], thin = ax.indexOf(Math.min(...ax)), long = ax.indexOf(Math.max(...ax)), mid = 3 - thin - long;
+        const unit = (i: number) => new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0), U = unit(long), V = unit(mid), N = unit(thin), ru = ax[long] / 2, rv = ax[mid] / 2;
+        const hyal = physical(0xf4f0e2, { roughness: 0.5, emissive: 0x3a362c, transparent: true, opacity: 0.3, depthWrite: false });
+        const rg = new THREE.SphereGeometry(1, 32, 16); rg.scale(ru * 0.55, Math.min(...ax) * 0.3, rv * 0.95); rg.applyMatrix4(new THREE.Matrix4().makeBasis(U, N, V));
+        const rim = new THREE.Mesh(rg, hyal); rim.position.copy(c).addScaledVector(U, ru * 0.65); g.add(rim);
+        const spM = physical(0xece4c8, { roughness: 0.4, transparent: true, opacity: 0.85 }), rr = makeRngZ(17);
+        for (let i = 0; i < 16; i++) { const a = (rr() - 0.5) * Math.PI * 0.95, L = ax[long] * (0.12 + rr() * 0.16), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.5) * 0.3).normalize();
+          const base = c.clone().addScaledVector(U, ru * 0.65 + Math.cos(a) * ru * 0.5).addScaledVector(V, Math.sin(a) * rv * 0.88);
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.008, L, 6), spM); cone.position.copy(base).addScaledVector(dir, L / 2); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone); }
+        const cv = ms.find((m) => m.name === 'acanthamoeba_cv'); if (cv) { cv.material = physical(0xf8fbff, { roughness: 0.1, transmission: 0.9, thickness: 0.3, transparent: true, opacity: 0.55, depthTest: false }); cv.renderOrder = 5; } } }
     // 平たい細胞なので、横からだと薄い線にしか見えない。いちばん薄い軸をカメラ（z）に向け、上から見た姿（顕微鏡で見る向き）で見せる
     { const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); if (sz.y < sz.x && sz.y < sz.z) g.rotation.x = Math.PI / 2 - 0.35; else if (sz.x < sz.z) g.rotation.y = Math.PI / 2 - 0.35; else g.rotation.x = -0.35; }
     return { group: g, animate: (t) => { for (const m of ms) { const d = m.morphTargetDictionary, inf = m.morphTargetInfluences; if (d && inf && d.flow !== undefined) inf[d.flow] = 0.5 - 0.5 * Math.cos((t / 8) * Math.PI * 2); } } };
