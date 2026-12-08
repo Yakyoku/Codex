@@ -14,7 +14,9 @@ function springGeo() {
   const turns = 7, R = 0.025, pitch = 0.025, n = 84;
   const pts: THREE.Vector3[] = [];
   for (let i = 0; i <= n; i++) { const a = (i / n) * turns * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * R, Math.sin(a) * R, (i / n) * turns * pitch - (turns * pitch) / 2)); }
-  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, 0.014, 6, false);
+  // 2026-12-08：ゲームでは「透けた線の束」に見えると言われたので、巻きの中に同じ色の芯を入れ、図鑑と同じ「しわのある短い棒」として読めるようにする
+  const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, 0.014, 6, false), core = new THREE.CapsuleGeometry(0.022, turns * pitch - 0.04, 4, 8); core.rotateX(Math.PI / 2);
+  return mergeGeometries([tube.toNonIndexed(), core.toNonIndexed()]);
 }
 
 export function buildMicrobes2(world: World, opts: { colonies: number; nets: number }): Microbes2 {
