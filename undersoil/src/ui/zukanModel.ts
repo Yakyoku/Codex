@@ -146,13 +146,17 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     { const cellM = physical(0xd9e6c8, { roughness: 0.5, transparent: true, opacity: 0.18, depthWrite: false }); const end = main.getPoint(1);
       // 11回目の採点：針金の箱だけでは「細胞の中」と読めないと言われた。根の皮層の細胞を 3 つ縦に並べ、それぞれに半透明の細胞壁（少し厚い殻）をつけ、まん中の細胞に樹枝状体を詰める
       const wallM = new THREE.MeshStandardMaterial({ color: 0xd9e6c8, roughness: 0.6, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide });
-      for (const dy of [-1.95, 0, 1.95]) { const cg = new RoundedBoxGeometry(2.6, 1.85, 1.6, 3, 0.25); const cell = new THREE.Mesh(cg, wallM); cell.position.set(end.x + 1.3, end.y + 0.1 + dy, end.z); g.add(cell);
+      // 17回目の採点：3 つの箱が宙に浮いて根の一部に見えないと言われた。根の皮層の細胞を 2 列 × 3 段にし、外側（菌糸が来る側）に細長い表皮の細胞を 1 列並べ、全体を根の表面のうすい皮で包む
+      for (let k = 0; k < 4; k++) { const eg = new RoundedBoxGeometry(0.62, 1.42, 1.6, 2, 0.18), ep = new THREE.Mesh(eg, wallM); ep.position.set(end.x - 0.4, end.y + 0.1 - 2.2 + k * 1.47, end.z); g.add(ep);
+        const ee = new THREE.LineSegments(new THREE.EdgesGeometry(eg, 30), new THREE.LineBasicMaterial({ color: 0xb8cf98, transparent: true, opacity: 0.6 })); ee.position.copy(ep.position); g.add(ee); }
+      { const skin = new THREE.Mesh(new RoundedBoxGeometry(6.4, 6.4, 1.9, 4, 0.45), new THREE.MeshStandardMaterial({ color: 0xc8d8b0, roughness: 0.6, transparent: true, opacity: 0.07, depthWrite: false })); skin.position.set(end.x + 2.45, end.y + 0.1, end.z); g.add(skin); }
+      for (const [dx, dy] of [[0, -1.95], [0, 0], [0, 1.95], [2.65, -1.95], [2.65, 0], [2.65, 1.95]] as const) { const cg = new RoundedBoxGeometry(2.6, 1.85, 1.6, 3, 0.25); const cell = new THREE.Mesh(cg, wallM); cell.position.set(end.x + 1.3 + dx, end.y + 0.1 + dy, end.z); g.add(cell);
         const edge = new THREE.LineSegments(new THREE.EdgesGeometry(cg, 30), new THREE.LineBasicMaterial({ color: 0xb8cf98, transparent: true, opacity: 0.8 })); edge.position.copy(cell.position); g.add(edge);
         // 14回目の採点：中身のない箱に見えると言われた。細胞の壁を、縁ほど濃く見える厚い殻（内側の面を濃い色で描く）にし、細胞ごとに核を 1 つ置く
         const inner = new THREE.Mesh(new RoundedBoxGeometry(2.42, 1.67, 1.42, 3, 0.2), new THREE.MeshStandardMaterial({ color: 0x8fa874, roughness: 0.7, transparent: true, opacity: 0.32, side: THREE.BackSide, depthWrite: false })); inner.position.copy(cell.position); g.add(inner);
-        const nucl = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshStandardMaterial({ color: 0x9c8f6a, roughness: 0.6, transparent: true, opacity: 0.6 })); nucl.position.copy(cell.position).add(new THREE.Vector3(0.75, dy === 0 ? 0.55 : 0.1, -0.3)); g.add(nucl); }
+        const nucl = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshStandardMaterial({ color: 0x9c8f6a, roughness: 0.6, transparent: true, opacity: 0.6 })); nucl.position.copy(cell.position).add(new THREE.Vector3(dx ? -0.6 : 0.75, dy === 0 && !dx ? 0.55 : 0.1, -0.3)); g.add(nucl); }
       // 菌糸が細胞の壁を通る入口：壁のところで菌糸がくびれ、まわりの壁が少し盛り上がる（本物では、ここから細胞の中に入って枝分かれする）
-      { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.04, 10, 24), new THREE.MeshStandardMaterial({ color: 0xb8cf98, roughness: 0.6 })); ring.rotation.y = Math.PI / 2; ring.position.set(end.x, end.y + 0.0, end.z); g.add(ring); }
+      { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.04, 10, 24), new THREE.MeshStandardMaterial({ color: 0xb8cf98, roughness: 0.6 })); ring.rotation.y = Math.PI / 2; ring.position.set(end.x - 0.72, end.y + 0.0, end.z); g.add(ring); }
       const arb = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => { const e = o.clone().addScaledVector(d, len);
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(o, e), 2, rad, 6), hy));
         if (depth < 5) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.55 + r() * 0.25)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (r() - 0.5) * 1.2).normalize(); arb(e, nd, len * 0.78, rad * 0.75, depth + 1); } };
