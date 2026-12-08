@@ -64,8 +64,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const o = bac ? new THREE.Vector3(c.position.x + (f - 1.5) * 0.5, Math.cos(a) * R, Math.sin(a) * R) : new THREE.Vector3(c.position.x - L / 2, 0, 0);
         for (let i = 0; i <= 30; i++) { const s = i / 30; const d = bac ? new THREE.Vector3(-0.6, Math.cos(a), Math.sin(a)).normalize() : new THREE.Vector3(-1, 0, 0);
           pts.push(o.clone().addScaledVector(d, s * (bac ? 3 : 5)).add(new THREE.Vector3(0, Math.sin(s * 8 + f) * 0.24 * Math.min(1, s * 3), Math.cos(s * 8 + f) * 0.24 * Math.min(1, s * 3)))); }
-        // べん毛はなめらかなバネ形に（太さも少し上げて、小さな画面でも見えるように）
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.035, 6), flagM));
+        // べん毛はなめらかなバネ形に（太さも上げて、小さな画面でも見えるように。2026-12-08：細すぎると言われ 0.035 → 0.05）
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.05, 6), flagM));
       }
     }
   } else if (id === 'colpoda') {
@@ -86,7 +86,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // そら豆（腎臓）の形と口のくぼみが分かる向き（平たい面をカメラへ）
     faceUp(0.15);
   } else if (id === 'paramacrobiotus-metropolitanus') {
-    const body = physical(0xd9a05c, { roughness: 0.45, transmission: 0.3, thickness: 3, transparent: true, opacity: 0.9 });
+    // 2026-12-08：つるつるのプラスチックに見えると言われたので、つやを落とし、透けを増やして、細胞らしいやわらかさに
+    const body = physical(0xd9a05c, { roughness: 0.7, sheen: 0.4, transmission: 0.45, thickness: 3, transparent: true, opacity: 0.9 });
     const inner = physical(0x4d3f1c, { roughness: 0.6 });
     const ms = await glb('models/creatures/tardigrade.glb', (n) => (n.startsWith('tardigrade_body_LOD0') ? body : n.startsWith('tardigrade_inner_LOD0') ? inner : null));
     // 2026-12-07：前後が分からないと言われたので、本物の写真（Hara et al. 2021）で頭の先に明るく見える「口の管」をつける。長さは体長の約 9%（記載値）。眼の黒い点は本種では見えないので、つけない
@@ -139,7 +140,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     await glb('models/plants/clover_seedling.glb', (n) => (n === 'clover_seedling' ? physical(0x7fa24a, { roughness: 0.6, side: THREE.DoubleSide }) : n === 'clover_leaf1' ? physical(0x4f8a3e, { roughness: 0.7, side: THREE.DoubleSide }) : null));
   } else if (id === 'acanthamoeba') {
     // ステージ2：活動している姿（とげ状の突起つき）。体の流れ（シェイプキー flow）を動かす
-    const body = physical(0xe2d3a8, { roughness: 0.4, transmission: 0.4, thickness: 1.2, transparent: true, opacity: 0.75 });
+    const body = physical(0xe2d3a8, { roughness: 0.65, sheen: 0.4, transmission: 0.5, thickness: 1.2, transparent: true, opacity: 0.75 });
     const inner = physical(0x7c7660, { roughness: 0.5 }), nuc = physical(0x9a957f, { roughness: 0.4 });
     const ms = await glb('models/creatures/acanthamoeba.glb', (n) => (n === 'acanthamoeba_body_LOD0' || n === 'acanthamoeba_spines' ? body : n === 'acanthamoeba_vacuoles' || n === 'acanthamoeba_granules' ? inner : n === 'acanthamoeba_nucleus' || n === 'acanthamoeba_cv' ? nuc : null));
     // アカントアメーバの見分けどころ：細胞の約 6 分の 1 の大きさの核が 1 つ、そのまん中に濃い大きな核小体（Khan 2006 ほか）。
@@ -174,7 +175,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 2026-12-07：14 本だと毛玉に見えたので、7 本にへらして間をあけ、1 本ずつのばね形が見えるように（色も灰色から、ほかの細菌と見分けやすい水色へ）
     const lens = [1.25, 0.75, 1.0];
     // 巻きのすき間から向こうが見えると「ばね」に見えるので、中に細胞の芯（同じ色の棒）を入れ、しわのある短い棒として読めるようにする
-    for (let i = 0; i < 7; i++) { const c = new THREE.Mesh(geos[i % 3] ?? geo, m); const core = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, lens[i % 3] - 0.3, 6, 12), m); core.rotation.x = Math.PI / 2; core.position.x = 0.07; c.add(core); c.position.set(r() * 2 - 1, r() * 1.6 - 0.8, r() * 1.2 - 0.6); c.rotation.set(r() * 6, r() * 6, r() * 6); g.add(c); }
+    for (let i = 0; i < 7; i++) { const c = new THREE.Mesh(geos[i % 3] ?? geo, m); const core = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, lens[i % 3] - 0.3, 6, 12), m); core.rotation.x = Math.PI / 2; core.position.x = 0.07; c.add(core); c.position.set(r() * 2 - 1, r() * 1.6 - 0.8, r() * 1.2 - 0.6); c.rotation.set(r() * 6, r() * 6, r() * 6); g.add(c); }
   } else if (id === 'streptomyces') {
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
     const hy = physical(0xf0ece2, { roughness: 0.35, transmission: 0.3, thickness: 0.2 }), spM = physical(0xa597c4, { roughness: 0.5 }); const r = makeRngZ(23);
