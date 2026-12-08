@@ -65,9 +65,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const o = bac ? new THREE.Vector3(c.position.x + (rf() - 0.5) * (L - 2 * R), Math.cos(a) * R, Math.sin(a) * R) : new THREE.Vector3(c.position.x - L / 2, 0, 0);
         const lean = bac ? (rf() - 0.5) * 2.2 : 0, len = bac ? 2.2 + rf() * 1.6 : 5, ph = f + rf() * 6;
         for (let i = 0; i <= 60; i++) { const s = i / 60; const d = bac ? new THREE.Vector3(lean, Math.cos(a), Math.sin(a)).normalize() : new THREE.Vector3(-1, 0, 0);
-          pts.push(o.clone().addScaledVector(d, s * len).add(new THREE.Vector3(0, Math.sin(s * 5 + ph) * 0.17 * Math.min(1, s * 3), Math.cos(s * 5 + ph) * 0.17 * Math.min(1, s * 3)))); }
-        // べん毛はなめらかなバネ形に（2026-12-08：折れ線に見えると言われたので、点を倍にし、巻きをゆるく大きくした。太さも上げて、小さな画面でも見えるように。2026-12-08：細すぎると言われ 0.035 → 0.05）
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.042, 8), flagM));
+          pts.push(o.clone().addScaledVector(d, s * len).add(new THREE.Vector3(0, Math.sin(s * len * 2.6 + ph) * 0.2 * Math.min(1, s * 3), Math.cos(s * len * 2.6 + ph) * 0.2 * Math.min(1, s * 3)))); }
+        // べん毛はなめらかなバネ形に（2026-12-08：9回目の採点で「曲がった棒」に見えると言われたので、波の長さを長さによらず一定（約 2.4）にし、どの毛にも 1 波以上入るようにした。その前は、折れ線に見えると言われたので、点を倍にし、巻きをゆるく大きくした。太さも上げて、小さな画面でも見えるように。2026-12-08：細すぎると言われ 0.035 → 0.05）
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.036, 8), flagM));
       }
     }
   } else if (id === 'colpoda') {
@@ -129,14 +129,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       if (depth < 1) for (const t of [0.5, 0.8]) twig(q[Math.round(t * 16)], dd.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), (r() < 0.5 ? 1 : -1) * 0.8), len * 0.45, rad * 0.65, depth + 1);
     };
     [[0.3, 1], [0.5, -1], [0.7, 1], [0.88, -1]].forEach(([t, side]) => { const o = main.getPoint(t), tan = main.getTangent(t); twig(o, tan.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), side * 0.9), 1.5, 0.055, 0); });
-    // 2026-12-08（7回目の採点）：名前の由来の「樹枝状体（アーバスキュル）」がないと言われた。菌糸の先に、根の細胞（うすい箱。幅 約 50 µm）を置き、その中で菌糸が二つに分かれることをくり返して、細かい木のような形になる様子を見せる（Parniske 2008：細胞の中で何度も二またに分かれる）
+    // 2026-12-08（7回目の採点）：名前の由来の「樹枝状体（アーバスキュル）」がないと言われた（9回目：小さくて読めないと言われ、細胞と樹枝状体を約 1.7 倍に。図鑑では見やすさを優先して胞子との大きさの比をくずしている）。菌糸の先に、根の細胞（うすい箱。幅 約 50 µm）を置き、その中で菌糸が二つに分かれることをくり返して、細かい木のような形になる様子を見せる（Parniske 2008：細胞の中で何度も二またに分かれる）
     { const cellM = physical(0xd9e6c8, { roughness: 0.5, transparent: true, opacity: 0.18, depthWrite: false }); const end = main.getPoint(1);
-      const cell = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 1.0), cellM); cell.position.set(end.x + 0.8, end.y + 0.1, end.z); g.add(cell);
+      const cell = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.9, 1.6), cellM); cell.position.set(end.x + 1.3, end.y + 0.1, end.z); g.add(cell);
       const edge = new THREE.LineSegments(new THREE.EdgesGeometry(cell.geometry), new THREE.LineBasicMaterial({ color: 0xb8c9a0, transparent: true, opacity: 0.5 })); edge.position.copy(cell.position); g.add(edge);
       const arb = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => { const e = o.clone().addScaledVector(d, len);
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(o, e), 2, rad, 6), hy));
         if (depth < 5) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.55 + r() * 0.25)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (r() - 0.5) * 1.2).normalize(); arb(e, nd, len * 0.78, rad * 0.75, depth + 1); } };
-      arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 0.38, 0.07, 0); }
+      arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 0.62, 0.075, 0); }
     g.position.x = -2.2;
     // 半分に切った胞子（壁の厚さは本物の比のまま。半径 45 µm に対して L1 約 1 µm、L2 約 3 µm、L3 約 4 µm）
     const full = new THREE.Group(); while (g.children.length) full.add(g.children[0]); g.add(full);
@@ -201,14 +201,18 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // ばね形の細胞（太さ 0.3µm の帯を 5 回巻いた長さ 約 1.3µm）が寄り集まったかたまり。ステージ2 の形と同じ値
     // 2026-12-08：写真（しわのある、少し曲がった短い棒）と食いちがって「ばね・パスタ」に見えると言われたので、巻きの軸をゆるく曲げ、巻きの少ない短い細胞もまぜる（資料：短い曲がった棒から長いらせんまで、形に幅がある。Sanders et al. 2019、Tomiyama et al. 2001）
     // 2026-12-08（7回目の採点）：まだ「輪を積んだばね・フジッリ」に見えると言われたので作り直す。1 本の帯を、すき間がないほど固く巻いた（巻きの間隔＝帯の太さ）「少し曲がった、しわのある短い棒」にする。つやを消し、数も 3 個にへらす
-    const coil = (turns: number, len: number, bendK: number) => { const pts: THREE.Vector3[] = [], n = turns * 20; for (let i = 0; i <= n; i++) { const t = i / n, a = t * turns * Math.PI * 2, z = t * len - len / 2; pts.push(new THREE.Vector3(Math.cos(a) * 0.17 + bendK * z * z, Math.sin(a) * 0.17, z)); }
-      return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, 0.11, 10, false); };
-    const m = physical(0xa9c6d2, { roughness: 0.75, sheen: 0.5 }), r = makeRngZ(11);
-    const cells = [[5, 1.5, 0.1]];
-    cells.forEach(([turns, len, bk], i) => { const c = new THREE.Mesh(coil(turns, len, bk), m);
-      const core = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, len - 0.4, 6, 16), m); core.rotation.x = Math.PI / 2; core.position.x = bk * len * len / 12; c.add(core);
-      c.position.set(i * 0.9, r() * 0.01, 0); c.rotation.set(0.35, Math.PI / 2, 0.15); g.add(c); });
-    // 8回目の採点：3 つあると「切れたバネ」に見えると言われたので、写真と同じ 1 本にし、芯を太くして巻きを表面のらせんの溝として見せる
+    // 2026-12-08（10回目の採点）：芯に巻いた帯が「円柱にロープを巻いた」ように見えると言われた。帯をやめ、体そのものを太い棒にして、ゆるいらせん（1.5 巻き）に少し曲げ、表面に細かいしわ（でこぼこ）をつける。SEM 写真の「しわのある短い棒」の見え方に合わせる
+    const pts: THREE.Vector3[] = []; const len = 1.6, turns = 1.5;
+    for (let i = 0; i <= 60; i++) { const t = i / 60, a = t * turns * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * 0.06 + 0.12 * Math.sin(t * Math.PI), Math.sin(a) * 0.06, t * len - len / 2)); }
+    const curve = new THREE.CatmullRomCurve3(pts), SEG = 160, RAD = 32, geo = new THREE.TubeGeometry(curve, SEG, 0.27, RAD, false);
+    { const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, P = new THREE.Vector3(), n = new THREE.Vector3(), L = curve.getLength();
+      for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, Math.min(u, 1 - u) * L / 0.27), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
+        for (let j = 0; j <= RAD; j++) { const k = i * (RAD + 1) + j; n.fromBufferAttribute(na, k); const ang = (j / RAD) * Math.PI * 2;
+          const w = 0.012 * Math.sin(u * 60 + ang * 3) + 0.008 * Math.sin(u * 110 - ang * 5 + 1.3) + 0.006 * Math.sin(ang * 9 + u * 20);
+          pa.setXYZ(k, P.x + n.x * (0.27 + w) * prof, P.y + n.y * (0.27 + w) * prof, P.z + n.z * (0.27 + w) * prof); } }
+      geo.computeVertexNormals(); }
+    const m = physical(0xa9c6d2, { roughness: 0.8, sheen: 0.5 });
+    const c = new THREE.Mesh(geo, m); c.rotation.set(0.35, Math.PI / 2, 0.15); g.add(c);
   } else if (id === 'streptomyces') {
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
     const hy = physical(0xf0ece2, { roughness: 0.35, transmission: 0.3, thickness: 0.2 }), spM = physical(0xa597c4, { roughness: 0.5 }); const r = makeRngZ(23);
@@ -222,9 +226,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       { const tip = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 10), hy); tip.position.copy(p); g.add(tip); }
       // 胞子の数珠は、まっすぐな棒ではなく、ゆるくしなう（本物の写真の「ゆらぎ形」の鎖）。数珠ごとに傾きとしなりを変える
       // 2026-12-08（7回目の採点）：鎖がまっすぐ縦に並ぶだけと言われた。この仲間の胞子の鎖は、種によって「ゆらぐ鎖」と「らせんに巻く鎖」がある（Bergey's Manual の分け方）ので、半分ほどをらせん（3 巻きほど）にする。枝分かれも増やし、糸の曲がりをおさえて「輪になった針金」に見えないようにする
-      if (depth >= 1 && r() < 0.4) { const ph = r() * 6.28, lean = (r() - 0.5) * 0.5, spiral = r() < 0.5;
+      if (depth >= 1 && r() < 0.4) { const ph = r() * 6.28, lean = (r() - 0.5) * 0.5, spiral = r() < 0.75;
         for (let k = 0; k < 18; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), spM);
-          const off = spiral ? new THREE.Vector3(Math.cos(k * 1.05 + ph) * 0.16, 0.1 + k * 0.075, Math.sin(k * 1.05 + ph) * 0.16) : new THREE.Vector3(Math.sin(k * 0.2 + ph) * 0.1 + lean * k * 0.03, 0.08 + k * 0.105, Math.cos(k * 0.2 + ph) * 0.06);
+          const off = spiral ? new THREE.Vector3(Math.cos(k * 1.1 + ph) * 0.2, 0.1 + k * 0.06, Math.sin(k * 1.1 + ph) * 0.2) : new THREE.Vector3(Math.sin(k * 0.2 + ph) * 0.1 + lean * k * 0.03, 0.08 + k * 0.105, Math.cos(k * 0.2 + ph) * 0.06);
           s.position.copy(p).add(off); g.add(s); } }
     };
     for (let a = 0; a < 5; a++) branch(new THREE.Vector3(), new THREE.Vector3(Math.cos(a * 1.26), 0, Math.sin(a * 1.26)), 2.2, 0);

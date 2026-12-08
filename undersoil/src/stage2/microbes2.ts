@@ -8,15 +8,19 @@ import { clearMat } from './dwellers';
 
 export interface Microbes2 { group: THREE.Group; counts: { nitrosospira: number; streptomyces: number; spores: number }; spots(): number[][]; /** スキャン表示の濃さ（0〜1）。胞子の数珠のまわりに、土の匂い（ゲオスミン）の粒を出す */ update(dt: number, scan: number): void; readonly smell: number }
 
-/** ばね形：太さ 0.3µm の帯を、外径 0.8µm・ピッチ 0.25µm で 7 回巻いた長さ約 2µm。
+/** ばね形の細胞：帯を外径 0.8µm で固く巻いた、長さ約 2µm の細胞。
  *  2026-12-05：前は 5 回巻き（約 1.5µm）で、紹介カード（約 2µm）より短かった。資料では巻いた全体の長さ 1.5〜2.5µm（N. briensis）、町田の株の写真で巻きが 6〜8 本 */
 function springGeo() {
-  const turns = 7, R = 0.025, pitch = 0.025, n = 84;
-  const pts: THREE.Vector3[] = [];
-  for (let i = 0; i <= n; i++) { const a = (i / n) * turns * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * R, Math.sin(a) * R, (i / n) * turns * pitch - (turns * pitch) / 2)); }
-  // 2026-12-08：ゲームでは「透けた線の束」に見えると言われたので、巻きの中に同じ色の芯を入れ、図鑑と同じ「しわのある短い棒」として読めるようにする
-  const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, 0.014, 6, false), core = new THREE.CapsuleGeometry(0.022, turns * pitch - 0.04, 4, 8); core.rotateX(Math.PI / 2);
-  return mergeGeometries([tube.toNonIndexed(), core.toNonIndexed()]);
+  // 2026-12-08：図鑑と同じ形にそろえる。固く巻いたらせんの細胞は、写真では「しわのある、少し曲がった短い棒」に見えるので、太い棒をゆるく曲げ、表面にしわをつける（長さ 約 2µm、太さ 約 0.8µm）
+  const len = 0.19, R = 0.04, turns = 1.5, pts: THREE.Vector3[] = [];
+  for (let i = 0; i <= 40; i++) { const t = i / 40, a = t * turns * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * R * 0.22 + R * 0.45 * Math.sin(t * Math.PI), Math.sin(a) * R * 0.22, t * len - len / 2)); }
+  const curve = new THREE.CatmullRomCurve3(pts), SEG = 48, RAD = 14, geo = new THREE.TubeGeometry(curve, SEG, R, RAD, false);
+  const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, P = new THREE.Vector3(), n = new THREE.Vector3(), L = curve.getLength();
+  for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, (Math.min(u, 1 - u) * L) / R), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
+    for (let j = 0; j <= RAD; j++) { const k = i * (RAD + 1) + j; n.fromBufferAttribute(na, k); const ang = (j / RAD) * Math.PI * 2, w = R * (0.045 * Math.sin(u * 60 + ang * 3) + 0.03 * Math.sin(u * 110 - ang * 5 + 1.3));
+      pa.setXYZ(k, P.x + n.x * (R + w) * prof, P.y + n.y * (R + w) * prof, P.z + n.z * (R + w) * prof); } }
+  geo.computeVertexNormals();
+  return geo;
 }
 
 export function buildMicrobes2(world: World, opts: { colonies: number; nets: number }): Microbes2 {
