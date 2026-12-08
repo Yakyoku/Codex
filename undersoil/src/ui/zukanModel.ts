@@ -132,9 +132,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       if (inn && bod) { g.updateMatrixWorld(true);
         const ib = new THREE.Box3().setFromBufferAttribute(inn.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(inn.matrixWorld), bb = new THREE.Box3().setFromBufferAttribute(bod.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(bod.matrixWorld);
         const bs = bb.getSize(new THREE.Vector3()), len = Math.max(bs.x, bs.z), alongZ = bs.z >= bs.x, head = ib.getCenter(new THREE.Vector3());
-        const front = alongZ ? bb.min.z : bb.min.x; if (alongZ) head.z = front + len * 0.045; else head.x = front + len * 0.045;
+        const front = alongZ ? bb.min.z : bb.min.x; if (alongZ) head.z = front + len * 0.075; else head.x = front + len * 0.075;
         // 2026-12-08：白い棒が上に貼りついたように見えると言われたので、体の中に透けて見えるよう、色を体に近づけ、半透明にし、細くする
-        const tubeM = physical(0xffe9c4, { roughness: 0.3, emissive: 0x4a3418, transparent: true, opacity: 0.5, depthTest: false });
+        // 27回目の採点（3人）：口の管がストローのように頭から突き出て見えると言われた。管を頭の中へ下げ（体長の 3〜12% の所）、うすくして、皮ごしに透けて見えるだけにする
+        const tubeM = physical(0xffe9c4, { roughness: 0.3, emissive: 0x4a3418, transparent: true, opacity: 0.38, depthTest: false });
         const tube = new THREE.Mesh(new THREE.CylinderGeometry(len * 0.007, len * 0.009, len * 0.09, 16), tubeM); tube.renderOrder = 6; tube.position.copy(head);
         if (alongZ) tube.rotation.x = Math.PI / 2; else tube.rotation.z = Math.PI / 2; g.add(tube);
         // 25回目の採点：頭に口がなく、いも虫に見えると言われた。オニクマムシの仲間（Macrobiotidae）の口は頭の先のやや腹側に開き、まわりを 10 枚の小さなひだ（口周板）が囲む（Stec et al. 2020）。頭の先に暗い口の穴と、10 枚のひだの輪をつける
@@ -154,10 +155,17 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         bod.renderOrder = 5;
         { const bc0 = bb.getCenter(new THREE.Vector3()), gp: THREE.Vector3[] = []; for (let i = 0; i <= 12; i++) { const t = 0.13 + (i / 12) * 0.75, q = bc0.clone(); if (alongZ) q.z = front + len * t; else q.x = front + len * t; q.y = bc0.y + bs.y * (0.02 - 0.04 * Math.sin(t * Math.PI * 3)); gp.push(q); }
           const gut = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp), 60, len * 0.035, 14), physical(0x9a6a30, { roughness: 0.6, transparent: true, opacity: 0.22, depthWrite: false })); gut.renderOrder = 4; g.add(gut); }
+        // 27回目の採点（3人）：貯蔵細胞が皮の外のいぼに見えると言われた。散らばる幅を体の芯の近くにせばめ、色をうすくして、皮ごしに透けて見える粒にする
         // 18回目の採点：背中の粒々が本物にない模様に見えると言われた。貯蔵細胞は体の中に浮かぶものなので、背の皮から離して体の芯の高さに置き、うすくする
-        const cellM = physical(0xf0c27a, { roughness: 0.5, emissive: 0x3a2808, transparent: true, opacity: 0.55 }), rc = makeRngZ(41), bc = bb.getCenter(new THREE.Vector3());
-        for (let i = 0; i < 30; i++) { const u = (rc() - 0.5) * 0.6, v = (rc() - 0.5) * 0.3, w = (rc() - 0.5) * 0.18 - 0.02; const cm = new THREE.Mesh(new THREE.SphereGeometry(len * (0.01 + rc() * 0.006), 10, 8), cellM);
-          cm.position.set(bc.x + (alongZ ? v * bs.x : u * bs.x), bc.y + w * bs.y, bc.z + (alongZ ? u * bs.z : v * bs.z)); g.add(cm); } } }
+        const cellM = new THREE.MeshBasicMaterial({ color: 0xf2c47e, transparent: true, opacity: 0.2, depthTest: false, depthWrite: false }), rc = makeRngZ(41), bc = bb.getCenter(new THREE.Vector3());
+        // 体の皮の頂点のうち、粒にいちばん近い点の外向きの面と比べ、皮の内側で、皮から粒の大きさ以上離れている所だけに置く（光線の交わりで調べる方法は、皮が閉じていない所で失敗した）
+        const bpa = bod.geometry.attributes.position as THREE.BufferAttribute, bna = bod.geometry.attributes.normal as THREE.BufferAttribute, nm = new THREE.Matrix3().getNormalMatrix(bod.matrixWorld), VP: THREE.Vector3[] = [], VN: THREE.Vector3[] = [];
+        for (let i = 0; i < bpa.count; i += 2) { VP.push(new THREE.Vector3().fromBufferAttribute(bpa, i).applyMatrix4(bod.matrixWorld)); VN.push(new THREE.Vector3().fromBufferAttribute(bna, i).applyMatrix3(nm).normalize()); }
+        for (let i = 0, placed = 0; i < 600 && placed < 30; i++) { const u = (rc() - 0.5) * 0.7, v = (rc() - 0.5) * 0.4, w = (rc() - 0.5) * 0.35, rad = len * (0.01 + rc() * 0.006);
+          const pos = new THREE.Vector3(bc.x + (alongZ ? v * bs.x : u * bs.x), bb.min.y + bs.y * (0.6 + w), bc.z + (alongZ ? u * bs.z : v * bs.z));
+          let bi = 0, bd = Infinity; for (let k = 0; k < VP.length; k++) { const d = VP[k].distanceToSquared(pos); if (d < bd) { bd = d; bi = k; } }
+          if (pos.clone().sub(VP[bi]).dot(VN[bi]) > 0 || Math.sqrt(bd) < rad * 1.6) continue;
+          const cm = new THREE.Mesh(new THREE.SphereGeometry(rad, 10, 8), cellM); cm.position.copy(pos); cm.renderOrder = 6; g.add(cm); placed++; } } }
     // 正面からだと小さな丸にしか見えない。体の長い軸を横に、少し上から見下ろして、8 本の脚と爪が見える向き
     { const sz = posBox().getSize(new THREE.Vector3()); if (sz.z > sz.x) g.rotation.y = Math.PI / 2; g.rotateX(0.45); }
     const KEYS = ['walk_a', 'walk_b', 'walk_c', 'walk_d'];
