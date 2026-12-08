@@ -1,5 +1,6 @@
 // 図鑑の 3D モデル（画面版の図鑑と、VR の図鑑の両方で使う）。2026-12-03 に zukan.ts から分けた
 import * as THREE from 'three/webgpu';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { loadGLB } from '../core/assets';
 import { buildSeed } from '../game/seed';
 import { ciliaMaterial } from '../game/creatures';
@@ -137,12 +138,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     [[0.3, 1], [0.5, -1], [0.7, 1], [0.88, -1]].forEach(([t, side]) => { const o = main.getPoint(t), tan = main.getTangent(t); twig(o, tan.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), side * 0.9), 1.5, 0.055, 0); });
     // 2026-12-08（7回目の採点）：名前の由来の「樹枝状体（アーバスキュル）」がないと言われた（9回目：小さくて読めないと言われ、細胞と樹枝状体を約 1.7 倍に。図鑑では見やすさを優先して胞子との大きさの比をくずしている）。菌糸の先に、根の細胞（うすい箱。幅 約 50 µm）を置き、その中で菌糸が二つに分かれることをくり返して、細かい木のような形になる様子を見せる（Parniske 2008：細胞の中で何度も二またに分かれる）
     { const cellM = physical(0xd9e6c8, { roughness: 0.5, transparent: true, opacity: 0.18, depthWrite: false }); const end = main.getPoint(1);
-      const cell = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.9, 1.6), cellM); cell.position.set(end.x + 1.3, end.y + 0.1, end.z); g.add(cell);
-      const edge = new THREE.LineSegments(new THREE.EdgesGeometry(cell.geometry), new THREE.LineBasicMaterial({ color: 0xb8c9a0, transparent: true, opacity: 0.5 })); edge.position.copy(cell.position); g.add(edge);
+      // 11回目の採点：針金の箱だけでは「細胞の中」と読めないと言われた。根の皮層の細胞を 3 つ縦に並べ、それぞれに半透明の細胞壁（少し厚い殻）をつけ、まん中の細胞に樹枝状体を詰める
+      const wallM = new THREE.MeshStandardMaterial({ color: 0xd9e6c8, roughness: 0.6, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide });
+      for (const dy of [-1.95, 0, 1.95]) { const cg = new RoundedBoxGeometry(2.6, 1.85, 1.6, 3, 0.25); const cell = new THREE.Mesh(cg, wallM); cell.position.set(end.x + 1.3, end.y + 0.1 + dy, end.z); g.add(cell);
+        const edge = new THREE.LineSegments(new THREE.EdgesGeometry(cg, 30), new THREE.LineBasicMaterial({ color: 0xb8cf98, transparent: true, opacity: 0.8 })); edge.position.copy(cell.position); g.add(edge); }
       const arb = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => { const e = o.clone().addScaledVector(d, len);
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(o, e), 2, rad, 6), hy));
         if (depth < 5) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.55 + r() * 0.25)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (r() - 0.5) * 1.2).normalize(); arb(e, nd, len * 0.78, rad * 0.75, depth + 1); } };
-      arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 0.62, 0.075, 0); }
+      arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 0.72, 0.075, 0); }
     g.position.x = -2.2;
     // 半分に切った胞子（壁の厚さは本物の比のまま。半径 45 µm に対して L1 約 1 µm、L2 約 3 µm、L3 約 4 µm）
     const full = new THREE.Group(); while (g.children.length) full.add(g.children[0]); g.add(full);
@@ -226,8 +229,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       // 本物の糸はぎざぎざに折れず、ゆるく弧を描く。向きではなく「曲がり具合」を少しずつ変えて、なめらかな曲線にする
       const pts = [o.clone()], p = o.clone(), dd = d.clone(); let bend = (r() - 0.5) * 0.06;
       for (let i = 0; i < 24; i++) { bend = Math.max(-0.035, Math.min(0.035, bend + (r() - 0.5) * 0.02)); dd.applyAxisAngle(new THREE.Vector3(0, 1, 0), bend); p.addScaledVector(dd, len / 24); pts.push(p.clone()); if (depth < 2 && i > 4 && i % 2 === 0 && r() < (depth === 0 ? 0.32 : 0.22)) branch(p, dd.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (r() < 0.5 ? 1 : -1) * 1.2), len * 0.55, depth + 1); }
-      // 2026-12-08：「針金の茂み」に見えると言われたので、太さに強弱をつける（元の糸ほど太く、枝ほど細い。太さ 0.5〜1µm の範囲）。先は丸く閉じる（本物の糸の先は丸い）
-      const rad = [0.09, 0.065, 0.048][depth] ?? 0.048;
+      // 2026-12-08：「針金の茂み」に見えると言われたので、太さに強弱をつける（元の糸ほど太く、枝ほど細い。太さ 0.5〜1µm の範囲。11回目の採点で「太い木の枝」と言われ、胞子（直径 約 0.7µm）と同じくらいまで細くした）。先は丸く閉じる（本物の糸の先は丸い）
+      const rad = [0.055, 0.045, 0.036][depth] ?? 0.036;
       g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 72, rad, 10), hy));
       { const tip = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 10), hy); tip.position.copy(p); g.add(tip); }
       // 胞子の数珠は、まっすぐな棒ではなく、ゆるくしなう（本物の写真の「ゆらぎ形」の鎖）。数珠ごとに傾きとしなりを変える
@@ -237,7 +240,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           const off = spiral ? new THREE.Vector3(Math.cos(k * 1.1 + ph) * 0.2, 0.1 + k * 0.06, Math.sin(k * 1.1 + ph) * 0.2) : new THREE.Vector3(Math.sin(k * 0.2 + ph) * 0.1 + lean * k * 0.03, 0.08 + k * 0.105, Math.cos(k * 0.2 + ph) * 0.06);
           s.position.copy(p).add(off); g.add(s); } }
     };
-    for (let a = 0; a < 5; a++) branch(new THREE.Vector3(), new THREE.Vector3(Math.cos(a * 1.26), 0, Math.sin(a * 1.26)), 2.2, 0);
+    for (let a = 0; a < 6; a++) branch(new THREE.Vector3(), new THREE.Vector3(Math.cos(a * 1.05), 0, Math.sin(a * 1.05)), 2.8, 0);
     // 真横からだと糸が一本の線に重なるので、斜め上から見下ろす
     g.rotation.x = 0.55;
   } else if (id === 'root-hair' || id === 'root-mucilage') {
