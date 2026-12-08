@@ -59,7 +59,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const n = bac ? 2 : 1;
     for (let k = 0; k < n; k++) {
       const c = new THREE.Mesh(new THREE.CapsuleGeometry(R, L - 2 * R, 8, 20), cellM); c.rotation.z = Math.PI / 2; c.position.x = (k - (n - 1) / 2) * (L + 0.05); g.add(c);
-      if (bac && k === 1) { const sp = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), physical(0xe8e4d2, { roughness: 0.2 })); sp.scale.set(0.5, 0.26, 0.26); sp.position.copy(c.position); g.add(sp); }
+      // 25回目の採点：芽胞が表面に描いた平たい楕円に見えると言われた。本物の芽胞は、細胞の中のやや端寄り（亜端在）にある、光を強くはね返す明るい楕円（位相差顕微鏡で白く光って見える）。細胞の中に、明るくかすかに光る芽胞と、それを包むうすい殻（芽胞殻）を置き、細胞を透かして見せる
+      if (bac && k === 1) { const sp = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0xfbfff2, { roughness: 0.1, clearcoat: 1, emissive: 0xc8d0b0, emissiveIntensity: 1.4 })); sp.scale.set(0.5, 0.27, 0.27); sp.position.copy(c.position).add(new THREE.Vector3(L * 0.17, 0, 0)); sp.renderOrder = 2; g.add(sp);
+        const coat = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0x8a7a52, { roughness: 0.5, transparent: true, opacity: 0.35, depthWrite: false })); coat.scale.set(0.56, 0.32, 0.32); coat.position.copy(sp.position); coat.renderOrder = 3; g.add(coat); c.renderOrder = 4; }
       // 20回目の採点：芽胞をつくっている細胞にもべん毛があるのはおかしいと言われた（芽胞をつくり始めた細胞は泳ぐのをやめ、べん毛をつくらなくなる）。芽胞のある 2 つ目の細胞にはべん毛をつけない
       // 23回目の採点：べん毛が片側からだけ出て「周毛性」に見えないと言われた。後ろへのなびきを弱め、体のまわり全体から生えているのが分かるようにする
       // 24回目の採点：シュードモナスのべん毛が長すぎ、波が機械的にそろいすぎていると言われた。長さを体の 1.2〜1.8 倍にし、毛ごとに波の長さと振れ幅を変える
