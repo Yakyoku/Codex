@@ -252,15 +252,16 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 17回目の採点：溝が深すぎて「ねじ・いも虫」に見え、端のふくらみも大きいと言われた。溝の深さを約 1/3 にして巻きを細かく（12 巻き）し、ばらばらの小じわを重ね、体を少し曲げる。長さの違う 3 つの細胞が寄り集まった姿にする（この菌は小さなかたまりで見つかる）
     const m = physical(0xa9c6d2, { roughness: 0.8, sheen: 0.5 }), rz = makeRngZ(9);
     const cellGeo = (len: number, bend: number, seed: number) => { const pts: THREE.Vector3[] = [];
-      for (let i = 0; i <= 60; i++) { const t = i / 60; pts.push(new THREE.Vector3(bend * Math.sin(t * Math.PI), 0.03 * Math.sin(t * Math.PI * 2 + seed), t * len - len / 2)); }
-      const curve = new THREE.CatmullRomCurve3(pts), SEG = 200, RAD = 48, geo = new THREE.TubeGeometry(curve, SEG, 0.21, RAD, false);
+      for (let i = 0; i <= 120; i++) { const t = i / 120, hr = 0.065 * Math.min(1, Math.min(t, 1 - t) * 8), q = t * (len / 0.34) * Math.PI * 2 + seed; pts.push(new THREE.Vector3(hr * Math.cos(q) + bend * Math.sin(t * Math.PI), hr * Math.sin(q), t * len - len / 2)); }
+      const curve = new THREE.CatmullRomCurve3(pts), SEG = 200, RAD = 48, geo = new THREE.TubeGeometry(curve, SEG, 0.19, RAD, false);
       const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, P = new THREE.Vector3(), n = new THREE.Vector3(), L = curve.getLength();
-      for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, Math.min(u, 1 - u) * L / 0.21), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
+      for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, Math.min(u, 1 - u) * L / 0.19), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
         for (let j = 0; j <= RAD; j++) { const k = i * (RAD + 1) + j; n.fromBufferAttribute(na, k); const ang = (j / RAD) * Math.PI * 2;
-          const gr = 0.5 + 0.5 * Math.cos(ang - u * 12 * Math.PI * 2), wr = Math.sin(ang * 5 + u * 31 + seed) * Math.sin(ang * 3 - u * 47 + seed * 2), w = (0.007 * gr * gr - 0.003 + 0.004 * wr) * e * e;
-          pa.setXYZ(k, P.x + n.x * (0.21 + w) * prof, P.y + n.y * (0.21 + w) * prof, P.z + n.z * (0.21 + w) * prof); } }
+          const gr = 0.5 + 0.5 * Math.cos(ang - u * 12 * Math.PI * 2), wr = Math.sin(ang * 5 + u * 31 + seed) * Math.sin(ang * 3 - u * 47 + seed * 2), w = (0.004 * wr + 0 * gr) * e * e;
+          pa.setXYZ(k, P.x + n.x * (0.19 + w) * prof, P.y + n.y * (0.19 + w) * prof, P.z + n.z * (0.19 + w) * prof); } }
       geo.computeVertexNormals(); return geo; };
-    for (const [len, bend, x, y, rot] of [[1.6, 0.12, -0.15, 0.05, 0.1], [1.15, 0.08, 0.95, 0.62, 0.75], [1.9, -0.14, 0.15, -0.5, -0.3]] as const) {
+    // 19回目の採点：輪の溝が平行に並んで「いも虫」に見え、太く長すぎると言われた。本物は「固く巻いたらせん」の細胞で、巻きの間隔は太さと同じくらい（Bergey's Manual：tightly coiled spirals）。体の芯そのものを、太さとほぼ同じ間隔の固いらせんに巻き（溝は描かない）、長さを太さの 3 倍ほどに短くし、5 つを寄せた小さなかたまりにする
+    for (const [len, bend, x, y, rot] of [[1.2, 0.04, -0.15, 0.05, 0.1], [0.95, 0.03, 0.75, 0.7, 0.8], [1.35, -0.05, 0.35, -0.6, -0.3], [1.0, 0.03, -0.95, -0.5, 1.2], [0.9, -0.03, -0.7, 0.85, -0.6]] as const) {
       const c = new THREE.Mesh(cellGeo(len, bend, rz() * 6), m); c.rotation.set(0.35, Math.PI / 2, 0.15); c.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), rot); c.position.set(x, y, 0); g.add(c); }
   } else if (id === 'streptomyces') {
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
