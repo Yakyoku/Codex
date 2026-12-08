@@ -2,6 +2,8 @@
 # 画面版の知らせ・案内（main.ts のうち en_ui.py にないもの）、読み込み中の豆知識（ui.ts の TIPS_BY）。
 # tools/en_ui.py が読み込んで src/data/en.json に足す。
 T = {
+"光る輪は、心臓の拍に合わせて光ります。光った瞬間に当てると、よくほぐれます": "The glowing ring flashes with the heartbeat. Hit it the moment it lights up to loosen the clump faster.",
+"光る輪は、息のようにゆっくり左右にゆれます。追いかけて当てつづけよう": "The glowing ring sways slowly left and right, like breathing. Follow it and keep your light on it.",
 # ---- 脳：区域A 血液脳関門 ----
 "脳・毛細血管　関門の回復": "Brain, capillaries — restore the barrier",
 "関門のすき間": "Barrier gap",

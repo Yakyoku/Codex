@@ -19,7 +19,7 @@ import { Diver } from '../game/diver';
 import { AKARI_SVG, AKARI_FACE_SVG } from '../game/portraits';
 import { PurifyBeam } from '../game/beam';
 import { HealFX } from '../game/healfx';
-import { WeakSpot } from '../game/weakspot';
+import { WeakSpot, weakModeFor } from '../game/weakspot';
 import { creditsHTML } from '../game/credits';
 import { makeBadges, newBadges, achieveHTML } from '../game/achieve';
 import { ACTS, ACT_JA, DEFAULT_KEYS, RESERVED, loadKeys, assign, keyLabel, type Act, PAD_ACTS, PAD_ACT_JA, DEFAULT_PAD, loadPad, assignPad, padLabels, padLabel, type PadAct } from '../core/keymap';
@@ -202,7 +202,7 @@ async function main() {
 
   // 浄化ビーム（治療の光）。原色を避け、淡い白にわずかな青緑
   const noiseTex = new THREE.TextureLoader().load('/static/img/noise.webp'); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
-  const purify = new PurifyBeam(noiseTex); stage.scene.add(purify.group); const healfx = new HealFX(1); stage.scene.add(healfx.group); const weak = new WeakSpot(1); stage.scene.add(weak.group);   // 治った瞬間の光の帯と粒
+  const purify = new PurifyBeam(noiseTex); stage.scene.add(purify.group); const healfx = new HealFX(1); stage.scene.add(healfx.group); const weak = new WeakSpot(1, weakModeFor(ZONES[zi].stage)); stage.scene.add(weak.group);   // 治った瞬間の光の帯と粒
   const backlight = new BackLight(stage.scene);   // 輪郭を浮かせる逆光（カメラの向こう側から）
   const beamFrom = new THREE.Vector3(), beamTo = new THREE.Vector3();
 
@@ -720,9 +720,10 @@ async function main() {
       stage.u.beamPos.value.copy(hit);
     }
     // 閉塞点の弱いところ（src/game/weakspot.ts）：狙い当てると、ほぐれる力が増す（光を当てつづけるだけにしない）
-    if (weak.group.visible && !weakTold && started) { weakTold = true; store.set('ir.weak', '1'); toast('塊のまわりの光る輪が弱いところ。狙うと速くほぐれます'); }
+    if (weak.group.visible && !weakTold && started) { weakTold = true; store.set(weakKey, '1');
+      toast(weak.mode === 'beat' ? '光る輪は、心臓の拍に合わせて光ります。光った瞬間に当てると、よくほぐれます' : weak.mode === 'sway' ? '光る輪は、息のようにゆっくり左右にゆれます。追いかけて当てつづけよう' : '塊のまわりの光る輪が弱いところ。狙うと速くほぐれます'); }
     if (weak.update(dt, stage.plugs, firing, hit, stage.floorHeight, camera) && !finished) {
-      stage.heal(weak.pos.x, weak.pos.z, dt * 1.6);
+      stage.heal(weak.pos.x, weak.pos.z, dt * (weak.mode === 'beat' ? 3.2 : 1.6));   // 拍に合わせるときは光っている間だけ効くので、そのぶん強く
       if (weak.justHit) { audio.hit(weak.pos); buzz(12); rumble(0.2 * F.rumble, 0.5 * F.rumble, 90); shake = Math.max(shake, 0.4); }
     }
     wasHitting = firing; if (!firing) hitSOk = false;
@@ -809,7 +810,7 @@ async function main() {
   // 治療の記録（手ごたえ・面白さ③）：区域を治しきった時間と、光が病んだ所に当たった割合（ていねいさ）で、星を1〜3つ。いちばんの記録を残す
   let recT0 = 0, recFire = 0, recSick = 0;
   let stillT = 0, hudQuiet = false; let goalKey = '';
-  let weakTold = store.get('ir.weak') === '1';   // 弱いところの知らせは、初めての1回だけ
+  const weakKey = weak.mode === 'move' ? 'ir.weak' : `ir.weak.${weak.mode}`; let weakTold = store.get(weakKey) === '1';   // 弱いところの知らせは、初めての1回だけ
   function showRecord(): void {
     const sec = Math.max(1, Math.round(t - recT0)), parMin = Math.ceil((60 + 50 * stage.plugs.length) / 60), prec = recFire > 0.5 ? Math.round((recSick / recFire) * 100) : 100;
     const stars = 1 + (sec <= parMin * 60 ? 1 : 0) + (prec >= 70 ? 1 : 0);

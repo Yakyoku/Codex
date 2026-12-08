@@ -14,7 +14,7 @@ import { loadSave, writeSave , setValidZones } from '../core/save';
 import { ATLAS } from '../game/ui';
 import { PurifyBeam } from '../game/beam';
 import { HealFX } from '../game/healfx';
-import { WeakSpot } from '../game/weakspot';
+import { WeakSpot, weakModeFor } from '../game/weakspot';
 import { BackLight } from '../game/backlight';
 import { assistAim, aimLevel } from '../game/aimassist';
 const vrAim = aimLevel((() => { try { return localStorage.getItem('ir.aim'); } catch { return null; } })());   // 画面版の設定「狙いの補助」と同じ強さ
@@ -96,7 +96,7 @@ async function main() {
   const wrist = new Panel(512, 384, 0.11); wrist.mesh.visible = true; wrist.mesh.rotation.x = -Math.PI / 2; wrist.mesh.position.set(0, 0.046, 0.09);
   // 浄化の光線は画面版と同じもの（VR では少し細く）
   const noiseTex = new THREE.TextureLoader().load('/static/img/noise.webp'); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
-  const purify = new PurifyBeam(noiseTex, 0.8); stage.scene.add(purify.group); const healfx = new HealFX(0.8); stage.scene.add(healfx.group); const weak = new WeakSpot(0.8); stage.scene.add(weak.group);   // 治った瞬間の光の帯と粒
+  const purify = new PurifyBeam(noiseTex, 0.8); stage.scene.add(purify.group); const healfx = new HealFX(0.8); stage.scene.add(healfx.group); const weak = new WeakSpot(0.8, weakModeFor(ZONES[zi].stage)); stage.scene.add(weak.group);   // 治った瞬間の光の帯と粒
   const backlight = new BackLight(stage.scene);   // 輪郭を浮かせる逆光（カメラの向こう側から）
   const beamFrom = new THREE.Vector3(), beamTo = new THREE.Vector3();
 
@@ -348,7 +348,7 @@ async function main() {
     }
     wasHit = firing;
     // 閉塞点の弱いところ（画面版と同じ src/game/weakspot.ts）：光る輪を右手の光で狙うと、ほぐれる力が増す。当てた瞬間に右手が小さく震える
-    if (weak.update(dt, stage.plugs, firing, beamTo, stage.floorHeight, camera) && !finished) { stage.heal(weak.pos.x, weak.pos.z, dt * 1.6); if (weak.justHit) { haptic(srcOf(right), 0.5, 70); audio.hit(weak.pos); } }
+    if (weak.update(dt, stage.plugs, firing, beamTo, stage.floorHeight, camera) && !finished) { stage.heal(weak.pos.x, weak.pos.z, dt * (weak.mode === 'beat' ? 3.2 : 1.6)); if (weak.justHit) { haptic(srcOf(right), 0.5, 70); audio.hit(weak.pos); } }
     // 区域B（水晶体）だけ：左手のトリガーで「導きの光」。手のひらから瞳の光を導き、当てた所の濁りを少しずつ晴らす（光を導く遊びを、手で）
     if (M.id === 'lens' && session) {
       if (guide.parent !== left.ray) left.ray.add(guide, guide.target);   // 左手がどちらのコントローラーか分かってから付け替える
