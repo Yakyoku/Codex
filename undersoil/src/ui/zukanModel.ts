@@ -76,7 +76,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
   } else if (id === 'colpoda') {
     // 2026-12-07：図鑑では、生き物どうしを見分けやすいよう 1 種ずつ色を変える（本物の多くは無色に近い。クマムシ＝こはく色、コルポダ＝うすい紅色、アメーバ＝クリーム色、線虫＝うす桃色、ストレプトマイセス＝白い糸と紫がかった灰色の胞子）
     const body = physical(0xd8a99c, { roughness: 0.35, transmission: 0.45, thickness: 1.5, transparent: true, opacity: 0.8 });
-    const vac = physical(0x9a6a52, { roughness: 0.5 }), nuc = physical(0xb9958a, { roughness: 0.5 });
+    // 19回目の採点：大核がほかの食胞と同じ色・質感で見分けられないと言われた。大核はつやのある青むらさき（染めた標本で核が青く見えるのにならう見分け用の色）にし、食胞はつやを消す
+    const vac = physical(0x9a6a52, { roughness: 0.7 }), nuc = physical(0x8a80c0, { roughness: 0.25, clearcoat: 0.6, emissive: 0x1c1640 });
     // 繊毛虫の見分けどころ：体のふち全体に毛羽立つ短い繊毛。列に沿って波が伝わるように順に打つ（メタクロナル波）。図鑑ではゲームよりずっと濃く見せる（2026-12-07：0.4・0.8 では見えないと言われたので 1.6 に）
     const cil = ciliaMaterial(1.6);
     const cm = await glb('models/creatures/colpoda.glb', (n) => (n === 'colpoda_body_LOD0' ? body : n === 'colpoda_vacuoles_LOD0' ? vac : n === 'colpoda_macronucleus' ? nuc : n === 'colpoda_cilia_LOD0' ? cil : null));
