@@ -397,3 +397,12 @@ body:has(#tut.on) #toast { top: calc(max(12px, env(safe-area-inset-top)) + 6.6em
 body:has(#subs.on) #hint { opacity: 0; }
 body:has(#card.on) #dx, body:has(#card.on) #tags { opacity: 0 !important; }
 #dx { overflow: hidden; }
+/* 治療の記録（区域を治しきった画面） */
+#record { margin: .9em auto 1em; padding: .6em 1.2em; max-width: min(88vw, 26em); border-radius: .8em; background: #0c1416b3; border: 1px solid #7fe0d244; font-size: .92em; line-height: 1.7; text-wrap: pretty; word-break: auto-phrase; }
+#record .rt { font-size: .8em; letter-spacing: .2em; color: #9fd8cc; }
+#record .rs { font-size: 1.8em; letter-spacing: .15em; color: #ffd27a; text-shadow: 0 0 .5em #ffb84a88; }
+#record .rb { color: #ffd27a; font-weight: 600; animation: recPop .6s ease-out; }
+#record .rp { color: #c9d5da; font-size: .9em; }
+#record .rh { color: #b7e8de; font-size: .86em; margin-top: .3em; }
+@keyframes recPop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #record .rb { animation: none; } }

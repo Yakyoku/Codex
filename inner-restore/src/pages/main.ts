@@ -708,7 +708,7 @@ async function main() {
       //   足もとから 6µm 以内に残っている閉塞点があれば、光を閉塞点に当てる（下がって狙い直さなくてよい）
       for (const pl of stage.plugs) { if (pl.cleared) continue; if (Math.hypot(pl.p.x - pos.x, pl.p.z - pos.z) < 6 && Math.hypot(pl.p.x - hit.x, pl.p.z - hit.z) > 5) { hit.set(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z), pl.p.z); break; } }
       const hBefore = stage.health.sample(hit.x, hit.z);
-      stage.heal(hit.x, hit.z, dt); firing = true;
+      stage.heal(hit.x, hit.z, dt); firing = true; recFire += dt; if (hBefore < 0.8) recSick += dt;
       // 手応え：病んだ組織に光が触れた瞬間に一瞬の間・小さな揺れ・振動・音。照射中は弱い振動を続ける
       if (!wasHitting && hBefore < 0.6) { hitStop = F.hitStop; shake = 1; rumble(0.35 * F.rumble, 0.8 * F.rumble, 110); buzz(18); audio.hit(hit); }
       audio.beamHealth(hBefore);
@@ -791,6 +791,18 @@ async function main() {
     if (!finished && prog >= 1 && !debugCam) finish();
   }
   // ---- 区域の回復 → 患者の変化 ----
+  // 治療の記録（手ごたえ・面白さ③）：区域を治しきった時間と、光が病んだ所に当たった割合（ていねいさ）で、星を1〜3つ。いちばんの記録を残す
+  let recT0 = 0, recFire = 0, recSick = 0;
+  function showRecord(): void {
+    const sec = Math.max(1, Math.round(t - recT0)), parMin = Math.ceil((60 + 50 * stage.plugs.length) / 60), prec = recFire > 0.5 ? Math.round((recSick / recFire) * 100) : 100;
+    const stars = 1 + (sec <= parMin * 60 ? 1 : 0) + (prec >= 70 ? 1 : 0);
+    const sv = loadSave(), best = { ...(sv.best ?? {}) }, before = best[M.id] ?? 0; if (stars > before) { best[M.id] = stars; writeSave({ best }); }
+    let el = document.getElementById('record'); if (!el) { el = document.createElement('div'); el.id = 'record'; $('donetext').after(el); }
+    const star = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
+    el.innerHTML = `<div class="rt">治療の記録</div><div class="rs">${star(stars)}</div><div>時間 ${Math.floor(sec / 60)}分${sec % 60}秒（めやす ${parMin}分）</div><div>ていねいさ ${prec}%（光が病んだ所に当たった割合）</div>`
+      + (stars > before && before > 0 ? '<div class="rb">自己ベスト更新！</div>' : before > 0 ? `<div class="rp">いちばんの記録 ${star(Math.max(before, stars))}</div>` : '')
+      + (stars < 3 ? `<div class="rh">${sec > parMin * 60 ? 'スキャンで閉塞点を先に見つけると、速く治せます' : '照準の輪が暖かい色の所を狙うと、ていねいさが上がります'}</div>` : '');
+  }
   function finish() {
     finished = true; glow = 1.5; audio.resolve(); audio.finale(); stage.health.setAll(1); hideCard(); queue.length = 0;
     say(M.done, 5, true, 'joy');
@@ -820,7 +832,7 @@ async function main() {
       $('done').classList.remove('hide'); $('done').querySelector('h2')!.textContent = M.doneTitle;
       const st = STAGES.find((x) => x.id === ZONES[zi].stage); const sn = STAGES.indexOf(st!) + 1;
       $('donetext').textContent = next ? `次は ${next.name} です。` : `ステージ${sn}「${st?.ja}」の治療が終わりました。全身マップで、次の器官を選べます。`;
-      $('b-next').classList.toggle('hide', !next); document.exitPointerLock?.();
+      $('b-next').classList.toggle('hide', !next); showRecord(); document.exitPointerLock?.();
     };
     // 患者の変化を見せ始めて2秒たてば、押して先へ進める（待たせない）。押さなければ 13秒で進む
     const skip = () => showDone();
@@ -869,7 +881,7 @@ async function main() {
   progress(1); clearInterval(tipTimer);
   const begin = (): void => {
     if (!compiled) { $('start').textContent = '準備しています…'; void compileP.then(begin); return; }
-    if (started) return; started = true; audio.start(); void audio.bed(`/static/audio/${M.id}.m4a`, bedP);
+    if (started) return; started = true; recT0 = t; audio.start(); void audio.bed(`/static/audio/${M.id}.m4a`, bedP);
     $('title').style.opacity = '0'; setTimeout(() => $('title').classList.add('hide'), 900);
     { const f = $('fade'); f.style.transition = 'none'; f.style.opacity = '1'; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = 'opacity 1.4s ease-out'; f.style.opacity = '0'; })); }   // 黒から、ゆっくり体の中の景色が現れる
     for (const id of ['hud', 'patient', 'hint', 'topbtns']) $(id).classList.remove('hide');
