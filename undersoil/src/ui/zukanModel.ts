@@ -111,8 +111,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           bulb.scale.set(len * 0.045, len * 0.04, len * 0.04); if (alongZ) bulb.scale.set(len * 0.04, len * 0.04, len * 0.045); bulb.position.copy(head); if (alongZ) bulb.position.z += len * 0.09; else bulb.position.x += len * 0.09; g.add(bulb);
           const plM = physical(0x6a4a20, { roughness: 0.5, transparent: true, opacity: 0.4, depthTest: false });
           for (let q = -1; q <= 1; q += 2) { const pl = new THREE.Mesh(new THREE.CapsuleGeometry(len * 0.006, len * 0.025, 4, 8), plM); pl.renderOrder = 7; pl.position.copy(bulb.position); if (alongZ) { pl.rotation.x = Math.PI / 2; pl.position.y += q * len * 0.012; } else { pl.rotation.z = Math.PI / 2; pl.position.y += q * len * 0.012; } g.add(pl); } }
-        const cellM = physical(0xf0c27a, { roughness: 0.5, emissive: 0x3a2808 }), rc = makeRngZ(41), bc = bb.getCenter(new THREE.Vector3());
-        for (let i = 0; i < 60; i++) { const u = (rc() - 0.5) * 0.7, v = (rc() - 0.5) * 0.5, w = (rc() - 0.5) * 0.3 + 0.08; const cm = new THREE.Mesh(new THREE.SphereGeometry(len * (0.014 + rc() * 0.008), 10, 8), cellM);
+        const cellM = physical(0xf0c27a, { roughness: 0.5, emissive: 0x3a2808, transparent: true, opacity: 0.75 }), rc = makeRngZ(41), bc = bb.getCenter(new THREE.Vector3());
+        for (let i = 0; i < 30; i++) { const u = (rc() - 0.5) * 0.65, v = (rc() - 0.5) * 0.35, w = (rc() - 0.5) * 0.2 + 0.08; const cm = new THREE.Mesh(new THREE.SphereGeometry(len * (0.01 + rc() * 0.006), 10, 8), cellM);
           cm.position.set(bc.x + (alongZ ? v * bs.x : u * bs.x), bc.y + w * bs.y, bc.z + (alongZ ? u * bs.z : v * bs.z)); g.add(cm); } } }
     // 正面からだと小さな丸にしか見えない。体の長い軸を横に、少し上から見下ろして、8 本の脚と爪が見える向き
     { const sz = posBox().getSize(new THREE.Vector3()); if (sz.z > sz.x) g.rotation.y = Math.PI / 2; g.rotateX(0.45); }
@@ -181,9 +181,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const ax = [sz.x, sz.y, sz.z], thin = ax.indexOf(Math.min(...ax)), long = ax.indexOf(Math.max(...ax)), mid = 3 - thin - long;
         const unit = (i: number) => new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0), U = unit(long), V = unit(mid), N = unit(thin), ru = ax[long] / 2, rv = ax[mid] / 2;
         const spM = physical(0xece4c8, { roughness: 0.4, transparent: true, opacity: 0.85 }), rr = makeRngZ(17);
-        for (let i = 0; i < 22; i++) { const a = i < 18 ? (rr() - 0.5) * Math.PI * 0.9 : Math.PI * (0.5 + rr()), L = ax[long] * (0.07 + rr() * 0.07), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.5) * 0.3).normalize();
-          const base = c.clone().addScaledVector(U, Math.cos(a) * ru * 0.85).addScaledVector(V, Math.sin(a) * rv * 0.85);
-          const cone = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.005, L, 6), spM); cone.position.copy(base).addScaledVector(dir, L / 2); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone); }
+        for (let i = 0; i < 22; i++) { const a = i < 18 ? (rr() - 0.5) * Math.PI * 0.9 : Math.PI * (0.5 + rr()), L = ax[long] * (0.1 + rr() * 0.07), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.5) * 0.3).normalize();
+          const base = c.clone().addScaledVector(U, Math.cos(a) * ru * 0.78).addScaledVector(V, Math.sin(a) * rv * 0.78);
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.009, L, 8), spM); cone.position.copy(base).addScaledVector(dir, L / 2); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone); }
         const cv = ms.find((m) => m.name === 'acanthamoeba_cv'); if (cv) { cv.material = physical(0xf8fbff, { roughness: 0.1, transmission: 0.9, thickness: 0.3, transparent: true, opacity: 0.55, depthTest: false }); cv.renderOrder = 5; } } }
     // 平たい細胞なので、横からだと薄い線にしか見えない。いちばん薄い軸をカメラ（z）に向け、上から見た姿（顕微鏡で見る向き）で見せる
     { const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); if (sz.y < sz.x && sz.y < sz.z) g.rotation.x = Math.PI / 2 - 0.35; else if (sz.x < sz.z) g.rotation.y = Math.PI / 2 - 0.35; else g.rotation.x = -0.35; }
@@ -210,14 +210,15 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // ばね形の細胞（太さ 0.3µm の帯を 5 回巻いた長さ 約 1.3µm）が寄り集まったかたまり。ステージ2 の形と同じ値
     // 2026-12-08：写真（しわのある、少し曲がった短い棒）と食いちがって「ばね・パスタ」に見えると言われたので、巻きの軸をゆるく曲げ、巻きの少ない短い細胞もまぜる（資料：短い曲がった棒から長いらせんまで、形に幅がある。Sanders et al. 2019、Tomiyama et al. 2001）
     // 2026-12-08（7回目の採点）：まだ「輪を積んだばね・フジッリ」に見えると言われたので作り直す。1 本の帯を、すき間がないほど固く巻いた（巻きの間隔＝帯の太さ）「少し曲がった、しわのある短い棒」にする。つやを消し、数も 3 個にへらす
+    // 2026-12-08（11回目の採点：しわがでたらめな凸凹に見えると言われ、しわを弱め、3.5 巻きの浅いらせんの溝を少しだけ重ねた。溝を深くすると、くびれた「つながった泡」に見えたのでやめた。両端はなめらかな半球）
     // 2026-12-08（10回目の採点）：芯に巻いた帯が「円柱にロープを巻いた」ように見えると言われた。帯をやめ、体そのものを太い棒にして、ゆるいらせん（1.5 巻き）に少し曲げ、表面に細かいしわ（でこぼこ）をつける。SEM 写真の「しわのある短い棒」の見え方に合わせる
     const pts: THREE.Vector3[] = []; const len = 1.6, turns = 1.5;
     for (let i = 0; i <= 60; i++) { const t = i / 60, a = t * turns * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * 0.06 + 0.12 * Math.sin(t * Math.PI), Math.sin(a) * 0.06, t * len - len / 2)); }
-    const curve = new THREE.CatmullRomCurve3(pts), SEG = 160, RAD = 32, geo = new THREE.TubeGeometry(curve, SEG, 0.27, RAD, false);
+    const curve = new THREE.CatmullRomCurve3(pts), SEG = 200, RAD = 48, geo = new THREE.TubeGeometry(curve, SEG, 0.27, RAD, false);
     { const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, P = new THREE.Vector3(), n = new THREE.Vector3(), L = curve.getLength();
       for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, Math.min(u, 1 - u) * L / 0.27), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
         for (let j = 0; j <= RAD; j++) { const k = i * (RAD + 1) + j; n.fromBufferAttribute(na, k); const ang = (j / RAD) * Math.PI * 2;
-          const w = 0.012 * Math.sin(u * 60 + ang * 3) + 0.008 * Math.sin(u * 110 - ang * 5 + 1.3) + 0.006 * Math.sin(ang * 9 + u * 20);
+          const gr = 0.5 + 0.5 * Math.cos(ang - u * 3.5 * Math.PI * 2), w = (-0.018 * gr ** 4 + 0.009 * Math.sin(u * 60 + ang * 3) + 0.006 * Math.sin(u * 110 - ang * 5 + 1.3)) * e * e;
           pa.setXYZ(k, P.x + n.x * (0.27 + w) * prof, P.y + n.y * (0.27 + w) * prof, P.z + n.z * (0.27 + w) * prof); } }
       geo.computeVertexNormals(); }
     const m = physical(0xa9c6d2, { roughness: 0.8, sheen: 0.5 });
