@@ -311,19 +311,20 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 2026-12-08（11回目の採点：しわがでたらめな凸凹に見えると言われ、しわを弱め、3.5 巻きの浅いらせんの溝を少しだけ重ねた。溝を深くすると、くびれた「つながった泡」に見えたのでやめた。両端はなめらかな半球）
     // 2026-12-08（10回目の採点）：芯に巻いた帯が「円柱にロープを巻いた」ように見えると言われた。帯をやめ、体そのものを太い棒にして、ゆるいらせん（1.5 巻き）に少し曲げ、表面に細かいしわ（でこぼこ）をつける。SEM 写真の「しわのある短い棒」の見え方に合わせる
     // 17回目の採点：溝が深すぎて「ねじ・いも虫」に見え、端のふくらみも大きいと言われた。溝の深さを約 1/3 にして巻きを細かく（12 巻き）し、ばらばらの小じわを重ね、体を少し曲げる。長さの違う 3 つの細胞が寄り集まった姿にする（この菌は小さなかたまりで見つかる）
-    const m = physical(0xa9c6d2, { roughness: 0.8, sheen: 0.5 }), rz = makeRngZ(9);
+    const m = physical(0xa9c6d2, { roughness: 0.85, sheen: 0.3, transmission: 0.15, thickness: 0.1 }), rz = makeRngZ(9);
     const cellGeo = (len: number, bend: number, seed: number) => { const pts: THREE.Vector3[] = [];
-      for (let i = 0; i <= 120; i++) { const t = i / 120, hr = 0.14 * Math.min(1, Math.min(t, 1 - t) * 10), q = t * (len / 0.24) * Math.PI * 2 + seed; pts.push(new THREE.Vector3(hr * Math.cos(q) + bend * Math.sin(t * Math.PI), hr * Math.sin(q), t * len - len / 2)); }
-      const curve = new THREE.CatmullRomCurve3(pts), SEG = 400, RAD = 32, geo = new THREE.TubeGeometry(curve, SEG, 0.07, RAD, false);
+      for (let i = 0; i <= 120; i++) { const t = i / 120, hr = 0.1 * Math.min(1, Math.min(t, 1 - t) * 10), q = t * (len / 0.17) * Math.PI * 2 + seed; pts.push(new THREE.Vector3(hr * Math.cos(q) + bend * Math.sin(t * Math.PI), hr * Math.sin(q), t * len - len / 2)); }
+      const curve = new THREE.CatmullRomCurve3(pts), SEG = 400, RAD = 32, TR = 0.042, geo = new THREE.TubeGeometry(curve, SEG, TR, RAD, false);
       const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, P = new THREE.Vector3(), n = new THREE.Vector3(), L = curve.getLength();
-      for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, Math.min(u, 1 - u) * L / 0.07), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
+      for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, Math.min(u, 1 - u) * L / TR), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
         for (let j = 0; j <= RAD; j++) { const k = i * (RAD + 1) + j; n.fromBufferAttribute(na, k); const ang = (j / RAD) * Math.PI * 2;
           const gr = 0.5 + 0.5 * Math.cos(ang - u * 12 * Math.PI * 2), wr = Math.sin(ang * 5 + u * 31 + seed) * Math.sin(ang * 3 - u * 47 + seed * 2), w = (0.003 * wr + 0 * gr) * e * e;
-          pa.setXYZ(k, P.x + n.x * (0.07 + w) * prof, P.y + n.y * (0.07 + w) * prof, P.z + n.z * (0.07 + w) * prof); } }
+          pa.setXYZ(k, P.x + n.x * (TR + w) * prof, P.y + n.y * (TR + w) * prof, P.z + n.z * (TR + w) * prof); } }
       geo.computeVertexNormals(); return geo; };
     // 22回目の採点：太いロープをねじった「ねじりパスタ」に見えると言われた。細胞の太さを約半分にし、らせんの直径を太さの約 3 倍、巻きを 2〜3 回の短い細胞にして、向きもばらばらな 5 つを小さなかたまりにする
     // 20回目の採点：芯を太い管で巻いたら「玉がつながった鎖」に見えると言われた。管を細く（太さ一定）、巻きの間をほぼすき間なく（間隔＝管の太さ）して、外から見ると「らせんの溝のある短い棒」になるようにし、6 つを接するくらいに寄せる
     // 19回目の採点：輪の溝が平行に並んで「いも虫」に見え、太く長すぎると言われた。本物は「固く巻いたらせん」の細胞で、巻きの間隔は太さと同じくらい（Bergey's Manual：tightly coiled spirals）。体の芯そのものを、太さとほぼ同じ間隔の固いらせんに巻き（溝は描かない）、長さを太さの 3 倍ほどに短くし、5 つを寄せた小さなかたまりにする
+    // 25回目の採点：太く平たいパスタのジグザグに見え、本物（細く固く巻いたコルク抜きのようならせん。Bergey's Manual：tightly coiled spirals）と違うと言われた。管を 6 割の細さに、らせんの半径を 7 割に、巻きの間隔を詰めて、細胞ごとに 3〜4 巻きのコルク抜きにする
     for (const [len, bend, x, y, rot] of [[0.62, 0, 0, 0, 0.2], [0.5, 0, 0.42, 0.36, 1.1], [0.7, 0, 0.1, -0.44, -0.5], [0.55, 0, -0.45, 0.3, 2.0], [0.6, 0, -0.38, -0.3, 0.9]] as const) {
       const c = new THREE.Mesh(cellGeo(len, bend, rz() * 6), m); c.rotation.set(0.35 + rot * 0.4, Math.PI / 2 + rot * 0.6, 0.15); c.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), rot); c.position.set(x, y, (rot - 0.7) * 0.15); g.add(c); }
   } else if (id === 'streptomyces') {
