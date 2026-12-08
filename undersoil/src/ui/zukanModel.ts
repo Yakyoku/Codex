@@ -101,6 +101,13 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const cil = ciliaMaterial(1.6);
     const cm = await glb('models/creatures/colpoda.glb', (n) => (n === 'colpoda_body_LOD0' ? body : n === 'colpoda_vacuoles_LOD0' ? vac : n === 'colpoda_macronucleus' ? nuc : n === 'colpoda_cilia_LOD0' ? cil : null));
     for (const m of cm) if (m.name === 'colpoda_cilia_LOD0') m.renderOrder = 9;
+    // 30回目の採点（3人）：中の食胞が多すぎてごちゃごちゃし、形が読みにくいと言われた。食胞の玉をひとつずつに分け（つながった面ごと）、4 割ほどだけ残す（ほかは点につぶす）。体の輪郭と大核が先に目に入るようにする
+    { const vm = cm.find((m) => m.name === 'colpoda_vacuoles_LOD0');
+      if (vm && vm.geometry.index) { const ix = vm.geometry.index, pa = vm.geometry.attributes.position as THREE.BufferAttribute, par = Array.from({ length: pa.count }, (_, i) => i), fd = (a: number): number => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+        for (let i = 0; i < ix.count; i += 3) { const a = fd(ix.getX(i)), b = fd(ix.getX(i + 1)), c2 = fd(ix.getX(i + 2)); par[b] = a; par[fd(c2)] = a; }
+        const groups = new Map<number, number[]>(); for (let i = 0; i < pa.count; i++) { const r0 = fd(i); if (!groups.has(r0)) groups.set(r0, []); groups.get(r0)!.push(i); }
+        const rv = makeRngZ(41), v = new THREE.Vector3(); for (const idx of groups.values()) { if (rv() < 0.42) continue; v.set(0, 0, 0); for (const i of idx) v.add(new THREE.Vector3().fromBufferAttribute(pa, i)); v.divideScalar(idx.length); for (const i of idx) pa.setXYZ(i, v.x, v.y, v.z); }
+        pa.needsUpdate = true; } }
     // 2026-12-08（8回目の採点）：繊毛が輪郭から出る「光の輪」に見え、本物（体の表面全体に短い毛が列に生える）と違うと言われた。繊毛の殻は隠し、体の表面の点から、面の外向きに短い毛を密に生やす（毛の長さは体長の約 3%。本物の繊毛は約 10 µm、体長 約 50 µm の 5 分の 1 だが、図鑑では毛羽立ちが見える長さにとどめる）
     { const cm0 = cm.find((m) => m.name === 'colpoda_cilia_LOD0'), bm = cm.find((m) => m.name === 'colpoda_body_LOD0');
       if (cm0 && bm) { cm0.visible = false; const geo = bm.geometry.attributes.normal ? bm.geometry : bm.geometry.clone(); if (!geo.attributes.normal) geo.computeVertexNormals();
