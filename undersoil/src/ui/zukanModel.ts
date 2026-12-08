@@ -280,7 +280,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       { const tip = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 10), hy); tip.position.copy(p); g.add(tip); }
       // 胞子の数珠は、まっすぐな棒ではなく、ゆるくしなう（本物の写真の「ゆらぎ形」の鎖）。数珠ごとに傾きとしなりを変える
       // 2026-12-08（7回目の採点）：鎖がまっすぐ縦に並ぶだけと言われた。この仲間の胞子の鎖は、種によって「ゆらぐ鎖」と「らせんに巻く鎖」がある（Bergey's Manual の分け方）ので、半分ほどをらせん（3 巻きほど）にする。枝分かれも増やし、糸の曲がりをおさえて「輪になった針金」に見えないようにする
-      if (depth >= 1 && chains < 7 && r() < 0.14) { chains++; const ph = r() * 6.28, lean = (r() - 0.5) * 0.5, spiral = r() < 0.8;
+      if (depth >= 1 && chains < 7 && p.length() > 1.6 && r() < 0.3) { chains++; const ph = r() * 6.28, lean = (r() - 0.5) * 0.5, spiral = r() < 0.8;
         // 17回目へ：らせんの鎖がはっきりしないと言われた。本物は、地をはう糸から「気中菌糸」がまっすぐ立ち上がり、その先が胞子の鎖になってらせんに巻く。先に白い気中菌糸を立て、その上に、すき間なく連なる胞子 20 個のらせん（2 巻き）を置く
         const up: THREE.Vector3[] = [p.clone()]; for (let k = 1; k <= 10; k++) { const f = k / 10; up.push(p.clone().add(new THREE.Vector3(Math.sin(f * 2 + ph) * 0.08 + lean * f * 0.3, f * 1.1, Math.cos(f * 2 + ph) * 0.06))); }
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(up), 24, 0.03, 8), hy)); const top = up[10];
@@ -289,7 +289,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           s.position.copy(top).add(off); g.add(s); } }
     };
     // 18回目の採点：地をはう菌糸がまばらで、まっすぐな棒を組んだように見えると言われた。元の糸を 9 本にし、曲がりを強め、枝分かれを増やして、ゆるく曲がった糸が密に広がる網にする
-    for (let a = 0; a < 9; a++) branch(new THREE.Vector3(), new THREE.Vector3(Math.cos(a * 0.7 + 0.2), 0, Math.sin(a * 0.7 + 0.2)), 2.6, 0);
+    // 20回目の採点：まん中から放射状に伸びる「星形の交点」が人工的だと言われた。本物は 1 つの胞子から芽を出した糸が伸びながら枝分かれするので、起点を 3 か所（芽を出した胞子）に分け、それぞれから 3 本ずつ向きをばらばらに伸ばし、糸を上下にもわずかに波打たせる
+    for (const [ox, oz, a0] of [[-0.9, -0.4, 0.3], [0.8, -0.6, 2.4], [0.1, 0.9, 4.3]] as const) { const o = new THREE.Vector3(ox, 0, oz); g.add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), spM)).position.copy(o);
+      for (let k = 0; k < 3; k++) { const a = a0 + (k - 1) * 1.6 + (r() - 0.5) * 0.6; branch(o, new THREE.Vector3(Math.cos(a), (r() - 0.5) * 0.1, Math.sin(a)).normalize(), 2.2, 0); } }
     // 真横からだと糸が一本の線に重なるので、斜め上から見下ろす
     g.rotation.x = 0.55;
   } else if (id === 'root-hair' || id === 'root-mucilage') {
