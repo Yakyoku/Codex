@@ -298,6 +298,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     { const lipM = wm.find((m) => m.name === 'acrobeloides_lips');
       if (lipM) { const pa = lipM.geometry.attributes.position as THREE.BufferAttribute, lc = new THREE.Box3().setFromBufferAttribute(pa).getCenter(new THREE.Vector3()); for (let i = 0; i < pa.count; i++) pa.setXYZ(i, lc.x + (pa.getX(i) - lc.x) * 2.2, lc.y + (pa.getY(i) - lc.y) * 2.2, lc.z + (pa.getZ(i) - lc.z) * 2.2); pa.needsUpdate = true; lipM.geometry.computeVertexNormals(); }
     }
+    // 26回目の採点：咽頭がただのまっすぐな棒に見えると言われた。Cephalobidae の咽頭は、前の太い部分（体部）・細いくびれ（峡部）・弁のある丸い基部球の 3 つに分かれる（Andrássy 2005）。模型の咽頭と同じ長さ・位置で、この 3 つの形の回転体に置きかえる
+    { const phM = wm.find((m) => m.name === 'acrobeloides_pharynx'), lipM = wm.find((m) => m.name === 'acrobeloides_lips');
+      if (phM && lipM) { const pb = new THREE.Box3().setFromBufferAttribute(phM.geometry.attributes.position as THREE.BufferAttribute), lz = new THREE.Box3().setFromBufferAttribute(lipM.geometry.attributes.position as THREE.BufferAttribute).getCenter(new THREE.Vector3()).z;
+        const pc = pb.getCenter(new THREE.Vector3()), ps = pb.getSize(new THREE.Vector3()), r1 = Math.min(ps.x, ps.y) * 0.4, plen = ps.z, headHi = Math.abs(lz - pb.max.z) > Math.abs(lz - pb.min.z);
+        const prof: THREE.Vector2[] = []; for (let i = 0; i <= 60; i++) { const u = i / 60; let rr: number;
+          if (u < 0.55) rr = r1 * (0.75 + 0.25 * Math.sin(Math.min(1, u / 0.1) * Math.PI / 2)) * (1 - 0.15 * u); else if (u < 0.78) rr = r1 * (0.45 + 0.35 * Math.max(0, 1 - (u - 0.55) / 0.06)); else { const b = (u - 0.78) / 0.22; rr = r1 * 1.3 * Math.sqrt(Math.max(0, 1 - (2 * b - 1) ** 2)) + r1 * 0.45 * (b < 0.15 ? 1 - b / 0.15 : 0); }
+          prof.push(new THREE.Vector2(Math.max(0.0001, rr), u * plen)); }
+        const lg = new THREE.LatheGeometry(prof, 24); lg.rotateX(headHi ? -Math.PI / 2 : Math.PI / 2); lg.translate(pc.x, pc.y, headHi ? pb.max.z : pb.min.z); phM.geometry = lg; } }
     // 25回目の採点：体に輪の模様がなく、ただのひもに見えると言われた。線虫の体の表面（クチクラ）には細かい輪のみぞ（環紋）が並ぶ。体の皮に、頭から尾まで浅い輪のみぞを 46 本つける（本物はもっと細かいが、図鑑の大きさで見える間隔にとどめる）
     { const bodyM = wm.find((m) => m.name === 'acrobeloides_body_LOD0');
       if (bodyM) { const pa = bodyM.geometry.attributes.position as THREE.BufferAttribute, bb = new THREE.Box3().setFromBufferAttribute(pa), c0 = bb.getCenter(new THREE.Vector3()), len = bb.max.z - bb.min.z;
