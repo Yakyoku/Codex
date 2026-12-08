@@ -28,7 +28,7 @@ export class MirokuChapter extends Prologue {
   private sitDown(on: boolean): void {
     const h = this.d.h;
     if (on) { const f = new THREE.Vector3(Math.sin(h.yaw), 0, Math.cos(h.yaw)); this.stool.position.copy(h.pos).addScaledVector(f, -0.08 * h.scale).setY(this.d.h.groundY(h.pos.x, h.pos.z)); this.stool.rotation.y = h.yaw; }
-    this.stool.visible = on; h.seat = on ? MIROKU_SEAT : null;
+    this.stool.visible = on; h.seat = on ? MIROKU_SEAT : null; (h as { seatBody?(on: boolean): void }).seatBody?.(on);
   }
 
   override update(rdt: number, inp: InputState): void {

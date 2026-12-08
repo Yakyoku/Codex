@@ -453,7 +453,41 @@ function clothLegs(g: THREE.BufferGeometry): void {
   }
   c.needsUpdate = true;
 }
-export type Bodhi = Humanoid & { kind: BodhiKind; propR?: THREE.Object3D; propL?: THREE.Object3D; aimProps(stand: Pose): void };
+/**
+ * 弥勒の半跏の座り姿用の造形（裳懸座）：右足を左膝にのせると、脚の骨について動く裳が板や塊になってしまう。
+ * 坐るときだけ、裳を腰の骨に付け替え、腰掛けの上から床へ裾を広げて垂らす形（裳懸座）に縮めて置き直した造形に差し替える。
+ * 脚は骨のとおりに組まれ、裳に隠れる高さの脚は裳の色なので、布に包まれた脚として見え、組んだ右足だけが左膝の上にのぞく
+ */
+function hankaGeo(src: THREE.BufferGeometry, seatY: number): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  const p = src.getAttribute('position') as THREE.BufferAttribute, c = src.getAttribute('color') as THREE.BufferAttribute, a = c.array as Uint8Array;
+  const pa = new Float32Array(p.array as Float32Array), si = new Uint16Array((src.getAttribute('skinIndex') as THREE.BufferAttribute).array as ArrayLike<number>);
+  const swA = src.getAttribute('skinWeight') as THREE.BufferAttribute, sw = new Float32Array(swA.count * 4);
+  for (let i = 0; i < swA.count; i++) for (let j = 0; j < 4; j++) sw[i * 4 + j] = swA.getComponent(i, j);
+  const hipY = 1.06, drop = hipY - seatY, hem = 0.1, k = (seatY - 0.12) / (hipY - hem);
+  const skin = (i: number): boolean => Math.abs(a[i * 4] - 219) + Math.abs(a[i * 4 + 1] - 178) + Math.abs(a[i * 4 + 2] - 133) < 20;
+  const sm = (e0: number, e1: number, v: number): number => { const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < p.count; i++) {
+    const x = pa[i * 3], y = pa[i * 3 + 1], z = pa[i * 3 + 2];
+    if (y > 1.08 || skin(i) || Math.abs(x) > 0.36) continue;
+    const t = sm(1.02, 0.9, y);                    // 腰帯のすぐ下は脚との境をなだらかに
+    const u = Math.min(1, Math.max(0, (hipY - y) / (hipY - hem)));   // 腰 0 → 裾 1
+    const spread = 1 + 0.75 * u * u;               // 裾ほど広がって腰掛けを覆う
+    const ys = seatY + (y - hipY) * k + drop;      // 腰が下がったあとに、腰掛けの上から床まで届く高さ
+    pa[i * 3] = x + (x * spread - x) * t; pa[i * 3 + 2] = z + ((0.0 + (z - 0.0) * spread - 0.06 * u) - z) * t; pa[i * 3 + 1] = y + (ys - y) * t;
+    for (let j = 0; j < 4; j++) sw[i * 4 + j] *= 1 - t;
+    let m = 0; for (let j = 1; j < 4; j++) if (sw[i * 4 + j] < sw[i * 4 + m]) m = j;
+    si[i * 4 + m] = 0; sw[i * 4 + m] += t;          // 骨 0 = 腰
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(pa, 3));
+  g.setAttribute('normal', src.getAttribute('normal'));
+  g.setAttribute('color', c);
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  g.setIndex(src.getIndex()); g.computeBoundingSphere();
+  return g;
+}
+export type Bodhi = Humanoid & { kind: BodhiKind; propR?: THREE.Object3D; propL?: THREE.Object3D; aimProps(stand: Pose): void; seatBody?(on: boolean): void };
 export async function createBodhi(kind: BodhiKind): Promise<Bodhi> {
   // 大日：宝冠をいただく菩薩の姿の如来。弥勒の造形（高い宝冠）を、金の身色に染め直して使う
   const raw = await loadMesh(kind === 'dainichi' ? 'miroku-bl' : kind + '-bl');
@@ -462,7 +496,12 @@ export async function createBodhi(kind: BodhiKind): Promise<Bodhi> {
   const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
   const h = new Humanoid(J, BODHI_SCALE) as Bodhi;
   h.kind = kind;
-  h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, bands: [0.36, 0.66], soft: 0.08, dens: [1.4, 1.0, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.14, emph: 1 }));
+  const bodyMat = wcMaterial({ vertexColors: true, noiseScale: 0.7, bands: [0.36, 0.66], soft: 0.08, dens: [1.4, 1.0, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.14, emph: 1 });
+  const bodyMesh = h.add(body, bodyMat);
+  if (kind === 'miroku') {
+    const sat = h.rig.add(hankaGeo(body, MIROKU_SEAT.seatY), bodyMat); sat.visible = false;
+    h.seatBody = (on: boolean): void => { sat.visible = on; bodyMesh.visible = !on; };
+  }
   const p = bodhiProps(kind);
   if (p.r) { h.propR = p.r; h.rig.b('handR').add(p.r); }
   if (p.l) { h.propL = p.l; h.rig.b('handL').add(p.l); }
@@ -529,7 +568,7 @@ export const BODHI_ARM = (kind: BodhiKind, move: string, w: number, s: number, s
   return {};
 };
 /** 弥勒の半跏：円い腰掛け（裳懸座）に腰かけ、左足を下ろし、右足首を左膝に乗せる。seat に渡す値と、腰掛けの造形 */
-export const MIROKU_SEAT = { seatY: 0.62, legs: { thighL: [-1.5, 0, 0.1], shinL: [1.5, 0, 0], footL: [0, 0, 0], thighR: [-1.4, -0.5, -0.6], shinR: [2.4, 0, 0.4], footR: [0, 0, 0] } } as NonNullable<Humanoid['seat']>;
+export const MIROKU_SEAT = { seatY: 0.62, legs: { thighL: [-1.5, 0, 0.1], shinL: [1.5, 0, 0], footL: [0, 0, 0], thighR: [-0.6, -2.1, 1.2], shinR: [1.95, 0, 0], footR: [0, 0, 0] } } as NonNullable<Humanoid['seat']>;
 export function mirokuStool(): THREE.Group {
   const g = new THREE.Group();
   const wood = wcMaterial({ tint: 0x6a5240, noiseScale: 2, dens: [1.5, 1.0, 0.45], mottle: 0.7, grain: 0.5, dry: 0.3, line: 0.9, rim: 0.4 });
