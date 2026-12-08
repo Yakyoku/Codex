@@ -212,7 +212,7 @@ async function main() {
   // ---- 状態 ----
   const [SX, SZ] = stage.size;
   const pos = stage.start.pos.clone(), vel = new THREE.Vector3();
-  let yaw = stage.start.yaw, pitch = 0.22, facing = yaw, firstPerson = false, paused = false, started = false, finished = false, t = 0, walked = 0;
+  let yaw = stage.start.yaw, pitch = 0.22, facing = yaw, firstPerson = false, paused = false, started = false, finished = false, t = 0, walked = 0, moved = 0;   // moved：自分で動かした距離（操作の案内用。入口で沈むだけでは増えない）
   const known = new Set<string>((store.get('ir.known') ?? '').split(',').filter(Boolean));
   // 実績：治した区域と出会った住人から計算。新しく手に入れたら知らせる（ir.badges は知らせ済みの控え）
   const BADGES = makeBadges(ZONES.map((z) => ({ id: z.id, stage: z.stage })));
@@ -635,7 +635,7 @@ async function main() {
       const along = swimVel.y >= 0 ? Math.min(2.3, Math.atan2(hs, swimVel.y)) : Math.min(1.5, Math.atan2(hs, -swimVel.y) * 1.15);
       const k = Math.min(1, Math.max(0, (vs - 0.3) / 1.2));
       diver.setSwim(true, (input.fire ? 0.15 : along) * k + 0.08 * (1 - k), Math.max(-0.5, Math.min(0.5, -turnRate * 0.18)) * k);
-      curSpeed = vs; walked += vs * dt;
+      curSpeed = vs; walked += vs * dt; if (Math.hypot(input.moveX, input.moveY) > 0.2 || input.swimUp || input.swimDown) moved += vs * dt;
     } else {
     const sp = (input.dash ? P.dashSpeed : P.walkSpeed) * (input.fire ? 0.265 : 1) * (input.scan ? 0.35 : 1);
     tmp.set((fx * input.moveY - fz * input.moveX) * sp, 0, (fz * input.moveY + fx * input.moveX) * sp);
@@ -650,7 +650,7 @@ async function main() {
     const targetSpeed = moving ? Math.hypot(tmp.x, tmp.z) * Math.min(1, Math.max(0.0, (align + 0.15) / 1.15)) : 0;
     curSpeed += (targetSpeed - curSpeed) * Math.min(1, dt * (targetSpeed > curSpeed ? P.accel : P.decel));
     vel.set(Math.sin(facing) * curSpeed, 0, Math.cos(facing) * curSpeed);
-    pos.addScaledVector(vel, dt); walked += curSpeed * dt;
+    pos.addScaledVector(vel, dt); walked += curSpeed * dt; if (Math.hypot(input.moveX, input.moveY) > 0.2) moved += curSpeed * dt;
     pos.y = stage.floorHeight(pos.x, pos.z);
     diver.setSwim(false, 0, 0);
     }
@@ -740,12 +740,13 @@ async function main() {
     if (started || sim !== null) {
       for (const e of stage.encounters(pos, t, walked)) enqueue(e.id, e.at);
       if (cardCur) { cardT += dt; (card.querySelector('.p i') as HTMLElement).style.width = `${Math.min(100, (cardT / cardDur) * 100)}%`; { const tp = stage.track?.(cardCur); if (tp) focus.copy(tp); } if (cardT > cardDur) hideCard(); }
-      else if ((cardGap -= dt) <= 0 && queue.length && !firing && subT <= 0 && t > 1.5) { const q = queue.shift()!; showCard(q.id, q.at); }
+      // 図鑑のカードは、最初の2つの操作の案内（進む・見回す）が済むまで待たせる（カードの間は案内が隠れ、初めての人が8秒以上操作がわからなかった）。20秒たてば出す
+      else if ((cardGap -= dt) <= 0 && queue.length && !firing && subT <= 0 && t > 1.5 && (tut >= 2 || t - recT0 > 20)) { const q = queue.shift()!; showCard(q.id, q.at); }
     }
     // 初めて遊ぶ人への、操作の案内（一度できたら次へ。全部できたら二度と出さない）
     // 判断（2026-12-01）：語りが終わるまで待つと、初めての人が20秒以上歩き方もわからないまま待つことになる。語りの最中でも出し、字幕の下に重ならないよう置く
     if (started && tut < TUT.length && !cardCur) {
-      const done = [() => walked > 6, () => lookMoved > 0.6, () => scanWas, () => firedT > 1.2][tut]();
+      const done = [() => moved > 6, () => lookMoved > 0.6, () => scanWas, () => firedT > 1.2][tut]();
       const el = $('tut'); if (done) { tut++; store.set('ir.tut', String(tut)); el.classList.remove('on'); tutT = 0; }
       else if ((tutT += dt) > 2.5) { el.textContent = TUT[tut][input.kind as 'kbm' | 'pad' | 'touch'] ?? TUT[tut].kbm; el.classList.add('on');
         const sb = subs.classList.contains('on') ? subs.getBoundingClientRect() : null; el.style.top = sb && sb.height > 0 && sb.top < innerHeight * 0.5 ? `${Math.round(sb.bottom + 8)}px` : ''; }
