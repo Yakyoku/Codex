@@ -155,7 +155,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     await glb('models/plants/clover_seedling.glb', (n) => (n === 'clover_seedling' ? physical(0x7fa24a, { roughness: 0.6, side: THREE.DoubleSide }) : n === 'clover_leaf1' ? physical(0x4f8a3e, { roughness: 0.7, side: THREE.DoubleSide }) : null));
   } else if (id === 'acanthamoeba') {
     // ステージ2：活動している姿（とげ状の突起つき）。体の流れ（シェイプキー flow）を動かす
-    const body = physical(0xe2d3a8, { roughness: 0.65, sheen: 0.4, transmission: 0.5, thickness: 1.2, transparent: true, opacity: 0.75 });
+    const body = physical(0xe2d3a8, { roughness: 0.65, sheen: 0.4, transparent: true, opacity: 0.55, depthWrite: false });
     const inner = physical(0x7c7660, { roughness: 0.5 }), nuc = physical(0x9a957f, { roughness: 0.4 });
     const ms = await glb('models/creatures/acanthamoeba.glb', (n) => (n === 'acanthamoeba_body_LOD0' || n === 'acanthamoeba_spines' ? body : n === 'acanthamoeba_vacuoles' || n === 'acanthamoeba_granules' ? inner : n === 'acanthamoeba_nucleus' || n === 'acanthamoeba_cv' ? nuc : null));
     // アカントアメーバの見分けどころ：細胞の約 6 分の 1 の大きさの核が 1 つ、そのまん中に濃い大きな核小体（Khan 2006 ほか）。
@@ -165,17 +165,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         nm.material = physical(0xd2cfbd, { roughness: 0.75, transparent: true, opacity: 0.45, depthTest: false }); nm.renderOrder = 5;
         const nl = new THREE.Mesh(new THREE.SphereGeometry(r * 0.48, 24, 16), physical(0x8a7a5c, { roughness: 0.6, transparent: true, opacity: 0.4, depthTest: false })); nl.position.copy(c); nl.renderOrder = 6; nl.name = 'acanthamoeba_nucleolus'; g.add(nl); } }
     // 2026-12-08（7回目の採点）：とげが体じゅうに短く生えてサボテンのようだと言われた。本物のとげ状の突起（アカントポディア）は、進む側のすきとおった縁（仮足）から、細く長く出る（Khan 2006）。
-    // 模型のとげは隠し、進む側（いちばん長い軸の +側）の半周だけに、すきとおった縁と細長いとげを作り直す。収縮胞（水をくみ出す袋）も 1 つ、すきとおった泡としてはっきり見せる
+    // 模型のとげは隠し、体の縁から細長いとげを作り直す（進む側＝いちばん長い軸の +側に多め）。8回目の採点で、すきとおった縁の円盤は「2つの物が重なって見える」と言われたのでやめ、体そのものを半透明にした。収縮胞（水をくみ出す袋）も 1 つ、すきとおった泡としてはっきり見せる
     { const bm = ms.find((m) => m.name === 'acanthamoeba_body_LOD0'), sp = ms.find((m) => m.name === 'acanthamoeba_spines');
       if (bm) { if (sp) sp.visible = false; g.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(bm), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
         const ax = [sz.x, sz.y, sz.z], thin = ax.indexOf(Math.min(...ax)), long = ax.indexOf(Math.max(...ax)), mid = 3 - thin - long;
         const unit = (i: number) => new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0), U = unit(long), V = unit(mid), N = unit(thin), ru = ax[long] / 2, rv = ax[mid] / 2;
-        const hyal = physical(0xf4f0e2, { roughness: 0.5, emissive: 0x3a362c, transparent: true, opacity: 0.3, depthWrite: false });
-        const rg = new THREE.SphereGeometry(1, 32, 16); rg.scale(ru * 0.55, Math.min(...ax) * 0.3, rv * 0.95); rg.applyMatrix4(new THREE.Matrix4().makeBasis(U, N, V));
-        const rim = new THREE.Mesh(rg, hyal); rim.position.copy(c).addScaledVector(U, ru * 0.65); g.add(rim);
         const spM = physical(0xece4c8, { roughness: 0.4, transparent: true, opacity: 0.85 }), rr = makeRngZ(17);
-        for (let i = 0; i < 16; i++) { const a = (rr() - 0.5) * Math.PI * 0.95, L = ax[long] * (0.12 + rr() * 0.16), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.5) * 0.3).normalize();
-          const base = c.clone().addScaledVector(U, ru * 0.65 + Math.cos(a) * ru * 0.5).addScaledVector(V, Math.sin(a) * rv * 0.88);
+        for (let i = 0; i < 22; i++) { const a = i < 14 ? (rr() - 0.5) * Math.PI * 0.9 : Math.PI * (0.5 + rr()), L = ax[long] * (0.22 + rr() * 0.16), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.5) * 0.3).normalize();
+          const base = c.clone().addScaledVector(U, Math.cos(a) * ru * 0.72).addScaledVector(V, Math.sin(a) * rv * 0.72);
           const cone = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.008, L, 6), spM); cone.position.copy(base).addScaledVector(dir, L / 2); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone); }
         const cv = ms.find((m) => m.name === 'acanthamoeba_cv'); if (cv) { cv.material = physical(0xf8fbff, { roughness: 0.1, transmission: 0.9, thickness: 0.3, transparent: true, opacity: 0.55, depthTest: false }); cv.renderOrder = 5; } } }
     // 平たい細胞なので、横からだと薄い線にしか見えない。いちばん薄い軸をカメラ（z）に向け、上から見た姿（顕微鏡で見る向き）で見せる
@@ -199,12 +196,13 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 2026-12-08：写真（しわのある、少し曲がった短い棒）と食いちがって「ばね・パスタ」に見えると言われたので、巻きの軸をゆるく曲げ、巻きの少ない短い細胞もまぜる（資料：短い曲がった棒から長いらせんまで、形に幅がある。Sanders et al. 2019、Tomiyama et al. 2001）
     // 2026-12-08（7回目の採点）：まだ「輪を積んだばね・フジッリ」に見えると言われたので作り直す。1 本の帯を、すき間がないほど固く巻いた（巻きの間隔＝帯の太さ）「少し曲がった、しわのある短い棒」にする。つやを消し、数も 3 個にへらす
     const coil = (turns: number, len: number, bendK: number) => { const pts: THREE.Vector3[] = [], n = turns * 20; for (let i = 0; i <= n; i++) { const t = i / n, a = t * turns * Math.PI * 2, z = t * len - len / 2; pts.push(new THREE.Vector3(Math.cos(a) * 0.17 + bendK * z * z, Math.sin(a) * 0.17, z)); }
-      return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, 0.15, 10, false); };
+      return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, 0.11, 10, false); };
     const m = physical(0xa9c6d2, { roughness: 0.75, sheen: 0.5 }), r = makeRngZ(11);
-    const cells = [[5, 1.5, 0.25], [4, 1.2, 0.35], [4, 1.2, -0.2]];
+    const cells = [[5, 1.5, 0.1]];
     cells.forEach(([turns, len, bk], i) => { const c = new THREE.Mesh(coil(turns, len, bk), m);
-      const core = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, len - 0.35, 6, 12), m); core.rotation.x = Math.PI / 2; core.position.x = bk * len * len / 12; c.add(core);
-      c.position.set(i * 0.9 - 0.9, r() * 0.6 - 0.3, r() * 0.4 - 0.2); c.rotation.set(0.3 + r() * 0.5, Math.PI / 2 + r() * 0.6 - 0.3, r() * 0.6); g.add(c); });
+      const core = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, len - 0.4, 6, 16), m); core.rotation.x = Math.PI / 2; core.position.x = bk * len * len / 12; c.add(core);
+      c.position.set(i * 0.9, r() * 0.01, 0); c.rotation.set(0.35, Math.PI / 2, 0.15); g.add(c); });
+    // 8回目の採点：3 つあると「切れたバネ」に見えると言われたので、写真と同じ 1 本にし、芯を太くして巻きを表面のらせんの溝として見せる
   } else if (id === 'streptomyces') {
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
     const hy = physical(0xf0ece2, { roughness: 0.35, transmission: 0.3, thickness: 0.2 }), spM = physical(0xa597c4, { roughness: 0.5 }); const r = makeRngZ(23);
