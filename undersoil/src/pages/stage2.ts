@@ -77,7 +77,7 @@ async function main() {
       const f = now(); return f && { ...f, track: now };
     }
     // 2026-12-08：手前の粒が主役を隠していると言われたので、少し近づき、視線の上の粒を広めに隠す（いくつかの向きから選ぶ方法は、横の団粒が大きく入ったのでやめた）
-    if (id === 'nitrosospira') return clearTo(at(m[0], 1.2), 0.9);
+    if (id === 'nitrosospira') return clearTo(at(m[0], 0.8), 0.7);
     if (id === 'streptomyces') return clearTo(bestView(m.slice(nC), 9, 0.8), 2.5);
     return { ...st.root.viewFrom(id === 'root-hair' ? 0.55 : 0.92, id === 'root-hair' ? 70 : 55), fog: 0.008, clear: 16 };
   };

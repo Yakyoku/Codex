@@ -55,7 +55,7 @@ export function buildMicrobes2(world: World, opts: { colonies: number; nets: num
     films.push(m4.compose(center, q, new THREE.Vector3(rad * 1.35, rad * 0.9, rad * 1.35)).clone());
   }
   // 2026-12-07：ほかの生き物と同じ灰白色で見分けにくかったので、図鑑と同じ水色にする
-  const nMat = clearMat([0.66, 0.80, 0.88], 0.45, 0.85);
+  const nMat = clearMat([0.66, 0.80, 0.88], 0.45, 0.85, { wideRim: true });
   const nMesh = new THREE.InstancedMesh(spring, nMat, Math.max(1, cells.length)); cells.forEach((m, i) => nMesh.setMatrixAt(i, m)); nMesh.count = cells.length; nMesh.name = 'nitrosospira_cells'; nMesh.renderOrder = 7; nMesh.frustumCulled = false;
   const fMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 10), clearMat([0.8, 0.8, 0.78], 0.06, 0.18), Math.max(1, films.length)); films.forEach((m, i) => fMesh.setMatrixAt(i, m)); fMesh.count = films.length; fMesh.renderOrder = 8; fMesh.frustumCulled = false;
   group.add(nMesh, fMesh);
