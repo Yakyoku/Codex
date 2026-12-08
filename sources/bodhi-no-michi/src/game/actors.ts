@@ -262,6 +262,32 @@ function bodhiProps(kind: BodhiKind): { r?: THREE.Object3D; l?: THREE.Object3D }
   return { l: lotus };
 }
 /**
+ * 仏の顔：墨の細い線で、眉・瞼・唇と、眉間の白毫（白い巻き毛）を描き入れる。造形の顔はどの像も同じ高さにある（数値で測った）。
+ * 文殊は智慧の仏として目をひらき（上の瞼の弧と瞳）、ほかは伏せた半眼で静かに下を観る
+ */
+function bodhiFace(h: Humanoid, kind: BodhiKind): void {
+  const root = h.rig.root; root.updateMatrixWorld(true);
+  const ink = wcMaterial({ tint: 0x4a3a2c, noiseScale: 3, dens: [1.6, 1.2, 0.8], mottle: 0.2, grain: 0.2, dry: 0.1, rim: 0, emph: 1 });
+  const pearl = wcMaterial({ tint: 0xf4ecd8, noiseScale: 3, dens: [1.2, 0.9, 0.4], mottle: 0.2, grain: 0.2, dry: 0.1, rim: 0.8, emph: 1 });
+  const vermil = wcMaterial({ tint: kind === 'fugen' ? 0xd06a62 : 0xc0503c, noiseScale: 3, dens: [1.4, 1.0, 0.5], mottle: 0.3, grain: 0.2, dry: 0.1, rim: 0.3, emph: 1 });
+  const face = new THREE.Group();
+  const arc = (r: number, t: number, a: number, m: THREE.Material, x: number, y: number, z: number, down: boolean): void => {
+    const g = new THREE.TorusGeometry(r, t, 4, 16, a).rotateZ(down ? Math.PI + (Math.PI - a) / 2 : (Math.PI - a) / 2).scale(1, 0.45, 0.5);
+    const o = new THREE.Mesh(g, m); o.position.set(x, y, z); face.add(o);
+  };
+  const open = kind === 'monju';
+  for (const sx of [-1, 1]) {
+    if (open) {
+      arc(0.02, 0.0035, Math.PI * 0.8, ink, sx * 0.04, 1.846, 0.158, false);   // ひらいた目：上の瞼の弧
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 8, 6).scale(1, 1, 0.4), ink); eye.position.set(sx * 0.04, 1.849, 0.158); face.add(eye);
+    } else arc(0.022, 0.0035, Math.PI * 0.8, ink, sx * 0.04, 1.85, 0.158, true);   // 伏せた瞼（下向きの弧）
+    arc(0.028, 0.0028, Math.PI * 0.7, ink, sx * 0.042, 1.863, 0.163, false);        // 眉
+  }
+  const urna = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), pearl); urna.position.set(0, 1.876, 0.168); face.add(urna);
+  arc(0.014, 0.0035, Math.PI * 0.6, vermil, 0, 1.797, 0.183, true);
+  root.add(face); face.updateMatrixWorld(true); h.rig.b('head').attach(face);
+}
+/**
  * 大日の装い：菩薩の姿の如来として、五智宝冠（冠の正面に五つの飾り）・瓔珞（胸飾り）・条帛（左肩から斜めにかける布）・腕釧（腕輪）を着ける。
  * 造形の座標（基本姿勢＝T字、正面 +z）で作り、それぞれの骨に付ける
  */
@@ -282,22 +308,6 @@ function dainichiAttire(h: Humanoid): void {
   const band = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.007, 6, 40, Math.PI * 1.2).rotateX(Math.PI / 2).rotateY(-Math.PI * 0.1 + Math.PI / 2 - Math.PI * 0.5), gold);
   band.scale.setScalar(1.15); band.position.set(0, 1.975, 0.03); crown.add(band);
   put(crown, 'head');
-  // 如来の顔：半眼（下を見る細い弧の瞼）・弓なりの眉・白毫（眉間の白い巻き毛）・朱の唇。墨の細い線で描き入れる
-  const ink = wcMaterial({ tint: 0x4a3a2c, noiseScale: 3, dens: [1.6, 1.2, 0.8], mottle: 0.2, grain: 0.2, dry: 0.1, rim: 0, emph: 1 });
-  const pearl = wcMaterial({ tint: 0xf4ecd8, noiseScale: 3, dens: [1.2, 0.9, 0.4], mottle: 0.2, grain: 0.2, dry: 0.1, rim: 0.8, emph: 1 });
-  const vermil = wcMaterial({ tint: 0xc0503c, noiseScale: 3, dens: [1.4, 1.0, 0.5], mottle: 0.3, grain: 0.2, dry: 0.1, rim: 0.3, emph: 1 });
-  const face = new THREE.Group();
-  const arc = (r: number, t: number, a: number, m: THREE.Material, x: number, y: number, z: number, flip: boolean): void => {
-    const g = new THREE.TorusGeometry(r, t, 4, 16, a).rotateZ(flip ? Math.PI + (Math.PI - a) / 2 : (Math.PI - a) / 2).scale(1, 0.45, 0.5);
-    const o = new THREE.Mesh(g, m); o.position.set(x, y, z); face.add(o);
-  };
-  for (const sx of [-1, 1]) {
-    arc(0.022, 0.0035, Math.PI * 0.8, ink, sx * 0.04, 1.85, 0.158, true);    // 伏せた瞼（下向きの弧）
-    arc(0.028, 0.0028, Math.PI * 0.7, ink, sx * 0.042, 1.863, 0.163, false); // 眉
-  }
-  const urna = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), pearl); urna.position.set(0, 1.876, 0.168); face.add(urna);
-  arc(0.014, 0.0035, Math.PI * 0.6, vermil, 0, 1.797, 0.183, true);
-  put(face, 'head');
   // 瓔珞：首まわりの輪と、胸に下がる飾り
   const neck = new THREE.Group();
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.011, 6, 40).rotateX(Math.PI / 2 - 0.6), gold); ring.position.set(0, 1.585, 0.06); neck.add(ring);
@@ -425,6 +435,7 @@ export async function createBodhi(kind: BodhiKind): Promise<Bodhi> {
   };
   let halo: THREE.Group | null = null;
   if (kind === 'dainichi') dainichiAttire(h);
+  bodhiFace(h, kind);
   if (kind === 'amida') amidaRobe(h);
   if (kind === 'monju' || kind === 'fugen' || kind === 'miroku') bodhiTenne(h, kind === 'monju' ? 0xa8c8d8 : kind === 'fugen' ? 0xe8c8d0 : 0xc0d8b8);
   if (kind === 'dainichi') {
