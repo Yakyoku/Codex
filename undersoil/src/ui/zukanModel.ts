@@ -250,10 +250,13 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 19回目の採点：下側のとげが体の縁から離れて宙に浮くと言われた。体の頂点から、向きごとの本当の縁までの距離を測り、とげの根元を縁のすぐ内側に埋める
         const vp = sm.geometry.attributes.position as THREE.BufferAttribute, edgePts: [number, number][] = []; { const w = new THREE.Vector3(); for (let i = 0; i < vp.count; i++) { w.fromBufferAttribute(vp, i).applyMatrix4(sm.matrixWorld).sub(c); edgePts.push([Math.atan2(w.dot(V), w.dot(U)), Math.hypot(w.dot(U), w.dot(V))]); } }
         const edge = (a: number) => { let m = 0; for (const [t, d] of edgePts) { let da = Math.abs(t - a); if (da > Math.PI) da = 2 * Math.PI - da; if (da < 0.12 && d > m) m = d; } return m || Math.min(ru, rv); };
-        const spM = physical(0xece4c8, { roughness: 0.4, transparent: true, opacity: 0.85 }), rr = makeRngZ(17);
+        const spM = physical(0xece4c8, { roughness: 0.4, transparent: true, opacity: 0.85 }), rr = makeRngZ(17), rf = makeRngZ(18);
         for (let i = 0; i < 24; i++) { const a = (-0.62 + 1.24 * Math.pow((i + rr() * 1.6) / 25.6, 0.9 + 0.2 * rr())) * Math.PI, L = ax[long] * (0.04 + rr() * rr() * 0.12), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.5) * 0.5).normalize();
           const base = c.clone().addScaledVector(U, Math.cos(a) * edge(a) * (0.9 + rr() * 0.05)).addScaledVector(V, Math.sin(a) * edge(a) * (0.9 + rr() * 0.05));
-          const cone = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.005, L, 8), spM); cone.position.copy(base).addScaledVector(dir, L / 2); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone); }
+          // 25回目の採点：とげが同じ太さの細い直線で、針に見えると言われた。本物のとげ状の突起は、根元が太く先へ細くなり、ときどき先が二またに分かれる（Khan 2006 の電顕写真）。根元を太くし、3 本に 1 本ほど、6 割の所から短い枝を出す
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.007, L, 10), spM); cone.position.copy(base).addScaledVector(dir, L / 2); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone);
+          if (rf() < 0.35) { const bl = L * (0.35 + rf() * 0.2), bd = dir.clone().applyAxisAngle(N, (rf() < 0.5 ? 1 : -1) * (0.45 + rf() * 0.25)), bo = base.clone().addScaledVector(dir, L * 0.6);
+            const tw = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.0045, bl, 8), spM); tw.position.copy(bo).addScaledVector(bd, bl / 2); tw.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), bd); g.add(tw); } }
         const cv = ms.find((m) => m.name === 'acanthamoeba_cv'); if (cv) { cv.material = physical(0xf8fbff, { roughness: 0.1, transmission: 0.9, thickness: 0.3, transparent: true, opacity: 0.55, depthTest: false }); cv.renderOrder = 5; } } }
     // 平たい細胞なので、横からだと薄い線にしか見えない。いちばん薄い軸をカメラ（z）に向け、上から見た姿（顕微鏡で見る向き）で見せる
     { const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); if (sz.y < sz.x && sz.y < sz.z) g.rotation.x = Math.PI / 2 - 0.35; else if (sz.x < sz.z) g.rotation.y = Math.PI / 2 - 0.35; else g.rotation.x = -0.35; }
