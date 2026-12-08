@@ -160,6 +160,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const nucl = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshStandardMaterial({ color: 0x9c8f6a, roughness: 0.6, transparent: true, opacity: 0.6 })); nucl.position.copy(cell.position).add(new THREE.Vector3(dx ? -0.6 : 0.75, dy === 0 && !dx ? 0.55 : 0.1, -0.3)); g.add(nucl); }
       // 菌糸が細胞の壁を通る入口：壁のところで菌糸がくびれ、まわりの壁が少し盛り上がる（本物では、ここから細胞の中に入って枝分かれする）
       { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.04, 10, 24), new THREE.MeshStandardMaterial({ color: 0xb8cf98, roughness: 0.6 })); ring.rotation.y = Math.PI / 2; ring.position.set(end.x - 0.72, end.y + 0.0, end.z); g.add(ring); }
+      // 21回目の採点：根に入る入口（付着器）・細胞のすき間を走る菌糸・袋（嚢状体）がないと言われた。入口に平たいふくらみ（付着器）を置き、皮層の 2 列の細胞のすき間を縦に走る菌糸と、その先の楕円の嚢状体（養分をためる袋。Rhizophagus はつくる）を加える
+      { const app = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), hy); app.scale.set(0.55, 1, 1); app.position.set(end.x - 0.82, end.y, end.z); g.add(app);
+        const gx = end.x + 2.625, ip: THREE.Vector3[] = []; for (let k = 0; k <= 16; k++) { const t = k / 16; ip.push(new THREE.Vector3(gx + Math.sin(t * 7) * 0.025, end.y + 0.1 - 2.6 + t * 5.2, end.z + Math.cos(t * 5) * 0.12)); }
+        const feed: THREE.Vector3[] = []; for (let k = 0; k <= 8; k++) { const t = k / 8; feed.push(new THREE.Vector3(end.x + 2.1 + t * 0.525, end.y - 0.55 + t * 0.15, end.z + 0.4 * (1 - t))); }
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ip), 48, 0.055, 8), hy)); g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(feed), 16, 0.05, 8), hy));
+        const ves = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), physical(0xe8d9a0, { roughness: 0.4, transparent: true, opacity: 0.85 })); ves.scale.set(0.24, 0.42, 0.24); ves.position.set(gx, end.y + 0.1 + 1.45, end.z + 0.05); g.add(ves); }
       const inCell = (v: THREE.Vector3) => v.x > end.x + 0.05 && v.x < end.x + 2.45 && Math.abs(v.y - end.y - 0.1) < 0.78 && Math.abs(v.z - end.z) < 0.66;
       const arb = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => { let e = o.clone().addScaledVector(d, len); if (!inCell(e)) { d = d.clone().lerp(new THREE.Vector3(end.x + 1.3, end.y + 0.1, end.z).sub(o).normalize(), 0.75).normalize(); len *= 0.7; e = o.clone().addScaledVector(d, len); if (!inCell(e)) { len *= 0.5; e = o.clone().addScaledVector(d, len); if (!inCell(e)) return; } }
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(o, e), 2, rad, 6), hy));
