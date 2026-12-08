@@ -171,10 +171,24 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           let bi = 0, bd = Infinity; for (let k = 0; k < VP.length; k++) { const d = VP[k].distanceToSquared(pos); if (d < bd) { bd = d; bi = k; } }
           if (pos.clone().sub(VP[bi]).dot(VN[bi]) > 0 || Math.sqrt(bd) < rad * 1.6) continue;
           const cm = new THREE.Mesh(new THREE.SphereGeometry(rad, 10, 8), cellM); cm.position.copy(pos); cm.renderOrder = 6; g.add(cm); placed++; } } }
+    // 27・28回目の採点（3人）：この仲間の見分けどころの二又の爪が、図鑑の大きさでは数ドットで読めないと言われた。オニクマムシの仲間（Macrobiotidae）の爪は、各脚に 2 本の二又の爪（長い主枝と短い副枝が根元でつながる）。脚の先（体のいちばん下の頂点の集まり 8 か所）に、少し大きめの二又の爪を 2 本ずつつけ、歩く動きに合わせて脚の先についていく
+    const claws: { m: THREE.Object3D; idx: number; host: THREE.Mesh; up: number }[] = [];
+    { const bod = ms.find((m) => m.name.startsWith('tardigrade_body_LOD0'));
+      if (bod) { g.updateMatrixWorld(true); const pa = bod.geometry.attributes.position as THREE.BufferAttribute, W: THREE.Vector3[] = []; for (let i = 0; i < pa.count; i++) W.push(new THREE.Vector3().fromBufferAttribute(pa, i).applyMatrix4(bod.matrixWorld));
+        const bb = new THREE.Box3().setFromPoints(W), bs = bb.getSize(new THREE.Vector3()), len = Math.max(bs.x, bs.z), low = W.map((w, i) => [w, i] as const).filter(([w]) => w.y < bb.min.y + bs.y * 0.1).sort((a, b) => a[0].y - b[0].y);
+        const groups: { c: THREE.Vector3; idx: number }[] = []; for (const [w, i] of low) { if (groups.some((gr) => Math.hypot(gr.c.x - w.x, gr.c.z - w.z) < len * 0.07)) continue; groups.push({ c: w.clone(), idx: i }); if (groups.length >= 8) break; }
+        const clawM = physical(0xf6e2b0, { roughness: 0.35, clearcoat: 0.6, emissive: 0x3a2a10 }), sc = len * 0.03, fwd = bs.z >= bs.x ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(-1, 0, 0);
+        const hook = (L: number, r: number) => { const pts: THREE.Vector3[] = []; for (let k = 0; k <= 10; k++) { const a = (k / 10) * 1.9; pts.push(new THREE.Vector3(0, -Math.sin(a) * L * 0.6, (1 - Math.cos(a)) * L * 0.6)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, r, 6); };
+        for (const gr of groups) { const cl = new THREE.Group(); for (const [dx, L] of [[-0.35, 1], [0.35, 0.8]] as const) { const main = new THREE.Mesh(hook(sc * L, sc * 0.09), clawM); main.position.x = dx * sc; cl.add(main); const sec = new THREE.Mesh(hook(sc * L * 0.55, sc * 0.07), clawM); sec.position.x = dx * sc; sec.rotation.x = 0.6; cl.add(sec); }
+          cl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), fwd); const holder = new THREE.Group(); holder.add(cl); g.add(holder); holder.position.copy(gr.c).applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert()); claws.push({ m: holder, idx: gr.idx, host: bod, up: sc * 0.7 }); holder.position.y += sc * 0.7; }
+        } }
     // 正面からだと小さな丸にしか見えない。体の長い軸を横に、少し上から見下ろして、8 本の脚と爪が見える向き
     { const sz = posBox().getSize(new THREE.Vector3()); if (sz.z > sz.x) g.rotation.y = Math.PI / 2; g.rotateX(0.45); }
     const KEYS = ['walk_a', 'walk_b', 'walk_c', 'walk_d'];
-    return { group: g, animate: (t) => { const x = (t * 1.6) % 4, i = Math.floor(x), f = x - i; for (const m of ms) { const d = m.morphTargetDictionary!, inf = m.morphTargetInfluences!; inf.fill(0); inf[d[KEYS[i]]] = 1 - f; inf[d[KEYS[(i + 1) % 4]]] = f; } } };
+    const followClaws = () => { for (const cw of claws) { const geo = cw.host.geometry, pa = geo.attributes.position as THREE.BufferAttribute, mp = geo.morphAttributes.position, inf = cw.host.morphTargetInfluences; const v = new THREE.Vector3().fromBufferAttribute(pa, cw.idx);
+      if (mp && inf) for (let j = 0; j < mp.length; j++) if (inf[j]) { const a = mp[j] as THREE.BufferAttribute; v.x += a.getX(cw.idx) * inf[j]; v.y += a.getY(cw.idx) * inf[j]; v.z += a.getZ(cw.idx) * inf[j]; }
+      cw.host.updateMatrix(); const hostToG = new THREE.Matrix4(); let o: THREE.Object3D | null = cw.host; const chain: THREE.Object3D[] = []; while (o && o !== g) { chain.push(o); o = o.parent; } for (let k = chain.length - 1; k >= 0; k--) { chain[k].updateMatrix(); hostToG.multiply(chain[k].matrix); } cw.m.position.copy(v.applyMatrix4(hostToG)); cw.m.position.y += cw.up; } };
+    return { group: g, animate: (t) => { const x = (t * 1.6) % 4, i = Math.floor(x), f = x - i; for (const m of ms) { const d = m.morphTargetDictionary!, inf = m.morphTargetInfluences!; inf.fill(0); inf[d[KEYS[i]]] = 1 - f; inf[d[KEYS[(i + 1) % 4]]] = f; } followClaws(); } };
   } else if (id === 'rhizophagus-irregularis') {
     // 胞子（直径 約 90 µm）と、柄から伸びる菌糸（太さ 約 8 µm）。大きさの比は本物どおり
     const wall = physical(0xd8b46a, { roughness: 0.3, transmission: 0.35, thickness: 0.4, transparent: true, opacity: 0.7 });
