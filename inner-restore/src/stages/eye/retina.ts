@@ -43,8 +43,8 @@ export async function buildRetina(renderer: THREE.WebGPURenderer, tier: Tier, op
   // 焼き込み済みのノイズを引く（毎コマ計算しない）。R=細胞の境目 G=細かい B=雲 A=中くらい。1枚で約29µm
   const nz = (scale: number, off = vec2(0, 0)): N => texture(noiseTex, positionWorld.xz.mul(scale / 28.8).add(off));
   // 空気と背景：本物の生体の映像では、組織も空間も拡散した光に満ちていて、遠くは光に溶ける（真っ暗な背景はない）
-  scene.background = new THREE.Color(0x2a1a14);
-  const fogCol = new THREE.Color(0x9c7462);
+  scene.background = new THREE.Color(0x141a22);
+  const fogCol = new THREE.Color(0x6c7a8a);
   scene.fog = new THREE.FogExp2(fogCol.getHex(), 0.0085);
   scene.environment = makeEnvironment(renderer, new THREE.Color(0.9, 0.5, 0.4));
   scene.environmentIntensity = 0.22;
@@ -108,14 +108,14 @@ export async function buildRetina(renderer: THREE.WebGPURenderer, tier: Tier, op
     const sick = float(1).sub(H);
     // 虚血の網膜は乳白色に濁るが、光は通す（砂のような不透明にはしない）
     const haze = sick.mul(mix(float(0.3), float(0.52), cloud));
-    ilmMat.colorNode = mix(color(0xe8ddd2), color(0xf6eee6), cloud).mul(mix(float(0.92), float(1.0), fibers));
+    ilmMat.colorNode = mix(mix(color(0xdfe3e8), color(0xe8ddd2), H), color(0xf6eee6), cloud).mul(mix(float(0.92), float(1.0), fibers));
     ilmMat.roughnessNode = mix(float(0.22), float(0.5), sick);
     ilmMat.metalnessNode = float(0);
     if (rich) { const pm = ilmMat as THREE.MeshPhysicalNodeMaterial; pm.clearcoatNode = mix(float(0.55), float(0.1), sick); pm.clearcoatRoughnessNode = float(0.22); pm.specularIntensityNode = float(0.35); }
     const op = haze.add(fres.mul(mix(float(0.12), float(0.25), sick))).add(border.mul(0.02)).add(fibers.mul(0.03)).add(0.03);
     ilmMat.opacityNode = saturate(op.mul(float(1).sub(u.scan.mul(0.6)))).mul(edgeFade);
     // 濁りは光を散らして、ほのかに明るく光る（生体の映像の乳白色の光）
-    ilmMat.emissiveNode = bloodGlow.mul(0.16).add(color(0xf2d9c4).mul(haze.mul(0.16))).mul(u.lightIn.mul(0.8).add(0.35)).add(color(0xffe9c8).mul(beamGlow.mul(0.5))).add(scanCol.mul(u.scan).mul(border.mul(0.25).add(0.03))).add(scanCol.mul(scanRing.mul(0.9)));
+    ilmMat.emissiveNode = bloodGlow.mul(0.16).add(color(0xdce4ee).mul(haze.mul(0.16))).mul(u.lightIn.mul(0.8).add(0.35)).add(color(0xffe9c8).mul(beamGlow.mul(0.5))).add(scanCol.mul(u.scan).mul(border.mul(0.25).add(0.03))).add(scanCol.mul(scanRing.mul(0.9)));
     const ilm = meshes.ilm; ilm.material = ilmMat; ilm.renderOrder = 30; scene.add(ilm);
   }
 
@@ -350,7 +350,7 @@ export async function buildRetina(renderer: THREE.WebGPURenderer, tier: Tier, op
     const pmat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false });
     const facing = pow(saturate(dot(normalView, positionViewDirection).abs()), 3.2);
     const flow = sin(uv().y.mul(18).add(u.time.mul(1.6))).mul(0.18).add(0.82);   // 上から下へ流れる光のゆらぎ
-    pmat.colorNode = color(0xfff3dc); pmat.opacityNode = facing.mul(flow).mul(smoothstep(0.0, 0.12, uv().y)).mul(smoothstep(1.0, 0.55, uv().y).mul(0.6).add(0.4)).mul(uEntry).mul(0.36);
+    pmat.colorNode = color(0xffdc9c); pmat.opacityNode = facing.mul(flow).mul(smoothstep(0.0, 0.12, uv().y)).mul(smoothstep(1.0, 0.55, uv().y).mul(0.6).add(0.4)).mul(uEntry).mul(0.42);
     const pillar = new THREE.Mesh(pg, pmat); pillar.position.set(LX, fy0, LZ); pillar.renderOrder = 3; pillar.frustumCulled = false; scene.add(pillar);
     // 着地する所の光の輪
     const rg = new THREE.RingGeometry(3.2, 6.2, 48); rg.rotateX(-Math.PI / 2);
@@ -453,8 +453,9 @@ export async function buildRetina(renderer: THREE.WebGPURenderer, tier: Tier, op
       hemi.groundColor.setRGB(0.32 + 0.4 * mean, 0.2 + 0.06 * mean, 0.16 - 0.06 * mean);
       hemi.intensity = 1.0 + 0.9 * u.lightIn.value;
       // 遠くは光に溶ける：病の間は乳白色の灰、血流が戻ると明るい桃色の光
-      scene.fog!.color.setRGB(0.5 + 0.3 * mean, 0.42 - 0.06 * mean, 0.38 - 0.14 * mean).multiplyScalar(0.55 + 0.4 * u.lightIn.value);
-      (scene.background as THREE.Color).copy(scene.fog!.color).multiplyScalar(0.8);
+      // 病の間は青みの灰（瞳からの暖かい光の柱と、色の温度で差をつける）。奥は暗く沈めて、手前を浮かせる
+      scene.fog!.color.setRGB(0.36 + 0.44 * mean, 0.42 - 0.06 * mean, 0.5 - 0.26 * mean).multiplyScalar(0.55 + 0.4 * u.lightIn.value);
+      (scene.background as THREE.Color).copy(scene.fog!.color).multiplyScalar(0.55 + 0.25 * mean);
       scene.environmentIntensity = 0.16 + 0.22 * u.lightIn.value;
       health.spread(dt, hc.regrow); health.clampFn(capAround); updatePlugs(dt, t);
       updateFlow(dt, t);
