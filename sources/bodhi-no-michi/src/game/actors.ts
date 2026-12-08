@@ -425,6 +425,9 @@ function goldBody(src: THREE.BufferGeometry): THREE.BufferGeometry {
     const x = pa[i * 3], y = pa[i * 3 + 1], z = pa[i * 3 + 2];
     const w = sm(1.25, 1.45, y) * (1 - sm(1.66, 1.74, y)) * (1 - sm(0.24, 0.34, Math.abs(x)));
     pa[i * 3] = x * (1 + 0.06 * w); pa[i * 3 + 2] = 0.03 + (z - 0.03) * (1 + 0.07 * w);
+    // 満月相：頬から顎を横にふくらませ、顎先を少し丸める（首より上・顔の前半分だけ）
+    const f = sm(1.71, 1.76, y) * (1 - sm(1.86, 1.9, y)) * sm(0.0, 0.08, z) * (1 - sm(0.12, 0.16, Math.abs(x)));
+    if (f > 0) { pa[i * 3] *= 1 + 0.1 * f; if (y < 1.78) pa[i * 3 + 1] += 0.008 * f; }
   }
   g.setAttribute('position', new THREE.BufferAttribute(pa, 3));
   g.userData = { ...src.userData };
