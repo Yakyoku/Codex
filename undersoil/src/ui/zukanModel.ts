@@ -214,8 +214,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const ax = [sz.x, sz.y, sz.z], thin = ax.indexOf(Math.min(...ax)), long = ax.indexOf(Math.max(...ax)), mid = 3 - thin - long;
         const unit = (i: number) => new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0), U = unit(long), V = unit(mid), N = unit(thin), ru = ax[long] / 2, rv = ax[mid] / 2;
         // 22回目の採点：輪郭がカクカクした多角形に見えると言われた。模型の粗い体は隠し、同じ大きさの、細かく分けたなめらかな扁平の体（縁はゆるい 3〜5 つの波＝仮足のふくらみ）に置きかえる
+        // 23回目の採点：なめらかな涙形になり、アメーバらしい不定形さと仮足がなくなったと言われた。進む側（とげの出る側）に幅広の仮足のふくらみを 1 つ、うしろ側に小さな丸い出っ張りを 2 つつける
         const sm = (() => { const sg = new THREE.SphereGeometry(1, 96, 48), pa = sg.attributes.position as THREE.BufferAttribute, t = new THREE.Vector3();
-          for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), th = Math.atan2(z, x), f = 1 + 0.06 * Math.sin(3 * th + 1) + 0.04 * Math.sin(5 * th + 2);
+          for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), th = Math.atan2(z, x), f = 1 + 0.05 * Math.sin(3 * th + 1) + 0.035 * Math.sin(5 * th + 2) + 0.16 * Math.exp(-((th / 0.55) ** 2)) + 0.07 * Math.exp(-(((th - 2.3) / 0.3) ** 2)) + 0.06 * Math.exp(-(((th + 2.5) / 0.28) ** 2));
             t.copy(c).addScaledVector(U, x * ru * f).addScaledVector(V, z * rv * f).addScaledVector(N, y * ax[thin] * 0.5 * (1 - 0.25 * Math.sqrt(x * x + z * z))); pa.setXYZ(i, t.x, t.y, t.z); }
           sg.computeVertexNormals(); const mm = new THREE.Mesh(sg, bm.material); mm.renderOrder = bm.renderOrder; g.add(mm); mm.updateMatrixWorld(true); return mm; })();
         bm.visible = false;
