@@ -193,8 +193,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const ax = [sz.x, sz.y, sz.z], thin = ax.indexOf(Math.min(...ax)), long = ax.indexOf(Math.max(...ax)), mid = 3 - thin - long;
         const unit = (i: number) => new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0), U = unit(long), V = unit(mid), N = unit(thin), ru = ax[long] / 2, rv = ax[mid] / 2;
         const spM = physical(0xece4c8, { roughness: 0.4, transparent: true, opacity: 0.85 }), rr = makeRngZ(17);
-        for (let i = 0; i < 24; i++) { const a = i < 12 ? (rr() - 0.5) * Math.PI : rr() * Math.PI * 2, L = ax[long] * (0.12 + rr() * 0.08), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.3) * 1.2).normalize();
-          const base = c.clone().addScaledVector(U, Math.cos(a) * ru * 0.78).addScaledVector(V, Math.sin(a) * rv * 0.78);
+        for (let i = 0; i < 24; i++) { const a = i < 12 ? (rr() - 0.5) * Math.PI : rr() * Math.PI * 2, L = ax[long] * (0.07 + rr() * 0.07), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.3) * 1.2).normalize();
+          const base = c.clone().addScaledVector(U, Math.cos(a) * ru * 0.7).addScaledVector(V, Math.sin(a) * rv * 0.7);
           const cone = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.0055, L, 8), spM); cone.position.copy(base).addScaledVector(dir, L / 2); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone); }
         const cv = ms.find((m) => m.name === 'acanthamoeba_cv'); if (cv) { cv.material = physical(0xf8fbff, { roughness: 0.1, transmission: 0.9, thickness: 0.3, transparent: true, opacity: 0.55, depthTest: false }); cv.renderOrder = 5; } } }
     // 平たい細胞なので、横からだと薄い線にしか見えない。いちばん薄い軸をカメラ（z）に向け、上から見た姿（顕微鏡で見る向き）で見せる
@@ -222,6 +222,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // ばね形の細胞（太さ 0.3µm の帯を 5 回巻いた長さ 約 1.3µm）が寄り集まったかたまり。ステージ2 の形と同じ値
     // 2026-12-08：写真（しわのある、少し曲がった短い棒）と食いちがって「ばね・パスタ」に見えると言われたので、巻きの軸をゆるく曲げ、巻きの少ない短い細胞もまぜる（資料：短い曲がった棒から長いらせんまで、形に幅がある。Sanders et al. 2019、Tomiyama et al. 2001）
     // 2026-12-08（7回目の採点）：まだ「輪を積んだばね・フジッリ」に見えると言われたので作り直す。1 本の帯を、すき間がないほど固く巻いた（巻きの間隔＝帯の太さ）「少し曲がった、しわのある短い棒」にする。つやを消し、数も 3 個にへらす
+    // 2026-12-08（15回目の採点：溝を深く 6 巻きにしたら「玉が並んだ芋虫」に見えると言われたので、9 巻きの浅い溝に戻した）
     // 2026-12-08（14回目の採点：溝がでこぼこに見えると言われ、細かいしわを消して、斜めに続く溝だけをはっきり彫った）
     // 2026-12-08（13回目の採点：まだ「くしゃくしゃの饅頭」と言われた。細くして（長さが幅の約 4 倍）、らせんに沿った規則的なうね（6 巻き）にし、でたらめなしわをやめた。軸のらせんもやめて、ゆるく弓なりに曲げるだけにした）
     // 2026-12-08（11回目の採点：しわがでたらめな凸凹に見えると言われ、しわを弱め、3.5 巻きの浅いらせんの溝を少しだけ重ねた。溝を深くすると、くびれた「つながった泡」に見えたのでやめた。両端はなめらかな半球）
@@ -232,7 +233,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     { const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, P = new THREE.Vector3(), n = new THREE.Vector3(), L = curve.getLength();
       for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, Math.min(u, 1 - u) * L / 0.21), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
         for (let j = 0; j <= RAD; j++) { const k = i * (RAD + 1) + j; n.fromBufferAttribute(na, k); const ang = (j / RAD) * Math.PI * 2;
-          const gr = 0.5 + 0.5 * Math.cos(ang - u * 6 * Math.PI * 2), w = (0.036 * gr * gr - 0.016) * e * e;
+          const gr = 0.5 + 0.5 * Math.cos(ang - u * 9 * Math.PI * 2), w = (0.024 * gr * gr - 0.01) * e * e;
           pa.setXYZ(k, P.x + n.x * (0.21 + w) * prof, P.y + n.y * (0.21 + w) * prof, P.z + n.z * (0.21 + w) * prof); } }
       geo.computeVertexNormals(); }
     const m = physical(0xa9c6d2, { roughness: 0.8, sheen: 0.5 });
