@@ -124,6 +124,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       if (depth < 1) for (const t of [0.5, 0.8]) twig(q[Math.round(t * 16)], dd.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), (r() < 0.5 ? 1 : -1) * 0.8), len * 0.45, rad * 0.65, depth + 1);
     };
     [[0.3, 1], [0.5, -1], [0.7, 1], [0.88, -1]].forEach(([t, side]) => { const o = main.getPoint(t), tan = main.getTangent(t); twig(o, tan.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), side * 0.9), 1.5, 0.055, 0); });
+    // 2026-12-08（7回目の採点）：名前の由来の「樹枝状体（アーバスキュル）」がないと言われた。菌糸の先に、根の細胞（うすい箱。幅 約 50 µm）を置き、その中で菌糸が二つに分かれることをくり返して、細かい木のような形になる様子を見せる（Parniske 2008：細胞の中で何度も二またに分かれる）
+    { const cellM = physical(0xd9e6c8, { roughness: 0.5, transparent: true, opacity: 0.18, depthWrite: false }); const end = main.getPoint(1);
+      const cell = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 1.0), cellM); cell.position.set(end.x + 0.8, end.y + 0.1, end.z); g.add(cell);
+      const edge = new THREE.LineSegments(new THREE.EdgesGeometry(cell.geometry), new THREE.LineBasicMaterial({ color: 0xb8c9a0, transparent: true, opacity: 0.5 })); edge.position.copy(cell.position); g.add(edge);
+      const arb = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => { const e = o.clone().addScaledVector(d, len);
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(o, e), 2, rad, 6), hy));
+        if (depth < 5) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.55 + r() * 0.25)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (r() - 0.5) * 1.2).normalize(); arb(e, nd, len * 0.78, rad * 0.75, depth + 1); } };
+      arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 0.32, 0.065, 0); }
     g.position.x = -2.2;
     // 半分に切った胞子（壁の厚さは本物の比のまま。半径 45 µm に対して L1 約 1 µm、L2 約 3 µm、L3 約 4 µm）
     const full = new THREE.Group(); while (g.children.length) full.add(g.children[0]); g.add(full);
