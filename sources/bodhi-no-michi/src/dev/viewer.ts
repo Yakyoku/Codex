@@ -54,7 +54,7 @@ export async function runViewer(canvas: HTMLCanvasElement, q: URLSearchParams): 
     // ?seat=[{"seatY":0.6,"legs":{...}}, ...]：並べた像ごとに、腰かける脚を試す
     const seats = JSON.parse(q.get('seat') || '[]') as (Humanoid['seat'])[];
     const mv = q.get('move') || 'palm', w = +(q.get('w') ?? 1), sv = +(q.get('s') ?? 0);
-    const bs = await Promise.all(kinds.map(async (k, i) => { const b = await createBodhi(k); b.place((i - (kinds.length - 1) / 2) * 3.6, -4, 0.5); st.scene.add(b.root, b.shadow); b.aimProps(BODHI_STAND(k, 0)); b.seat = seats[i] ?? null; if (b.seat) { b.seatBody?.(true); const { mirokuStool, lotusSeat } = await import('../game/actors'); const st0 = k === 'dainichi' ? lotusSeat() : mirokuStool(); st0.position.set(b.pos.x, 0, b.pos.z - 0.12 * 1.95); st.scene.add(st0); } return b; }));
+    const bs = await Promise.all(kinds.map(async (k, i) => { const b = await createBodhi(k); b.place((i - (kinds.length - 1) / 2) * 3.6, -4, 0.5); st.scene.add(b.root, b.shadow); b.aimProps(BODHI_STAND(k, 0)); b.seat = seats[i] ?? null; if (b.seat) { b.seatBody?.(true); const { mirokuStool, lotusSeat } = await import('../game/actors'); const st0 = k === 'dainichi' ? lotusSeat() : mirokuStool(); st0.position.set(b.pos.x, 0, b.pos.z - 0.12 * 1.95); if (!b.seatBody) st.scene.add(st0); } return b; }));
     const c = (q.get('cam') || '0,3,7,0,2.8,-4').split(',').map(Number);
     st.camera.fov = 55; st.camera.updateProjectionMatrix(); G.uFocus.value.set(0, 2, -4, 18);
     let last = 0;

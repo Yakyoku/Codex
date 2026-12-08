@@ -447,11 +447,13 @@ function clothLegs(g: THREE.BufferGeometry): void {
   const isSkin = (r: number, gg: number, b: number): boolean => Math.abs(r - 219) + Math.abs(gg - 178) + Math.abs(b - 133) < 20;
   const skirt = [...count.entries()].filter(([k]) => !isSkin(...(k.split(',').map(Number) as [number, number, number]))).sort((x, y) => y[1] - x[1])[0]?.[0].split(',').map(Number);
   if (!skirt) return;
+  const legs: number[] = [];
   for (let i = 0; i < a.length; i += 4) {
     const y = p.getY(i / 4);
-    if (y > 0.3 && y < 1.1 && isSkin(a[i], a[i + 1], a[i + 2])) { a[i] = skirt[0]; a[i + 1] = skirt[1]; a[i + 2] = skirt[2]; }
+    if (y > 0.3 && y < 1.1 && isSkin(a[i], a[i + 1], a[i + 2])) { a[i] = skirt[0]; a[i + 1] = skirt[1]; a[i + 2] = skirt[2]; legs.push(i / 4); }
   }
   c.needsUpdate = true;
+  g.userData.clothedLegs = new Set(legs);   // 裳の色に塗った脚（坐り姿の造形で、裳と分けて扱う）
 }
 /**
  * 弥勒の半跏の座り姿用の造形（裳懸座）：右足を左膝にのせると、脚の骨について動く裳が板や塊になってしまう。
@@ -466,10 +468,11 @@ function hankaGeo(src: THREE.BufferGeometry, seatY: number): THREE.BufferGeometr
   for (let i = 0; i < swA.count; i++) for (let j = 0; j < 4; j++) sw[i * 4 + j] = swA.getComponent(i, j);
   const hipY = 1.06, drop = hipY - seatY, hem = 0.1, k = (seatY - 0.12) / (hipY - hem);
   const skin = (i: number): boolean => Math.abs(a[i * 4] - 219) + Math.abs(a[i * 4 + 1] - 178) + Math.abs(a[i * 4 + 2] - 133) < 20;
+  const legs = (src.userData.clothedLegs as Set<number> | undefined) ?? new Set<number>();
   const sm = (e0: number, e1: number, v: number): number => { const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
   for (let i = 0; i < p.count; i++) {
     const x = pa[i * 3], y = pa[i * 3 + 1], z = pa[i * 3 + 2];
-    if (y > 1.08 || skin(i) || Math.abs(x) > 0.36) continue;
+    if (y > 1.08 || skin(i) || legs.has(i) || Math.abs(x) > 0.36) continue;   // 脚（裳の色に塗った所も）は骨のまま
     const t = sm(1.02, 0.9, y);                    // 腰帯のすぐ下は脚との境をなだらかに
     const u = Math.min(1, Math.max(0, (hipY - y) / (hipY - hem)));   // 腰 0 → 裾 1
     // 腰から腰掛けの縁（半径 0.47）まで布が横に広がって座面を覆い、縁から下は縦の襞をつけて落ちる。裾は波打つ
