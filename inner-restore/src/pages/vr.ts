@@ -106,6 +106,7 @@ async function main() {
 
   // 世界に置くパネル：紹介カード（対象の横）、字幕（視線の少し下に、ゆるやかについてくる）、患者の視界の窓
   const cardP = new Panel(1024, 560, 1.5 * K), subP = new Panel(1024, 300, 1.5 * K), patP = new Panel(640, 360, 1.0 * K);
+  let subYaw = 0, subGo = 0, subY = 0, subFresh = true;   // 字幕の板の向き・回りこむ先・高さ
   stage.scene.add(cardP.mesh, subP.mesh, patP.mesh);
   const pImg = new Image(); pImg.onerror = () => { if (pImg.src.endsWith('.webp')) pImg.src = pImg.src.replace(/\.webp$/, '.jpg'); };   // WebP が読めなければ JPEG に
   pImg.src = M.patient && !['sight', 'conscious'].includes(M.patient) ? `/static/img/patient_${M.patient}.webp` : '/static/img/patient_view.webp';
@@ -164,7 +165,7 @@ async function main() {
     speak(text);   // 読み上げ（声・速さは画面版の「設定」で選んだもの）
     subP.mesh.userData.off = !voiceSettings.subs; subCur = { text, who, mood }; subBlink = false; subMouth = 1; drawSub();
     { const ak = who.includes('灯'); for (const mo of [0.5, 1.2, 1.9]) faceOf(ak ? `akari-${mo}` : `op-${mood}-0-${mo}`, ak ? portraitSVG('akari', 'normal', false, mo) : portraitSVG('op', mood, false, mo)); }   // 口の開いた絵を先に読みこむ（ちらつき防止）
-    subP.mesh.visible = voiceSettings.subs; subT = dur; }
+    subP.mesh.visible = voiceSettings.subs; if (subT <= 0) subFresh = true; subT = dur; }
   function drawWrist(prog: number, scan: boolean) {
     const c = wrist.ctx; wrist.clear('rgba(4,9,11,0.94)'); c.fillStyle = '#8fa3ad'; c.font = `30px ${FONT}`; c.fillText(M.hud.slice(0, 16), 28, 56);
     c.fillStyle = '#e9eef2'; c.font = `300 120px ${FONT}`; c.fillText(`${Math.round(prog * 100)}%`, 28, 190); c.fillStyle = '#ffffff22'; c.fillRect(28, 222, 456, 10);
@@ -367,7 +368,15 @@ async function main() {
     tickPalm(dt);
     if (subT > 0 && !subCur.who.includes('灯')) { const b = (t % 4.3) < 0.15; if (b !== subBlink) { subBlink = b; drawSub(); } }   // まばたき
     if (subT > 0) { const mo = isSpeaking() ? [0.5, 1.2, 1.9, 1.2][Math.floor(t / 0.13) % 4] : 1; if (mo !== subMouth) { subMouth = mo; drawSub(); } }   // 話している間は口を開け閉め（0.13 秒ごと。画像は表情ごとに作りおき）
-    if (subT > 0) { subT -= dt; hit.copy(v).addScaledVector(d, 1.7 * K); hit.y -= 0.55 * K; subP.mesh.position.lerp(hit, Math.min(1, dt * 2)); subP.mesh.lookAt(v); if (subT <= 0) subP.mesh.visible = false; }
+    // 字幕の板（VR 酔い③）：これまでは頭の向きに毎コマついて回り（上下の向き・小さな揺れまで）、視界の中で板がいつも動いていた。
+    //   頭の左右の向きが板から 25° 以上ずれたときだけ、ゆっくり正面へ回りこむ（遊び＝不感帯）。高さは頭の上下の小さな揺れを拾わないようゆっくり合わせ、板は傾けずまっすぐ立てる
+    if (subT > 0) { subT -= dt; const hy = Math.atan2(d.x, d.z);
+      if (subFresh) { subYaw = subGo = hy; subY = v.y - 0.55 * K; subFresh = false; }
+      let dd = Math.atan2(Math.sin(hy - subYaw), Math.cos(hy - subYaw)); if (Math.abs(dd) > 0.44) subGo = hy;
+      dd = Math.atan2(Math.sin(subGo - subYaw), Math.cos(subGo - subYaw)); subYaw += dd * Math.min(1, dt * 3);
+      subY += (v.y - 0.55 * K - subY) * Math.min(1, dt * 1.2);
+      subP.mesh.position.set(v.x + Math.sin(subYaw) * 1.7 * K, subY, v.z + Math.cos(subYaw) * 1.7 * K); subP.mesh.lookAt(v.x, subY, v.z);
+      if (subT <= 0) subP.mesh.visible = false; }
     { const SZ2 = stageZones(ZONES[zi].stage), si2 = SZ2.indexOf(ZONES[zi]), m = (si2 + prog) / SZ2.length; if (!M.patient || M.patient === 'sight') drawPatient(m); else drawGauge(m); }
     if (!finished && prog >= 1) {
       finished = true; stage.health.setAll(1); audio.resolve(); audio.finale();
