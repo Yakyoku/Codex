@@ -153,6 +153,7 @@ T = {
 "この近くに大きな病巣はありません": "No big sick spots nearby",
 "W A S D で進んでみましょう": "Try moving with W A S D",
 "治療の記録": "Treatment record",
+"塊のまわりの光る輪が弱いところ。狙うと速くほぐれます": "The glowing ring next to the clump is its weak spot. Aim there to break it up faster",
 "自己ベスト更新！": "New personal best!",
 "スキャンで閉塞点を先に見つけると、速く治せます": "Scan first to find the blockages, and you can heal faster",
 "照準の輪が暖かい色の所を狙うと、ていねいさが上がります": "Aim where the target ring turns a warm color to raise your precision",
