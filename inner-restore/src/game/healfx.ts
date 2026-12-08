@@ -4,9 +4,10 @@
 //   を出す。画面版と VR 版で共用。同時に3つまで（古いものから使い回す）
 import * as THREE from 'three/webgpu';
 import { tsl } from '../core/tsl';
-const { uniform, uv, float, color, mix, smoothstep, sin, length, pointUV, saturate } = tsl;
+import { makeDots, dotR, type Dots } from '../core/points';
+const { uniform, uv, float, color, mix, smoothstep, sin, length, saturate } = tsl;
 
-interface Slot { band: THREE.Mesh; pts: THREE.Points; uP: ReturnType<typeof uniform>; uA: ReturnType<typeof uniform>; t: number; life: number; at: THREE.Vector3; radius: number; pos: Float32Array; vel: Float32Array }
+interface Slot { band: THREE.Mesh; pts: Dots; geo: THREE.BufferGeometry; uP: ReturnType<typeof uniform>; uA: ReturnType<typeof uniform>; t: number; life: number; at: THREE.Vector3; radius: number; pos: Float32Array; vel: Float32Array }
 
 export class HealFX {
   group = new THREE.Group();
@@ -25,12 +26,11 @@ export class HealFX {
       const pos = new Float32Array(N * 3), vel = new Float32Array(N * 3);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       const pm = new THREE.PointsNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
-      const pr = length(pointUV.sub(0.5)).mul(2);
+      const pr = dotR;
       pm.colorNode = mix(color(0x9ff5e0), color(0xffffff), saturate(float(1).sub(pr))).mul(saturate(float(1).sub(pr)).pow(2)).mul(uA.mul(0.9).add(0.1).mul(uA));
-      pm.sizeNode = float(0.16 * scale);
-      const pts = new THREE.Points(g, pm); pts.frustumCulled = false; pts.renderOrder = 57; pts.visible = false;
+            const pts = makeDots(g, pm, 0.16 * scale); pts.renderOrder = 57; pts.visible = false;
       this.group.add(band, pts);
-      this.slots.push({ band, pts, uP, uA, t: 0, life: 0, at: new THREE.Vector3(), radius: 0, pos, vel });
+      this.slots.push({ band, pts, geo: g, uP, uA, t: 0, life: 0, at: new THREE.Vector3(), radius: 0, pos, vel });
     }
   }
   /** at：治った所（床の上の点）。big：病巣がほぐれたとき（大きく）／false：一区切りの回復（小さく） */
@@ -60,7 +60,7 @@ export class HealFX {
         s.vel[i * 3] *= drag; s.vel[i * 3 + 2] *= drag; s.vel[i * 3 + 1] = s.vel[i * 3 + 1] * drag - 0.5 * this.scale * dt;
         s.pos[i * 3] += s.vel[i * 3] * dt; s.pos[i * 3 + 1] += s.vel[i * 3 + 1] * dt; s.pos[i * 3 + 2] += s.vel[i * 3 + 2] * dt;
       }
-      (s.pts.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+      s.pts.sync();
     }
   }
 }

@@ -4,6 +4,7 @@
 // 簡略化：嗅細胞の間隔は 約 5µm。においの分子（約 1nm）は見えないので、スーツが光の点で示す（作り事の表示）。
 import * as THREE from 'three/webgpu';
 import { tsl, type N } from '../../core/tsl';
+import { makeDots, dotR } from '../../core/points';
 import { loadGLB, makeEnvironment } from '../../core/assets';
 import { HealthField } from '../../core/health';
 import type { ZoneStage, ZoneMeta, Plug } from '../zone';
@@ -11,7 +12,7 @@ import { keyLightDirView } from '../../materials/cell';
 import { epithelium, mucusLayer, PCL, GEL } from './common';
 import tuning from '../../data/tuning.json';
 
-const { uniform, texture, positionWorld, vec2, float, color, mix, exp, length, smoothstep, sin, pointUV, saturate } = tsl;
+const { uniform, texture, positionWorld, vec2, float, color, mix, exp, length, smoothstep, sin, uv, saturate } = tsl;
 export const OLF_META: ZoneMeta = {
   id: 'olfactory', hud: '鼻・嗅上皮　においを感じる力の回復', perception: 20, scaleNote: '潜行士の身長 2µm ／ 嗅細胞の線毛 最大 約100µm', patient: 'smell', swimCeil: 18,
   arrive: 'こちらオペレーター。鼻の奥の天井、嗅上皮です。粘液の中に寝そべる長い糸は、嗅細胞の線毛。まわりを支える支持細胞が傷み、嗅細胞が働けなくなっています。においの分子は小さすぎて見えないので、スーツが光の点で示します。',
@@ -80,8 +81,8 @@ export async function buildOlfactory(renderer: THREE.WebGPURenderer, tier: strin
   for (let i = 0; i < NO; i++) { op[i * 3] = (rnd() - 0.5) * W; op[i * 3 + 1] = rnd() * 16; op[i * 3 + 2] = (rnd() - 0.5) * D; ov.push(0.6 + rnd() * 0.8); }
   const og = new THREE.BufferGeometry(); og.setAttribute('position', new THREE.BufferAttribute(op, 3));
   const omat = new THREE.PointsNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
-  omat.colorNode = color(0xffe0a8).mul(saturate(float(1).sub(length(pointUV.sub(0.5)).mul(2))).pow(2)).mul(u.lightIn); omat.sizeNode = float(0.5);
-  const odor = new THREE.Points(og, omat); odor.frustumCulled = false; scene.add(odor);
+  omat.colorNode = color(0xffe0a8).mul(saturate(float(1).sub(dotR)).pow(2)).mul(u.lightIn);
+  const odor = makeDots(og, omat, 0.5); scene.add(odor);
 
   const capAround = (x: number, z: number) => { let cap = 1; for (const pl of plugs) if (!pl.cleared) { const d = Math.hypot(x - pl.p.x, z - pl.p.z); if (d < 16) cap = Math.min(cap, 0.3 + 0.7 * Math.max(0, (d - 8) / 8)); } return cap; };
   health.setFn((x, z) => 0.24 - 0.14 * Math.exp(-((x - core.x) ** 2 + (z - core.z) ** 2) / 1200) + 0.04 * Math.sin(x * 0.07) * Math.cos(z * 0.09));

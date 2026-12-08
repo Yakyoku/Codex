@@ -386,3 +386,14 @@ body.calm #patient { transition-duration:.25s; }
 #akf[data-st="sleep"] .zz { animation:akZ 3s ease-in-out infinite; }
 @keyframes akZ { 0%,100% { opacity:.3; translate:0 0; } 50% { opacity:1; translate:0 -1px; } }
 @media (prefers-reduced-motion: reduce) { #akf .zz { animation:none; } }
+/* 案内・字幕・知らせの改行：最後の1文字だけが次の行に送られないように（MacBook の確認「…わかりま／す」）。
+   日本語は文節で折り返し（auto-phrase。対応しないブラウザでは無視される）、行の長さもそろえる（pretty） */
+#hint, #subs, #tut, #toast, #card, #dx { text-wrap: pretty; word-break: auto-phrase; }
+/* 操作の案内（#tut）が出ている間は、知らせ（#toast）をその下へずらす（MacBook の確認で「区域の端です」と「マウスを動かすと…」が重なっていた） */
+body:has(#tut.on) #toast { top: calc(max(12px, env(safe-area-inset-top)) + 6.6em); }
+/* MacBook の確認で、字幕・操作の説明・診断の枠・図鑑のカード・病巣の札が同時に出て画面がふさがっていた：
+   字幕が出ている間は下の操作の説明を隠す。図鑑のカードが出ている間は、診断の枠と病巣の札を隠す（スキャンし直せばまた出る）。
+   診断の枠は、収まらない分を切る（高さは main.ts で字幕の上までに決める） */
+body:has(#subs.on) #hint { opacity: 0; }
+body:has(#card.on) #dx, body:has(#card.on) #tags { opacity: 0 !important; }
+#dx { overflow: hidden; }

@@ -7,6 +7,7 @@
 import * as THREE from 'three/webgpu';
 import { organic } from '../../core/realism';
 import { tsl, type N } from '../../core/tsl';
+import { makeDots } from '../../core/points';
 import { loadGLB, makeEnvironment } from '../../core/assets';
 import { HealthField } from '../../core/health';
 import type { ZoneStage, ZoneMeta, Plug } from '../zone';
@@ -126,8 +127,8 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'B' 
   // 空気の流れの見える目印（ただよう細かな光の点）
   const NA = vr ? 80 : 200, ap = new Float32Array(NA * 3); for (let i = 0; i < NA; i++) { ap[i * 3] = (rnd() - 0.5) * W; ap[i * 3 + 1] = 2 + rnd() * 40; ap[i * 3 + 2] = (rnd() - 0.5) * D; }
   const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.BufferAttribute(ap, 3));
-  const am = new THREE.PointsNodeMaterial({ transparent: true, depthWrite: false, sizeAttenuation: true }); am.colorNode = color(0xfff4f0); am.opacityNode = float(0.3); am.sizeNode = float(0.12);
-  const air = new THREE.Points(ag, am); air.frustumCulled = false; scene.add(air);
+  const am = new THREE.PointsNodeMaterial({ transparent: true, depthWrite: false, sizeAttenuation: true }); am.colorNode = color(0xfff4f0); am.opacityNode = float(0.3);
+  const air = makeDots(ag, am, 0.12); scene.add(air);
 
   const capAround = (x: number, z: number) => { let cap = 1; for (const pl of plugs) if (!pl.cleared) { const d = Math.hypot(x - pl.p.x, z - pl.p.z); if (d < 18) cap = Math.min(cap, 0.3 + 0.7 * Math.max(0, (d - 9) / 9)); } return cap; };
   health.setFn((x, z) => { let k = 0; for (const p of plugs) k = Math.max(k, Math.exp(-((x - p.p.x) ** 2 + (z - p.p.z) ** 2) / 600)); return 0.24 - 0.18 * k + 0.04 * Math.sin(x * 0.05) * Math.cos(z * 0.06); });

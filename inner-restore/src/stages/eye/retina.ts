@@ -2,6 +2,7 @@
 // 足もとは内境界膜。その下の透明な網膜の中を、浅い毛細血管網が走る。単位は µm。
 import * as THREE from 'three/webgpu';
 import { tsl, type N } from '../../core/tsl';
+import { makeDots } from '../../core/points';
 import { loadGLB, makeEnvironment } from '../../core/assets';
 import { HealthField, flowFactor } from '../../core/health';
 import type { ZoneStage, ZoneMeta } from '../zone';
@@ -358,19 +359,19 @@ export async function buildRetina(renderer: THREE.WebGPURenderer, tier: Tier, op
     for (let i = 0; i < nP; i++) { pp[i * 3] = (rnd() - 0.5) * W * 1.2; pp[i * 3 + 1] = 1.5 + rnd() * 34; pp[i * 3 + 2] = (rnd() - 0.5) * D * 1.2; }
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
     const pm = new THREE.PointsNodeMaterial({ transparent: true, depthWrite: false, sizeAttenuation: true });
-    pm.colorNode = color(0xfff0e0); pm.opacityNode = float(0.16).mul(u.lightIn.mul(0.7).add(0.35)); pm.sizeNode = float(vr ? 0.015 : 0.07);
-    const pts = new THREE.Points(pg, pm); pts.renderOrder = 41; scene.add(pts);
-    (scene.userData as { motes: THREE.Points }).motes = pts;
+    pm.colorNode = color(0xfff0e0); pm.opacityNode = float(0.16).mul(u.lightIn.mul(0.7).add(0.35));
+    const pts = makeDots(pg, pm, vr ? 0.015 : 0.07); pts.renderOrder = 41; scene.add(pts);
+    (scene.userData as { motes: THREE.InstancedMesh }).motes = pts;
     // 体のまわりの細かな粒：泳いで進むと、そばを後ろへ流れていく（何もない水の中でも、動いていることが分かる）
     const nN = vr ? 220 : 420, base = new Float32Array(nN * 3), np = new Float32Array(nN * 3);
     for (let i = 0; i < nN * 3; i++) base[i] = rnd() * NEAR;
     const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.BufferAttribute(np, 3));
     const nm = new THREE.PointsNodeMaterial({ transparent: true, depthWrite: false, sizeAttenuation: true });
-    nm.colorNode = color(0xfff4ea); nm.opacityNode = float(0.32); nm.sizeNode = float(vr ? 0.02 : 0.05);
-    const near = new THREE.Points(ng, nm); near.frustumCulled = false; near.renderOrder = 42; scene.add(near);
+    nm.colorNode = color(0xfff4ea); nm.opacityNode = float(0.32);
+    const near = makeDots(ng, nm, vr ? 0.02 : 0.05); near.renderOrder = 42; scene.add(near);
     nearMotes = (cam: THREE.Vector3) => {
       for (let i = 0; i < nN; i++) for (let k = 0; k < 3; k++) { const c = cam.getComponent(k); let v = (base[i * 3 + k] - c) % NEAR; if (v < 0) v += NEAR; np[i * 3 + k] = c + v - NEAR / 2; }
-      (ng.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+      near.sync();
     };
   }
 

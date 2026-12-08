@@ -3,13 +3,14 @@
 //   当たった所：組織の上に広がる光の輪と、舞い上がる細かな粒。原色を避け、淡い白から紫へ。
 import * as THREE from 'three/webgpu';
 import { tsl, type N } from '../core/tsl';
-const { uniform, uv, texture, vec2, float, color, mix, smoothstep, pow, abs, dot, normalView, positionViewDirection, sin, length, exp, pointUV, saturate } = tsl;
+import { makeDots, dotR, type Dots } from '../core/points';
+const { uniform, uv, texture, vec2, float, color, mix, smoothstep, pow, abs, dot, normalView, positionViewDirection, sin, length, exp, saturate } = tsl;
 
 export class PurifyBeam {
   group = new THREE.Group();
   private uTime = uniform(0); private uOn = uniform(0); private uLen = uniform(10);
   private core: THREE.Mesh; private outer: THREE.Mesh; private impact: THREE.Mesh; private flare: THREE.Mesh;
-  private sparks: THREE.Points; private sparkPos: Float32Array; private sparkSeed: Float32Array;
+  private sparks: Dots; private sparkGeo!: THREE.BufferGeometry; private sparkPos: Float32Array; private sparkSeed: Float32Array;
   light = new THREE.PointLight(0xd9c4ff, 0, 22, 1.6);
   private on = 0; private t = 0; private burstT = 0;
   /** 一区切り回復したときの、光の強い脈 */
@@ -47,10 +48,9 @@ export class PurifyBeam {
     for (let i = 0; i < n; i++) this.sparkSeed[i] = Math.random();
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(this.sparkPos, 3));
     const pm = new THREE.PointsNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
-    const pr = length(pointUV.sub(0.5)).mul(2);
+    const pr = dotR;
     pm.colorNode = color(0xf0e2ff).mul(saturate(float(1).sub(pr)).pow(2)).mul(this.uOn);
-    pm.sizeNode = float(0.16 * scale);
-    this.sparks = new THREE.Points(sg, pm); this.sparks.frustumCulled = false; this.sparks.renderOrder = 55;
+        this.sparks = makeDots(sg, pm, 0.16 * scale); this.sparkGeo = sg; this.sparks.renderOrder = 55;
     this.group.add(this.impact, this.flare, this.sparks, this.light);
   }
   private a = new THREE.Vector3(); private d = new THREE.Vector3(); private side = new THREE.Vector3(); private up2 = new THREE.Vector3();
@@ -80,6 +80,6 @@ export class PurifyBeam {
       }
       this.sparkPos[i * 3] = this.a.x; this.sparkPos[i * 3 + 1] = this.a.y; this.sparkPos[i * 3 + 2] = this.a.z;
     }
-    (this.sparks.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    this.sparks.sync();
   }
 }

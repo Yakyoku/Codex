@@ -555,8 +555,12 @@ async function main() {
       const fl = stage.flowing();
       const key = diag.findings.map((f) => `${f.short}${Math.round(f.health * 20)}${Math.round(f.dist / 5)}`).join('|') + Math.round(fl * 20);
       if (key !== dxKey) { dxKey = key;
-        dxList.innerHTML = (diag.findings.length ? diag.findings.map((f, i) => `<div><b>病巣${i + 1}</b>　${f.short}　${f.health < 0 ? '' : `健康度 ${Math.round(f.health * 100)}%・`}${Math.round(f.dist)}µm<small>${f.cause}</small></div>`).join('') : '<div>この近くに大きな病巣はありません</div>')
+        dxList.innerHTML = (diag.findings.length ? diag.findings.map((f, i, all) => `<div><b>病巣${i + 1}</b>　${f.short}　${f.health < 0 ? '' : `健康度 ${Math.round(f.health * 100)}%・`}${Math.round(f.dist)}µm${i > 0 && all[i - 1].cause === f.cause ? '' : `<small>${f.cause}</small>`}</div>`).join('') : '<div>この近くに大きな病巣はありません</div>')
           + `<div><small>区域の回復 ${Math.round(fl * 100)}%　／　主な原因：${M.causeMain}</small></div>`; }
+      // 同じ説明は最初の病巣だけに書く（上）。枠は左上の表示（知覚加速・実際の時間…）の下から、字幕の上までに収める（MacBook の確認で両方に重なっていた）
+      { const hb = $('hud').getBoundingClientRect(), top = Math.round(hb.bottom + 10); dxEl.style.top = `${top}px`;
+        const sr = subs.classList.contains('on') ? subs.getBoundingClientRect() : null, bottom = sr && sr.height > 0 && sr.top > innerHeight * 0.5 ? sr.top - 10 : innerHeight - 16;
+        dxEl.style.maxHeight = `${Math.max(80, Math.round(bottom - top))}px`; }
     }
     for (let i = 0; i < 3; i++) {
       const f = diag.findings[i], el = tags[i];
@@ -566,6 +570,13 @@ async function main() {
       el.style.left = `${Math.min(0.9, Math.max(0.1, pv.x * 0.5 + 0.5)) * innerWidth}px`; el.style.top = `${Math.min(0.85, Math.max(0.3, -pv.y * 0.5 + 0.5)) * innerHeight}px`; el.style.opacity = String(diag.show);
       el.innerHTML = `<b>病巣${i + 1}</b><span> ${f.short}　</span> ${Math.round(f.dist)}µm`;
     }
+    // 病巣の札どうし・札と診断の枠が重ならないよう、あとの札を下（それでも重なれば枠の右）へずらす（MacBook の確認で重なっていた）
+    if (on) { const placed: DOMRect[] = [], dxR = dxEl.getBoundingClientRect();
+      for (let i = 0; i < 3; i++) { const el = tags[i]; if (el.style.opacity === '0') continue;
+        for (let k = 0; k < 4; k++) { const r = el.getBoundingClientRect(); const hitR = (q: DOMRect) => r.left < q.right + 6 && r.right > q.left - 6 && r.top < q.bottom + 4 && r.bottom > q.top - 4;
+          if (hitR(dxR)) { el.style.left = `${Math.round(dxR.right + 12 + r.width / 2 - (r.left + r.width / 2 - parseFloat(el.style.left)))}px`; continue; }
+          const o = placed.find(hitR); if (!o) break; el.style.top = `${Math.round(parseFloat(el.style.top) + (o.bottom - r.top) + 6)}px`; }
+        placed.push(el.getBoundingClientRect()); } }
   }
 
   // ---- 操作の案内（初めての人向け）----
@@ -653,7 +664,9 @@ async function main() {
     { const ex = SX / 2 - 14, ez = SZ / 2 - 12, soft = 6; const push = (v: number, e: number) => (Math.abs(v) > e - soft ? -Math.sign(v) * (Math.abs(v) - (e - soft)) * 2.2 * dt : 0);
       pos.x += push(pos.x, ex); pos.z += push(pos.z, ez); }
     pos.x = Math.max(-SX / 2 + 14, Math.min(SX / 2 - 14, pos.x)); pos.z = Math.max(-SZ / 2 + 12, Math.min(SZ / 2 - 12, pos.z));
-    if ((px0 !== pos.x || pz0 !== pos.z) && (edgeT -= dt) <= 0 && started) { edgeT = 8; toast('区域の端です。向きを変えて、中ほどへ進んでください。'); }
+    // 知らせは、本当に端（押し返しの帯の外側）まで来て、なお自分で進もうとしているときだけ（始めたばかりや、流れで少し押されただけでは出さない。MacBook の確認で開始直後に出ていた）
+    { const ex = SX / 2 - 14, ez = SZ / 2 - 12, atEdge = Math.abs(pos.x) > ex - 1.5 || Math.abs(pos.z) > ez - 1.5, moving = Math.hypot(input.moveX, input.moveY) > 0.3;
+      edgeT -= dt; if ((px0 !== pos.x || pz0 !== pos.z) && atEdge && moving && edgeT <= 0 && started) { edgeT = 8; toast('区域の端です。向きを変えて、中ほどへ進んでください。'); } }
     const speed = curSpeed;
     // 構えて動くとき：脚は進む方向、上半身は狙う方向へひねる
     let aimTwist = 0; if (input.fire) { aimTwist = Math.atan2(Math.sin(yaw - facing), Math.cos(yaw - facing)); aimTwist = Math.max(-1.4, Math.min(1.4, aimTwist)); }
@@ -691,6 +704,9 @@ async function main() {
       if (!found) { hit.set(pos.x + fx * 9, 0, pos.z + fz * 9); hit.y = stage.floorHeight(hit.x, hit.z); }
       // 照準の補助：設定の強さで、照準の近くのいちばん病んでいる所へ光の当たる点を寄せる（src/game/aimassist.ts）
       if (!force) assistAim(hit, ctl.aim, input.kind === 'kbm', (x, z) => stage.health.sample(x, z), (x, z) => stage.floorHeight(x, z));
+      // 閉塞点の真上（ほぼ足もと）にいると、画面の中心の光は前の床に当たり、閉塞点に届かなかった（MacBook の確認で 90% のまま止まった）。
+      //   足もとから 6µm 以内に残っている閉塞点があれば、光を閉塞点に当てる（下がって狙い直さなくてよい）
+      for (const pl of stage.plugs) { if (pl.cleared) continue; if (Math.hypot(pl.p.x - pos.x, pl.p.z - pos.z) < 6 && Math.hypot(pl.p.x - hit.x, pl.p.z - hit.z) > 5) { hit.set(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z), pl.p.z); break; } }
       const hBefore = stage.health.sample(hit.x, hit.z);
       stage.heal(hit.x, hit.z, dt); firing = true;
       // 手応え：病んだ組織に光が触れた瞬間に一瞬の間・小さな揺れ・振動・音。照射中は弱い振動を続ける
@@ -936,7 +952,7 @@ async function main() {
   // 読み上げの台本（AI の声を前もって録る道具が使う）
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }
   if (Q.has('tune')) tunePanel(tuning as unknown as Record<string, unknown>);
-  W.__healfx = healfx; W.__resident = resident; W.__parade = parade; W.__camera = camera; W.__sizeInfo = sizeInfo; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
+  W.__renderer = renderer; W.__healfx = healfx; W.__resident = resident; W.__parade = parade; W.__camera = camera; W.__sizeInfo = sizeInfo; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
   // WebGPU で不具合が出て WebGL 2 に切り替えたときは、一度だけ知らせる（設定の「描画方式」で戻せる）
   try { if (sessionStorage.getItem('ir.fellback') === '1' && !sessionStorage.getItem('ir.fellbackShown')) { sessionStorage.setItem('ir.fellbackShown', '1'); setTimeout(() => toast('表示の不具合を避けるため、描画方式を WebGL 2 に切り替えました（設定で戻せます）'), 1500); } } catch { /* 保存領域が使えない */ }
   // WebGPU の見張り：WebGPU 関係のエラー（Instance dropped など）が続く、または画面が真っ黒のままでエラーも出ている → 確かめ済みの WebGL 2 に切り替えて読み込み直す（1回だけ）
