@@ -104,8 +104,8 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
     // シェイプキー（動き）でふくらんだ枠を使うと小さく映るので、元の頂点で測る
     const box = new THREE.Box3(), tb = new THREE.Box3(); m.group.updateMatrixWorld(true); m.group.traverseVisible((o) => { const me = o as THREE.Mesh; if (me.isMesh) { tb.setFromBufferAttribute(me.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(me.matrixWorld); box.union(tb); } });
     const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3()), fit = 2.1 / Math.max(sz.y, Math.max(sz.x, sz.z) / Math.min(1, r3.camera.aspect));
-    // 2026-12-07：棒やらせんのような細い生き物は小さく見えるので、細いほど最大で 1.25 倍まで大きく映す
-    const dims = [sz.x, sz.y, sz.z].sort((a, b) => b - a), thin = Math.min(1, Math.max(0, (0.5 - dims[1] / Math.max(dims[0], 1e-6)) / 0.3)), s = fit * (1 + 0.4 * thin);
+    // 2026-12-07：棒やらせんのような細い生き物は小さく見えるので、細いほど大きく映す（2026-12-08：最大 1.4 倍。ただし縦に長い線虫の尾が枠の下で切れたので、縦の高さは枠に収める）
+    const dims = [sz.x, sz.y, sz.z].sort((a, b) => b - a), thin = Math.min(1, Math.max(0, (0.5 - dims[1] / Math.max(dims[0], 1e-6)) / 0.3)), s = Math.min(fit * (1 + 0.4 * thin), 2.15 / Math.max(sz.y, 1e-6));
     const holder = new THREE.Group(); m.group.position.sub(c); holder.add(m.group); holder.scale.setScalar(s);
     if (!on) holder.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh) me.material = new THREE.MeshBasicMaterial({ color: 0x0b0907 }); });   // 出会う前は、黒い影だけ
     r3.scene.add(holder); r3.model = holder; r3.anim = on ? m.animate : undefined; r3.controls.autoRotate = true; cutFn = on ? m.cut : undefined;

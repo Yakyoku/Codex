@@ -78,13 +78,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const cil = ciliaMaterial(1.6);
     const cm = await glb('models/creatures/colpoda.glb', (n) => (n === 'colpoda_body_LOD0' ? body : n === 'colpoda_vacuoles_LOD0' ? vac : n === 'colpoda_macronucleus' ? nuc : n === 'colpoda_cilia_LOD0' ? cil : null));
     for (const m of cm) if (m.name === 'colpoda_cilia_LOD0') m.renderOrder = 9;
-    // 2026-12-07：繊毛が「体から離れた輪」にしか見えないと言われたので、繊毛の殻の点から体の中心へ向けて、短い毛を 1 本ずつ描き足す（殻の外側から内側へ、殻の厚みぶん）
-    { const cm0 = cm.find((m) => m.name === 'colpoda_cilia_LOD0');
-      if (cm0) { const pa = cm0.geometry.attributes.position as THREE.BufferAttribute, v = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(); const bx = new THREE.Box3().setFromBufferAttribute(pa); bx.getCenter(c); const L = bx.getSize(new THREE.Vector3()).length() * 0.045;
-        const seg: number[] = []; const step = Math.max(1, Math.floor(pa.count / 320));
-        for (let i = 0; i < pa.count; i += step) { v.fromBufferAttribute(pa, i); d.copy(c).sub(v).normalize(); seg.push(v.x, v.y, v.z, v.x + d.x * L, v.y + d.y * L, v.z + d.z * L); }
+    // 2026-12-08（8回目の採点）：繊毛が輪郭から出る「光の輪」に見え、本物（体の表面全体に短い毛が列に生える）と違うと言われた。繊毛の殻は隠し、体の表面の点から、面の外向きに短い毛を密に生やす（毛の長さは体長の約 3%。本物の繊毛は約 10 µm、体長 約 50 µm の 5 分の 1 だが、図鑑では毛羽立ちが見える長さにとどめる）
+    { const cm0 = cm.find((m) => m.name === 'colpoda_cilia_LOD0'), bm = cm.find((m) => m.name === 'colpoda_body_LOD0');
+      if (cm0 && bm) { cm0.visible = false; const geo = bm.geometry.attributes.normal ? bm.geometry : bm.geometry.clone(); if (!geo.attributes.normal) geo.computeVertexNormals();
+        const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, v = new THREE.Vector3(), n = new THREE.Vector3();
+        const L = new THREE.Box3().setFromBufferAttribute(pa).getSize(new THREE.Vector3()).length() * 0.016, seg: number[] = [], step = Math.max(1, Math.floor(pa.count / 1400));
+        for (let i = 0; i < pa.count; i += step) { v.fromBufferAttribute(pa, i); n.fromBufferAttribute(na, i).normalize(); seg.push(v.x, v.y, v.z, v.x + n.x * L, v.y + n.y * L, v.z + n.z * L); }
         const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
-        const hairs = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xf4ece0, transparent: true, opacity: 0.32, depthWrite: false })); hairs.renderOrder = 10; cm0.add(hairs); } }
+        const hairs = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xf6eee4, transparent: true, opacity: 0.3, depthWrite: false })); hairs.renderOrder = 10; bm.add(hairs); } }
     // そら豆（腎臓）の形と口のくぼみが分かる向き（平たい面をカメラへ）
     faceUp(0.15);
   } else if (id === 'paramacrobiotus-metropolitanus') {
@@ -135,7 +136,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       const arb = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => { const e = o.clone().addScaledVector(d, len);
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(o, e), 2, rad, 6), hy));
         if (depth < 5) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.55 + r() * 0.25)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (r() - 0.5) * 1.2).normalize(); arb(e, nd, len * 0.78, rad * 0.75, depth + 1); } };
-      arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 0.32, 0.065, 0); }
+      arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 0.38, 0.07, 0); }
     g.position.x = -2.2;
     // 半分に切った胞子（壁の厚さは本物の比のまま。半径 45 µm に対して L1 約 1 µm、L2 約 3 µm、L3 約 4 µm）
     const full = new THREE.Group(); while (g.children.length) full.add(g.children[0]); g.add(full);
@@ -171,9 +172,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const ax = [sz.x, sz.y, sz.z], thin = ax.indexOf(Math.min(...ax)), long = ax.indexOf(Math.max(...ax)), mid = 3 - thin - long;
         const unit = (i: number) => new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0), U = unit(long), V = unit(mid), N = unit(thin), ru = ax[long] / 2, rv = ax[mid] / 2;
         const spM = physical(0xece4c8, { roughness: 0.4, transparent: true, opacity: 0.85 }), rr = makeRngZ(17);
-        for (let i = 0; i < 22; i++) { const a = i < 14 ? (rr() - 0.5) * Math.PI * 0.9 : Math.PI * (0.5 + rr()), L = ax[long] * (0.22 + rr() * 0.16), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.5) * 0.3).normalize();
-          const base = c.clone().addScaledVector(U, Math.cos(a) * ru * 0.72).addScaledVector(V, Math.sin(a) * rv * 0.72);
-          const cone = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.008, L, 6), spM); cone.position.copy(base).addScaledVector(dir, L / 2); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone); }
+        for (let i = 0; i < 22; i++) { const a = i < 18 ? (rr() - 0.5) * Math.PI * 0.9 : Math.PI * (0.5 + rr()), L = ax[long] * (0.07 + rr() * 0.07), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.5) * 0.3).normalize();
+          const base = c.clone().addScaledVector(U, Math.cos(a) * ru * 0.85).addScaledVector(V, Math.sin(a) * rv * 0.85);
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.005, L, 6), spM); cone.position.copy(base).addScaledVector(dir, L / 2); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone); }
         const cv = ms.find((m) => m.name === 'acanthamoeba_cv'); if (cv) { cv.material = physical(0xf8fbff, { roughness: 0.1, transmission: 0.9, thickness: 0.3, transparent: true, opacity: 0.55, depthTest: false }); cv.renderOrder = 5; } } }
     // 平たい細胞なので、横からだと薄い線にしか見えない。いちばん薄い軸をカメラ（z）に向け、上から見た姿（顕微鏡で見る向き）で見せる
     { const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); if (sz.y < sz.x && sz.y < sz.z) g.rotation.x = Math.PI / 2 - 0.35; else if (sz.x < sz.z) g.rotation.y = Math.PI / 2 - 0.35; else g.rotation.x = -0.35; }
@@ -186,6 +187,11 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const wm = await glb('models/creatures/acrobeloides.glb', (n) => (n === 'acrobeloides_body_LOD0' ? body : n === 'acrobeloides_lips' ? lips : n === 'acrobeloides_gut' || n === 'acrobeloides_intestine' ? gut : n === 'acrobeloides_pharynx' || n === 'acrobeloides_egg' ? ph : null));
     // 体は GLB の奥行き（z）方向にのびている。泳ぐ・はう時の姿（ゆるい S 字。ゲームのくねりと同じ波長 26・振れ幅 2.4 µm 単位）に曲げ、全身が画面の面に入るよう立てる
     // 線虫らしい動き：体の背と腹の向きにくねる波が、頭から尾へ流れていく（線虫はこの波で水の膜の中を進む）
+    // 2026-12-08（8回目の採点）：尾が長く尖りすぎと言われた。アクロベロイデスの尾は短い円すい形で、先が丸い（Cephalobidae の記載）。唇と反対の端の、体長の 12% を半分の長さに縮め、先の点は丸める
+    { const lipM = wm.find((m) => m.name === 'acrobeloides_lips'), bodyM = wm.find((m) => m.name === 'acrobeloides_body_LOD0');
+      if (lipM && bodyM) { const bb = new THREE.Box3().setFromBufferAttribute(bodyM.geometry.attributes.position as THREE.BufferAttribute), lz = new THREE.Box3().setFromBufferAttribute(lipM.geometry.attributes.position as THREE.BufferAttribute).getCenter(new THREE.Vector3()).z;
+        const headMax = Math.abs(lz - bb.max.z) < Math.abs(lz - bb.min.z), len = bb.max.z - bb.min.z, endZ = headMax ? bb.min.z : bb.max.z, sgn = headMax ? -1 : 1, zt = endZ - sgn * len * 0.12;
+        for (const m of wm) { const pa = m.geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i < pa.count; i++) { const z = pa.getZ(i), u = (z - zt) * sgn; if (u > 0) { const f = u / (len * 0.12); pa.setZ(i, zt + sgn * u * 0.5); const k = 1 + 0.6 * f * f; pa.setX(i, pa.getX(i) * k); pa.setY(i, pa.getY(i) * k); } } pa.needsUpdate = true; m.geometry.computeVertexNormals(); } } }
     const bent = bake(wm), base = bent.map((m) => Float32Array.from((m.geometry.attributes.position as THREE.BufferAttribute).array as Float32Array));
     const wave = (t: number) => { bent.forEach((m, k) => { const pa = m.geometry.attributes.position as THREE.BufferAttribute, b0 = base[k]; for (let i = 0; i < pa.count; i++) pa.setX(i, b0[i * 3] + 2.4 * Math.sin((b0[i * 3 + 2] / 26) * Math.PI * 2 - t * 1.6)); pa.needsUpdate = true; m.geometry.computeVertexNormals(); }); };
     wave(0);
