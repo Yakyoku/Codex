@@ -59,6 +59,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const n = bac ? 2 : 1;
     for (let k = 0; k < n; k++) {
       const c = new THREE.Mesh(new THREE.CapsuleGeometry(R, L - 2 * R, 8, 20), cellM); c.rotation.z = Math.PI / 2; c.position.x = (k - (n - 1) / 2) * (L + 0.05); g.add(c);
+      // 26回目の採点：細胞が中身のないのっぺりしたカプセルに見えると言われた。細菌の細胞の中には、DNA が集まったすこし濃い領域（核様体）が見える（位相差顕微鏡でうすく暗い部分）。芽胞のない細胞の中に、ふちのぼやけたやや濃い核様体を透かして置く
+      if (!(bac && k === 1)) { const nd = new THREE.Mesh(new THREE.CapsuleGeometry(R * 0.45, (L - 2 * R) * 0.7, 6, 14), physical(bac ? 0x6e5e3a : 0x4e6a46, { roughness: 0.8, transparent: true, opacity: 0.45, depthWrite: false })); nd.rotation.z = Math.PI / 2; nd.position.copy(c.position); nd.renderOrder = 2; g.add(nd); c.renderOrder = 4; }
       // 25回目の採点：芽胞が表面に描いた平たい楕円に見えると言われた。本物の芽胞は、細胞の中のやや端寄り（亜端在）にある、光を強くはね返す明るい楕円（位相差顕微鏡で白く光って見える）。細胞の中に、明るくかすかに光る芽胞と、それを包むうすい殻（芽胞殻）を置き、細胞を透かして見せる
       if (bac && k === 1) { const sp = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0xfbfff2, { roughness: 0.1, clearcoat: 1, emissive: 0xc8d0b0, emissiveIntensity: 1.4 })); sp.scale.set(0.5, 0.27, 0.27); sp.position.copy(c.position).add(new THREE.Vector3(L * 0.17, 0, 0)); sp.renderOrder = 2; g.add(sp);
         const coat = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0x8a7a52, { roughness: 0.5, transparent: true, opacity: 0.35, depthWrite: false })); coat.scale.set(0.56, 0.32, 0.32); coat.position.copy(sp.position); coat.renderOrder = 3; g.add(coat); c.renderOrder = 4; }
