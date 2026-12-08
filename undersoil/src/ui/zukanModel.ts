@@ -67,13 +67,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       // 20回目の採点：芽胞をつくっている細胞にもべん毛があるのはおかしいと言われた（芽胞をつくり始めた細胞は泳ぐのをやめ、べん毛をつくらなくなる）。芽胞のある 2 つ目の細胞にはべん毛をつけない
       // 23回目の採点：べん毛が片側からだけ出て「周毛性」に見えないと言われた。後ろへのなびきを弱め、体のまわり全体から生えているのが分かるようにする
       // 24回目の採点：シュードモナスのべん毛が長すぎ、波が機械的にそろいすぎていると言われた。長さを体の 1.2〜1.8 倍にし、毛ごとに波の長さと振れ幅を変える
-      const flags = bac ? (k === 1 ? 0 : 9) : 4;
+      // 27回目の採点（3人）：枯草菌のべん毛が片側に固まって 1 つの房に見え、細胞より毛が目立つと言われた。本数を 12 本にして体のまわり全体から出し、後ろへのなびきを弱め、長さを体の 1〜1.3 倍にして細胞が先に目に入るようにする
+      const flags = bac ? (k === 1 ? 0 : 12) : 4;
       for (let f = 0; f < flags; f++) {
         // 枯草菌：体のまわりから数本。シュードモナス・フルオレッセンス：片方の端から 1 本より多い毛が束で出る（Bergey's Manual：polar tuft、>1 本）。17回目の採点で「2 本がねじれているだけ」と言われたので、端の丸みの中のすこしずつずれた点から 4 本、すこし開き、長さもばらばらに
         // 2026-12-08：枯草菌の毛は、等間隔だとムカデの脚に見えると言われたので、生える位置・向き・長さをばらばらにする
         const rf = makeRngZ(31 + k * 7 + f * 3), pts: THREE.Vector3[] = []; const a = (f / flags) * Math.PI * 2 + (bac ? (rf() - 0.5) * 1.6 : 0);
         const o = bac ? new THREE.Vector3(c.position.x + (rf() - 0.5) * (L - 2 * R), Math.cos(a) * R, Math.sin(a) * R) : new THREE.Vector3(c.position.x - L / 2 + R * 0.12, Math.cos(a) * R * 0.32, Math.sin(a) * R * 0.32);
-        const lean = bac ? -(0.15 + rf() * 0.9) : 0, len = bac ? L * (1.4 + rf() * 0.5) : 2.6 + rf() * 1.4, ph = f + rf() * 6;
+        const lean = bac ? -(0.05 + rf() * 0.45) : 0, len = bac ? L * (0.95 + rf() * 0.35) : 2.6 + rf() * 1.4, ph = f + rf() * 6;
         for (let i = 0; i <= 90; i++) { const s = i / 90; const d = bac ? new THREE.Vector3(lean, Math.cos(a), Math.sin(a)).normalize() : new THREE.Vector3(-1, Math.cos(a) * 0.22, Math.sin(a) * 0.22).normalize();
           const wl = bac ? 2.6 : 2.3 + (f % 3) * 0.35, am = bac ? 0.2 : 0.16 + (f % 2) * 0.06; pts.push(o.clone().addScaledVector(d, s * len).add(new THREE.Vector3(0, Math.sin(s * len * wl + ph) * am * Math.min(1, s * 3), Math.cos(s * len * wl + ph) * am * Math.min(1, s * 3)))); }
         // べん毛はなめらかなバネ形に（2026-12-08：9回目の採点で「曲がった棒」に見えると言われたので、波の長さを長さによらず一定（約 2.4）にし、どの毛にも 1 波以上入るようにした。その前は、折れ線に見えると言われたので、点を倍にし、巻きをゆるく大きくした。太さも上げて、小さな画面でも見えるように。2026-12-08：細すぎると言われ 0.035 → 0.05）
