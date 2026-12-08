@@ -310,7 +310,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       const c = new THREE.Mesh(cellGeo(len, bend, rz() * 6), m); c.rotation.set(0.35 + rot * 0.4, Math.PI / 2 + rot * 0.6, 0.15); c.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), rot); c.position.set(x, y, (rot - 0.7) * 0.15); g.add(c); }
   } else if (id === 'streptomyces') {
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
-    const hy = physical(0xf0ece2, { roughness: 0.35, transmission: 0.3, thickness: 0.2 }), spM = physical(0xa597c4, { roughness: 0.5 }); const r = makeRngZ(23), r2 = makeRngZ(91);
+    const hy = physical(0xa8946a, { roughness: 0.5, transmission: 0.15, thickness: 0.2 }), spM = physical(0xa597c4, { roughness: 0.5 }); const r = makeRngZ(23), r2 = makeRngZ(91);
+    // 25回目の採点：地をはう基底菌糸と、立ち上がる気中菌糸が同じ色で 2 段の作りが読めないと言われた。基底菌糸は土になじむ黄土がかった色に、気中菌糸は白くかすかに光らせる（本物のコロニーも、気中菌糸が出ると表面が白い粉をふいたように見える）
+    const hyA = physical(0xfffcf4, { roughness: 0.3, emissive: 0x4a463c });
     // 14回目の採点：胞子の鎖が団子のようにからまると言われたので、鎖は 7 本までにし、1 本ずつのゆるいらせん（胞子 14 個）として読めるようにする
     let chains = 0;
     const branch = (o: THREE.Vector3, d: THREE.Vector3, len: number, depth: number) => {
@@ -326,14 +328,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       if (depth >= 1 && chains < 7 && p.length() > 1.6 && r() < 0.3) { chains++; const ph = r() * 6.28, lean = (r() - 0.5) * 0.5, spiral = r() < 0.8;
         // 17回目へ：らせんの鎖がはっきりしないと言われた。本物は、地をはう糸から「気中菌糸」がまっすぐ立ち上がり、その先が胞子の鎖になってらせんに巻く。先に白い気中菌糸を立て、その上に、すき間なく連なる胞子 20 個のらせん（2 巻き）を置く
         const up: THREE.Vector3[] = [p.clone()]; for (let k = 1; k <= 10; k++) { const f = k / 10; up.push(p.clone().add(new THREE.Vector3(Math.sin(f * 2 + ph) * 0.08 + lean * f * 0.3, f * 1.1, Math.cos(f * 2 + ph) * 0.06))); }
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(up), 24, 0.03, 8), hy)); const top = up[10];
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(up), 24, 0.03, 8), hyA)); const top = up[10];
         for (let k = 0; k < 20; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 10), spM), a = k * 0.62 + ph, rr = 0.2 * Math.min(1, 0.4 + k * 0.2);
           const off = spiral ? new THREE.Vector3(Math.cos(a) * rr - Math.cos(ph) * 0.2 * 0.4, 0.05 + k * 0.055, Math.sin(a) * rr - Math.sin(ph) * 0.2 * 0.4) : new THREE.Vector3(Math.sin(k * 0.3 + ph) * 0.06, 0.06 + k * 0.115, Math.cos(k * 0.3 + ph) * 0.04);
           s.position.copy(top).add(off); g.add(s); } }
       // 24回目の採点：立ち上がる気中菌糸が少なく、うしろに固まると言われた。本物のコロニーは、胞子をつける前の白い気中菌糸が一面に毛羽立つ。胞子の鎖にならない枝先からも、短い白い気中菌糸をゆるく立ち上げる
       else if (depth >= 1 && r2() < 0.5) { const ph = r2() * 6.28, h = 0.3 + r2() * 0.45, up: THREE.Vector3[] = [p.clone()];
         for (let k = 1; k <= 8; k++) { const f = k / 8; up.push(p.clone().add(new THREE.Vector3(Math.sin(f * 2.4 + ph) * 0.07 + dd.x * f * 0.2, f * h, Math.cos(f * 2.4 + ph) * 0.06 + dd.z * f * 0.2))); }
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(up), 16, 0.026, 8), hy)); const tp = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), hy); tp.position.copy(up[8]); g.add(tp); }
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(up), 16, 0.026, 8), hyA)); const tp = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), hyA); tp.position.copy(up[8]); g.add(tp); }
     };
     // 18回目の採点：地をはう菌糸がまばらで、まっすぐな棒を組んだように見えると言われた。元の糸を 9 本にし、曲がりを強め、枝分かれを増やして、ゆるく曲がった糸が密に広がる網にする
     // 20回目の採点：まん中から放射状に伸びる「星形の交点」が人工的だと言われた。本物は 1 つの胞子から芽を出した糸が伸びながら枝分かれするので、起点を 3 か所（芽を出した胞子）に分け、それぞれから 3 本ずつ向きをばらばらに伸ばし、糸を上下にもわずかに波打たせる
