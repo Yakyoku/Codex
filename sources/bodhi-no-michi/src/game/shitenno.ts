@@ -15,6 +15,7 @@ const BEADS = 3;
 type Sign = '' | '受' | '躱' | '待';
 
 export class ShitennoChapter extends Prologue {
+  protected override ougiPhase(): number { return 0; }   // 奥義は置かない（この章の教えと最終段の作りに合わないため）
   private started = false;
   private D: Deity[] = [];
   /** 戒の珠（残り）と、破った記録 */

@@ -17,6 +17,7 @@ const GOAL = 5;
 const ABORT_AT = 0.3;
 
 export class MirokuChapter extends Prologue {
+  protected override ougiPhase(): number { return 0; }   // 奥義は置かない（この章の教えと最終段の作りに合わないため）
   private started = false;
   private sc!: MirokuScene;
   /** 空の手：この構えは最後の一瞬で止まる */

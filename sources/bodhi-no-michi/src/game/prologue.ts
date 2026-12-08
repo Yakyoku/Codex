@@ -511,23 +511,27 @@ export class Prologue {
       const on = Prologue.VIRTUE_FX.filter(([id]) => this.has(id)).map(([, n]) => n);
       if (on.length) this.judge('徳が働く', on.join('・') + ' ― これまでの印可が、この戦いを支える', 'good');
     }
-    // 奥義：第三段の終わり、印可が満ちる手前で、二尊が同時に溜めの大技を放つ（受けきるまで印可は満ちない）
-    if (Object.getPrototypeOf(this) === Prologue.prototype && this.phase === 3 && this.nio.every(x => x.active) && this.ougi < 2) {
+    // 奥義：最後の段の終わり、印可が満ちる手前で、師が溜めの大技を放つ（二尊なら同時に、二尊目は少し遅れて）。受けきるか打たれるまで印可は満ちない
+    const act = this.nio.filter(x => x.active);
+    if (this.ougiPhase() > 0 && this.phase === this.ougiPhase() && act.length > 0 && this.ougi < 2) {
       if (this.inka > 0.9) this.inka = 0.9;
-      const idle = (x: Deity): boolean => x.st !== 'windup' && x.st !== 'strike' && x.st !== 'wave' && x.st !== 'open';
-      if (this.ougi === 0 && this.inka >= 0.9 && this.nio.every(idle)) {
+      const idle = (x: Deity): boolean => x.st !== 'windup' && x.st !== 'strike' && x.st !== 'wave' && x.st !== 'open' && x.st !== 'receive';
+      if (this.ougi === 0 && this.inka >= 0.9 && act.every(idle)) {
         this.ougi = 1;
-        const [a, un] = this.nio;
-        this.startAttack(a, false, 'smash'); this.startAttack(un, false, 'palm');
-        for (const [x, lag] of [[a, 0], [un, 0.45]] as const) { x.big = true; x.wind = x.wind * 1.9 + lag; x.impactIn = x.wind; }
+        act.forEach((x, i) => {
+          const mv = this.attackPattern(x).map(p => p[0]).find(m => m !== 'stomp' && m !== 'sweep') ?? 'smash';
+          this.startAttack(x, false, mv); x.big = true; x.wind = x.wind * 1.9 + i * 0.45; x.impactIn = x.wind;
+        });
         this.audio.sfx('bell', { gain: 0.7, pitch: 0.7 }); this.slow = 0.4;
-        this.judge('奥義', '二尊が同時に溜める ― 朱の瞬間に「受」を二度', 'great');
-      } else if (this.ougi === 1 && this.nio.every(x => x.struck || idle(x)) && this.nio.every(x => x.st !== 'windup' && x.st !== 'strike')) this.ougi = 2;
+        this.judge('奥義', act.length > 1 ? '二尊が同時に溜める ― 朱の瞬間に「受」を二度' : '師が奥義を溜める ― 朱の瞬間に「受」', 'great');
+      } else if (this.ougi === 1 && act.every(x => x.st !== 'windup' && x.st !== 'strike')) this.ougi = 2;
     }
     if (this.inka >= 1) void this.phaseCleared();
     else if (this.body <= 0) void this.sitAgain();
   }
   protected ougi = 0;
+  /** 奥義を置く段（0 なら置かない）。教えが「動かない」「委ねる」の章や、特別な最終段をもつ章では 0 にする */
+  protected ougiPhase(): number { return 3; }
 
   /** 構えに入る。段と尊格ごとに、攻めの型を順に変える */
   protected startAttack(d: Deity, rebuke = false, force?: Deity['move']): void {

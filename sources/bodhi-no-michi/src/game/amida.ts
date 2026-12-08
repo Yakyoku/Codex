@@ -16,6 +16,7 @@ const GOAL = 4;
 const CARRY = 1.7;
 
 export class AmidaChapter extends Prologue {
+  protected override ougiPhase(): number { return 0; }   // 奥義は置かない（この章の教えと最終段の作りに合わないため）
   protected started = false;
   protected sc!: AmidaScene;
   /** 光の流れ：この構えは打ち込みではない */
