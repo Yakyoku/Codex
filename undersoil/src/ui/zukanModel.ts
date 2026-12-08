@@ -250,7 +250,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           const gr = 0.5 + 0.5 * Math.cos(ang - u * 12 * Math.PI * 2), wr = Math.sin(ang * 5 + u * 31 + seed) * Math.sin(ang * 3 - u * 47 + seed * 2), w = (0.007 * gr * gr - 0.003 + 0.004 * wr) * e * e;
           pa.setXYZ(k, P.x + n.x * (0.21 + w) * prof, P.y + n.y * (0.21 + w) * prof, P.z + n.z * (0.21 + w) * prof); } }
       geo.computeVertexNormals(); return geo; };
-    for (const [len, bend, x, y, rot] of [[1.6, 0.12, -0.15, 0.05, 0.1], [1.15, 0.08, 0.55, 0.42, 0.75], [1.9, -0.14, 0.1, -0.4, -0.35]] as const) {
+    for (const [len, bend, x, y, rot] of [[1.6, 0.12, -0.15, 0.05, 0.1], [1.15, 0.08, 0.95, 0.62, 0.75], [1.9, -0.14, 0.15, -0.5, -0.3]] as const) {
       const c = new THREE.Mesh(cellGeo(len, bend, rz() * 6), m); c.rotation.set(0.35, Math.PI / 2, 0.15); c.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), rot); c.position.set(x, y, 0); g.add(c); }
   } else if (id === 'streptomyces') {
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
