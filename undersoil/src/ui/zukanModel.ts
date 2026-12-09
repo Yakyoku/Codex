@@ -415,6 +415,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         mg.setAttribute('position', new THREE.BufferAttribute(arr, 3)); mg.computeVertexNormals();
         mg.applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert()); const pm = new THREE.Mesh(mg, lipM.material); pm.name = 'acrobeloides_probolae'; g.add(pm); wm.push(pm); } }
     // 27回目の採点（3人）：腸の縞が体節に見え、ミミズのようだと言われた（線虫には体節がない）。縞のある腸は、色をうすくして、なめらかな一本の管に見えるようにする
+    // 34回目の採点（3人）：体の中の白い 2 つの影が何か分からないと言われた（頭寄りが咽頭、まん中が子宮の中の卵）。卵を咽頭と同じクリーム色にせず、黄身の色の、つやのある殻の卵にする
+    { const em = wm.find((m) => m.name === 'acrobeloides_egg'); if (em) { em.material = physical(0xe8c860, { roughness: 0.2, clearcoat: 1, emissive: 0x3a2c08, transparent: true, opacity: 0.85 }); em.renderOrder = 6; } }
     // 31〜33回目の採点（3人）：体が暗く背景に沈むと言われた。腸の粒を明るい黄土色にし、うすく透かして、体全体を明るく見せる
     for (const m of wm) if (m.name === 'acrobeloides_gut' || m.name === 'acrobeloides_intestine') m.material = physical(0xd2a07c, { roughness: 0.6, emissive: 0x2a1a10, transparent: true, opacity: 0.45, depthWrite: false });
     const bent = bake(wm), base = bent.map((m) => Float32Array.from((m.geometry.attributes.position as THREE.BufferAttribute).array as Float32Array));
