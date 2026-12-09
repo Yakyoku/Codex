@@ -26,6 +26,10 @@ export class Humanoid {
   private cur = new Map<BoneName, number[]>(); private vel3 = new Map<BoneName, number[]>(); private breathT = Math.random() * 6;
   /** 指の形の目標（左手を開く, 左手を握る, 右手を握り込む）0〜1。形を持つ造形だけが使う */
   hand: [number, number, number] = [0, 0, 0];
+  /** 踏み出しを我慢する度合い（押されてよろめくとき 1.5：足が残ってから大きく一歩） */
+  stepBoost = 1;
+  /** この秒数のあいだは新しく踏み出さない（押された瞬間、足が残って上体だけが流れる） */
+  stepHold = 0;
   hipDrop = 0; hipLean = 0; private gaitS = 0; private gaitUp = 0; private reach = 0; private reachNext = 0;  // 腰の沈みと前傾（姿勢から指定）
   /** 腰かける姿：脚の骨の向きを直接与え（足の IK を止める）、腰の高さを seatY（造形の座標）にする。null で歩く脚に戻る */
   seat: { seatY: number; legs: Partial<Record<'thighL' | 'thighR' | 'shinL' | 'shinR' | 'footL' | 'footR', [number, number, number]>> } | null = null;
@@ -85,6 +89,7 @@ export class Humanoid {
     let maxSpread = 0;
     // コマが粗いとき（1/30 秒より長い）は、体の位置を補いながら足運びを細かく刻む（踏み出しの判定が遅れて歩幅が伸びないように）
     const fsub = Math.min(6, Math.ceil(dt / 0.034)), fdt = dt / fsub;
+    this.stepHold -= dt;
     _fp.copy(this.pos);
     for (let s = 0; s < fsub; s++) {
     if (fsub > 1) this.pos.lerpVectors(this.lastPos, _fp, (s + 1) / fsub);
@@ -107,7 +112,7 @@ export class Humanoid {
           if (f.t < 0.92) f.pos.y = Math.max(f.pos.y, need);
         }
         if (f.t >= 1) { f.stepping = false; f.pos.copy(f.to); f.planted = 0; this.onStep?.(f.side); }
-      } else if (d > this.stride * sc * (speed > 0.2 ? 0.55 : 0.3) && !o.stepping || d > this.stride * sc * 1.6) {
+      } else if (d > this.stride * sc * (speed > 0.2 ? 0.55 : 0.3) * this.stepBoost && !o.stepping && this.stepHold <= 0 || d > this.stride * sc * 1.6 * this.stepBoost) {
         f.stepping = true; f.t = 0; f.from.copy(f.pos);
       }
       maxSpread = Math.max(maxSpread, d);

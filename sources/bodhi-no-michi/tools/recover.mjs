@@ -1,0 +1,69 @@
+import { createRequire } from 'node:module';
+import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join, extname } from 'node:path';
+const { chromium } = createRequire(import.meta.url)('/opt/node-tools/node_modules/playwright/index.js');
+const out = process.argv[2] ?? '.shots/objects.json';
+const root = new URL('../../../games/bodhi-no-michi/', import.meta.url).pathname;
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.bin': 'application/octet-stream', '.woff2': 'font/woff2' };
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: process.env.SHOT ? 260 : 320, height: process.env.SHOT ? 300 : 180 } });
+const errs = [];
+page.on('pageerror', e => errs.push(e.message));
+await page.route('http://game.local/**', route => {
+  let p = new URL(route.request().url()).pathname; if (p.endsWith('/')) p += 'index.html';
+  const f = join(root, p);
+  if (!existsSync(f)) return route.fulfill({ status: 404, body: 'nf' });
+  route.fulfill({ status: 200, contentType: types[extname(f)] || 'application/octet-stream', body: readFileSync(f) });
+});
+await page.goto('http://game.local/?auto=jizo&ui=0');
+await page.waitForFunction(() => window.__game && window.__game.game.monk && window.__game.game.mode, null, { timeout: 120000 });
+await page.waitForTimeout(2000);
+// 押されたときの立て直し：技ごとに、押されてから最初の一歩までの時間・歩数・接地した足のすべり・重心（腰）が足の間から外れた最大量
+if (process.env.SHOT) {
+  // 大技で押されたときを横から 0.07 秒ごとに撮って並べる
+  await page.evaluate(() => {
+    const g = window.__game.game, mk = g.monk, keys = ['light', 'heavy', 'guard', 'dodge', 'breathe', 'pause', 'interact'];
+    window.__inp = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, usingTouch: false, held: Object.fromEntries(keys.map(k => [k, false])), pressed: Object.fromEntries(keys.map(k => [k, false])) };
+    g.cine = null; g.mode = 'explore'; g.ps = 'free'; mk.vel.set(0, 0, 0);
+    for (let i = 0; i < 90; i++) { g.mode = 'explore'; g.update(1 / 60, window.__inp); }
+    const d0 = g.nio[0]; d0.h.pos.set(mk.pos.x + Math.sin(mk.yaw) * 4, mk.pos.y, mk.pos.z + Math.cos(mk.yaw) * 4); d0.move = 'smash'; d0.big = true; d0.h.root.visible = false;
+    window.__base = mk.pos.clone(); window.__yaw = mk.yaw;
+    const up = g.update.bind(g); window.__step = n => { for (let i = 0; i < n; i++) { g.mode = 'explore'; up(1 / 60, window.__inp); } };
+    g.update = () => {}; g.updateCamera = () => {};
+    const cam = g.stage.camera, a = mk.yaw + Math.PI / 2, b = window.__base; cam.position.set(b.x + Math.sin(a) * 4.2 - Math.sin(mk.yaw) * 0.6, b.y + 1.0, b.z + Math.cos(a) * 4.2 - Math.cos(mk.yaw) * 0.6); cam.lookAt(b.x - Math.sin(mk.yaw) * 0.6, b.y + 0.8, b.z - Math.cos(mk.yaw) * 0.6); cam.fov = 40; cam.updateProjectionMatrix();
+    g.struckBy(d0);
+  });
+  const { writeFileSync: wf } = await import('node:fs'); const frames = [];
+  for (let k = 0; k < 7; k++) { await page.waitForTimeout(400); frames.push(await page.screenshot()); await page.evaluate(() => window.__step(4)); }
+  frames.forEach((b, i) => wf(`.shots/_r${i}.png`, b));
+  await browser.close(); process.exit(0);
+}
+const res = await page.evaluate(() => {
+  const g = window.__game.game, mk = g.monk, V = mk.pos.constructor, v = new V();
+  const keys = ['light', 'heavy', 'guard', 'dodge', 'breathe', 'pause', 'interact'];
+  const inp = () => ({ moveX: 0, moveY: 0, lookX: 0, lookY: 0, usingTouch: false, held: Object.fromEntries(keys.map(k => [k, false])), pressed: Object.fromEntries(keys.map(k => [k, false])) });
+  const d0 = g.nio[0]; const out = {};
+  g.cine = null;
+  for (const [name, move, big, side] of [['palm', 'palm', false, 0], ['smash', 'smash', true, 0], ['sweep', 'sweep', false, 1], ['stomp', 'stomp', false, 0]]) {
+    g.mode = 'explore'; g.ps = 'free'; const z = mk.pos.z; mk.place(mk.pos.x, z, Math.PI); mk.vel.set(0, 0, 0);
+    for (let i = 0; i < 90; i++) { g.mode = 'explore'; g.update(1 / 60, inp()); }
+    const a = mk.yaw + (side === 1 ? -Math.PI / 2 : 0);
+    d0.h.pos.set(mk.pos.x + Math.sin(a) * 4, mk.pos.y, mk.pos.z + Math.cos(a) * 4); d0.move = move; d0.big = big;
+    const p0 = mk.pos.clone(); g.struckBy(d0);
+    let first = -1, steps = 0, slide = 0, outMax = 0; const last = [null, null];
+    for (let i = 0; i < 90; i++) {
+      const was = mk.feet.map(f => f.stepping);
+      g.mode = 'explore'; g.update(1 / 60, inp()); mk.root.updateMatrixWorld(true);
+      mk.feet.forEach((f, k) => { if (f.stepping && !was[k]) { steps++; if (first < 0) first = i / 60; } });
+      ['footL', 'footR'].forEach((n, k) => { mk.boneWorld(n, v); const f = mk.feet[k]; if (!f.stepping && last[k]) slide = Math.max(slide, Math.hypot(v.x - last[k][0], v.z - last[k][1])); last[k] = f.stepping ? null : [v.x, v.z]; });
+      // 支えの外れ：腰（重心）の水平位置が、両足を結ぶ線分からどれだけ離れたか
+      mk.boneWorld('hips', v); const A = mk.feet[0].pos, B = mk.feet[1].pos, ax = B.x - A.x, az = B.z - A.z, L2 = ax * ax + az * az || 1;
+      const t = Math.max(0, Math.min(1, ((v.x - A.x) * ax + (v.z - A.z) * az) / L2)); outMax = Math.max(outMax, Math.hypot(v.x - (A.x + ax * t), v.z - (A.z + az * t)));
+    }
+    out[name] = { kind: g.hurtKind, pushedM: +Math.hypot(mk.pos.x - p0.x, mk.pos.z - p0.z).toFixed(2), firstStepS: +first.toFixed(3), steps, slideCm: +(slide * 100).toFixed(1), comOutCm: +(outMax * 100).toFixed(1) };
+  }
+  return out;
+});
+console.log(JSON.stringify(res));
+if (errs.length) console.log('ERR', errs);
+await browser.close();
