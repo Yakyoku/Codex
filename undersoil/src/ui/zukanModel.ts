@@ -522,7 +522,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 33回目の採点（3人）：3 つの細胞が同じ型の、規則正しすぎるばねに見えると言われた。生きた細胞らしく、巻きの間隔を細胞ごとに少し変え、1 つの細胞の中でも半径と巻きのリズムをわずかにゆらす
     const cellGeo = (len: number, bend: number, seed: number) => { const pts: THREE.Vector3[] = [];
       for (let i = 0; i <= 120; i++) { const t = i / 120, hr = 0.1 * Math.min(1, Math.min(t, 1 - t) * 10) * (1 + 0.14 * Math.sin(t * 5 + seed)), q = t * (len / (0.17 * (0.88 + 0.22 * (0.5 + 0.5 * Math.sin(seed * 1.7))))) * Math.PI * 2 + 0.35 * Math.sin(t * 7 + seed) + seed; pts.push(new THREE.Vector3(hr * Math.cos(q) + bend * Math.sin(t * Math.PI), hr * Math.sin(q), t * len - len / 2)); }
-      const curve = new THREE.CatmullRomCurve3(pts), SEG = 400, RAD = 32, TR = 0.044, geo = new THREE.TubeGeometry(curve, SEG, TR, RAD, false);
+      const curve = new THREE.CatmullRomCurve3(pts), SEG = 400, RAD = 32, TR = 0.037, geo = new THREE.TubeGeometry(curve, SEG, TR, RAD, false);
       const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, P = new THREE.Vector3(), n = new THREE.Vector3(), L = curve.getLength();
       for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, Math.min(u, 1 - u) * L / TR), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
         for (let j = 0; j <= RAD; j++) { const k = i * (RAD + 1) + j; n.fromBufferAttribute(na, k); const ang = (j / RAD) * Math.PI * 2;
@@ -541,9 +541,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       // 31回目の採点（3人）：両端の長い波打つ毛が目立ちすぎると言われた。べん毛は本種にあるが（1〜6 本、体のまわりから）、図鑑では細胞の巻きが主役なので、長さを体の 0.5〜0.75 倍、太さを 7 割にする
       // 37回目の採点（3人）：両端から 1 本ずつ出るべん毛は、らせん菌（スピリルム）のように見えると言われた。本属のべん毛は体の横（まわり）から出るので、根元を体のまん中寄りに移し、横向きに出す
       // 54〜56回目の採点（3人）：べん毛が両端から 1 本ずつに見え、本属らしくないと言われた。本数を細胞ごとに 1〜4 本にばらつかせ、体のまん中を含む横のあちこちから、ほぼ横向きに出す（本属は体のまわりから 1〜6 本：Bergey's Manual）
+      // 66回目の採点（3人）：べん毛がらせんの軸を通って見え、管が巻きの間隔にくらべて太いと言われた。べん毛の根元を管の外側の面に移し、管を 15% ほど細くする
       // 64回目の採点（3人）：細胞を寄せたら、べん毛がとなりの細胞まで届き、細胞どうしを針金でつないだ「鎖」に見えると言われた。細胞の間を少し広げ、べん毛を短くして（体の 0.38〜0.58 倍）、となりに届かないようにする
       const nf = 1 + Math.floor(rz() * 4);
-      for (let f = 0; f < nf; f++) { const tz = (rz() * 2 - 1) * len * 0.32, a0 = rz() * 6.28, o = new THREE.Vector3(Math.cos(a0) * 0.1, Math.sin(a0) * 0.1, tz), d = new THREE.Vector3(Math.cos(a0) * 0.9, Math.sin(a0) * 0.9, Math.sign(tz) * 0.25).normalize(), fl = len * (0.38 + rz() * 0.2), fp: THREE.Vector3[] = [];
+      for (let f = 0; f < nf; f++) { const tz = (rz() * 2 - 1) * len * 0.32, a0 = rz() * 6.28, o = new THREE.Vector3(Math.cos(a0) * 0.135, Math.sin(a0) * 0.135, tz), d = new THREE.Vector3(Math.cos(a0) * 0.9, Math.sin(a0) * 0.9, Math.sign(tz) * 0.25).normalize(), fl = len * (0.38 + rz() * 0.2), fp: THREE.Vector3[] = [];
         const s1 = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 0, 1)).normalize(), s2 = new THREE.Vector3().crossVectors(d, s1);
         // 59回目の採点（3人）：細かいらせんに巻いたべん毛が「二重にねじれた糸（DNA）」に見えると言われた。べん毛は 1 本の細い糸で、泳ぐときはゆるい波を描く。巻きの回数を約 3 分の 1 にして、ゆるい波の 1 本の糸にする
         for (let i = 0; i <= 40; i++) { const u = i / 40, am = 0.05 * Math.min(1, u * 3); fp.push(o.clone().addScaledVector(d, u * fl).addScaledVector(s1, Math.sin(u * fl * 9 + a0) * am).addScaledVector(s2, Math.cos(u * fl * 9 + a0) * am * 0.3)); }
