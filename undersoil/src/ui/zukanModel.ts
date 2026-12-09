@@ -187,110 +187,56 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           for (const o of [fun, oc, rim]) { o.updateMatrix(); o.geometry = o.geometry.clone().applyMatrix4(o.matrix).applyMatrix4(M); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1); } }
         const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(); for (const o of [fun, oc, rim]) { o.applyMatrix4(inv); g.add(o); } } }
   } else if (id === 'paramacrobiotus-metropolitanus') {
-    // 2026-12-08：つるつるのプラスチックに見えると言われたので、つやを落とし、透けを増やして、細胞らしいやわらかさに
-    // 2026-12-08（7回目の採点）：一色の粘土のようで中が見えないと言われた。本物は体がすきとおり、中に丸い貯蔵細胞がたくさん浮いて見える（Hara et al. 2021 の写真）。体を半透明にし、中に貯蔵細胞の粒を入れる
-    // 31回目の採点（3人）：一様な不透明の茶色で、ぬいぐるみやスポンジに見えると言われた。本種の生きた姿は、白っぽくすきとおった体に、黄色みのある貯蔵細胞が透けて見える（Stec et al. 2021 の写真）。体を白っぽいクリーム色にし、つやと透けを足す
-    // 59回目の採点（3人）：うすくすけた「おばけ」のようで、暗い背景から輪郭が浮かばないと言われた。見分け用の色を、最初に決めたこはく色寄りのクリームにし、すけ具合を少し下げて輪郭をはっきりさせる（中の粒とのどはまだ透けて見える程度）
-    // 60回目の採点（3人）：こはく色寄りにしたら「本種は白っぽくすける。黄ベージュはちがう」と言われ点も上がらなかったので、色は元の白っぽいクリームに戻し、すけ具合だけ少し下げたままにする
+    // 60回目の採点のあと：模型ファイル（ゲーム用の体）をけずり直すやり方では、20 回以上「頭がない・脚が短い・第 4 脚が後ろを向かない・二重の爪が読めない」と言われ続けた。図鑑用には、体を部品から組み立て直す
+    // 体：長さ約 0.5 mm、太さは長さの約 3 分の 1 の、ずんぐりした円筒。頭と 4 つの体節が、浅いくびれで分かれる（Hara et al. 2021・Sugiura et al. 2022 の写真）。腹側はやや平ら
+    // 脚：4 対。第 1〜3 脚は腹の横から下へ、第 4 脚は体の後ろの端から後ろ下へ向く。どの脚の先にも、根元でつながった 2 本の Y 字の爪（主枝と副枝）が 2 組（Macrobiotidae の特徴）
+    // 本種の生きた姿には目がない（Sugiura et al. 2022）ので、目はつけない
     const body = physical(0xf6ecd8, { roughness: 0.4, sheen: 0.5, clearcoat: 0.5, emissive: 0x5e5240, transparent: true, opacity: 0.8, depthWrite: true });
-    const inner = physical(0x7a5a2c, { roughness: 0.6 });
-    const ms = await glb('models/creatures/tardigrade.glb', (n) => (n.startsWith('tardigrade_body_LOD0') ? body : n.startsWith('tardigrade_inner_LOD0') ? inner : null));
-    // 31〜35回目の採点（3人）：体が風船をつないだようなでこぼこで、粘土やおもちゃに見えると言われた。本物の体はなめらかな太い円筒で、体節の境目はうっすら分かる程度。体の皮の形を、となりの頂点との平均に 3 回近づけて（ならし）、でこぼこを弱める（脚の形は残る程度）
-    { const bm = ms.find((m) => m.name.startsWith('tardigrade_body_LOD0')); const gi = bm?.geometry.index;
-      if (bm && gi) { const pa = bm.geometry.attributes.position as THREE.BufferAttribute, nb: Set<number>[] = Array.from({ length: pa.count }, () => new Set<number>());
-        const key = (i: number) => `${pa.getX(i).toFixed(5)},${pa.getY(i).toFixed(5)},${pa.getZ(i).toFixed(5)}`, weld = new Map<string, number>(), rep = new Int32Array(pa.count); for (let i = 0; i < pa.count; i++) { const k = key(i); if (!weld.has(k)) weld.set(k, i); rep[i] = weld.get(k)!; }
-        for (let t = 0; t < gi.count; t += 3) { const a = rep[gi.getX(t)], b = rep[gi.getX(t + 1)], c = rep[gi.getX(t + 2)]; nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b); }
-        const P = new Float32Array(pa.count * 3); for (let i = 0; i < pa.count; i++) { P[i * 3] = pa.getX(i); P[i * 3 + 1] = pa.getY(i); P[i * 3 + 2] = pa.getZ(i); }
-        for (let it = 0; it < 3; it++) { const Q = new Float32Array(P); for (let i = 0; i < pa.count; i++) { if (rep[i] !== i || nb[i].size === 0) continue; let x = 0, y = 0, z = 0; for (const j of nb[i]) { x += P[j * 3]; y += P[j * 3 + 1]; z += P[j * 3 + 2]; } const k = nb[i].size; Q[i * 3] = P[i * 3] * 0.5 + (x / k) * 0.5; Q[i * 3 + 1] = P[i * 3 + 1] * 0.5 + (y / k) * 0.5; Q[i * 3 + 2] = P[i * 3 + 2] * 0.5 + (z / k) * 0.5; } P.set(Q); }
-        // 39〜41回目の採点（3人）：4 対の脚がどれも真下を向き、いちばん後ろ（第 4 脚）が体の後ろ端から後ろ向きに出ていないと言われた。本物の第 4 脚は体の後端につき、後ろへ向く。体の後ろ 2 割の下半分の頂点を、下ほど・後ろほど強く、後ろへずらす
-        // 44回目の採点（3人）：まだ第 4 脚が真下を向いて見えると言われた。後ろへのずらしを強めると（1.5 倍・2 倍）、腹の下に板のような形が出て体がくずれたので、強めずに残した
-        { let mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < pa.count; i++) for (let c = 0; c < 3; c++) { mn[c] = Math.min(mn[c], P[i * 3 + c]); mx[c] = Math.max(mx[c], P[i * 3 + c]); }
-          const ax = mx[2] - mn[2] > mx[0] - mn[0] ? 2 : 0, len = mx[ax] - mn[ax], h = mx[1] - mn[1], r0 = mx[ax] - len * 0.22;
-          for (let i = 0; i < pa.count; i++) { const a = P[i * 3 + ax], y = P[i * 3 + 1]; if (a < r0 || y > mn[1] + h * 0.5) continue; const wa = (a - r0) / (len * 0.22), wy = 1 - (y - mn[1]) / (h * 0.5); P[i * 3 + ax] += len * 0.11 * wa * wa * wy; } }
-        for (let i = 0; i < pa.count; i++) { const r = rep[i]; pa.setXYZ(i, P[r * 3], P[r * 3 + 1], P[r * 3 + 2]); } pa.needsUpdate = true; bm.geometry.computeVertexNormals(); } }
-    // 2026-12-07：前後が分からないと言われたので、本物の写真（Hara et al. 2021）で頭の先に明るく見える「口の管」をつける。長さは体長の約 9%（記載値）。眼の黒い点は本種では見えないので、つけない
-    { const inn = ms.find((m) => m.name.startsWith('tardigrade_inner_LOD0')), bod = ms.find((m) => m.name.startsWith('tardigrade_body_LOD0'));
-      if (inn && bod) { g.updateMatrixWorld(true);
-        const ib = new THREE.Box3().setFromBufferAttribute(inn.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(inn.matrixWorld), bb = new THREE.Box3().setFromBufferAttribute(bod.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(bod.matrixWorld);
-        const bs = bb.getSize(new THREE.Vector3()), len = Math.max(bs.x, bs.z), alongZ = bs.z >= bs.x, head = ib.getCenter(new THREE.Vector3());
-        const front = alongZ ? bb.min.z : bb.min.x; if (alongZ) head.z = front + len * 0.075; else head.x = front + len * 0.075;
-        // 2026-12-08：白い棒が上に貼りついたように見えると言われたので、体の中に透けて見えるよう、色を体に近づけ、半透明にし、細くする
-        // 27回目の採点（3人）：口の管がストローのように頭から突き出て見えると言われた。管を頭の中へ下げ（体長の 3〜12% の所）、うすくして、皮ごしに透けて見えるだけにする
-        // 40回目の採点（3人）：皮ごしの口の管が「顔を横切る筋」に見え、貯蔵細胞の粒が「できもの」に見えると言われた。どちらもうすくする
-        const tubeM = physical(0xffe9c4, { roughness: 0.3, emissive: 0x4a3418, transparent: true, opacity: 0.32, depthTest: false });
-        const tube = new THREE.Mesh(new THREE.CylinderGeometry(len * 0.007, len * 0.009, len * 0.09, 16), tubeM); tube.renderOrder = 6; tube.position.copy(head);
-        if (alongZ) tube.rotation.x = Math.PI / 2; else tube.rotation.z = Math.PI / 2; g.add(tube);
-        // 54回目の採点（3人）：頭の中に口の管とのどの球（咽頭球）が見えないと言われた。16回目に丸い咽頭球を「目」と見まちがえられたので、本物どおりの細長い楕円の球にし、中に本属の見分けどころの硬い板（大板 3 枚と小板 1 枚が縦に並ぶ。Sugiura et al. 2022）を 2 列、皮ごしにうすく透かす
-        { const fw = alongZ ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0), bc = head.clone().addScaledVector(fw, len * 0.09), bq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), fw);
-          const bulb = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), physical(0xf0d8a8, { roughness: 0.4, emissive: 0x3a2810, transparent: true, opacity: 0.2, depthTest: false, depthWrite: false })); bulb.scale.set(len * 0.026, len * 0.042, len * 0.024); bulb.quaternion.copy(bq); bulb.position.copy(bc); bulb.renderOrder = 6; g.add(bulb);
-          const plM = physical(0xfff0cc, { roughness: 0.3, emissive: 0x5a4020, transparent: true, opacity: 0.55, depthTest: false });
-          for (const side of [-1, 1]) for (const [t, l] of [[-0.022, 0.011], [-0.008, 0.009], [0.005, 0.008], [0.019, 0.004]] as const) { const pl = new THREE.Mesh(new THREE.CapsuleGeometry(len * 0.0035, len * l, 3, 6), plM); pl.quaternion.copy(bq); pl.position.copy(bc).addScaledVector(fw, len * t).add(new THREE.Vector3(0, side * len * 0.009, 0)); pl.renderOrder = 7; g.add(pl); } }
-        // 25回目の採点：頭に口がなく、いも虫に見えると言われた。オニクマムシの仲間（Macrobiotidae）の口は頭の先のやや腹側に開き、まわりを 10 枚の小さなひだ（口周板）が囲む（Stec et al. 2020）。頭の先に暗い口の穴と、10 枚のひだの輪をつける
-        { const ax = alongZ ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(-1, 0, 0), mp = head.clone(); { const bpa = bod.geometry.attributes.position as THREE.BufferAttribute, w = new THREE.Vector3(), lc = alongZ ? bb.getCenter(new THREE.Vector3()).x : bb.getCenter(new THREE.Vector3()).z; let bestA = Infinity;
-            for (let i = 0; i < bpa.count; i++) { w.fromBufferAttribute(bpa, i).applyMatrix4(bod.matrixWorld); const hy = (w.y - bb.min.y) / bs.y, lat = Math.abs((alongZ ? w.x : w.z) - lc) / len, a = alongZ ? w.z : w.x; if (hy > 0.4 && hy < 0.7 && lat < 0.03 && a < bestA) { bestA = a; mp.copy(w); } } }
-          const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), ax), mo = new THREE.Mesh(new THREE.CircleGeometry(len * 0.013, 20), physical(0x8a6a48, { roughness: 0.9, side: THREE.DoubleSide }));
-          mo.quaternion.copy(q); mo.position.copy(mp).addScaledVector(ax, len * 0.002); mo.renderOrder = 7; g.add(mo);
-          // 32回目の採点（3人）：頭の先に口が読めないと言われた。口の穴とまわりのひだの輪を約 1.5 倍にし、ひだを明るくかすかに光らせる。皮ごしの口の管も濃くする
-          // 38回目の採点（3人）：暗い口の穴が、顔の「目の穴」に見えると言われた。穴を小さく、体に近い色にする（本種の生きた姿に目はない：Sugiura et al. 2022）
-          // 37回目の採点（3人）：斜め前から見ると、明るい輪が頭の外に貼りついた「片めがね」に見えると言われた。輪を小さく、体に近い色にして、頭の先のくぼみに沈める
-          const lamM = physical(0xeedcbc, { roughness: 0.6, emissive: 0x2a2010 });
-          for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, lm = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), lamM); lm.scale.set(len * 0.008, len * 0.004, len * 0.006);
-            const off = new THREE.Vector3(Math.cos(a), Math.sin(a), 0).multiplyScalar(len * 0.023).applyQuaternion(q); lm.position.copy(mp).add(off).addScaledVector(ax, -len * 0.004); lm.renderOrder = 7; lm.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), a + Math.PI / 2)); g.add(lm); } }
-        // 2026-12-08（10回目の採点）：口の器官が見えないと言われた。口の管のうしろに、筋肉の球（咽頭球。中に硬い板＝プラコイドが並ぶ。Macrobiotidae の特徴）を透かして見せる
-        // 16回目の採点：咽頭球の丸い輪が「眼点」に見え、この種にない眼と誤解されると言われたので、咽頭球は描かない
-        // 12回目の採点：体の中の消化管が「平らな板」に見えると言われた。板の形の内臓は隠し、咽頭球のうしろから体の後ろへ通る丸い管（中腸）にする
-        // 15回目の採点：中腸が「横を斜めに通る半透明の帯」に見え、脚も半透明の板に見えると言われたので、中腸を細くうすくし、体の透け具合を下げる
-        inn.visible = false;
-        // 24回目の採点：体が不透明で中の貯蔵細胞が見えないと言われた。体をうすく（不透明度 0.5）し、奥行きを書きこむようにして、脚の付け根が板に透ける問題も消す。体は中腸と貯蔵細胞のあとに描き、皮ごしに中身が見えるようにする
-        bod.renderOrder = 5;
-        { const bc0 = bb.getCenter(new THREE.Vector3()), gp: THREE.Vector3[] = []; for (let i = 0; i <= 12; i++) { const t = 0.13 + (i / 12) * 0.75, q = bc0.clone(); if (alongZ) q.z = front + len * t; else q.x = front + len * t; q.y = bc0.y + bs.y * (0.02 - 0.04 * Math.sin(t * Math.PI * 3)); gp.push(q); }
-          const gut = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp), 60, len * 0.035, 14), physical(0x9a6a30, { roughness: 0.6, transparent: true, opacity: 0.22, depthWrite: false })); gut.renderOrder = 4; g.add(gut); }
-        // 27回目の採点（3人）：貯蔵細胞が皮の外のいぼに見えると言われた。散らばる幅を体の芯の近くにせばめ、色をうすくして、皮ごしに透けて見える粒にする
-        // 18回目の採点：背中の粒々が本物にない模様に見えると言われた。貯蔵細胞は体の中に浮かぶものなので、背の皮から離して体の芯の高さに置き、うすくする
-        // 33〜35回目の採点（3人）：オレンジの点が皮の上のしみに見えると言われた。本物の貯蔵細胞は、体の中にたくさん浮かぶ小さくうすい黄白色の粒。粒を小さく（約 6 割）、数を 30 から 70 に増やし、色をうすくする
-        const cellM = new THREE.MeshBasicMaterial({ color: 0xf6e0b4, transparent: true, opacity: 0.22, depthTest: false, depthWrite: false }), rc = makeRngZ(41), bc = bb.getCenter(new THREE.Vector3());
-        // 体の皮の頂点のうち、粒にいちばん近い点の外向きの面と比べ、皮の内側で、皮から粒の大きさ以上離れている所だけに置く（光線の交わりで調べる方法は、皮が閉じていない所で失敗した）
-        const bpa = bod.geometry.attributes.position as THREE.BufferAttribute, bna = bod.geometry.attributes.normal as THREE.BufferAttribute, nm = new THREE.Matrix3().getNormalMatrix(bod.matrixWorld), VP: THREE.Vector3[] = [], VN: THREE.Vector3[] = [];
-        for (let i = 0; i < bpa.count; i += 2) { VP.push(new THREE.Vector3().fromBufferAttribute(bpa, i).applyMatrix4(bod.matrixWorld)); VN.push(new THREE.Vector3().fromBufferAttribute(bna, i).applyMatrix3(nm).normalize()); }
-        for (let i = 0, placed = 0; i < 1600 && placed < 70; i++) { const u = (rc() - 0.5) * 0.7, v = (rc() - 0.5) * 0.4, w = (rc() - 0.5) * 0.35, rad = len * (0.006 + rc() * 0.004);
-          const pos = new THREE.Vector3(bc.x + (alongZ ? v * bs.x : u * bs.x), bb.min.y + bs.y * (0.6 + w), bc.z + (alongZ ? u * bs.z : v * bs.z));
-          let bi = 0, bd = Infinity; for (let k = 0; k < VP.length; k++) { const d = VP[k].distanceToSquared(pos); if (d < bd) { bd = d; bi = k; } }
-          if (pos.clone().sub(VP[bi]).dot(VN[bi]) > 0 || Math.sqrt(bd) < rad * 1.6) continue;
-          const cm = new THREE.Mesh(new THREE.SphereGeometry(rad, 10, 8), cellM); cm.position.copy(pos); cm.renderOrder = 6; g.add(cm); placed++; } } }
-    // 27・28回目の採点（3人）：この仲間の見分けどころの二又の爪が、図鑑の大きさでは数ドットで読めないと言われた。オニクマムシの仲間（Macrobiotidae）の爪は、各脚に 2 本の二又の爪（長い主枝と短い副枝が根元でつながる）。脚の先（体のいちばん下の頂点の集まり 8 か所）に、少し大きめの二又の爪を 2 本ずつつけ、歩く動きに合わせて脚の先についていく
-    const claws: { m: THREE.Object3D; idx: number; host: THREE.Mesh; up: number }[] = [];
-    { const bod = ms.find((m) => m.name.startsWith('tardigrade_body_LOD0'));
-      if (bod) { g.updateMatrixWorld(true); const pa = bod.geometry.attributes.position as THREE.BufferAttribute, W: THREE.Vector3[] = []; for (let i = 0; i < pa.count; i++) W.push(new THREE.Vector3().fromBufferAttribute(pa, i).applyMatrix4(bod.matrixWorld));
-        const bb = new THREE.Box3().setFromPoints(W), bs = bb.getSize(new THREE.Vector3()), len = Math.max(bs.x, bs.z), low = W.map((w, i) => [w, i] as const).filter(([w]) => w.y < bb.min.y + bs.y * 0.1).sort((a, b) => a[0].y - b[0].y);
-        const groups: { c: THREE.Vector3; idx: number }[] = []; for (const [w, i] of low) { if (groups.some((gr) => Math.hypot(gr.c.x - w.x, gr.c.z - w.z) < len * 0.07)) continue; groups.push({ c: w.clone(), idx: i }); if (groups.length >= 8) break; }
-        // 30回目の採点（3人）：横から見ても爪が小さく、脚の先の点に見えると言われた。Paramacrobiotus の爪は脚の先で目立つ二重の鉤なので、1.5 倍に大きくする（34回目の採点でもまだ小さいと言われ、さらに 1.3 倍）
-        // 42回目の採点（3人）：爪が一本の鉤に見え、この仲間の二またの爪（主枝と副枝）が読めないと言われた。左右の爪の間を広げて外へ少し開き、副枝を長く、主枝から大きく開く
-        // 39回目の採点（3人）：爪が小さく、カードの大きさでは二またの爪が読めないと言われた。爪を約 1.25 倍にする
-        // 58回目の採点（3人）：図鑑全体を大きく映した代わりにクマムシの倍率を下げたので、爪が小さくカードで読めないと言われた。爪を約 1.2 倍にする（59回目のあと体をこはく色寄りにしたので、爪は体と分かれて見えるよう白に近い色にする）
-        const clawM = physical(0xfffaf0, { roughness: 0.3, clearcoat: 0.6, emissive: 0x4a4434 }), sc = len * 0.085, fwd = bs.z >= bs.x ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(-1, 0, 0);
-        const hook = (L: number, r: number) => { const pts: THREE.Vector3[] = []; for (let k = 0; k <= 10; k++) { const a = (k / 10) * 1.9; pts.push(new THREE.Vector3(0, -Math.sin(a) * L * 0.6, (1 - Math.cos(a)) * L * 0.6)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, r, 6); };
-        // 48回目の採点のあと、左右の爪の間を広げ後ろの爪をずらしたが、50回目の採点（3人）で「爪の房が脚の数をふやして見える（5〜6 組）」と言われ、3人とも下がったので元に戻した
-        // 47回目の採点（3人）：爪が一本の鉤に見え、この仲間の Y 字の二重の爪が読めないと言われた。マクロビオトゥス科の爪は、根元の共通の柄から主枝と副枝に分かれる（Y 字）。短い柄を足し、その先から主枝と副枝を大きく開いて出す
-        // 45回目の採点（3人）：第 4 脚が後ろ向きに見えないと言われた。体の頂点を動かすと形がくずれたので、いちばん後ろの 2 本の脚の爪だけを後ろへ向ける（本物の第 4 脚の爪は後ろを向く）
-        const rear = groups.slice().sort((p, q) => (fwd.x ? q.c.x - p.c.x : q.c.z - p.c.z) * -(fwd.x || fwd.z)).slice(0, 2);
-        for (const gr of groups) { const cl = new THREE.Group(); for (const [dx, L] of [[-0.5, 1], [0.5, 0.8]] as const) { const st = new THREE.Mesh(new THREE.CylinderGeometry(sc * 0.08, sc * 0.11, sc * 0.32 * L, 6), clawM); st.position.set(dx * sc, -sc * 0.16 * L, 0); cl.add(st); const y0 = -sc * 0.3 * L; const main = new THREE.Mesh(hook(sc * L, sc * 0.09), clawM); main.position.set(dx * sc, y0, 0); main.rotation.set(-0.2, dx * 0.5, 0); cl.add(main); const sec = new THREE.Mesh(hook(sc * L * 0.62, sc * 0.075), clawM); sec.position.set(dx * sc, y0, 0); sec.rotation.set(1.05, dx * 0.5, 0); cl.add(sec); }
-          cl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), rear.includes(gr) ? fwd.clone().negate() : fwd); const holder = new THREE.Group(); holder.add(cl); g.add(holder); holder.position.copy(gr.c).applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert()); claws.push({ m: holder, idx: gr.idx, host: bod, up: sc * 0.7 }); holder.position.y += sc * 0.7; }
-        } }
-    // 正面からだと小さな丸にしか見えない。体の長い軸を横に、少し上から見下ろして、8 本の脚と爪が見える向き
-    // 28〜30回目の採点（3人）：斜め上からだと脚が体の下に隠れ、「茶色のいも虫」に見えると言われた。ほぼ真横（わずかに上から）にして、8 本の脚と爪が並んで見える向きにする
-    // 36回目の採点（3人）：縦長の枠では横向きの体が小さく映ると言われた。頭を少し手前に向けた斜め前からの向きにして、横幅を縮め、そのぶん大きく映す
-    { const sz = posBox().getSize(new THREE.Vector3()); if (sz.z > sz.x) g.rotation.y = Math.PI / 2; g.rotateX(0.12); g.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), 0.6); }
-    // 43回目の採点（3人）：手前と奥の脚が交互に並び、爪が「黄色いふさ」に見えて脚が 4 対と数えられないと言われた。奥側の 4 本の爪を暗く小さくし、手前の 4 本だけがはっきり数えられるようにする
-    // 52回目の採点（3人）：奥側の暗い爪が「脚の下の毛・ひげ」に見えると言われた。奥側の爪は体のかげで見えない向きなので描かない
-    // 50回目の採点（3人）：手前と奥の爪の房が重なって、脚が5〜6組に見えると言われた。奥側の爪をさらに小さく暗く、半分すきとおらせて、手前の4本の脚を数えやすくする
-    { g.updateMatrixWorld(true); const wz = claws.map((cw) => cw.m.getWorldPosition(new THREE.Vector3()).z), mid = wz.slice().sort((a, b) => a - b)[Math.floor(wz.length / 2) - 1] ?? 0, farM = physical(0x4a3e2c, { roughness: 0.8, transparent: true, opacity: 0.55 });
-      claws.forEach((cw, i) => { if (wz[i] > mid) { cw.m.visible = false; cw.m.scale.setScalar(0.55); cw.m.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = farM; }); } }); }
-    const KEYS = ['walk_a', 'walk_b', 'walk_c', 'walk_d'];
-    const followClaws = () => { for (const cw of claws) { const geo = cw.host.geometry, pa = geo.attributes.position as THREE.BufferAttribute, mp = geo.morphAttributes.position, inf = cw.host.morphTargetInfluences; const v = new THREE.Vector3().fromBufferAttribute(pa, cw.idx);
-      if (mp && inf) for (let j = 0; j < mp.length; j++) if (inf[j]) { const a = mp[j] as THREE.BufferAttribute; v.x += a.getX(cw.idx) * inf[j]; v.y += a.getY(cw.idx) * inf[j]; v.z += a.getZ(cw.idx) * inf[j]; }
-      cw.host.updateMatrix(); const hostToG = new THREE.Matrix4(); let o: THREE.Object3D | null = cw.host; const chain: THREE.Object3D[] = []; while (o && o !== g) { chain.push(o); o = o.parent; } for (let k = chain.length - 1; k >= 0; k--) { chain[k].updateMatrix(); hostToG.multiply(chain[k].matrix); } cw.m.position.copy(v.applyMatrix4(hostToG)); cw.m.position.y += cw.up; } };
-    // 43回目の採点（3人）：カードの真ん中の 3 分の 1 にしか映らず小さいと言われた。表示の倍率を 1.3 から 1.55 にする（57回目のあと、図鑑全体の基準を約 2 割上げたので、横にはみ出さないよう 1.3 に戻す）
-    return { group: g, zoom: 1.3, animate: (t) => { const x = (t * 1.6) % 4, i = Math.floor(x), f = x - i; for (const m of ms) { const d = m.morphTargetDictionary!, inf = m.morphTargetInfluences!; inf.fill(0); inf[d[KEYS[i]]] = 1 - f; inf[d[KEYS[(i + 1) % 4]]] = f; } followClaws(); } };
+    const L = 1, R = 0.17, prof: THREE.Vector2[] = [];
+    const rad = (u: number) => { const e = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u * 2 - 1), 3.2)), 0.42), band = 1 - 0.045 * [0.22, 0.42, 0.62, 0.8].reduce((a, c) => a + Math.exp(-(((u - c) / 0.035) ** 2)), 0), head = u < 0.2 ? 0.86 + 0.14 * (u / 0.2) : 1; return R * e * band * head; };
+    for (let i = 0; i <= 80; i++) { const u = i / 80; prof.push(new THREE.Vector2(Math.max(0.0005, rad(u)), u * L - L / 2)); }
+    const bg = new THREE.LatheGeometry(prof, 48); { const pa = bg.attributes.position as THREE.BufferAttribute; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i); pa.setXYZ(i, y, x < 0 ? x * 0.82 : x, z * 1.08); } const ix = bg.index!; for (let t = 0; t < ix.count; t += 3) { const a = ix.getX(t + 1); ix.setX(t + 1, ix.getX(t + 2)); ix.setX(t + 2, a); } bg.computeVertexNormals(); }
+    const bm = new THREE.Mesh(bg, body); bm.renderOrder = 3; g.add(bm);
+    // 体を先に描いて奥行きを書きこみ、脚はそのあとに描く（体の中に入った脚の付け根が、皮ごしに丸い筒として透けて見えないように）
+    // 体の向き：頭は -x、背は +y、腹は -y、横は ±z
+    const surf = (u: number, side: number, down: number) => { const r = rad(u); return new THREE.Vector3(u * L - L / 2, -r * 0.82 * down, side * r * 1.08 * Math.sqrt(Math.max(0, 1 - down * down))); };
+    const clawM = physical(0xfffaf0, { roughness: 0.3, clearcoat: 0.6, emissive: 0x4a4434 }), sc = 0.06;
+    const hook = (len: number, r: number) => { const pts: THREE.Vector3[] = []; for (let k = 0; k <= 10; k++) { const a = (k / 10) * 1.9; pts.push(new THREE.Vector3(0, -Math.sin(a) * len * 0.6, (1 - Math.cos(a)) * len * 0.6)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, r, 6); };
+    const legs: { piv: THREE.Group; ph: number; base: THREE.Euler }[] = [];
+    const leg = (u: number, side: number, rear: boolean, ph: number) => {
+      const piv = new THREE.Group(), base = rear ? surf(u, side * 0.45, 0.55) : surf(u, side, 0.62); piv.position.copy(base); g.add(piv);
+      const dir = rear ? new THREE.Vector3(0.75, -0.62, side * 0.22).normalize() : new THREE.Vector3(0.05, -1, side * 0.42).normalize(), len = rear ? 0.13 : 0.14;
+      const lp: THREE.Vector2[] = []; for (let k = 0; k <= 16; k++) { const t = k / 16, r = 0.072 * (1 - 0.32 * t) * (t > 0.82 ? Math.sqrt(Math.max(0, 1 - ((t - 0.82) / 0.18) ** 2)) * 0.95 + 0.05 : 1) * Math.min(1, 0.2 + t * 6); lp.push(new THREE.Vector2(Math.max(0.001, r), t * (len + 0.06) - 0.1)); }
+      const lm = new THREE.Mesh(new THREE.LatheGeometry(lp, 24), body); lm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); lm.renderOrder = 5; piv.add(lm);
+      const tip = dir.clone().multiplyScalar(len - 0.05), fw = rear ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(-1, 0, 0);
+      for (const dx of [-1, 1]) { const cl = new THREE.Group(); cl.position.copy(tip).add(new THREE.Vector3(0, 0, dx * 0.022));
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(sc * 0.08, sc * 0.11, sc * 0.3, 6), clawM); st.position.y = -sc * 0.15; cl.add(st);
+        const mn = new THREE.Mesh(hook(sc * (dx > 0 ? 1 : 0.8), sc * 0.09), clawM); mn.position.y = -sc * 0.28; mn.rotation.set(-0.2, 0, 0); cl.add(mn);
+        const sb = new THREE.Mesh(hook(sc * 0.6, sc * 0.075), clawM); sb.position.y = -sc * 0.28; sb.rotation.set(1.05, 0, 0); cl.add(sb);
+        const wrap = new THREE.Group(); wrap.add(cl); wrap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), fw); cl.position.applyQuaternion(wrap.quaternion.clone().invert()); piv.add(wrap); }
+      legs.push({ piv, ph, base: piv.rotation.clone() }); };
+    [[0.3, 0], [0.47, 1], [0.64, 0]].forEach(([u, p]) => { leg(u, 1, false, p * Math.PI); leg(u, -1, false, p * Math.PI + Math.PI); });
+    leg(0.93, 1, true, Math.PI); leg(0.93, -1, true, 0);
+    // 口：頭の先のやや腹側に、まわりを 10 枚の小さなひだ（口周板）が囲む口（Stec et al. 2020）
+    { const mp = surf(0.012, 0, 0.25), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, -0.25, 0).normalize());
+      const mo = new THREE.Mesh(new THREE.CircleGeometry(0.018, 20), physical(0x8a6a48, { roughness: 0.9, side: THREE.DoubleSide })); mo.quaternion.copy(q); mo.position.copy(mp).add(new THREE.Vector3(-0.004, 0, 0)); g.add(mo);
+      const lamM = physical(0xeedcbc, { roughness: 0.6, emissive: 0x2a2010 });
+      for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, lm = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), lamM); lm.scale.set(0.011, 0.006, 0.008); lm.position.copy(mp).add(new THREE.Vector3(Math.cos(a), Math.sin(a), 0).multiplyScalar(0.03).applyQuaternion(q)); lm.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), a + Math.PI / 2)); g.add(lm); } }
+    // 口の管と、細長いのどの球（咽頭球）。中に大板 3 枚と小板 1 枚が縦に並ぶ（Sugiura et al. 2022）。皮ごしにうすく透かす
+    { const tubeM = physical(0xffe9c4, { roughness: 0.3, emissive: 0x4a3418, transparent: true, opacity: 0.4, depthTest: false });
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.009, 0.1, 12), tubeM); tube.rotation.z = Math.PI / 2; tube.position.set(-L / 2 + 0.08, -0.02, 0); tube.renderOrder = 6; g.add(tube);
+      const bc = new THREE.Vector3(-L / 2 + 0.17, -0.015, 0), bulb = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), physical(0xf0d8a8, { roughness: 0.4, emissive: 0x3a2810, transparent: true, opacity: 0.25, depthTest: false, depthWrite: false })); bulb.scale.set(0.045, 0.027, 0.026); bulb.position.copy(bc); bulb.renderOrder = 6; g.add(bulb);
+      const plM = physical(0xfff0cc, { roughness: 0.3, emissive: 0x5a4020, transparent: true, opacity: 0.6, depthTest: false });
+      for (const s of [-1, 1]) for (const [t, l] of [[-0.024, 0.011], [-0.009, 0.009], [0.005, 0.008], [0.02, 0.004]] as const) { const pl = new THREE.Mesh(new THREE.CapsuleGeometry(0.0037, l, 3, 6), plM); pl.rotation.z = Math.PI / 2; pl.position.copy(bc).add(new THREE.Vector3(t, s * 0.009, 0)); pl.renderOrder = 7; g.add(pl); } }
+    // 中腸と、体の中に浮かぶ貯蔵細胞（小さくうすい黄白色の粒）
+    { const gp: THREE.Vector3[] = []; for (let i = 0; i <= 10; i++) { const u = 0.24 + i * 0.065; gp.push(new THREE.Vector3(u * L - L / 2, 0.01 * Math.sin(u * 12), 0)); }
+      const gut = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp), 50, 0.05, 14), physical(0x9a6a30, { roughness: 0.6, transparent: true, opacity: 0.16, depthWrite: false, depthTest: false })); gut.renderOrder = 4; g.add(gut);
+      const cellM = new THREE.MeshBasicMaterial({ color: 0xf6e0b4, transparent: true, opacity: 0.28, depthTest: false, depthWrite: false }), rc = makeRngZ(41);
+      for (let i = 0; i < 70; i++) { const u = 0.22 + rc() * 0.66, r = rad(u) * 0.7 * Math.sqrt(rc()), a = rc() * Math.PI * 2, cm = new THREE.Mesh(new THREE.SphereGeometry(0.006 + rc() * 0.004, 10, 8), cellM); cm.position.set(u * L - L / 2, Math.sin(a) * r * 0.8, Math.cos(a) * r); cm.renderOrder = 6; g.add(cm); } }
+    // 図鑑の向き：体の長い軸を横に、頭を少し手前に向け、わずかに上から見る（脚 8 本と爪が並んで見える）
+    g.rotateX(0.12); g.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), 0.6);
+    // 歩く動き：脚の付け根を中心に、前後にゆっくりふる（左右と前後のとなりは半周ずらす）
+    return { group: g, zoom: 1.3, animate: (t) => { for (const l of legs) { l.piv.rotation.set(l.base.x, l.base.y, l.base.z + 0.22 * Math.sin(t * 2.4 + l.ph)); } } };
   } else if (id === 'rhizophagus-irregularis') {
     // 胞子（直径 約 90 µm）と、柄から伸びる菌糸（太さ 約 8 µm）。大きさの比は本物どおり
     // 35回目の採点：本物の胞子は透きとおらず、厚い壁で中がぼんやりとしか見えないと言われた。壁の透けを弱める
