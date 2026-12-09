@@ -196,7 +196,16 @@ export class Diver {
   private still = 0; gait = 0; private twistS = 0; private turnStepS = 0; private settle = true; private headLeadS = 0;
   initAnimations(clips: THREE.AnimationClip[], model: THREE.Object3D) {
     this.mixer = new THREE.AnimationMixer(model);
-    for (const c of clips) { const a = this.mixer.clipAction(c); a.play(); a.setEffectiveWeight(c.name === 'idle' ? 1 : 0); this.act[c.name] = a; }
+    // 動き⑦（2026-12-09）：待機・しゃがみの動きのキーに、1コマで足首が最大 57° 回る飛びがあり、立っているだけで足と腕が 1 コマに最大 33cm 相当動いていた。
+    //   回転のキーを前後のキーとならす（輪のようにつなげて 4 回）。全体の動きの形は変えずに、飛びだけを消す
+    for (const c of clips) if (c.name === 'idle' || c.name === 'squat' || c.name === 'crouch') for (const tr of c.tracks) {
+      if (tr.getValueSize() !== 4) continue; const v = tr.values, n = tr.times.length; if (n < 4) continue;
+      const q = (i: number) => new THREE.Quaternion(v[i * 4], v[i * 4 + 1], v[i * 4 + 2], v[i * 4 + 3]);
+      for (let it = 0; it < 4; it++) { const src = Array.from({ length: n }, (_, i) => q(i));
+        for (let i = 0; i < n; i++) { const a0 = src[(i - 1 + n) % n], a1 = src[(i + 1) % n]; const mid = a0.clone().slerp(a1, 0.5); const out = src[i].clone().slerp(mid, 0.5); v[i * 4] = out.x; v[i * 4 + 1] = out.y; v[i * 4 + 2] = out.z; v[i * 4 + 3] = out.w; } }
+    }
+    for (const c of clips) { const a = this.mixer.clipAction(c); a.play(); if (c.name === 'idle') a.timeScale = 0.55;   // 待機の足の踏みかえが4秒ごと・速すぎたので、約7秒ごとのゆっくりした動きに（動き⑦）
+      a.setEffectiveWeight(c.name === 'idle' ? 1 : 0); this.act[c.name] = a; }
   }
   /** 泳ぎの状態。on: 体液の中か、pitch: 体の前への倒れ（0＝立ち、1.4＝ほぼ水平）、roll: 曲がるときの体の傾き */
   setSwim(on: boolean, pitch: number, roll: number) { this.swimWant = on ? 1 : 0; this.pitchWant = on ? pitch : 0; this.rollWant = on ? roll : 0; }
@@ -268,6 +277,14 @@ export class Diver {
     if (this.act.walk) { this.act.walk.timeScale = 0; this.act.walk.time = this.gait * wd; }
     if (this.act.run) { this.act.run.timeScale = 0; this.act.run.time = this.gait * rd; }
     this.mixer.update(dt);
+    // 待機の呼吸と重心移動（動き⑦）：立っている重みに応じて、3.2〜4.4 秒ごと（毎回少し変える）に胸がふくらんで少し反り、
+    //   6〜9 秒ごとに腰を左右へ 3cm 相当ずつ移す（足は footIK で床に着いたまま）
+    const idleW = this.w.idle * (1 - this.swimOn);
+    this.brPh += dt / this.brLen; if (this.brPh >= 1) { this.brPh -= 1; this.brLen = 3.2 + Math.random() * 1.2; }
+    this.swPh += dt / this.swLen; if (this.swPh >= 1) { this.swPh -= 1; this.swLen = 6 + Math.random() * 3; }
+    const br = (1 - Math.cos(this.brPh * Math.PI * 2)) / 2;
+    this.breathY = 0.007 * br * idleW; this.swayX = 0.035 * Math.sin(this.swPh * Math.PI * 2) * idleW;
+    this.addRot('chest', -0.04 * br * idleW, 0, -this.swayX * 1.2); this.addRot('head', 0.025 * br * idleW, 0, this.swayX * 0.8);
     // 上乗せ：加速で前に傾き、曲がるときは内側へ傾く
     const accel = (sp - this.lastSpeed) / dt; this.lastSpeed = sp;
     const lean = this.leanS.step(Math.max(-0.1, Math.min(0.14, accel * 0.02)), dt);
@@ -309,6 +326,7 @@ export class Diver {
   //   片足ずつ、足の真下の床の高さと体の位置の床の高さの差だけ足首を上げ下げし（ひざを曲げのばす 2 本の骨の IK）、届かない分は腰を下げる。
   //   足首は元の向きを保ち、着いている足は床の傾きに合わせる。泳いでいるときは使わない
   private ikOff = 0; private ikD = [0, 0]; private ikW = 0;
+  private brPh = 0; private brLen = 3.7; private swPh = 0.3; private swLen = 7.5; private swayX = 0; private breathY = 0;
   private iv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   private iq = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
   /** 足もとを床に合わせる。update のあとに呼ぶ。floor：その場所の床の高さ */
@@ -316,7 +334,7 @@ export class Diver {
     const L = this.b.thighL, R = this.b.thighR; if (!L || !R || !this.b.shinL || !this.b.footL) return;
     const rootY = this.root.position.y, air = rootY - floor(this.root.position.x, this.root.position.z);
     this.ikW += ((this.swimOn < 0.2 && air < 0.25 ? 1 : 0) - this.ikW) * Math.min(1, dt * 6);
-    this.holder.position.y = -Diver.HIP; this.root.updateMatrixWorld(true);
+    this.holder.position.set(0, -Diver.HIP, 0); this.root.updateMatrixWorld(true);
     if (this.ikW < 0.01) { this.ikOff = 0; this.ikD[0] = this.ikD[1] = 0; return; }
     const [hip, knee, ank, tgt, tmp] = this.iv; const [qa, qb, qc, qf] = this.iq;
     const sides = ['L', 'R'] as const; const ankY = [0, 0], ankP: THREE.Vector3[] = [new THREE.Vector3(), new THREE.Vector3()];
@@ -325,13 +343,13 @@ export class Diver {
       this.ikD[i] += (d - this.ikD[i]) * Math.min(1, dt * 14); });
     const want = Math.min(0, this.ikD[0], this.ikD[1]) * this.ikW;
     this.ikOff += (want - this.ikOff) * Math.min(1, dt * 10);
-    this.holder.position.y = -Diver.HIP + this.ikOff; this.root.updateMatrixWorld(true);
+    this.holder.position.set(this.swayX * this.ikW, -Diver.HIP + this.ikOff + this.breathY * this.ikW, 0); this.root.updateMatrixWorld(true);   // 待機の重心移動・呼吸（足は下の IK で元の場所に残す）
     sides.forEach((s, i) => {
       const th = this.b['thigh' + s].bone, sh = this.b['shin' + s].bone, ft = this.b['foot' + s].bone;
       const ty = ankY[i] + this.ikD[i] * this.ikW;   // 足首の目標の高さ（腰を下げる前のアニメーションの高さ＋床の差）
       ft.getWorldQuaternion(qf);   // 足首の向きは IK の前のまま保つ
       th.getWorldPosition(hip); sh.getWorldPosition(knee); ft.getWorldPosition(ank);
-      tgt.set(ank.x, ty, ank.z);
+      tgt.set(ankP[i].x, ty, ankP[i].z);   // 体を横へずらしても、足は元の場所に着いたまま
       const a = hip.distanceTo(knee), bl = knee.distanceTo(ank), c = Math.max(0.05, Math.min(a + bl - 0.01, hip.distanceTo(tgt)));
       // ひざ：曲げる軸（太もも→すね と すね→足首 の外積）のまわりに、3 辺の長さに合う角度まで回す
       const u = tmp.copy(knee).sub(hip), v = new THREE.Vector3().copy(ank).sub(knee); const axis = new THREE.Vector3().crossVectors(u, v);

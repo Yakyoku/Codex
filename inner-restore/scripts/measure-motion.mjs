@@ -117,14 +117,14 @@ const idleTest = async () => {
   const cy = rec.map((r) => r.chest.y - r.root.y), headYaw = rec.map((r) => Math.atan2(r.head.sd, r.head.fw));
   // 胸の高さの山の数（呼吸）
   let peaks = 0; for (let i = 5; i < cy.length - 5; i++) if (cy[i] === Math.max(...cy.slice(i - 5, i + 6)) && cy[i] - Math.min(...cy.slice(i - 15 < 0 ? 0 : i - 15, i + 15)) > 0.002) peaks++;
-  const pelvisSide = rec.map((r) => r.pelvis.sd);
+  const pelvisSide = rec.map((r) => (r.pelvis.x - r.root.x) * Math.cos(r.face) - (r.pelvis.z - r.root.z) * Math.sin(r.face));   // 体の位置から見た腰の左右
   // 重心（骨盤の真下）が両足の間（足の長さ 12cm 相当の余裕つき）に入っているか
   let out = 0; for (const r of rec) { const a = { x: r.footL.x, z: r.footL.z }, b = { x: r.footR.x, z: r.footR.z }, p = { x: r.pelvis.x, z: r.pelvis.z };
     const abx = b.x - a.x, abz = b.z - a.z, t = Math.max(0, Math.min(1, ((p.x - a.x) * abx + (p.z - a.z) * abz) / (abx * abx + abz * abz))); const d = Math.hypot(p.x - (a.x + abx * t), p.z - (a.z + abz * t)); if (d * CM > 14) out++; }
   const squatDip = (q(rec.map((r) => r.pelvis.y - r.root.y), 0.95) - q(rec.map((r) => r.pelvis.y - r.root.y), 0.02)) * CM;
-  const early = cy.slice(5, 65); const breathEarlyCM = r2((Math.max(...early) - Math.min(...early)) * CM, 2);
+  const early = cy.slice(5, 125); const breathEarlyCM = r2((Math.max(...early) - Math.min(...early)) * CM, 2);
   const bigJ = jumps.filter((j) => j[1] > 6);
-  const series = { jumps: jumps.map((j) => j[1]), chest: cy.map((v) => r2(v * CM, 2)), headYaw: headYaw.map((v) => r2(v * 57.3, 0)) };
+  const series = { feet: rec.map((r) => [r2((r.footL.y - r.footL.fl) * CM, 1), r2(r.footL.fw * CM, 1), r2(r.footL.sd * CM, 1), r2((r.footR.y - r.footR.fl) * CM, 1), r2(r.footR.fw * CM, 1), r2(r.footR.sd * CM, 1)]), jumps: jumps.map((j) => j[1]), chest: cy.map((v) => r2(v * CM, 2)), headYaw: headYaw.map((v) => r2(v * 57.3, 0)) };
   return { series, idleJumpMaxCM: Math.max(...jumps.map((j) => j[1])), idleJumpsOver6cm: bigJ.length, idleJumpSample: bigJ.slice(0, 40), breathEarlyCM, breathPeaks20s: peaks, chestAmpCM: r2((q(cy, 0.95) - q(cy, 0.05)) * CM, 2), headYawRangeDeg: r2((Math.max(...headYaw) - Math.min(...headYaw)) * 180 / Math.PI, 0), pelvisSwayCM: r2((Math.max(...pelvisSide) - Math.min(...pelvisSide)) * CM, 1), squatDipCM: r2(squatDip, 0), comOutsideFrac: r2(out / rec.length, 3) };
 };
 
