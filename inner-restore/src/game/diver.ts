@@ -19,7 +19,7 @@ class Spring {
     return this.v;
   }
 }
-const JOINTS = ['pelvis', 'chest', 'head', 'upperArmL', 'foreArmL', 'handL', 'upperArmR', 'foreArmR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'];
+const JOINTS = ['pelvis', 'chest', 'head', 'upperArmL', 'foreArmL', 'handL', 'upperArmR', 'foreArmR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'fingersL', 'fingersR'];   // fingers：人さし指〜小指をまとめた骨（2026-12-09 動き⑱）
 export class Diver {
   root = new THREE.Group();
   // 泳ぐときは、腰を中心に体を前へ倒す（root＝足もと → pivot＝腰の高さ → holder＝模型）
@@ -412,6 +412,15 @@ export class Diver {
       this.twistS = this.twistS + (aimTwist - this.twistS) * Math.min(1, dt * 10);
       this.addRot('chest', 0, (0.2 + this.twistS * 0.7) * A, 0); this.addRot('head', -pitch * 0.35 * A, (-0.15 + this.twistS * 0.3) * A, 0);
     }
+    // 指（動き⑱ 2026-12-09）：人さし指〜小指の骨を、付け根の関節で曲げる（0＝ふだんの軽く曲げた形、正で握る、負で開く）。
+    //   右手は構えると道具を握る。手を振る・喜ぶ・拍手・泳ぐ・ひるむときは開く。指さす手は軽く握る
+    { const open = Diver.FG_OPEN, wv = this.waveT < 1.8 && !aiming, ch = this.chT < 1.6 && !aiming, cl = this.clT < Diver.CL_LEN && !aiming, sw = this.swimOn > 0.5, hit = this.hitT < 0.5;
+      const pt = this.ptT < 1.6 && !aiming; let rel = this.ptYaw - this.root.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+      const tL = wv || ch || hit ? open : cl ? open * 0.8 : sw ? open * 0.7 : pt && rel >= 0 ? 0.35 : 0;
+      const tR = ch || hit ? open : cl ? open * 0.8 : A > 0.3 ? Diver.FG_GRIP : sw ? open * 0.7 : pt && rel < 0 ? 0.35 : 0;
+      const k = Math.min(1, dt * 12); this.fgL += (tL - this.fgL) * k; this.fgR += (tR - this.fgR) * k;
+      for (const [S, c] of [['L', this.fgL], ['R', this.fgR]] as const) { const r = this.b['fingers' + S]; if (!r) continue;
+        this.qa.setFromAxisAngle(S === 'L' ? Diver.FG_AX_L : Diver.FG_AX_R, c); r.bone.quaternion.copy(r.rest).multiply(this.qa); } }
     // 動き㉘（2026-12-09）：けり出しと着地の間だけ、腕は前のコマの形から ARM_FOLLOW/秒 の速さで追う（タメと余韻）。
     //   陸と泳ぎの動きが急に入れかわる瞬間に、前腕が1コマで走りより大きく飛んでいた（⑨の残り）。追従を少し遅らせ、腕があとから付いてくる
     const tw = this.kickT < 0.55 || this.pulseT < this.pulseLen + 0.2 ? 1 : 0;
@@ -420,6 +429,12 @@ export class Diver {
     for (const n of Diver.ARM_BONES) { const r = this.b[n]; if (!r) continue; const pq = (this.armPrev[n] ??= r.bone.quaternion.clone());
       if (this.armF > 0.001) r.bone.quaternion.copy(pq.slerp(r.bone.quaternion, fk)); pq.copy(r.bone.quaternion); }
   }
+  static FG_OPEN = -0.45; static FG_GRIP = 0.5;
+  // 指を握る向きに曲げる軸（骨の中の向き）。指の骨に重みの付いた頂点の重心（指先が曲がっている手のひら側）へ、骨の向きを倒す軸を実測で求めた
+  static FG_AX_L = new THREE.Vector3(-0.787, 0, 0.617).normalize(); static FG_AX_R = new THREE.Vector3(-0.787, 0, -0.617).normalize();
+  private fgL = 0; private fgR = 0;
+  /** いまの指の曲げ（左・右）。測定用 */
+  fingers() { return [this.fgL, this.fgR]; }
   static ARM_FOLLOW = 10; static ARM_BONES = ['upperArmL', 'foreArmL', 'handL', 'upperArmR', 'foreArmR', 'handR'];
   private armF = 0; private armPrev: Record<string, THREE.Quaternion> = {};
   // ---- 動き④（2026-12-09）：坂の足のIK ----

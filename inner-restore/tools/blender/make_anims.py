@@ -364,6 +364,42 @@ def curl_hands(body, ang=(0.52, 0.8, 0.45), thumb=0.3):
         if d.length > 1e-7: vs[k].co = inv @ ((mw @ vs[k].co) + d)
 curl_hands(bpy.data.objects["body"])
 
+# 動き⑱（2026-12-09）：指の骨。片手に1本（人さし指〜小指をまとめて、付け根の関節から指先まで）。親指は手の骨のまま。
+#   手の骨の重みのうち、指の付け根の関節より先（前後 8mm でなめらかに）を指の骨へ移す。ゲームで握る・開く・平らにするに使う。
+#   アニメーションのキーは付けない（安静の形＝上の curl_hands で軽く曲げた形）
+def add_finger_bones(body):
+    mwr = rig.matrix_world.inverted(); mw = body.matrix_world; heads = {}
+    for pre, side in (("l-", "L"), ("r-", "R")):
+        wr = _J[pre + "hand"]; ch = {n: [_J[f"{pre}finger-{n}-{k}"] for k in (1, 2, 3, 4)] for n in range(1, 6)}
+        along = ((ch[3][0] + ch[4][0]) / 2 - wr).normalized(); knuck = (ch[2][0] + ch[3][0] + ch[4][0] + ch[5][0]) / 4
+        heads[side] = (knuck, knuck + along * (ch[3][3] - ch[3][0]).length, along, ch)
+    bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode="EDIT")
+    for side, (h, t, along, ch) in heads.items():
+        eb = rig.data.edit_bones.new("fingers" + side); eb.head = mwr @ h; eb.tail = mwr @ t
+        eb.parent = rig.data.edit_bones["hand" + side]; eb.use_connect = False
+        eb.roll = rig.data.edit_bones["hand" + side].roll
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for side, (h, t, along, ch) in heads.items():
+        gh = body.vertex_groups["hand" + side]; gf = body.vertex_groups.new(name="fingers" + side); n_f = 0
+        for v in body.data.vertices:
+            wh = 0.0
+            for g in v.groups:
+                if g.group == gh.index: wh = g.weight
+            if wh <= 0: continue
+            p = mw @ v.co
+            # いちばん近い指が親指なら動かさない
+            best, bd = 0, 1e9
+            for n, c in ch.items():
+                ext = c[3] + (c[3] - c[2]).normalized() * 0.05
+                d = min(_seg_t(p, a2, b2)[1] for a2, b2 in ((c[0], c[1]), (c[1], c[2]), (c[2], c[3]), (c[3], ext)))
+                if d < bd: bd, best = d, n
+            if best == 1: continue
+            w = max(0.0, min(1.0, ((p - h).dot(along) + 0.008) / 0.016))
+            if w <= 0: continue
+            gh.add([v.index], wh * (1 - w), "REPLACE"); gf.add([v.index], wh * w, "REPLACE"); n_f += 1
+        print("FINGERS", side, n_f)
+add_finger_bones(bpy.data.objects["body"])
+
 # ---------------- 書き出し ----------------
 rig.animation_data.action = None
 for pb in rig.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)

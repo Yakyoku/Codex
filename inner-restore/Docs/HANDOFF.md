@@ -244,5 +244,6 @@
 - 網膜・鼻の見た目：`realism.ts` の FOGK（霧の色）・AMBK（全体の光）・DENK（霧の濃さ）、`post.ts` の `clarity`（明瞭度。区域ごとの値は main.ts、`?clar=` で試せる）。
 - 図鑑の出典：`Docs/REFERENCE/sources_extra.json`（項目ごとに確かめた資料）を `scripts/build-sources.mjs` が優先して使う。
 - 図鑑の本物の写真：目の2枚を追加（`Docs/REFERENCE/eye_real_photos.json` に出どころ）。
+- 指の骨（2026-12-09）：`make_anims.py` の `add_finger_bones()` が、curl_hands の後に片手1本の指の骨（fingersL/R、人さし指〜小指）を足し、付け根より先の重みを移す。ゲームでは `diver.ts` の FG_AX_L/R の軸で付け根を曲げる（FG_GRIP・FG_OPEN）。
 - 2026-12-01：主人公の模型は量子化版（`node tools/pack-diver-q.mjs public/static/models/diver.glb`）。make_anims.py で作り直したら、pack-glb ではなくこちらで書き出す。
 - 2026-12-02：公開物の模型（dist/static/models/*.glb）は postbuild で brotli 圧縮済み（_headers で Content-Encoding: br）。dist の .glb を直接読む道具は、先頭が glTF でなければ brotli を戻すこと（lib-browser.mjs が例）。
