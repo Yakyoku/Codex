@@ -251,8 +251,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 39回目の採点（3人）：爪が小さく、カードの大きさでは二またの爪が読めないと言われた。爪を約 1.25 倍にする
         const clawM = physical(0xf6e2b0, { roughness: 0.35, clearcoat: 0.6, emissive: 0x3a2a10 }), sc = len * 0.072, fwd = bs.z >= bs.x ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(-1, 0, 0);
         const hook = (L: number, r: number) => { const pts: THREE.Vector3[] = []; for (let k = 0; k <= 10; k++) { const a = (k / 10) * 1.9; pts.push(new THREE.Vector3(0, -Math.sin(a) * L * 0.6, (1 - Math.cos(a)) * L * 0.6)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, r, 6); };
+        // 45回目の採点（3人）：第 4 脚が後ろ向きに見えないと言われた。体の頂点を動かすと形がくずれたので、いちばん後ろの 2 本の脚の爪だけを後ろへ向ける（本物の第 4 脚の爪は後ろを向く）
+        const rear = groups.slice().sort((p, q) => (fwd.x ? q.c.x - p.c.x : q.c.z - p.c.z) * -(fwd.x || fwd.z)).slice(0, 2);
         for (const gr of groups) { const cl = new THREE.Group(); for (const [dx, L] of [[-0.5, 1], [0.5, 0.8]] as const) { const main = new THREE.Mesh(hook(sc * L, sc * 0.09), clawM); main.position.x = dx * sc; main.rotation.y = dx * 0.5; cl.add(main); const sec = new THREE.Mesh(hook(sc * L * 0.62, sc * 0.075), clawM); sec.position.x = dx * sc; sec.rotation.x = 0.85; sec.rotation.y = dx * 0.5; cl.add(sec); }
-          cl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), fwd); const holder = new THREE.Group(); holder.add(cl); g.add(holder); holder.position.copy(gr.c).applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert()); claws.push({ m: holder, idx: gr.idx, host: bod, up: sc * 0.7 }); holder.position.y += sc * 0.7; }
+          cl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), rear.includes(gr) ? fwd.clone().negate() : fwd); const holder = new THREE.Group(); holder.add(cl); g.add(holder); holder.position.copy(gr.c).applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert()); claws.push({ m: holder, idx: gr.idx, host: bod, up: sc * 0.7 }); holder.position.y += sc * 0.7; }
         } }
     // 正面からだと小さな丸にしか見えない。体の長い軸を横に、少し上から見下ろして、8 本の脚と爪が見える向き
     // 28〜30回目の採点（3人）：斜め上からだと脚が体の下に隠れ、「茶色のいも虫」に見えると言われた。ほぼ真横（わずかに上から）にして、8 本の脚と爪が並んで見える向きにする
