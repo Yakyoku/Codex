@@ -496,8 +496,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
     const hy = physical(0xc4ac78, { roughness: 0.45, transmission: 0.1, thickness: 0.2 }), spM = physical(0xa597c4, { roughness: 0.5 }); const spGeo = new THREE.SphereGeometry(0.062, 12, 10), spMs = [0xd4cce4, 0xbcb0d4, 0xa597c4, 0x8e80b0, 0x7a6c9c].map((c) => physical(c, { roughness: 0.4, clearcoat: 0.6 })); const r = makeRngZ(23), r2 = makeRngZ(91);
     // 25回目の採点：地をはう基底菌糸と、立ち上がる気中菌糸が同じ色で 2 段の作りが読めないと言われた。基底菌糸は土になじむ黄土がかった色に、気中菌糸は白くかすかに光らせる（本物のコロニーも、気中菌糸が出ると表面が白い粉をふいたように見える）
-    const hyA = physical(0xfffcf4, { roughness: 0.3, emissive: 0x4a463c }), hy1 = physical(0x8c7a56, { roughness: 0.55 }), hy2 = physical(0x6e5f44, { roughness: 0.6, transparent: true, opacity: 0.8 });
+    const hyA = physical(0xfffcf4, { roughness: 0.3, emissive: 0x4a463c }), hy1 = physical(0x8c7a56, { roughness: 0.55 }), hy2 = physical(0x5e5038, { roughness: 0.6, transparent: true, opacity: 0.45, depthWrite: false });
     // 14回目の採点：胞子の鎖が団子のようにからまると言われたので、鎖は 7 本までにし、1 本ずつのゆるいらせん（胞子 14 個）として読めるようにする
+    // 37回目の採点（3人）：地をはう糸がからまった山で、カードの大きさでは読めず、まっすぐな数珠の鎖がらせんにまじって見えると言われた。いちばん細い枝の糸を暗くうすくして奥へ下げ、短い白い気中菌糸を半分に減らし、胞子の鎖はすべてらせんにする（1 つの種を見せるので、鎖の形をそろえる）
     let chains = 0;
     const branch = (o: THREE.Vector3, d: THREE.Vector3, len: number, depth: number) => {
       // 本物の糸はぎざぎざに折れず、ゆるく弧を描く。向きではなく「曲がり具合」を少しずつ変えて、なめらかな曲線にする
@@ -511,7 +512,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       { const tip = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 10), hm); tip.position.copy(p); g.add(tip); }
       // 胞子の数珠は、まっすぐな棒ではなく、ゆるくしなう（本物の写真の「ゆらぎ形」の鎖）。数珠ごとに傾きとしなりを変える
       // 2026-12-08（7回目の採点）：鎖がまっすぐ縦に並ぶだけと言われた。この仲間の胞子の鎖は、種によって「ゆらぐ鎖」と「らせんに巻く鎖」がある（Bergey's Manual の分け方）ので、半分ほどをらせん（3 巻きほど）にする。枝分かれも増やし、糸の曲がりをおさえて「輪になった針金」に見えないようにする
-      if (depth >= 1 && chains < 7 && p.length() > 1.6 && r() < 0.3) { chains++; const ph = r() * 6.28, lean = (r() - 0.5) * 0.5, spiral = r() < 0.8;
+      if (depth >= 1 && chains < 7 && p.length() > 1.6 && r() < 0.3) { chains++; const ph = r() * 6.28, lean = (r() - 0.5) * 0.5, spiral = r() < 2;
         // 17回目へ：らせんの鎖がはっきりしないと言われた。本物は、地をはう糸から「気中菌糸」がまっすぐ立ち上がり、その先が胞子の鎖になってらせんに巻く。先に白い気中菌糸を立て、その上に、すき間なく連なる胞子 20 個のらせん（2 巻き）を置く
         // 31〜34回目の採点（3人）：胞子の鎖が小さく、見どころにならないと言われた。鎖の胞子を 20 個から 30 個にし（らせんは約 3 巻き）、粒を少し大きくする
         const up: THREE.Vector3[] = [p.clone()]; for (let k = 1; k <= 10; k++) { const f = k / 10; up.push(p.clone().add(new THREE.Vector3(Math.sin(f * 2 + ph) * 0.08 + lean * f * 0.3, f * 1.1, Math.cos(f * 2 + ph) * 0.06))); }
@@ -525,7 +526,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           const off = offAt(k), tan = offAt(k + 0.5).sub(offAt(k - 0.5)).normalize(); s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan); s.scale.set(1, 1.25, 1);
           s.position.copy(top).add(off); g.add(s); } }
       // 24回目の採点：立ち上がる気中菌糸が少なく、うしろに固まると言われた。本物のコロニーは、胞子をつける前の白い気中菌糸が一面に毛羽立つ。胞子の鎖にならない枝先からも、短い白い気中菌糸をゆるく立ち上げる
-      else if (depth >= 1 && r2() < 0.5) { const ph = r2() * 6.28, h = 0.3 + r2() * 0.45, up: THREE.Vector3[] = [p.clone()];
+      else if (depth >= 1 && r2() < 0.25) { const ph = r2() * 6.28, h = 0.3 + r2() * 0.45, up: THREE.Vector3[] = [p.clone()];
         for (let k = 1; k <= 8; k++) { const f = k / 8; up.push(p.clone().add(new THREE.Vector3(Math.sin(f * 2.4 + ph) * 0.07 + dd.x * f * 0.2, f * h, Math.cos(f * 2.4 + ph) * 0.06 + dd.z * f * 0.2))); }
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(up), 16, 0.026, 8), hyA)); const tp = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), hyA); tp.position.copy(up[8]); g.add(tp); }
     };
@@ -540,6 +541,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         soil.rotation.x = -Math.PI / 2; soil.position.set((bb.min.x + bb.max.x) / 2, -0.09, (bb.min.z + bb.max.z) / 2); soil.renderOrder = -1; g.add(soil); } }
     // 真横からだと糸が一本の線に重なるので、斜め上から見下ろす
     g.rotation.x = 0.55;
+    // 37回目の採点（3人）：カードの中で小さいと言われた。横幅は枠に余裕があるので、少し大きく映す
+    g.userData.zoom = 1.25;
   } else if (id === 'root-hair' || id === 'root-mucilage') {
     // 根の一部：根毛は表皮の細胞 1 個からのびた先の丸い管（太さ 13µm）。粘液は根の先（根冠）を包む、ほぼ透明な層
     const R = 1, rootM = physical(0xc9c2a2, { roughness: 0.5 }), hairM = physical(0xd5d0bc, { roughness: 0.35, transmission: 0.4, thickness: 0.1, transparent: true, opacity: 0.8 });
@@ -552,6 +555,6 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 根の先を下に向けて立てる（根は下へ伸びる）
     g.rotation.z = Math.PI;
   }
-  return { group: g };
+  return { group: g, zoom: g.userData.zoom };
 }
 
