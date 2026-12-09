@@ -56,7 +56,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const pts: THREE.Vector2[] = []; for (let i = 0; i <= 18; i++) { const t = i / 18 * 2 - 1; pts.push(new THREE.Vector2(0.28 + 0.42 * Math.abs(t) ** 2.4, t * 0.35)); }
     const w = new THREE.Mesh(new THREE.LatheGeometry(pts, 40), physical(0xbfd8e6, { roughness: 0.02, transmission: 0.9, thickness: 0.4, ior: 1.33, transparent: true, opacity: 0.85 })); w.rotation.z = Math.PI / 2; g.add(w);
   } else if (id === 'bacillus-subtilis' || id === 'pseudomonas-fluorescens') {
-    const bac = id === 'bacillus-subtilis', R = bac ? 0.4 : 0.36, L = bac ? 3.2 : 2.2;
+    // 51・52回目の採点（3人）：枯草菌の細胞が細長すぎる（長さと太さの比が約 6：1）と言われた。本物の枯草菌は太さ 約 0.7〜0.8 µm・長さ 約 2〜3 µm で、比は 3〜4：1。全体の長さを少し短く太さを少し太くして、比を約 3.5：1 にする
+    const bac = id === 'bacillus-subtilis', R = bac ? 0.42 : 0.36, L = bac ? 2.9 : 2.2;
     // 2026-12-07：灰色で背景にとけていたので、明るい色に。シュードモナスは、出す色素（ピオベルジン）が紫外線で黄緑に光るのにちなみ、かすかに光らせる
     // 32回目の採点（3人）：細胞そのものが緑に見えるが、本物の細胞は無色に近く、黄緑に光るのは外へ出す色素（ピオベルジン）だと言われた。細胞はうすいクリーム色にし、光は体のまわりの黄緑のふち（外へ出た色素の見立て）だけにする
     const cellM = physical(bac ? 0xe2d2a2 : 0xdcdcc4, { roughness: 0.45, transmission: 0.3, thickness: 0.6, transparent: true, opacity: 0.88, clearcoat: 0.4 });
