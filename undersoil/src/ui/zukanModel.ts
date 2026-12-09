@@ -198,12 +198,13 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 25回目の採点：頭に口がなく、いも虫に見えると言われた。オニクマムシの仲間（Macrobiotidae）の口は頭の先のやや腹側に開き、まわりを 10 枚の小さなひだ（口周板）が囲む（Stec et al. 2020）。頭の先に暗い口の穴と、10 枚のひだの輪をつける
         { const ax = alongZ ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(-1, 0, 0), mp = head.clone(); { const bpa = bod.geometry.attributes.position as THREE.BufferAttribute, w = new THREE.Vector3(), lc = alongZ ? bb.getCenter(new THREE.Vector3()).x : bb.getCenter(new THREE.Vector3()).z; let bestA = Infinity;
             for (let i = 0; i < bpa.count; i++) { w.fromBufferAttribute(bpa, i).applyMatrix4(bod.matrixWorld); const hy = (w.y - bb.min.y) / bs.y, lat = Math.abs((alongZ ? w.x : w.z) - lc) / len, a = alongZ ? w.z : w.x; if (hy > 0.4 && hy < 0.7 && lat < 0.03 && a < bestA) { bestA = a; mp.copy(w); } } }
-          const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), ax), mo = new THREE.Mesh(new THREE.CircleGeometry(len * 0.026, 20), physical(0x2a1808, { roughness: 0.9, side: THREE.DoubleSide }));
+          const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), ax), mo = new THREE.Mesh(new THREE.CircleGeometry(len * 0.019, 20), physical(0x4a2c14, { roughness: 0.9, side: THREE.DoubleSide }));
           mo.quaternion.copy(q); mo.position.copy(mp).addScaledVector(ax, len * 0.002); mo.renderOrder = 7; g.add(mo);
           // 32回目の採点（3人）：頭の先に口が読めないと言われた。口の穴とまわりのひだの輪を約 1.5 倍にし、ひだを明るくかすかに光らせる。皮ごしの口の管も濃くする
-          const lamM = physical(0xfff0cc, { roughness: 0.4, emissive: 0x5a4220 });
-          for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, lm = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), lamM); lm.scale.set(len * 0.012, len * 0.006, len * 0.011);
-            const off = new THREE.Vector3(Math.cos(a), Math.sin(a), 0).multiplyScalar(len * 0.034).applyQuaternion(q); lm.position.copy(mp).add(off); lm.renderOrder = 7; lm.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), a + Math.PI / 2)); g.add(lm); } }
+          // 37回目の採点（3人）：斜め前から見ると、明るい輪が頭の外に貼りついた「片めがね」に見えると言われた。輪を小さく、体に近い色にして、頭の先のくぼみに沈める
+          const lamM = physical(0xeedcbc, { roughness: 0.6, emissive: 0x2a2010 });
+          for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, lm = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), lamM); lm.scale.set(len * 0.008, len * 0.004, len * 0.006);
+            const off = new THREE.Vector3(Math.cos(a), Math.sin(a), 0).multiplyScalar(len * 0.023).applyQuaternion(q); lm.position.copy(mp).add(off).addScaledVector(ax, -len * 0.004); lm.renderOrder = 7; lm.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), a + Math.PI / 2)); g.add(lm); } }
         // 2026-12-08（10回目の採点）：口の器官が見えないと言われた。口の管のうしろに、筋肉の球（咽頭球。中に硬い板＝プラコイドが並ぶ。Macrobiotidae の特徴）を透かして見せる
         // 16回目の採点：咽頭球の丸い輪が「眼点」に見え、この種にない眼と誤解されると言われたので、咽頭球は描かない
         // 12回目の採点：体の中の消化管が「平らな板」に見えると言われた。板の形の内臓は隠し、咽頭球のうしろから体の後ろへ通る丸い管（中腸）にする
