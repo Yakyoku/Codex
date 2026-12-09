@@ -1,0 +1,1 @@
+{"dbg":[-0.01507969946496926,"free",0,-2.21,-2.21],"staffLen":1.86,"idleTipAboveGround":{"min":-0.034,"max":0.034,"last":0},"walkTip":{"min":-0.091,"max":0.14,"last":-0.091},"prayHandL_side_up_fwd":[0.009,1.18,0.204]}

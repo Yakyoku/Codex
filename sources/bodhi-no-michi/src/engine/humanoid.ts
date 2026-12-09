@@ -26,7 +26,7 @@ export class Humanoid {
   private cur = new Map<BoneName, number[]>(); private vel3 = new Map<BoneName, number[]>(); private breathT = Math.random() * 6;
   /** 指の形の目標（左手を開く, 左手を握る, 右手を握り込む）0〜1。形を持つ造形だけが使う */
   hand: [number, number, number] = [0, 0, 0];
-  hipDrop = 0; hipLean = 0; private reach = 0; private reachNext = 0;  // 腰の沈みと前傾（姿勢から指定）
+  hipDrop = 0; hipLean = 0; private gaitS = 0; private gaitUp = 0; private reach = 0; private reachNext = 0;  // 腰の沈みと前傾（姿勢から指定）
   /** 腰かける姿：脚の骨の向きを直接与え（足の IK を止める）、腰の高さを seatY（造形の座標）にする。null で歩く脚に戻る */
   seat: { seatY: number; legs: Partial<Record<'thighL' | 'thighR' | 'shinL' | 'shinR' | 'footL' | 'footR', [number, number, number]>> } | null = null;
   lift = 0;                  // 体全体の浮き（跳ぶとき）
@@ -155,6 +155,12 @@ export class Humanoid {
       }
       const k = 1 - Math.exp(-5 * dt); this.lookY += (wy - this.lookY) * k; this.lookP += (wp - this.lookP) * k;
     }
+    // 歩き方：踏み出している足の進み具合 t から、上下・ひねり・傾き・腕の振りを作る（片足で立つ中ほどがいちばん大きい）
+    let gs = 0, gSwing = 0;
+    { const sf = this.feet.find(f => f.stepping), mv = Math.min(1, speed / (0.9 * sc));
+      if (sf && mv > 0.05) { gSwing = Math.sin(Math.PI * sf.t) * mv; gs = sf.side * gSwing; }
+      this.gaitS += (gs - this.gaitS) * (1 - Math.exp(-dt * 14)); this.gaitUp += (gSwing - this.gaitUp) * (1 - Math.exp(-dt * 14)); }
+    const G = this.gaitS, GT = this.gaitTwist * G, GR = this.gaitRoll * G, GA = this.gaitArm * G;
     for (const n of BONES) {
       if (n === 'thighL' || n === 'thighR' || n === 'shinL' || n === 'shinR' || n === 'footL' || n === 'footR') continue;
       const t = this.target[n];
@@ -166,7 +172,8 @@ export class Humanoid {
       const lookX = n === 'head' ? -this.lookP * 0.7 : n === 'chest' ? -this.lookP * 0.2 : 0, lookYw = n === 'head' ? this.lookY * 0.6 : n === 'chest' ? this.lookY * 0.3 : n === 'spine' ? this.lookY * 0.1 : 0;
       const fz = (n === 'chest' ? -this.fidSide * this.fidW * 1.6 : n === 'spine' ? this.fidSide * this.fidW * 0.8 : 0) + (n === 'spine' ? 0.6 : n === 'chest' ? 0.4 : 0) * this.turnLean * TURN_SIGN;   // 曲がるときは内側へ体を傾ける   // 重心を移すと、胸は逆へ少し傾いて釣り合う
       const fy2 = this.look ? 0 : (n === 'head' ? 0.65 : n === 'chest' ? 0.25 : 0) * this.glance;
-      const tgt = [tx + lookX, (t ? t[1] : 0) + lookYw + fy2, (t ? t[2] : 0) + fz];
+      const gx = n === 'armL' ? GA : n === 'armR' ? GA : 0, gy = n === 'chest' ? GT : n === 'hips' ? -GT * 0.5 : 0, gz = n === 'hips' ? GR : n === 'chest' ? -GR * 0.6 : 0;
+      const tgt = [tx + lookX + gx, (t ? t[1] : 0) + lookYw + fy2 + gy, (t ? t[2] : 0) + fz + gz];
       for (let s2 = 0; s2 < sub; s2++) for (let i = 0; i < 3; i++) {
         const acc = w * w * (tgt[i] - cur[i]) - 2 * zeta * w * vel![i];
         vel![i] += acc * h; cur[i] += vel![i] * h;
@@ -181,7 +188,7 @@ export class Humanoid {
     const fy = (this.feet[0].pos.y + this.feet[1].pos.y) / 2 - this.pos.y;
     // 脚が届かない（踏みしめた足が遠い）ぶんだけ腰を落とす：大きな歩幅でも足が地面をすべらない
     this.reach += (this.reachNext - this.reach) * (1 - Math.exp(-dt * (this.reachNext > this.reach ? 30 : 6)));
-    const hy = this.seat ? this.seat.seatY : rest[1] - drop - this.reach + Math.min(0, fy / sc) * 0.5;
+    const hy = this.seat ? this.seat.seatY : rest[1] - drop - this.reach + (this.gaitUp - 0.5) * this.gaitBob + Math.min(0, fy / sc) * 0.5;
     hips.position.y += (hy - hips.position.y) * (1 - Math.exp(-dt * 10));
     hips.position.z += (rest[2] + this.hipLean - hips.position.z) * (1 - Math.exp(-dt * 10));
     hips.position.x = rest[0] + this.fidSide * this.fidW;
@@ -241,6 +248,9 @@ export class Humanoid {
   breathRate = 0.9 + Math.random() * 0.2; breathAmp = 1; fidAmp = 1; fidEvery = 1;
   /** 技の溜めの入り方（1 がふつう、小さいほど早く構えて待ち、大きいほどぎりぎりで一気に構える） */
   windCurve = 1;
+  /** 歩き方の個性：一歩ごとの上下（造形の単位）・胸のひねり・腰の傾き・腕の振り（ラジアン） */
+  gaitBob = 0; gaitTwist = 0; gaitRoll = 0; gaitArm = 0;
+  walkStyle(bob: number, twist: number, roll: number, arm: number): this { this.gaitBob = bob; this.gaitTwist = twist; this.gaitRoll = roll; this.gaitArm = arm; return this; }
   persona(rate: number, amp: number, fid: number, every: number, wind = 1): this { this.windCurve = wind; this.breathRate = rate * (0.95 + Math.random() * 0.1); this.breathAmp = amp; this.fidAmp = fid; this.fidEvery = every; return this; }
   /** 待つ仕草の強さ（0〜1）。止まって待つ状態のときに 1 を入れる */
   fidget = 0;
