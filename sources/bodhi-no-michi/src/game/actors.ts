@@ -382,7 +382,13 @@ function bodhiFace(h: Humanoid, kind: BodhiKind, bodyMat?: THREE.ShaderMaterial)
     // 口：自分の名で字幕が出ている間、音節ほどの速さで開け閉め
     const talking = document.body.dataset.speaker === name;
     talkT += dt;
-    const want = talking ? Math.max(0, Math.sin(talkT * 13) * 0.6 + Math.sin(talkT * 7.3) * 0.4) : 0;
+    // 字幕の台本があれば、一音ずつ母音の開きに合わせる（音の変わり目で一度すぼめる）。台本を言い終えたら閉じる
+    let want = 0;
+    const sp = (window as unknown as { __speech?: { t0: number; seq: [number, number][] } }).__speech;
+    if (talking && sp) {
+      let t = (performance.now() - sp.t0) / 1000;
+      for (const [v, d] of sp.seq) { if (t < d) { want = v * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, t / d))); break; } t -= d; }
+    } else if (talking) want = Math.max(0, Math.sin(talkT * 13) * 0.6 + Math.sin(talkT * 7.3) * 0.4);
     mouth += (want - mouth) * (1 - Math.exp(-dt * 22));
     mouthIn.scale.y = 0.01 + mouth; lip.position.y = LIP_Y - mouth * 0.005;
     // 表情：ほほえみ（眉が上がり唇の弧が広がる）／厳しい（眉が寄って下がる）

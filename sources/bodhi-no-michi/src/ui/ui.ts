@@ -385,11 +385,29 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
   function skipSubtitle() {
     if (subResolve && performance.now() - subAt > 260) endSubtitle(false);
   }
+  /** 字幕の文から、[口の開き 0〜1, 長さ 秒] の並びを作る */
+  function speechSeq(text: string): [number, number][] {
+    const read = text.replace(/<ruby>(?:[^<]*)<rt>(.*?)<\/rt><\/ruby>/g, '$1').replace(/<[^>]+>/g, '');
+    const V: Record<string, number> = {};
+    const rows: [string, number][] = [['あかさたなはまやらわがざだばぱぁゃアカサタナハマヤラワガザダバパァャ', 1], ['おこそとのほもよろをごぞどぼぽぉょオコソトノホモヨロヲゴゾドボポォョ', 0.8], ['えけせてねへめれげぜでべぺぇエケセテネヘメレゲゼデベペェ', 0.6], ['うくすつぬふむゆるぐずづぶぷぅゅウクスツヌフムユルグズヅブプゥュ', 0.35], ['いきしちにひみりぎじぢびぴぃイキシチニヒミリギジヂビピィ', 0.3], ['んン', 0.12], ['ーっッ', -1]];
+    for (const [cs, v] of rows) for (const c of cs) V[c] = v;
+    const seq: [number, number][] = [];
+    for (const c of read) {
+      if ('、，,'.includes(c)) seq.push([0, 0.22]);
+      else if ('。．！？!?…―'.includes(c)) seq.push([0, 0.38]);
+      else if (/\s|「|」|『|』|（|）/.test(c)) continue;
+      else if (c in V) { const v = V[c]; if (v < 0) { if (seq.length) seq.push([c === 'ー' ? seq[seq.length - 1][0] : 0, 0.13]); } else if ('ぁぃぅぇぉゃゅょァィゥェォャュョ'.includes(c) && seq.length) seq[seq.length - 1][0] = v; else seq.push([v, 0.13]); }
+      else seq.push([0.7, 0.2]);   // 読みのない漢字：一字でおよそ一音半
+    }
+    return seq;
+  }
   function subtitle(text: string, speaker = '', ms?: number): Promise<void> {
     endSubtitle(true);
     subSp.textContent = speaker;
     subSp.hidden = !speaker;
     if (speaker) document.body.dataset.speaker = speaker;   // 話している像が口を動かす
+    // 口の形の台本：ふりがなを読みに置き換え、一音ずつ母音で口の開きを決める（あ・お は大きく、い・う は小さく、っ・句読点は閉じる）
+    (window as unknown as { __speech?: { t0: number; seq: [number, number][] } }).__speech = speaker ? { t0: performance.now(), seq: speechSeq(text) } : undefined;
     subTx.innerHTML = rich(text);
     sub.classList.add('is-on');
     subAt = performance.now();
