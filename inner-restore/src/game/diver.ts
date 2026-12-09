@@ -412,7 +412,16 @@ export class Diver {
       this.twistS = this.twistS + (aimTwist - this.twistS) * Math.min(1, dt * 10);
       this.addRot('chest', 0, (0.2 + this.twistS * 0.7) * A, 0); this.addRot('head', -pitch * 0.35 * A, (-0.15 + this.twistS * 0.3) * A, 0);
     }
+    // 動き㉘（2026-12-09）：けり出しと着地の間だけ、腕は前のコマの形から ARM_FOLLOW/秒 の速さで追う（タメと余韻）。
+    //   陸と泳ぎの動きが急に入れかわる瞬間に、前腕が1コマで走りより大きく飛んでいた（⑨の残り）。追従を少し遅らせ、腕があとから付いてくる
+    const tw = this.kickT < 0.55 || this.pulseT < this.pulseLen + 0.2 ? 1 : 0;
+    this.armF = tw ? 1 : this.armF * Math.max(0, 1 - dt * 4);   // 入るときはすぐ（前のコマの形を保つだけなので飛ばない）、抜けるときはゆっくり
+    const fk = 1 - this.armF * Math.exp(-dt * Diver.ARM_FOLLOW);   // 1：そのまま、小さいほど前のコマに近い
+    for (const n of Diver.ARM_BONES) { const r = this.b[n]; if (!r) continue; const pq = (this.armPrev[n] ??= r.bone.quaternion.clone());
+      if (this.armF > 0.001) r.bone.quaternion.copy(pq.slerp(r.bone.quaternion, fk)); pq.copy(r.bone.quaternion); }
   }
+  static ARM_FOLLOW = 10; static ARM_BONES = ['upperArmL', 'foreArmL', 'handL', 'upperArmR', 'foreArmR', 'handR'];
+  private armF = 0; private armPrev: Record<string, THREE.Quaternion> = {};
   // ---- 動き④（2026-12-09）：坂の足のIK ----
   //   アニメーションは平らな床で作ってあるので、プラークの山のような坂では、上り側の足が床にめり込み（最大 15.6cm 相当）、下り側の足が浮いていた（17.5cm）。
   //   片足ずつ、足の真下の床の高さと体の位置の床の高さの差だけ足首を上げ下げし（ひざを曲げのばす 2 本の骨の IK）、届かない分は腰を下げる。
