@@ -576,12 +576,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const hyA = physical(0xfffcf4, { roughness: 0.3, emissive: 0x4a463c }), hy1 = physical(0x8c7a56, { roughness: 0.55 }), hy2 = physical(0x5e5038, { roughness: 0.6, transparent: true, opacity: 0.45, depthWrite: false });
     // 14回目の採点：胞子の鎖が団子のようにからまると言われたので、鎖は 7 本までにし、1 本ずつのゆるいらせん（胞子 14 個）として読めるようにする
     // 37回目の採点（3人）：地をはう糸がからまった山で、カードの大きさでは読めず、まっすぐな数珠の鎖がらせんにまじって見えると言われた。いちばん細い枝の糸を暗くうすくして奥へ下げ、短い白い気中菌糸を半分に減らし、胞子の鎖はすべてらせんにする（1 つの種を見せるので、鎖の形をそろえる）
-    let chains = 0; const chainAt: THREE.Vector3[] = [];
+    let chains = 0, orig = 0; const chainAt: THREE.Vector3[] = [], perOrig = [0, 0, 0];
     // 39回目の採点（3人）：地をはう糸が太くまっすぐな「わらの山」に見えると言われた。本物の基底菌糸は細く、ゆるく曲がりながら枝分かれする。糸を約 7 割の細さにし、曲がりを大きく、色を明るいわら色から落ち着いた色にする
     const branch = (o: THREE.Vector3, d: THREE.Vector3, len: number, depth: number) => {
       // 本物の糸はぎざぎざに折れず、ゆるく弧を描く。向きではなく「曲がり具合」を少しずつ変えて、なめらかな曲線にする
-      const pts = [o.clone()], p = o.clone(), dd = d.clone(); let bend = (r() - 0.5) * 0.06;
-      for (let i = 0; i < 24; i++) { bend = Math.max(-0.1, Math.min(0.1, bend + (r() - 0.5) * 0.05)); dd.applyAxisAngle(new THREE.Vector3(0, 1, 0), bend); p.addScaledVector(dd, len / 24); pts.push(p.clone()); if (depth < 2 && i > 4 && i % 2 === 0 && r() < (depth === 0 ? 0.42 : 0.3)) branch(p, dd.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (r() < 0.5 ? 1 : -1) * 1.2), len * 0.55, depth + 1); }
+      // 54回目の採点（3人）：3人そろって、地をはう糸が枝分かれの見えない「からまったそうめん」だと言われた。本物の基底菌糸は、胞子から外へ向かって伸びながら、ななめ前（約 45〜60°）へ左右交互に枝を出す網になる。曲がりを弱めて外向きに伸ばし、枝は一定の間隔で左右交互に、ななめ前へ出す
+      const pts = [o.clone()], p = o.clone(), dd = d.clone(); let bend = (r() - 0.5) * 0.05, side = r() < 0.5 ? 1 : -1, last = 0;
+      for (let i = 0; i < 24; i++) { bend = Math.max(-0.06, Math.min(0.06, bend + (r() - 0.5) * 0.04)); dd.applyAxisAngle(new THREE.Vector3(0, 1, 0), bend); p.addScaledVector(dd, len / 24); pts.push(p.clone());
+        if (i - last >= 3 && ((depth === 0 && i > 2 && i < 22 && r() < 0.4) || (depth === 1 && i > 4 && r() < 0.18))) { last = i; side = r() < 0.75 ? -side : side; branch(p, dd.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), side * (0.6 + r() * 0.5)), len * (0.35 + r() * 0.3), depth + 1); } }
       // 2026-12-08：「針金の茂み」に見えると言われたので、太さに強弱をつける（元の糸ほど太く、枝ほど細い。太さ 0.5〜1µm の範囲。11回目の採点で「太い木の枝」と言われ、胞子（直径 約 0.7µm）と同じくらいまで細くした）。先は丸く閉じる（本物の糸の先は丸い）
       // 29回目の採点（3人）：基底菌糸がわらの山で、枝分かれの順が読めないと言われた。並びは変えずに、幹ほど太く明るく、枝ほど細く暗くして、太い幹から細い枝が出る順が見えるようにする
       // 31・32回目の採点（3人）：基底菌糸が太い棒のわらの山に見えると言われた。幹・枝・小枝の太さの順はそのままに、全体を 7 割ほどに細くする
@@ -591,7 +593,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       // 胞子の数珠は、まっすぐな棒ではなく、ゆるくしなう（本物の写真の「ゆらぎ形」の鎖）。数珠ごとに傾きとしなりを変える
       // 2026-12-08（7回目の採点）：鎖がまっすぐ縦に並ぶだけと言われた。この仲間の胞子の鎖は、種によって「ゆらぐ鎖」と「らせんに巻く鎖」がある（Bergey's Manual の分け方）ので、半分ほどをらせん（3 巻きほど）にする。枝分かれも増やし、糸の曲がりをおさえて「輪になった針金」に見えないようにする
       // 鎖どうしが重なって団子にならないよう、すでに立てた鎖の根もとから 0.6 以上はなれた所だけに立てる
-      if (depth >= 1 && chains < 7 && p.length() > 1.6 && r() < 0.3 && !chainAt.some((q) => q.distanceTo(p) < 0.6)) { chains++; chainAt.push(p.clone()); const ph = r() * 6.28, lean = (r() - 0.5) * 0.5, spiral = r() < 2;
+      if (depth >= 1 && chains < 7 && perOrig[orig] < 3 && p.length() > 1.6 && r() < 0.3 && !chainAt.some((q) => q.distanceTo(p) < 0.6)) { chains++; perOrig[orig]++; chainAt.push(p.clone()); const ph = r() * 6.28, lean = (r() - 0.5) * 0.5, spiral = r() < 2;
         // 17回目へ：らせんの鎖がはっきりしないと言われた。本物は、地をはう糸から「気中菌糸」がまっすぐ立ち上がり、その先が胞子の鎖になってらせんに巻く。先に白い気中菌糸を立て、その上に、すき間なく連なる胞子 20 個のらせん（2 巻き）を置く
         // 31〜34回目の採点（3人）：胞子の鎖が小さく、見どころにならないと言われた。鎖の胞子を 20 個から 30 個にし（らせんは約 3 巻き）、粒を少し大きくする
         // 40回目の採点（3人）：立ち上がる気中菌糸がまっすぐな固い棒に見えると言われた。根もとから先へ、ゆるく大きくしなるようにする
@@ -613,8 +615,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     };
     // 18回目の採点：地をはう菌糸がまばらで、まっすぐな棒を組んだように見えると言われた。元の糸を 9 本にし、曲がりを強め、枝分かれを増やして、ゆるく曲がった糸が密に広がる網にする
     // 20回目の採点：まん中から放射状に伸びる「星形の交点」が人工的だと言われた。本物は 1 つの胞子から芽を出した糸が伸びながら枝分かれするので、起点を 3 か所（芽を出した胞子）に分け、それぞれから 3 本ずつ向きをばらばらに伸ばし、糸を上下にもわずかに波打たせる
-    for (const [ox, oz, a0] of [[-0.9, -0.4, 0.3], [0.8, -0.6, 2.4], [0.1, 0.9, 4.3]] as const) { const o = new THREE.Vector3(ox, 0, oz); g.add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), spM)).position.copy(o);
-      for (let k = 0; k < 3; k++) { const a = a0 + (k - 1) * 1.6 + (r() - 0.5) * 0.6; branch(o, new THREE.Vector3(Math.cos(a), (r() - 0.5) * 0.1, Math.sin(a)).normalize(), 2.2, 0); } }
+    // 54回目の採点のあと：起点の胞子を少し離し、それぞれから外向きに 2 本ずつ伸ばして、糸どうしが重なる山にならないようにする。胞子の鎖が 1 か所に固まらないよう、起点ごとに 3 本まで
+    for (const [oi, [ox, oz]] of ([[-1.1, -0.5], [1.0, -0.7], [0.1, 1.0]] as const).entries()) { const o = new THREE.Vector3(ox, 0, oz); g.add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), spM)).position.copy(o); const a0 = Math.atan2(oz, ox); orig = oi;
+      for (let k = 0; k < 2; k++) { const a = a0 + (k - 0.5) * 1.5 + (r() - 0.5) * 0.4; branch(o, new THREE.Vector3(Math.cos(a), (r() - 0.5) * 0.06, Math.sin(a)).normalize(), 2.8, 0); } }
     // 31回目の採点（3人）：基底菌糸が宙に浮いたわらの山に見え、地をはう糸と立ち上がる糸の 2 段が分からないと言われた。基底菌糸の下に、ふちのぼやけた土の面をうすく敷き（33回目の採点で黄色い光に見えると言われたので、背景より暗い土の色にする）、地をはう網と、そこから白く立ち上がる気中菌糸を分けて見せる
     { const bb = new THREE.Box3().setFromObject(g), rr0 = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) * 0.5, cv = document.createElement('canvas'); cv.width = cv.height = 128; const cx = cv.getContext('2d');
       if (cx) { const gd = cx.createRadialGradient(64, 64, 0, 64, 64, 64); gd.addColorStop(0, 'rgba(34,28,22,0.95)'); gd.addColorStop(0.75, 'rgba(30,25,20,0.7)'); gd.addColorStop(1, 'rgba(30,25,20,0)'); cx.fillStyle = gd; cx.fillRect(0, 0, 128, 128);
@@ -623,7 +626,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 真横からだと糸が一本の線に重なるので、斜め上から見下ろす
     g.rotation.x = 0.55;
     // 37回目の採点（3人）：カードの中で小さいと言われた。横幅は枠に余裕があるので、少し大きく映す
-    g.userData.zoom = 1.25;
+    g.userData.zoom = 1.4;
   } else if (id === 'root-hair' || id === 'root-mucilage') {
     // 根の一部：根毛は表皮の細胞 1 個からのびた先の丸い管（太さ 13µm）。粘液は根の先（根冠）を包む、ほぼ透明な層
     const R = 1, rootM = physical(0xc9c2a2, { roughness: 0.5 }), hairM = physical(0xd5d0bc, { roughness: 0.35, transmission: 0.4, thickness: 0.1, transparent: true, opacity: 0.8 });
