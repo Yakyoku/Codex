@@ -94,7 +94,7 @@ export class Humanoid {
   update(dt: number): void {
     const sc = this.scale;
     this.pos.y += (this.groundY(this.pos.x, this.pos.z) - this.pos.y) * (1 - Math.exp(-dt * 14));
-    // 足運び：離れすぎた足を、もう一方が接地している時に踏み出す
+    // 足運び：離れすぎた足を、もう一方が接地している時に踏み出す（走りでは、もう一方が着く少し前に踏み切り、両足が浮く瞬間を作る）
     const speed = Math.hypot(this.vel.x, this.vel.z);
     // 大きな体ほど一歩がゆっくり（振り子の周期は脚の長さの平方根に比例する）
     const stT = this.stepTime * Math.sqrt(sc) * (speed > 3.2 * sc ? 0.75 : 1);
@@ -127,7 +127,7 @@ export class Humanoid {
           if (f.t < 0.92) f.pos.y = Math.max(f.pos.y, need);
         }
         if (f.t >= 1) { f.stepping = false; f.pos.copy(f.to); f.planted = 0; this.onStep?.(f.side); }
-      } else if (d > this.stride * sc * (speed > 0.2 ? 0.55 : 0.3) * this.stepBoost && !o.stepping && this.stepHold <= 0 || d > this.stride * sc * 1.6 * this.stepBoost) {
+      } else if (d > this.stride * sc * (speed > 0.2 ? 0.55 : 0.3) * this.stepBoost && (!o.stepping || (speed > 3.4 * sc && o.t > 0.72)) && this.stepHold <= 0 || d > this.stride * sc * 1.6 * this.stepBoost) {
         f.stepping = true; f.t = 0; f.from.copy(f.pos); f.yo = 0;
       }
       maxSpread = Math.max(maxSpread, d);
