@@ -202,6 +202,8 @@ export class Diver {
   private idAct = 0; private idAt = 9; private idEnd = 0; private idT0 = 0; private idPrev: number[] = [0, 0]; private lookS = 0;
   /** 待機の動きの記録（[1＝しゃがむ・2＝見回す, 始まった時の立ち止まり秒]）。測定用 */
   idLog: number[][] = [];
+  /** 走りの重み（歩き＋走りのうち走りの割合、0〜1）。足音を足の着く位相に合わせるのに使う */
+  get runShare() { const t = this.w.walk + this.w.run; return t > 0.01 ? this.w.run / t : 0; }
   private still = 0; gait = 0; private twistS = 0; private turnStepS = 0; private settle = true; private headLeadS = 0;
   initAnimations(clips: THREE.AnimationClip[], model: THREE.Object3D) {
     this.mixer = new THREE.AnimationMixer(model);

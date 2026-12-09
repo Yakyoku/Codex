@@ -712,7 +712,10 @@ async function main() {
     diver.update(dt, speed, input.fire, pitch, turnRate, input.scan, aimTwist);
     diver.footIK(stage.floorHeight, dt);   // 坂で足が床にめり込まない・浮かない（動き④）
     // 足音：足が床に着く瞬間（歩き・走りの1周期に2回）。泳いでいる間は、水をかく音
-    if (!swimming && speed > 0.3) { const g = diver.gait; if (Math.floor(g * 2) !== lastFoot) { lastFoot = Math.floor(g * 2); audio.step(Math.min(1, 0.45 + speed / 4)); } }
+    // 足音（動き㉖、2026-12-09）：かかとが床に着く（足首が下がるのが止まる）のは、歩の位相の 0 と 0.5 ちょうどではなく、
+    //   左足 0.01（歩き）〜0.03（走り）、右足 0.555（歩き）〜0.59（走り）。位相の 0／0.5 で鳴らすと、走りで音が 2〜3 コマ（60fps）早かった。
+    //   歩きと走りの割合で、かかとの着く位相に合わせて鳴らす（位相の輪の上で、左足の着く点から右足の着く点までを 0 とする）。止まりぎわの最後の一歩も小さく鳴らす
+    if (!swimming && speed > 0.02) { const g = diver.gait, rs = diver.runShare, o0 = 0.995 + 0.02 * rs, o1 = 0.54 + 0.035 * rs, f = (g - o0 + 2) % 1 < (o1 - o0 + 2) % 1 ? 0 : 1; if (f !== lastFoot) { lastFoot = f; audio.step(Math.min(1, 0.45 + speed / 4) * (speed > 0.3 ? 1 : 0.5 + speed)); } }
     audio.swim(swimming ? swimVel.length() : 0);
     // カメラ：肩ごしの三人称。対象の紹介中は、ゆっくり対象のほうへ寄る
     dir.set(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
