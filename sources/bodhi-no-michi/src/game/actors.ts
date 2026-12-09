@@ -9,10 +9,35 @@ import type { Joints } from '../models/skeleton';
 
 export const NIO_SCALE = 2.5; // 2m の造形 × 2.5 ＝ 像高 約5m
 
+/**
+ * 指を曲げる：造形に指の骨はないので、手の骨に付いた頂点のうち、指の付け根より先を、手のひら側へ円弧に曲げる（基本姿勢＝T字、手は ±x 向き、手のひらは下）。
+ * angle は指先までに曲がる角度の合計。親指（手の前側の付け根近く）は半分だけ曲げる
+ */
+function curlFingers(g: THREE.BufferGeometry, J: Joints, side: 'L' | 'R', angle: number): void {
+  const P = g.getAttribute('position') as THREE.BufferAttribute, N = g.getAttribute('normal') as THREE.BufferAttribute | undefined;
+  const SI = g.getAttribute('skinIndex') as THREE.BufferAttribute, SW = g.getAttribute('skinWeight') as THREE.BufferAttribute;
+  const bi = side === 'R' ? 12 : 8, sx = side === 'R' ? -1 : 1, wx = J[side === 'R' ? 'handR' : 'handL'][0];
+  let tip = 0, yLo = 9, yHi = -9;
+  for (let i = 0; i < P.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (SI.getComponent(i, k) === bi) w += SW.getComponent(i, k); if (w > 0.5) { tip = Math.max(tip, (P.getX(i) - wx) * sx); yLo = Math.min(yLo, P.getY(i)); yHi = Math.max(yHi, P.getY(i)); } }
+  const knuckle = tip * 0.5, L = tip - knuckle, yc = (yLo + yHi) / 2;
+  for (let i = 0; i < P.count; i++) {
+    let w = 0; for (let k = 0; k < 4; k++) if (SI.getComponent(i, k) === bi) w += SW.getComponent(i, k);
+    if (w < 0.5) continue;
+    const s0 = (P.getX(i) - wx) * sx - knuckle; if (s0 <= 0) continue;
+    const thumb = P.getZ(i) > 0.04 && s0 < L * 0.6;
+    const kk = (thumb ? angle * 0.5 : angle) / L, a = kk * s0, dy = P.getY(i) - yc;
+    const u = knuckle + Math.sin(a) / kk + dy * Math.sin(a), v = yc - (1 - Math.cos(a)) / kk + dy * Math.cos(a);
+    P.setXY(i, wx + u * sx, v);
+    if (N) { const nx = N.getX(i) * sx, ny = N.getY(i); N.setXY(i, (nx * Math.cos(a) + ny * Math.sin(a)) * sx, -nx * Math.sin(a) + ny * Math.cos(a)); }
+  }
+  P.needsUpdate = true; if (N) N.needsUpdate = true;
+}
 export async function createMonk(): Promise<Humanoid & { staff: THREE.Mesh }> {
   // 体・顔・衣は Blender で作った一つの造形（tools/blender/build_monk.py）。関節の位置も造形から読む
   const [body, staff] = await Promise.all([loadMesh('monk-bl'), loadMesh('shakujo')]);
   const J = (body.userData.joints as Joints | undefined) ?? MONK_J;
+  curlFingers(body, J, 'R', 2.9);   // 右手は錫杖を握る
+  curlFingers(body, J, 'L', 0.7);   // 左手は力を抜いて、指が軽く曲がる
   const h = new Humanoid(J, 1) as Humanoid & { staff: THREE.Mesh };
   h.add(body, wcMaterial({ vertexColors: true, bands: [0.36, 0.66], soft: 0.08, dens: [1.3, 0.92, 0.45], mottle: 0.22, grain: 0.08, dry: 0.05, rim: 0.6, noiseScale: 1.4, sway: 1, wind: 0.05, emph: 0.6 }));
   h.staff = new THREE.Mesh(staff, wcMaterial({ vertexColors: true, noiseScale: 1.5, bands: [0.36, 0.66], soft: 0.06, dens: [1.5, 1.0, 0.45], mottle: 0.25, grain: 0.1, dry: 0.08, emph: 1 }));

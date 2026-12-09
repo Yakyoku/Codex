@@ -34,6 +34,8 @@ const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 -
 const angDiff = (a: number, b: number) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 const sm = (t: number) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 
+// 錫杖を握る位置（右手の骨の空間。手首から指先へ 7cm、手のひらの下 4.5cm）
+const GRIP = new THREE.Vector3(-0.07, -0.045, 0.01);
 // ── 蓮の姿勢 ──
 const ARM_PH = 0;
 const P_RUN = (ph: number): Pose => ({ chest: [0.16, Math.sin(ph) * 0.12, 0], head: [-0.08, 0, 0], armL: [Math.sin(ph) * 0.5, 0, -1.25], foreL: [0, -0.5, 0], armR: [0.1, 0.3, 1.05], foreR: [0, 1.2, 0] });
@@ -446,7 +448,7 @@ export class Prologue {
     mk.staff.quaternion.copy(_q).multiply(_q2).multiply(this.staffQ);
     mk.staff.position.set(0, 0, 0);
     // 握る位置を杖の中ほどへ（杖のローカル +y が先端）
-    _v.set(0, this.ps === 'guard' ? 0.1 : 0.25, 0).applyQuaternion(mk.staff.quaternion); mk.staff.position.copy(_v);
+    _v.set(0, this.ps === 'guard' ? 0.1 : 0.25, 0).applyQuaternion(mk.staff.quaternion); mk.staff.position.copy(_v).add(GRIP);   // 手首ではなく、曲げた指が巻く手のひらの中を通す
   }
 
   /** 蓮の一手が届いたか。尊格は傷つかず、金剛杵や腕で受け止める（印可が進む） */
