@@ -124,10 +124,11 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       if (cm0 && bm) { cm0.visible = false; const geo = bm.geometry.attributes.normal ? bm.geometry : bm.geometry.clone(); if (!geo.attributes.normal) geo.computeVertexNormals();
         const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, v = new THREE.Vector3(), n = new THREE.Vector3();
         const L = new THREE.Box3().setFromBufferAttribute(pa).getSize(new THREE.Vector3()).length() * 0.013, seg: number[] = [], step = Math.max(1, Math.floor(pa.count / 1400));
+        // 34回目の採点：繊毛の列が体のねじれにそっていないと言われた。コルポダの繊毛の列は体の長い軸にそって少しねじれて走る（Foissner 1993 の銀染色図）ので、列を長い軸にそってゆるいらせん（端から端で約 80°）にする
         // 31・32回目の採点（3人）：繊毛がまばらな硬いとげに見えると言われた。毛を少し短く、列の幅を広げて密にし、1 本ずつはうすくして、やわらかな毛並みに見せる
         // 12回目の採点：毛が待ち針を均等に刺したように見えると言われた。本物の繊毛は、体を縦に走る列（キネティ）に沿って並ぶ。体の長い軸のまわりを 26 の列に分け、列の上の点だけに、長さを少しずつ変えて生やす
         const bb2 = new THREE.Box3().setFromBufferAttribute(pa), cc = bb2.getCenter(new THREE.Vector3()), sz2 = bb2.getSize(new THREE.Vector3()), axI = sz2.x >= sz2.y && sz2.x >= sz2.z ? 0 : sz2.y >= sz2.z ? 1 : 2, rl = makeRngZ(29);
-        for (let i = 0; i < pa.count; i += Math.max(1, Math.floor(step / 3))) { v.fromBufferAttribute(pa, i); const q = v.clone().sub(cc), a1 = axI === 0 ? Math.atan2(q.z, q.y) : axI === 1 ? Math.atan2(q.x, q.z) : Math.atan2(q.y, q.x), f = ((a1 / (Math.PI * 2)) * 26 % 1 + 1) % 1; if (f > 0.3) continue;
+        for (let i = 0; i < pa.count; i += Math.max(1, Math.floor(step / 3))) { v.fromBufferAttribute(pa, i); const q = v.clone().sub(cc), a1 = axI === 0 ? Math.atan2(q.z, q.y) : axI === 1 ? Math.atan2(q.x, q.z) : Math.atan2(q.y, q.x), tw = (axI === 0 ? q.x : axI === 1 ? q.y : q.z) / (sz2.getComponent(axI) * 0.5), f = (((a1 + tw * 0.7) / (Math.PI * 2)) * 26 % 1 + 1) % 1; if (f > 0.3) continue;
           // 28回目の採点（3人）：毛が同じ向きの待ち針の列に見えると言われた。泳ぐ繊毛は打つ途中で後ろへ倒れ、列ごとに波（メタクロナル波）がずれて伝わる。毛を体の長い軸の後ろ向きへ、列にそって波打つ角度で倒す
           n.fromBufferAttribute(na, i).normalize(); const l = L * (0.7 + rl() * 0.6), ax3 = new THREE.Vector3(axI === 0 ? 1 : 0, axI === 1 ? 1 : 0, axI === 2 ? 1 : 0), along = (axI === 0 ? q.x : axI === 1 ? q.y : q.z) / (sz2.getComponent(axI) * 0.5), tilt = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(along * 9 + a1 * 2));
           n.addScaledVector(ax3, -tilt).normalize(); seg.push(v.x, v.y, v.z, v.x + n.x * l, v.y + n.y * l, v.z + n.z * l); }
