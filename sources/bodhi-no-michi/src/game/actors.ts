@@ -46,9 +46,9 @@ export function paintedFace(h: Humanoid, mat: THREE.ShaderMaterial, eye: [number
     if (blinkIn <= 0 && blinkT < 0) { blinkT = 0; blinkIn = Math.random() < 0.18 ? 0.35 : 2 + Math.random() * 4; }
     let close = 0;
     if (blinkT >= 0) { blinkT += dt; const u = blinkT / 0.16; close = u < 0.45 ? u / 0.45 : Math.max(0, 1 - (u - 0.45) / 0.55); if (u >= 1) blinkT = -1; }
-    shut += ((h.eyesShut ? 1 : 0) - shut) * Math.min(1, dt * 3);
-    smile += ((h.mood === 'smile' ? 1 : 0) - smile) * Math.min(1, dt * 4);
-    stern += ((h.mood === 'stern' ? 1 : 0) - stern) * Math.min(1, dt * 8);
+    shut += ((h.eyesShut ? 1 : 0) - shut) * (1 - Math.exp(-dt * 3));
+    smile += ((h.mood === 'smile' ? 1 : 0) - smile) * (1 - Math.exp(-dt * 4));
+    stern += ((h.mood === 'stern' ? 1 : 0) - stern) * (1 - Math.exp(-dt * 8));
     F.set(Math.max(close, shut, smile * 0.4), smile * 0.005 - stern * 0.004, stern * 0.008, 0);   // ほほえむと目が細くなる
     h.faceState = { close: Math.max(close, shut), mouth: 0, smile, stern };
   };
@@ -359,11 +359,11 @@ function bodhiFace(h: Humanoid, kind: BodhiKind): void {
     const talking = document.body.dataset.speaker === name;
     talkT += dt;
     const want = talking ? Math.max(0, Math.sin(talkT * 13) * 0.6 + Math.sin(talkT * 7.3) * 0.4) : 0;
-    mouth += (want - mouth) * Math.min(1, dt * 22);
+    mouth += (want - mouth) * (1 - Math.exp(-dt * 22));
     mouthIn.scale.y = 0.01 + mouth; lip.position.y = LIP_Y - mouth * 0.005;
     // 表情：ほほえみ（眉が上がり唇の弧が広がる）／厳しい（眉が寄って下がる）
-    smile += ((h.mood === 'smile' ? 1 : 0) - smile) * Math.min(1, dt * 4);
-    stern += ((h.mood === 'stern' ? 1 : 0) - stern) * Math.min(1, dt * 6);
+    smile += ((h.mood === 'smile' ? 1 : 0) - smile) * (1 - Math.exp(-dt * 4));
+    stern += ((h.mood === 'stern' ? 1 : 0) - stern) * (1 - Math.exp(-dt * 6));
     for (const b of brows) {
       const sx = b.userData.sx as number;
       b.position.set(sx * (0.042 - stern * 0.008), 1.863 + smile * 0.006 - stern * 0.006, 0.163);

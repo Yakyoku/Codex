@@ -5,12 +5,12 @@
   "stepPeriod": 0.517,
   "ratio": 1.0,
   "slideMaxCm": 0.74,
-  "slideMeanCm": 0.107,
+  "slideMeanCm": 0.106,
   "accel90": 0.42,
   "stopTo10": 0.32,
   "armVsOppFoot": 0.98,
   "armVsSameFoot": -0.96,
-  "headBobCm": 2.9,
+  "headBobCm": 2.8,
   "heelStrikeDeg": -15.8,
   "toeOffDeg": 27.6
  },
@@ -19,13 +19,13 @@
   "stride": 1.61,
   "stepPeriod": 0.368,
   "ratio": 0.99,
-  "slideMaxCm": 1.35,
-  "slideMeanCm": 0.119,
+  "slideMaxCm": 1.34,
+  "slideMeanCm": 0.122,
   "accel90": 0.42,
   "stopTo10": 0.32,
   "armVsOppFoot": 0.9,
   "armVsSameFoot": -0.97,
-  "headBobCm": 4.8,
+  "headBobCm": 4.4,
   "heelStrikeDeg": -15.8,
   "toeOffDeg": 28.5
  },
@@ -34,58 +34,58 @@
   "framesOver30": 0
  },
  "idle": {
-  "headRangeCm": 0.26,
-  "hipsSwayCm": 6.11,
-  "headYawRangeDeg": 82.8,
+  "headRangeCm": 0.25,
+  "hipsSwayCm": 5.56,
+  "headYawRangeDeg": 38.8,
   "weightShifts": 5
  },
  "dodge": {
   "maxLift": 0.22,
   "anticipationFrames": 4,
-  "preDipCm": 10.4,
-  "landDipCm": 22.5,
-  "landRecoverFrames": 29,
+  "preDipCm": 9.7,
+  "landDipCm": 22.3,
+  "landRecoverFrames": 31,
   "airFrames": 20
  },
  "hurt": {
   "palm": {
-   "hipDropCm": 17.5,
+   "hipDropCm": 17.1,
    "maxLiftCm": 0,
-   "pitchDeg": -26.3,
-   "rollDeg": -5.0,
+   "pitchDeg": -27.0,
+   "rollDeg": -5.1,
    "frames": 37
   },
   "smash": {
-   "hipDropCm": 35.9,
+   "hipDropCm": 35.4,
    "maxLiftCm": 0,
-   "pitchDeg": 46.0,
-   "rollDeg": -6.9,
+   "pitchDeg": 47.1,
+   "rollDeg": -7.1,
    "frames": 47
   },
   "sweepR": {
-   "hipDropCm": 20.2,
+   "hipDropCm": 19.8,
    "maxLiftCm": 0,
-   "pitchDeg": -33.8,
-   "rollDeg": 37.2,
+   "pitchDeg": -36.5,
+   "rollDeg": 37.5,
    "frames": 37
   },
   "stomp": {
-   "hipDropCm": 19.8,
+   "hipDropCm": 19.5,
    "maxLiftCm": 12.0,
-   "pitchDeg": 27.0,
-   "rollDeg": -5.4,
+   "pitchDeg": 28.5,
+   "rollDeg": 3.6,
    "frames": 43
   },
   "palmBack": {
-   "hipDropCm": 17.5,
+   "hipDropCm": 17.1,
    "maxLiftCm": 0,
-   "pitchDeg": 31.9,
-   "rollDeg": -3.6,
+   "pitchDeg": 30.9,
+   "rollDeg": 3.3,
    "frames": 37
   }
  },
  "heights": {
-  "monkHead": 1.5004331903832224,
+  "monkHead": 1.498757163536652,
   "monkScale": 1,
   "stride": 0.5,
   "stepTime": 0.24

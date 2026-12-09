@@ -1,0 +1,115 @@
+{
+ "errs": [],
+ "res": {
+  "10": {
+   "walk": {
+    "distM": 6.8,
+    "steps": 13,
+    "strideM": 0.52,
+    "stanceSlideCm": 1.2,
+    "headRangeCm": 4.2,
+    "nan": false
+   },
+   "run": {
+    "distM": 16.8,
+    "steps": 20,
+    "strideM": 0.84,
+    "stanceSlideCm": 1.1,
+    "headRangeCm": 6.2,
+    "nan": false
+   },
+   "dodge": {
+    "maxLiftCm": 21.2,
+    "durS": 0.6
+   }
+  },
+  "15": {
+   "walk": {
+    "distM": 6.78,
+    "steps": 13,
+    "strideM": 0.52,
+    "stanceSlideCm": 1.7,
+    "headRangeCm": 3.8,
+    "nan": false
+   },
+   "run": {
+    "distM": 16.8,
+    "steps": 20,
+    "strideM": 0.84,
+    "stanceSlideCm": 1.8,
+    "headRangeCm": 5.7,
+    "nan": false
+   },
+   "dodge": {
+    "maxLiftCm": 21.2,
+    "durS": 0.53
+   }
+  },
+  "20": {
+   "walk": {
+    "distM": 6.76,
+    "steps": 14,
+    "strideM": 0.48,
+    "stanceSlideCm": 1.8,
+    "headRangeCm": 3.2,
+    "nan": false
+   },
+   "run": {
+    "distM": 16.8,
+    "steps": 20,
+    "strideM": 0.84,
+    "stanceSlideCm": 2.2,
+    "headRangeCm": 5.3,
+    "nan": false
+   },
+   "dodge": {
+    "maxLiftCm": 21.6,
+    "durS": 0.55
+   }
+  },
+  "30": {
+   "walk": {
+    "distM": 6.75,
+    "steps": 13,
+    "strideM": 0.52,
+    "stanceSlideCm": 1.8,
+    "headRangeCm": 3.6,
+    "nan": false
+   },
+   "run": {
+    "distM": 16.8,
+    "steps": 19,
+    "strideM": 0.88,
+    "stanceSlideCm": 2,
+    "headRangeCm": 5.4,
+    "nan": false
+   },
+   "dodge": {
+    "maxLiftCm": 22,
+    "durS": 0.5
+   }
+  },
+  "60": {
+   "walk": {
+    "distM": 6.73,
+    "steps": 14,
+    "strideM": 0.48,
+    "stanceSlideCm": 2,
+    "headRangeCm": 3,
+    "nan": false
+   },
+   "run": {
+    "distM": 16.8,
+    "steps": 21,
+    "strideM": 0.8,
+    "stanceSlideCm": 2.5,
+    "headRangeCm": 4.5,
+    "nan": false
+   },
+   "dodge": {
+    "maxLiftCm": 22,
+    "durS": 0.48
+   }
+  }
+ }
+}

@@ -13,6 +13,7 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 
 interface Foot { pos: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; t: number; stepping: boolean; side: 1 | -1; planted: number; pitch: number }
 
+const _fp = new THREE.Vector3();
 const sm01 = (t: number): number => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 export class Humanoid {
   rig: Rig;
@@ -70,18 +71,23 @@ export class Humanoid {
 
   update(dt: number): void {
     const sc = this.scale;
-    this.pos.y += (this.groundY(this.pos.x, this.pos.z) - this.pos.y) * Math.min(1, dt * 14);
+    this.pos.y += (this.groundY(this.pos.x, this.pos.z) - this.pos.y) * (1 - Math.exp(-dt * 14));
     // 足運び：離れすぎた足を、もう一方が接地している時に踏み出す
     const speed = Math.hypot(this.vel.x, this.vel.z);
     // 大きな体ほど一歩がゆっくり（振り子の周期は脚の長さの平方根に比例する）
     const stT = this.stepTime * Math.sqrt(sc) * (speed > 3.2 * sc ? 0.75 : 1);
     let maxSpread = 0;
+    // コマが粗いとき（1/30 秒より長い）は、体の位置を補いながら足運びを細かく刻む（踏み出しの判定が遅れて歩幅が伸びないように）
+    const fsub = Math.min(6, Math.ceil(dt / 0.034)), fdt = dt / fsub;
+    _fp.copy(this.pos);
+    for (let s = 0; s < fsub; s++) {
+    if (fsub > 1) this.pos.lerpVectors(this.lastPos, _fp, (s + 1) / fsub);
     for (let i = 0; i < 2; i++) {
       const f = this.feet[i], o = this.feet[1 - i];
       this.home(f, _v);
       const d = Math.hypot(_v.x - f.pos.x, _v.z - f.pos.z);
       if (f.stepping) {
-        f.t = Math.min(1, f.t + dt / stT);
+        f.t = Math.min(1, f.t + fdt / stT);
         f.to.copy(_v);
         const e = f.t * f.t * (3 - 2 * f.t);
         f.pos.lerpVectors(f.from, f.to, e);
@@ -92,6 +98,8 @@ export class Humanoid {
       }
       maxSpread = Math.max(maxSpread, d);
     }
+    }
+    this.pos.copy(_fp);
     // 歩みの位相：踏み出している足の進み具合から（両足が着いている間は保つ）
     { const L = this.feet[0], R = this.feet[1];
       if (L.stepping) this.gait = Math.PI * L.t; else if (R.stepping) this.gait = Math.PI + Math.PI * R.t; }
@@ -105,14 +113,14 @@ export class Humanoid {
     const sub = Math.max(1, Math.ceil(dt / 0.008)), h = dt / sub;
     // 待つあいだの仕草：ばらついた間隔で、重心を左右の足へ移し、ときどき周りを見る
     if (dt < 0.5) {
-      this.fidW += (this.fidget - this.fidW) * Math.min(1, dt * 2);
+      this.fidW += (this.fidget - this.fidW) * (1 - Math.exp(-dt * 2));
       this.fidIn -= dt * (this.fidget > 0 ? 1 : 0);
       if (this.fidIn <= 0) {
         this.fidIn = (2.5 + Math.random() * 6) * this.fidEvery;
         if (++this.fidN % 3 !== 0) this.fidTo = (this.fidTo >= 0 ? -1 : 1) * (0.6 + Math.random() * 0.4);
         else { this.glT = 0; this.glTo = (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.5); }
       }
-      this.fidSide += (this.fidTo * 0.035 * this.fidAmp - this.fidSide) * Math.min(1, dt * 1.8);
+      this.fidSide += (this.fidTo * 0.035 * this.fidAmp - this.fidSide) * (1 - Math.exp(-dt * 1.8));
       this.glT += dt; const gt = this.glT;
       this.glance = this.glTo * this.fidAmp * this.fidW * (gt < 0.6 ? gt / 0.6 * (gt / 0.6) * (3 - 2 * gt / 0.6) : gt < 1.8 ? 1 : Math.max(0, 1 - (gt - 1.8) / 0.7));
     }
@@ -152,8 +160,8 @@ export class Humanoid {
     const drop = Math.max(0, spread - this.hipW * 2.6) * 0.22 + this.hipDrop;
     const fy = (this.feet[0].pos.y + this.feet[1].pos.y) / 2 - this.pos.y;
     const hy = this.seat ? this.seat.seatY : rest[1] - drop + Math.min(0, fy / sc) * 0.5;
-    hips.position.y += (hy - hips.position.y) * Math.min(1, dt * 10);
-    hips.position.z += (rest[2] + this.hipLean - hips.position.z) * Math.min(1, dt * 10);
+    hips.position.y += (hy - hips.position.y) * (1 - Math.exp(-dt * 10));
+    hips.position.z += (rest[2] + this.hipLean - hips.position.z) * (1 - Math.exp(-dt * 10));
     hips.position.x = rest[0] + this.fidSide * this.fidW;
     this.root.updateMatrixWorld(true);
     // 脚のIK（腰かけているときは、与えた向きをそのまま使う）
