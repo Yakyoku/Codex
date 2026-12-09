@@ -326,14 +326,18 @@ async function main() {
   };
   const sayLog: string[] = [];
   // オペレーターの表情（キャラクター⑫）：知らせの中身で似顔絵の顔が変わる（joy：治った・回復した／worry：病のようす・塊に初めて当たった）
+  let sayN = 0;
   const say = (ja: string, dur = 6, voice = true, mood: '' | 'joy' | 'worry' = '') => {
     subs.dataset.mood = mood;
+    // キャラクター（2026-12-09）：区域の始まりの語りと、治った・回復したお祝い（joy）のときは、オペレーターの似顔絵を大きく出す（ふだんは字幕の小さな似顔絵だけで、顔が見えなかった）
+    subs.classList.toggle('big', sayN++ === 0 || mood === 'joy');
     const text = tr(ja);   // 英語のときは字幕だけ訳す（声は日本語のまま＝持ち主の決定 2026-12-03）
     sayLog.push(text); if (sayLog.length > 30) sayLog.shift();
     subs.classList.add('on'); subPages = paginate(text);
     if (subPages.length > 1) { subTx.textContent = subPages[0]; subPageT = pageTime(subPages[0]); subT = Math.max(dur, subPages.reduce((a, p) => a + pageTime(p), 0) + 0.5); subPages.shift(); }
     else { subTx.textContent = text; subT = dur; subPages = []; }
     if (voice) speak(ja, ttsSel.value === 'on' && sim === null);   // 声は日本語の台本で（録音した声と合う）
+    subs.classList.remove('hop'); if (mood) requestAnimationFrame(() => subs.classList.add('hop'));   // 跳ねる・ふるえる動きを、せりふごとに始め直す
   };
   function showCard(id: string, at: THREE.Vector3 | null, replay = false) {
     const e = ATLAS.find((x) => x.id === id); const mode = introSel.value;

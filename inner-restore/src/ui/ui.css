@@ -464,3 +464,14 @@ body { text-wrap: pretty; word-break: auto-phrase; }
 /* 遊びやすさ（2026-12-09）：住人の吹き出しの中で「ほぐ／して」のように言葉の途中で折れていた。行の長さをそろえ、文の切れ目（、。）で折れやすくする */
 #rbub .tx > span { text-wrap: balance; }
 #rbub .nb { white-space: nowrap; }
+/* キャラクター（2026-12-09）：オペレーターの似顔絵を、区域の始まりの語りとお祝いのときだけ大きく（2em → 3.3em）。
+   お祝いは小さく跳ね、心配はふるえる（表情と一緒に、体でも気持ちを見せる） */
+#subs .spk .av { transition:width .35s cubic-bezier(.3,1.4,.5,1), height .35s cubic-bezier(.3,1.4,.5,1); }
+#subs.big .spk .av { width:3.3em; height:3.3em; box-shadow:0 0 0 2px #ffc890aa, 0 0 1em #ffc89055; }
+#subs.hop[data-mood="joy"] .spk .av { animation:avHop .5s ease-out 2; }
+#subs.hop[data-mood="worry"] .spk .av { animation:avShiver .12s linear 5; }
+@keyframes avHop { 40% { translate:0 -.35em; } 70% { translate:0 .05em; } }
+@keyframes avShiver { 25% { translate:-.08em 0; } 75% { translate:.08em 0; } }
+@media (max-height: 520px) { #subs.big .spk .av { width:2.6em; height:2.6em; } }
+@media (prefers-reduced-motion: reduce) { #subs.hop .spk .av { animation:none; } }
+body.calm #subs.hop .spk .av { animation:none; }
