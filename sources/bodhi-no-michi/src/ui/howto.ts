@@ -108,7 +108,7 @@ export function createHowto(root: HTMLElement): { show(): Promise<void>; readonl
       // 師の顔にかからない高さを選ぶ（ふだんは 40%、かかるなら下へずらす。上は合図の場所）
       const W = root.clientWidth, H = root.clientHeight, band = Math.min(W, H) * 0.2 + 30;
       const hit = (top: number) => (faces ?? []).some(f => f.x > W * 0.18 && f.x < W * 0.82 && f.y > top - 24 && f.y < top + band + 24);
-      const tops = [0.4, 0.56, 0.48].map(t => t * H);   // 上は合図の場所なので使わない
+      const tops = (H <= 430 ? [0.36, 0.52, 0.44] : [0.4, 0.56, 0.48]).map(t => t * H);   // 上は合図の場所なので使わない
       const top = tops.find(t => !hit(t)) ?? tops[0];
       jd.style.top = top + 'px';
       jd.className = 'bd-judge is-' + kind; void jd.offsetWidth; jd.classList.add('is-on');
