@@ -5,35 +5,39 @@
   "stepPeriod": 0.517,
   "ratio": 1.0,
   "slideMaxCm": 0.74,
-  "slideMeanCm": 0.11,
+  "slideMeanCm": 0.107,
   "accel90": 0.42,
   "stopTo10": 0.32,
   "armVsOppFoot": 0.98,
   "armVsSameFoot": -0.96,
-  "headBobCm": 3.0
+  "headBobCm": 2.9,
+  "heelStrikeDeg": -15.8,
+  "toeOffDeg": 27.6
  },
  "run": {
   "speed": 4.4,
   "stride": 1.61,
   "stepPeriod": 0.368,
   "ratio": 0.99,
-  "slideMaxCm": 1.36,
-  "slideMeanCm": 0.123,
+  "slideMaxCm": 1.35,
+  "slideMeanCm": 0.119,
   "accel90": 0.42,
   "stopTo10": 0.32,
   "armVsOppFoot": 0.9,
   "armVsSameFoot": -0.97,
-  "headBobCm": 4.7
+  "headBobCm": 4.8,
+  "heelStrikeDeg": -15.8,
+  "toeOffDeg": 28.5
  },
  "turn": {
   "maxDegPerFrame": 13.8,
   "framesOver30": 0
  },
  "idle": {
-  "headRangeCm": 0.24,
-  "hipsSwayCm": 5.7,
-  "headYawRangeDeg": 34.9,
-  "weightShifts": 3
+  "headRangeCm": 0.26,
+  "hipsSwayCm": 6.11,
+  "headYawRangeDeg": 82.8,
+  "weightShifts": 5
  },
  "dodge": {
   "maxLift": 0.22,
@@ -47,41 +51,41 @@
   "palm": {
    "hipDropCm": 17.5,
    "maxLiftCm": 0,
-   "pitchDeg": -27.5,
-   "rollDeg": 3.2,
+   "pitchDeg": -26.3,
+   "rollDeg": -5.0,
    "frames": 37
   },
   "smash": {
    "hipDropCm": 35.9,
    "maxLiftCm": 0,
-   "pitchDeg": 46.1,
-   "rollDeg": -6.3,
+   "pitchDeg": 46.0,
+   "rollDeg": -6.9,
    "frames": 47
   },
   "sweepR": {
    "hipDropCm": 20.2,
    "maxLiftCm": 0,
-   "pitchDeg": -35.2,
+   "pitchDeg": -33.8,
    "rollDeg": 37.2,
    "frames": 37
   },
   "stomp": {
    "hipDropCm": 19.8,
    "maxLiftCm": 12.0,
-   "pitchDeg": 27.1,
-   "rollDeg": -5.3,
+   "pitchDeg": 27.0,
+   "rollDeg": -5.4,
    "frames": 43
   },
   "palmBack": {
    "hipDropCm": 17.5,
    "maxLiftCm": 0,
-   "pitchDeg": 31.4,
-   "rollDeg": -5.1,
+   "pitchDeg": 31.9,
+   "rollDeg": -3.6,
    "frames": 37
   }
  },
  "heights": {
-  "monkHead": 1.4984569664777942,
+  "monkHead": 1.5004331903832224,
   "monkScale": 1,
   "stride": 0.5,
   "stepTime": 0.24

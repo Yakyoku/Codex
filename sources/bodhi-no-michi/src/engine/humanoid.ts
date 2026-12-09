@@ -11,8 +11,9 @@ const LAG: Partial<Record<BoneName, number>> = { hips: 1.1, spine: 1.05, chest: 
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q2 = new THREE.Quaternion();
 const DOWN = new THREE.Vector3(0, -1, 0);
 
-interface Foot { pos: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; t: number; stepping: boolean; side: 1 | -1 }
+interface Foot { pos: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; t: number; stepping: boolean; side: 1 | -1; planted: number; pitch: number }
 
+const sm01 = (t: number): number => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 export class Humanoid {
   rig: Rig;
   root: THREE.Group;
@@ -45,7 +46,7 @@ export class Humanoid {
     shadowMat ??= blotMaterial({ color: 0x55647e, opacity: 0.42, soft: 0.75, edge: 0.5 });
     this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), shadowMat);
     this.shadow.renderOrder = 2;
-    this.feet = [1, -1].map(s => ({ pos: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3(), t: 1, stepping: false, side: s as 1 | -1 }));
+    this.feet = [1, -1].map(s => ({ pos: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3(), t: 1, stepping: false, side: s as 1 | -1, planted: 9, pitch: 0 }));
   }
   add(geo: THREE.BufferGeometry, mat: THREE.ShaderMaterial): THREE.SkinnedMesh { this.mats.push(mat); return this.rig.add(geo, mat); }
   place(x: number, z: number, yaw: number): void {
@@ -84,7 +85,7 @@ export class Humanoid {
         const e = f.t * f.t * (3 - 2 * f.t);
         f.pos.lerpVectors(f.from, f.to, e);
         f.pos.y += Math.sin(Math.PI * f.t) * 0.13 * sc * Math.min(1, 0.4 + speed / (2 * sc));
-        if (f.t >= 1) { f.stepping = false; f.pos.copy(f.to); this.onStep?.(f.side); }
+        if (f.t >= 1) { f.stepping = false; f.pos.copy(f.to); f.planted = 0; this.onStep?.(f.side); }
       } else if (d > this.stride * sc * (speed > 0.2 ? 0.55 : 0.3) && !o.stepping || d > this.stride * sc * 1.6) {
         f.stepping = true; f.t = 0; f.from.copy(f.pos);
       }
@@ -160,7 +161,17 @@ export class Humanoid {
       const L = f.side > 0;
       const thigh = this.rig.bones[L ? 'thighL' : 'thighR'], shin = this.rig.bones[L ? 'shinL' : 'shinR'], foot = this.rig.bones[L ? 'footL' : 'footR'];
       // 目標（足首）を腰のローカルへ
-      _v.set(f.pos.x, f.pos.y + this.footH * sc, f.pos.z);
+      // 足の転がり：着地はかかとから（つま先が上がる）→ 足裏が着く → 体が前へ出るとかかとが上がり → つま先で蹴って離れる
+      { const k = Math.min(1, speed / (1.4 * sc)), vl = speed || 1;
+        let pitch: number;
+        if (f.stepping) { const t = f.t; pitch = k * (0.5 * (1 - sm01(t / 0.35)) + 0.12 * Math.sin(Math.PI * t) - 0.32 * sm01((t - 0.65) / 0.35)); }
+        else {
+          f.planted += dt;
+          const proj = ((f.pos.x - this.pos.x) * this.vel.x + (f.pos.z - this.pos.z) * this.vel.z) / vl;   // 体より前ならプラス
+          pitch = k * (-0.32 * Math.max(0, 1 - f.planted / 0.12) + 0.5 * sm01(-proj / (this.stride * sc * 0.55)));
+        }
+        f.pitch = pitch; }
+      _v.set(f.pos.x, f.pos.y + this.footH * sc + (!f.stepping && f.pitch > 0 ? Math.sin(f.pitch) * 0.12 * sc : 0), f.pos.z);   // かかとが上がるときは、つま先を支点に足首が持ち上がる
       hips.worldToLocal(_v); _v.sub(thigh.position);
       const a = this.thighLen, b = this.shinLen;
       let d = _v.length(); d = Math.min(Math.max(d, Math.abs(a - b) + 0.02), (a + b) * 0.999);
@@ -172,7 +183,7 @@ export class Humanoid {
       shin.quaternion.setFromEuler(_e.set(bend, 0, 0));
       // 足裏は地面に平らに（踏み出し中はつま先を少し下げる）
       _q.copy(hips.quaternion).multiply(thigh.quaternion).multiply(shin.quaternion).invert();
-      _q2.setFromEuler(_e.set(f.stepping ? Math.sin(Math.PI * f.t) * 0.35 : 0, 0, 0));
+      _q2.setFromEuler(_e.set(f.pitch, 0, 0));
       foot.quaternion.copy(_q).multiply(_q2);
       void legMax;
     }

@@ -56,5 +56,12 @@ if 'hurt' in d:
     b = L[-1]['hipY'] if L[-1]['ps'] == 'free' else L[0]['hipY']
     R['hurt'][k] = dict(hipDropCm=round((max(x['hipY'] for x in L[:5]) - min(x['hipY'] for x in L)) * 100, 1), maxLiftCm=round(max(x['lift'] for x in L) * 100, 1),
       pitchDeg=round(math.degrees(max((x['pitch'] for x in L), key=abs)), 1), rollDeg=round(math.degrees(max((x['roll'] for x in L), key=abs)), 1), frames=next((i for i, x in enumerate(L) if x['ps'] != 'hurt'), len(L)))
+for nm in ('walk', 'run'):
+  L = d[nm]
+  if 'pL' not in L[0]: break
+  lands = [L[i]['pL'] for i in range(1, len(L)) if L[i - 1]['stepL'] and not L[i]['stepL']]
+  offs = [L[i]['pL'] for i in range(1, len(L)) if not L[i - 1]['stepL'] and L[i]['stepL']]
+  R[nm]['heelStrikeDeg'] = round(math.degrees(sum(lands) / len(lands)), 1) if lands else None
+  R[nm]['toeOffDeg'] = round(math.degrees(sum(offs) / len(offs)), 1) if offs else None
 R['heights'] = d['heights']
 print(json.dumps(R, ensure_ascii=False, indent=1))

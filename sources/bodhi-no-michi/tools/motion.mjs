@@ -34,7 +34,7 @@ const res = await page.evaluate(() => {
       const steps = []; const prev = mk.onStep; mk.onStep = s => { steps.push(s); prev?.(s); };
       g.mode = 'explore'; g.update(dt, fn(i)); mk.root.updateMatrixWorld(true);
       mk.onStep = prev;
-      L.push({ i, t: i * dt, pos: [mk.pos.x, mk.pos.y, mk.pos.z], vel: [mk.vel.x, mk.vel.z], yaw: mk.yaw, fL: W('footL'), fR: W('footR'), stepL: mk.feet[0].stepping, stepR: mk.feet[1].stepping, hL: W('handL'), hR: W('handR'), head: W('head'), hips: W('hips'), steps, lift: mk.lift, headYaw: (() => { const e = mk.rig.b('head').matrixWorld.elements; return Math.atan2(e[8], e[10]) - mk.yaw; })() });
+      L.push({ i, t: i * dt, pos: [mk.pos.x, mk.pos.y, mk.pos.z], vel: [mk.vel.x, mk.vel.z], yaw: mk.yaw, fL: W('footL'), fR: W('footR'), stepL: mk.feet[0].stepping, stepR: mk.feet[1].stepping, hL: W('handL'), hR: W('handR'), head: W('head'), hips: W('hips'), steps, lift: mk.lift, pL: mk.feet[0].pitch, pR: mk.feet[1].pitch, headYaw: (() => { const e = mk.rig.b('head').matrixWorld.elements; return Math.atan2(e[8], e[10]) - mk.yaw; })() });
     }
     return L;
   };
