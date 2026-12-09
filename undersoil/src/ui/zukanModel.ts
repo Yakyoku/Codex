@@ -457,7 +457,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 47回目の採点（3人）：3人そろって、とげが下の縁だけから出て貼りつけたように見えると言われた。とげ状の突起は進む側の縁に多いが、体の表面のあちこちからも立ち上がる（Khan 2006）。26 本のうち 16 本は進む側に、10 本は輪郭のまわり全体に散らし、上向き（体の厚みの方向）の成分を強めて立体に出す
         // 48回目の採点（3人）：とげがまだ少なく短く、粒が多くて斑点の皿に見えると言われた。粒を半分にへらし、とげを 34 本（進む側 20・まわり 14）にして長さを 1.35 倍にする
         // 53回目の採点（3人）：2人が体の下の灰色の板を描きまちがいと見て、とげは体のまわりの固いとげではなく、すきとおった前の縁から出る細いとげにと言われた。前の縁を体と同じ白っぽい色でうすく透かし（灰色の板に見せない）、とげは前の縁（約 140°）だけから 16 本出す
-        for (let i = 0; i < 16; i++) { const a = (rr() + rr() - 1) * 0.4 * Math.PI, L = ax[long] * (0.09 + rr() * 0.12), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, 0.05 + rr() * 0.8).normalize();
+        // 56回目の採点（3人）：とげが等間隔に「くし」のように並ぶと言われた。本物のとげ状の突起は、前の縁のあちこちから、2〜4 本ずつ寄り集まったり 1 本だけだったりと不ぞろいに出て、長さもまちまち。房の中心を 9 か所えらび（全部で 22 本まで）、そこから本数と長さをばらばらに出す
+        const spA: number[] = [], rq = makeRngZ(19); for (let k = 0; k < 9 && spA.length < 22; k++) { const ca = (rq() * 2 - 1) * 0.5 * Math.PI, n = 1 + Math.floor(rq() * 4); for (let j = 0; j < n && spA.length < 22; j++) spA.push(ca + (rq() - 0.5) * 0.16); }
+        for (let i = 0; i < spA.length; i++) { const a = spA[i] + (rr() + rr() - 1) * 0.0, L = ax[long] * (0.05 + Math.pow(rr(), 0.7) * 0.2), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, 0.05 + rr() * 0.8).normalize();
           // 横向きのとげは、見下ろす角度のせいで縁の外に根元が見えるので、根元を縁の少し内側（0.82 倍）へ寄せる
           const eh = edge(a) * hyal(a) * (Math.abs(Math.sin(a)) > 0.5 ? 0.82 : 1), base = c.clone().addScaledVector(U, Math.cos(a) * eh * (0.94 + rr() * 0.03)).addScaledVector(V, Math.sin(a) * eh * (0.94 + rr() * 0.03));
           // 25回目の採点：とげが同じ太さの細い直線で、針に見えると言われた。本物のとげ状の突起は、根元が太く先へ細くなり、ときどき先が二またに分かれる（Khan 2006 の電顕写真）。根元を太くし、3 本に 1 本ほど、6 割の所から短い枝を出す
