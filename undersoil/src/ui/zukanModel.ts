@@ -108,11 +108,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     }
     // 芽胞（つやのある明るい楕円の粒。まわりに芽胞殻）。33回目の採点で、べん毛が重なって「毛のついた粒」に見えると言われたので、べん毛のない前の端の先に離して置く
     // 38回目の採点（3人）：芽胞が平たい「シール」に見えると言われた。自ら光る色を弱めて丸みの陰とつやを出し、殻を裏側だけの暗い縁にして、位相差顕微鏡で見る「暗い縁どりの中に明るく光る楕円」にする
-    if (bac) { const sp = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0xfbfff2, { roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0x7c8068, emissiveIntensity: 0.7 })); sp.scale.set(0.5, 0.27, 0.27); sp.position.set(L * 0.95 + L * 0.17, 2.3, 0.3); sp.renderOrder = 2; g.add(sp);
+    // 55回目の採点（3人）：芽胞がうすく、カードの大きさでは見えにくいと言われた。位相差顕微鏡では芽胞は「暗い縁どりの中で白く光る」ので、光を強め、まわりの暗い縁を濃くする
+    if (bac) { const sp = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0xfbfff2, { roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0xc8ccb0, emissiveIntensity: 1.1 })); sp.scale.set(0.5, 0.27, 0.27); sp.position.set(L * 0.95 + L * 0.17, 2.3, 0.3); sp.renderOrder = 2; g.add(sp);
       // 34回目の採点（3人）：芽胞だけが宙に浮いて「迷子の卵」に見えると言われた。芽胞は、泳ぐのをやめた細胞（芽胞をつくる細胞＝胞子のう）の中の、やや端寄りにできる。べん毛のない細胞を 1 つ、鎖から離して置き、その中に芽胞を入れて「別の段階」として見せる
       { const mc = new THREE.Mesh(new THREE.CapsuleGeometry(R, L - 2 * R, 8, 20), physical(0xe2d2a2, { roughness: 0.45, transmission: 0.3, thickness: 0.6, transparent: true, opacity: 0.6, clearcoat: 0.4, depthWrite: false })); mc.rotation.z = Math.PI / 2; mc.position.set(L * 0.95, 2.3, 0.3); mc.renderOrder = 4; g.add(mc);
         const mw = new THREE.Mesh(new THREE.CapsuleGeometry(R * 1.035, L - 2 * R, 8, 20), new THREE.MeshBasicMaterial({ color: 0x5a4a2a, transparent: true, opacity: 0.55, side: THREE.BackSide, depthWrite: false })); mw.rotation.z = Math.PI / 2; mw.position.copy(mc.position); g.add(mw); }
-      const coat = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0x3a3020, { roughness: 0.5, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.BackSide })); coat.scale.set(0.57, 0.35, 0.35); coat.position.copy(sp.position); coat.renderOrder = 3; g.add(coat); }
+      const coat = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0x241c10, { roughness: 0.5, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.BackSide })); coat.scale.set(0.58, 0.36, 0.36); coat.position.copy(sp.position); coat.renderOrder = 3; g.add(coat); }
     // 31回目の採点（3人）：細菌が縦長の図鑑の枠で横向きに置かれ、小さく見えると言われた。体の長い軸を枠の縦に近い向き（少しななめ）に立て、枠いっぱいに大きく見せる
     g.rotation.z = Math.PI / 2 - 0.25;
   } else if (id === 'colpoda') {
