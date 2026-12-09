@@ -131,6 +131,7 @@ export async function createAshura(): Promise<Humanoid> {
   h.persona(1.25, 1.2, 1.3, 0.65, 1.7);   // 阿修羅：息が速く、落ち着きなく重心を移す
   h.walkStyle(0.035, 0.18, 0.03, 0.26);   // 阿修羅：弾むように軽く、腕を大きく振る
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.07, dens: [1.45, 1.0, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.7, sway: 1, wind: 0.12, emph: 1 }));
+  paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.158, 0.022], [0.042, 1.905, 0.163, 0.034], 2.2);   // 阿修羅：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
   h.stride = 0.45; h.stepTime = 0.32; h.wide = 0.3; h.hipDrop = 0.02;
   return h;
 }
@@ -191,6 +192,7 @@ export async function createTenno(kind: TennoKind): Promise<Tenno> {
   { const i = (['jikoku', 'zocho', 'komoku', 'tamon'] as const).indexOf(kind); h.persona(0.85 + ((i + 4) % 4) * 0.1, 1.1 + ((i + 4) % 4) * 0.12, [0.9, 1.2, 0.6, 0.8][(i + 4) % 4], [1, 0.8, 1.3, 1.1][(i + 4) % 4], [0.8, 1.35, 0.65, 1.1][(i + 4) % 4]); h.walkStyle(0.022, [0.1, 0.14, 0.06, 0.09][(i + 4) % 4], 0.045, [0.12, 0.16, 0.06, 0.1][(i + 4) % 4]); }   // 四天王：四体で息と仕草をずらす
   h.kind = kind;
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.06, dens: [1.55, 1.03, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.8, sway: 1, wind: 0.15, emph: 1 }));
+  paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.163, 0.022], [0.042, 1.905, 0.168, 0.034], 2.2);   // 四天王：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
   const p = tennoProps(kind);
   if (p.r) { h.propR = p.r; h.rig.b('handR').add(p.r); }
   if (p.l) { h.propL = p.l; h.rig.b('handL').add(p.l); }
@@ -274,6 +276,7 @@ export async function createFudo(): Promise<Fudo> {
   h.persona(0.65, 1.8, 0.35, 2, 0.55);   // 不動：その名のとおりほとんど動かず、深く重い息
   h.walkStyle(0.015, 0.035, 0.07, 0.03);   // 不動：上体を揺らさず、腰で重く踏む
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.06, dens: [1.55, 1.03, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.2, emph: 1 }));
+  paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.163, 0.022], [0.042, 1.905, 0.168, 0.034], 2.2);   // 不動：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
   const p = fudoProps();
   h.propR = p.r; h.rig.b('handR').add(p.r);
   h.propL = p.l; h.rig.b('handL').add(p.l);
@@ -307,6 +310,7 @@ export async function createSenju(): Promise<Humanoid> {
   h.persona(0.8, 0.9, 0.7, 1.2, 1.15);
   h.walkStyle(0.008, 0.03, 0.012, 0.04);   // 千手：すべるように進む
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.08, dens: [1.4, 1.0, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.14, emph: 1 }));
+  paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.158, 0.022], [0.042, 1.905, 0.163, 0.034], 2.2);   // 千手：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
   h.stride = 0.45; h.stepTime = 0.4; h.wide = 0.3; h.hipDrop = 0.02;
   return h;
 }

@@ -27,6 +27,6 @@ console.log(await page.evaluate((actor) => {
     R.n++; if (L < 0.22) { R.dark++; R.xs.push(x); R.zs.push(z); R.col[0] += r; R.col[1] += gg; R.col[2] += b; }
   }
   const out = Object.entries(rows).filter(([, R]) => R.dark > 0).sort((a, b) => +b[0] - +a[0]).map(([y, R]) => `${y} dark ${R.dark}/${R.n} x ${Math.min(...R.xs).toFixed(3)}..${Math.max(...R.xs).toFixed(3)} z ${Math.max(...R.zs).toFixed(3)} col ${R.col.map(c => (c / R.dark).toFixed(2))}`);
-  return `head y ${ymin.toFixed(3)}..${ymax.toFixed(3)} zmax ${zmax.toFixed(3)} verts ${ids.length}\n` + out.join('\n');
+  return `kind ${h.kind} n ${g.nio.length} head y ${ymin.toFixed(3)}..${ymax.toFixed(3)} zmax ${zmax.toFixed(3)} verts ${ids.length}\n` + out.join('\n');
 }, actor));
 await browser.close();
