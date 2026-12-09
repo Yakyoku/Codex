@@ -56,7 +56,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 2026-12-07：灰色で背景にとけていたので、明るい色に。シュードモナスは、出す色素（ピオベルジン）が紫外線で黄緑に光るのにちなみ、かすかに光らせる
     // 32回目の採点（3人）：細胞そのものが緑に見えるが、本物の細胞は無色に近く、黄緑に光るのは外へ出す色素（ピオベルジン）だと言われた。細胞はうすいクリーム色にし、光は体のまわりの黄緑のふち（外へ出た色素の見立て）だけにする
     const cellM = physical(bac ? 0xe2d2a2 : 0xdcdcc4, { roughness: 0.45, transmission: 0.3, thickness: 0.6, transparent: true, opacity: 0.88, clearcoat: 0.4 });
-    const flagM = new THREE.MeshStandardMaterial({ color: 0xd6cfbb, roughness: 0.5 });
+    const flagM = new THREE.MeshStandardMaterial({ color: 0xece4cc, roughness: 0.45, emissive: 0x2a2620 });
     // 2026-12-08（10回目の採点）：枯草菌の鞭毛が短く少ないと言われた。本物は体のまわりから 1 細胞に 10 本前後、体の 2〜3 倍の長さ（5〜10 µm）。毛が多いと 3 つの細胞では絡まって見えるので、2 つつながった姿にして、1 細胞 7 本・体の約 1.5 倍の長さにする。泳ぐときは毛が後ろへなびいて束になるので、どの毛も後ろ向きに傾ける（図鑑の枠に細胞が小さくならないように）
     // 35回目の採点（3人）：2 つの細胞が離れて浮き、鎖に見えないと言われた。分裂したあとの細胞は端どうしがつながっている（しきり＝隔壁で接する）ので、すき間をなくして端を少し重ねる
     const n = bac ? 2 : 1;
@@ -77,7 +77,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       // 24回目の採点：シュードモナスのべん毛が長すぎ、波が機械的にそろいすぎていると言われた。長さを体の 1.2〜1.8 倍にし、毛ごとに波の長さと振れ幅を変える
       // 27回目の採点（3人）：枯草菌のべん毛が片側に固まって 1 つの房に見え、細胞より毛が目立つと言われた。本数を 12 本にして体のまわり全体から出し、後ろへのなびきを弱め、長さを体の 1〜1.3 倍にして細胞が先に目に入るようにする
       // 31・32回目の採点（3人）：芽胞をつくる細胞にべん毛がないため、2 つの細胞が別の生き物に見えると言われた。2 つとも泳ぐ細胞（べん毛 9 本ずつ）にし、芽胞は、細胞から出た後の 1 粒として横に置く
-      const flags = bac ? 9 : 4;
+      // 39回目の採点（3人）：枯草菌のべん毛がからまった細い毛のかたまりで、細胞が隠れ、しかもカードの大きさでは消えると言われた。本数を 7 本に減らし、少し太く明るくする
+      const flags = bac ? 7 : 4;
       for (let f = 0; f < flags; f++) {
         // 枯草菌：体のまわりから数本。シュードモナス・フルオレッセンス：片方の端から 1 本より多い毛が束で出る（Bergey's Manual：polar tuft、>1 本）。17回目の採点で「2 本がねじれているだけ」と言われたので、端の丸みの中のすこしずつずれた点から 4 本、すこし開き、長さもばらばらに
         // 2026-12-08：枯草菌の毛は、等間隔だとムカデの脚に見えると言われたので、生える位置・向き・長さをばらばらにする
@@ -95,7 +96,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           const wl = bac ? 2.6 : 4.0, am = bac ? 0.2 : 0.14; pts.push(o.clone().addScaledVector(d, s * len).add(new THREE.Vector3(0, Math.sin(s * len * wl + ph) * am * Math.min(1, s * 3), Math.cos(s * len * wl + ph) * am * Math.min(1, s * 3)))); }
         // べん毛はなめらかなバネ形に（2026-12-08：9回目の採点で「曲がった棒」に見えると言われたので、波の長さを長さによらず一定（約 2.4）にし、どの毛にも 1 波以上入るようにした。その前は、折れ線に見えると言われたので、点を倍にし、巻きをゆるく大きくした。太さも上げて、小さな画面でも見えるように。2026-12-08：細すぎると言われ 0.035 → 0.05）
         // 32・33回目の採点（3人）：べん毛が太さの一様なロープに見えると言われた。根元から先へ 3 割の太さまで細くし、先細りの糸に見せる
-        { const cv = new THREE.CatmullRomCurve3(pts), tg = new THREE.TubeGeometry(cv, 220, bac ? 0.024 : 0.018, 8), tp = tg.attributes.position as THREE.BufferAttribute, cc = new THREE.Vector3(), w = new THREE.Vector3();
+        { const cv = new THREE.CatmullRomCurve3(pts), tg = new THREE.TubeGeometry(cv, 220, bac ? 0.03 : 0.018, 8), tp = tg.attributes.position as THREE.BufferAttribute, cc = new THREE.Vector3(), w = new THREE.Vector3();
           for (let i = 0; i <= 220; i++) { cv.getPointAt(i / 220, cc); const k = 1 - 0.7 * (i / 220); for (let j = 0; j <= 8; j++) { const id = i * 9 + j; w.fromBufferAttribute(tp, id).sub(cc).multiplyScalar(k).add(cc); tp.setXYZ(id, w.x, w.y, w.z); } }
           tg.computeVertexNormals(); g.add(new THREE.Mesh(tg, flagM)); }
       }
