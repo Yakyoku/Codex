@@ -104,6 +104,10 @@ async function main() {
   const rim = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.9, 48), new THREE.MeshBasicMaterial({ color: 0x0a0c0e, fog: false, side: THREE.DoubleSide })); rim.position.z = -0.42; rim.renderOrder = 90; camera.add(rim);
   const vigMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide });
   const vig = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.64, 48), vigMat); vig.position.z = -0.42; vig.renderOrder = 89; camera.add(vig);
+  // VR 酔い（2026-12-09）：一歩ずつ移動・一定の角度で向きを変えるとき、視界が一瞬で飛ぶ。その瞬間だけ視界を暗くして（まばたき）、0.15 秒で戻す
+  const blinkMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false });
+  const blinkM = new THREE.Mesh(new THREE.CircleGeometry(0.9, 32), blinkMat); blinkM.position.z = -0.41; blinkM.renderOrder = 90; blinkM.visible = false; camera.add(blinkM);
+  let blinkO = 0, blinkN = 0, blinkHold = 0; const blink = () => { blinkO = 0.92; blinkN++; };
 
   // 世界に置くパネル：紹介カード（対象の横）、字幕（視線の少し下に、ゆるやかについてくる）、患者の視界の窓
   const cardP = new Panel(1024, 560, 1.5 * K), subP = new Panel(1024, 300, 1.5 * K), patP = new Panel(640, 360, 1.0 * K);
@@ -300,11 +304,11 @@ async function main() {
       if (calibT > 1.2) { calibT = -1; if (calibN > 5) { autoLift = Math.max(-0.8, Math.min(0.6, 1.25 - calibSum / calibN)); if (($('v-eye') as HTMLSelectElement).value === 'auto') say('目の高さを合わせました（左スティックを押しこむと、もう一度合わせます）', 5); } } }
     // 向き：一定の角度ずつ変える（なめらかに回さない）
     if (turnMode() === 'smooth') { if (Math.abs(turn) > 0.2) rig.rotation.y -= turn * 1.2 * dt; }
-    else { if (Math.abs(turn) > 0.6 && snapReady) { rig.rotation.y -= Math.sign(turn) * THREE.MathUtils.degToRad(Number(turnMode()) || tuning.vr.snapDeg); snapReady = false; } if (Math.abs(turn) < 0.3) snapReady = true; }
+    else { if (Math.abs(turn) > 0.6 && snapReady) { rig.rotation.y -= Math.sign(turn) * THREE.MathUtils.degToRad(Number(turnMode()) || tuning.vr.snapDeg); snapReady = false; blink(); } if (Math.abs(turn) < 0.3) snapReady = true; }
     // 移動：頭の向きを基準に、水平にだけ進む。加速と減速は穏やかに
     camera.getWorldDirection(d); d.y = 0; d.normalize();
     v.set(d.x * my - d.z * mx, 0, d.z * my + d.x * mx);
-    if (moveMode() === 'step' && session) { if (v.length() > 0.7 && stepReady) { rig.position.addScaledVector(v.normalize(), 2.2); stepReady = false; } if (v.length() < 0.3) stepReady = true; vel.set(0, 0, 0); }
+    if (moveMode() === 'step' && session) { if (v.length() > 0.7 && stepReady) { rig.position.addScaledVector(v.normalize(), 2.2); stepReady = false; blink(); } if (v.length() < 0.3) stepReady = true; vel.set(0, 0, 0); }
     else { vel.lerp(v.multiplyScalar(tuning.vr.moveSpeed * K * 1.6), Math.min(1, dt * 4)); rig.position.addScaledVector(vel, dt); }
     // 鼻：流れ（粘液の川）に乗ると運ばれる。拍子は手の道具の光で示す
     if (stage.drift) rig.position.addScaledVector(stage.drift(rig.position), dt);
@@ -340,6 +344,7 @@ async function main() {
     }
     rig.position.y = rigF + alt + eyeLift() * K;
     vigMat.opacity += (Math.min(1, (vel.length() + swimV.length()) / (tuning.vr.moveSpeed * K)) * vigMax() - vigMat.opacity) * Math.min(1, dt * 6);
+    blinkO = Math.max(blinkHold, blinkO - dt / 0.15); blinkMat.opacity = blinkO; blinkM.visible = blinkO > 0.01;
     rig.updateMatrixWorld(true);
     // 浄化：右手の向きの先の床
     let firing = false;
@@ -419,7 +424,7 @@ async function main() {
     renderer.render(stage.scene, camera);
     hud.tick(); W.__irFrames = ((W.__irFrames as number) || 0) + 1;
   });
-  W.__stage = stage; W.__rig = rig; W.__calib = (y: number) => { autoLift = Math.max(-0.8, Math.min(0.6, 1.25 - y)); return autoLift; }; W.__palm = showPalm; W.__say = say; W.__subCanvas = subP.canvas; W.__akCanvas = akP.canvas;
+  W.__stage = stage; W.__rig = rig; W.__blink = () => { blink(); return blinkO; }; W.__blinkO = () => blinkO; W.__blinkN = () => blinkN; W.__blinkHold = (o: number) => { blinkHold = o; };   // 確認用：まばたきの濃さを止める W.__calib = (y: number) => { autoLift = Math.max(-0.8, Math.min(0.6, 1.25 - y)); return autoLift; }; W.__palm = showPalm; W.__say = say; W.__subCanvas = subP.canvas; W.__akCanvas = akP.canvas;
   W.__irReady = { backend: backendLabel, supported };
 }
 main().catch((e) => { errors.push(String(e)); console.error(e); });
