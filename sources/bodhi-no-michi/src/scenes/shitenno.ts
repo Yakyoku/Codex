@@ -110,7 +110,15 @@ export async function buildShitenno(): Promise<ShitennoScene> {
   cloud.geometry.setAttribute('aSeed', new THREE.InstancedBufferAttribute(cs, 4)); cloud.frustumCulled = false; cloud.renderOrder = 5; group.add(cloud);
   // 遠い峰（淡い藍の色面）
   const farMat = wcMaterial({ tint: 0x5d6888, worldAnchor: true, noiseScale: 0.25, flat: 0.7, dens: [1.2, 1.0, 0.85], mottle: 1.0, grain: 0.3, dry: 0.3, line: 0.2, aerial: 0.55 });
-  for (let k = 0; k < 14; k++) { const a = r() * 6.28, rad = 130 + r() * 80, h = 26 + r() * 40; const m = wobble(new THREE.ConeGeometry(30 + r() * 30, h, 9, 4), 4, 0.06); m.translate(Math.cos(a) * rad, h / 2 - 20, Math.sin(a) * rad); group.add(new THREE.Mesh(m, farMat)); }
+  // 輪郭は片寄せた頂・肩の張り出し・小さな欠けで不揃いに（数は増やさない。増やすと騒がしくなった）。並びの乱数は変えない
+  const r3 = rng(2027), farG: THREE.BufferGeometry[] = [];
+  for (let k = 0; k < 14; k++) { const a = r() * 6.28, rad = 130 + r() * 80, h = 26 + r() * 40, w = 30 + r() * 30; const m = wobble(new THREE.ConeGeometry(w, h, 16, 8), 4, 0.06);
+    const pos = m.attributes.position as THREE.BufferAttribute, lean = (r3() - 0.5) * w * 0.8, sh = r3() * 6.28, sd = r3() * 9;
+    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), t = (y + h / 2) / h, ang = Math.atan2(z, x);
+      const shoulder = 1 + 0.35 * Math.max(0, Math.cos(ang - sh)) * Math.sin(Math.PI * t) , notch = 1 + 0.22 * (vnoise(Math.cos(ang) * 2.2 + sd, Math.sin(ang) * 2.2 + t * 3) - 0.5);
+      pos.setXYZ(i, x * shoulder * notch + lean * t * t, y * (1 - 0.08 * (vnoise(Math.cos(ang) * 3 + sd, Math.sin(ang) * 3) - 0.5) * t), z * shoulder * notch); }
+    m.rotateY(-a); m.translate(Math.cos(a) * rad, h / 2 - 20, Math.sin(a) * rad); farG.push(m.index ? m.toNonIndexed() : m); }
+  { const g = mergeGeometries(farG, false)!; g.computeVertexNormals(); group.add(new THREE.Mesh(g, farMat)); }
   // 朝の光の粒（金の小さな染み）
   const motes = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), blotMaterial({ color: 0xf3d79a, opacity: 0.5, soft: 0.8, edge: 0.2, billboard: true }), 40), ms = new Float32Array(160), mp: number[] = [];
   for (let i = 0; i < 40; i++) { mp.push((r() - 0.5) * 36, 1 + r() * 7, (r() - 0.5) * 36, r() * 6.28); ms.set([r(), r(), r(), 0.3], i * 4); }
