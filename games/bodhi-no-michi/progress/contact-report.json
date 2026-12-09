@@ -1,0 +1,42 @@
+{
+ "before": {
+  "wall": {
+   "movedFirst1s": 0.8,
+   "movedTotal": 0.8,
+   "stepsAfterBlocked2s": 0,
+   "handRaiseCm": -0.6,
+   "headBehindHipsCm": 0,
+   "looksUp": false,
+   "contact": 0
+  },
+  "deity": {
+   "movedFirst1s": 0.7,
+   "movedTotal": 0.7,
+   "stepsAfterBlocked2s": 0,
+   "handRaiseCm": -0.3,
+   "headBehindHipsCm": 0,
+   "looksUp": false,
+   "contact": 0
+  }
+ },
+ "after": {
+  "wall": {
+   "movedFirst1s": 0.8,
+   "movedTotal": 0.8,
+   "stepsAfterBlocked2s": 0,
+   "handRaiseCm": 29.5,
+   "headBehindHipsCm": -7.4,
+   "looksUp": false,
+   "contact": 0.69
+  },
+  "deity": {
+   "movedFirst1s": 0.7,
+   "movedTotal": 0.7,
+   "stepsAfterBlocked2s": 0,
+   "handRaiseCm": 39,
+   "headBehindHipsCm": -7.6,
+   "looksUp": true,
+   "contact": 0.69
+  }
+ }
+}

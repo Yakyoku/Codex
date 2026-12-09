@@ -299,7 +299,9 @@ export class Prologue {
   /** 目で追う：試練の間、修行者はいちばん近い師の顔を、師は修行者を見る */
   protected updateGaze(): void {
     const mk = this.monk, t = this.mode === 'trial' ? this.nearestActive() : null;
-    if (t) { t.h.boneWorld('head', this.lookD); mk.look = this.lookD; } else mk.look = null;
+    if (t) { t.h.boneWorld('head', this.lookD); mk.look = this.lookD; }
+    else if (this.touchD && this.contact > 0.3) { this.touchD.h.boneWorld('head', this.lookD); mk.look = this.lookD; }   // 尊格に行き当たったら、その顔を見上げる
+    else mk.look = null;
     mk.boneWorld('head', this.lookM);
     for (const d of this.nio) d.h.look = this.mode === 'trial' && d.active ? this.lookM : null;
   }
@@ -350,6 +352,9 @@ export class Prologue {
         if (speed > 0) face(Math.atan2(wx, wz), 10); else if (tgt && this.mode === 'trial') face(Math.atan2(tgt.h.pos.x - mk.pos.x, tgt.h.pos.z - mk.pos.z), 3);
         this.runPh += dt * speed * 2.3;
         mk.target = speed > 0.3 ? P_RUN(mk.gait + ARM_PH) : MONK_IDLE;   // 腕振りは足の踏み出しに合わせる（右足と左手が同じ向き）
+        // 行き当たったら：体を少し引き、左手を前へかざす（尊格なら、見上げて手を合わせかける）
+        if (this.contact > 0.05) { const c = this.contact, tq = this.touchD ? 1 : 0;
+          mk.target = { ...MONK_IDLE, chest: [0.05 - 0.22 * c, 0, 0], spine: [-0.08 * c, 0, 0], armL: [0.05 - (0.9 + 0.3 * tq) * c, -0.8 + 0.5 * c, -1.05 + 0.55 * c], foreL: [0, -1.75 + (0.9 - 0.5 * tq) * c, 0], handL: [0, 0, 0.55 - 0.3 * c] }; }
         // 待つあいだの手の仕草：ばらついた間隔で、錫杖を持ち直す（少し持ち上げて突き直す）／衣の襟を整える
         let gestStaff = 0;
         if (speed < 0.3 && this.landT > 1) {
@@ -445,10 +450,19 @@ export class Prologue {
     else if (nz > STEP_Z0 - 1) { const px = pathX(nz); nx = Math.min(px + 2.1, Math.max(px - 2.1, nx)); nz = Math.min(STEP_Z1 - 1.5, nz); }
     else { const r = Math.hypot(nx, nz), R = COURT_R - 0.6; if (r > R && !(nz > 0 && Math.abs(nx) < 2.2)) { nx *= R / r; nz *= R / r; } }
     nz = Math.max(GATE_Z + 8.2, nz);
-    for (const d of this.nio) { const dx = nx - d.h.pos.x, dz = nz - d.h.pos.z, dd = Math.hypot(dx, dz), R = 1.9; if (dd < R && dd > 0.001) { nx = d.h.pos.x + (dx / dd) * R; nz = d.h.pos.z + (dz / dd) * R; } }
+    let touch: Deity | null = null;
+    for (const d of this.nio) { const dx = nx - d.h.pos.x, dz = nz - d.h.pos.z, dd = Math.hypot(dx, dz), R = 1.9; if (dd < R && dd > 0.001) { nx = d.h.pos.x + (dx / dd) * R; nz = d.h.pos.z + (dz / dd) * R; touch = d; } }
+    // 行き当たり：進もうとした分のうち、境や尊格に止められた割合。止められた分は速さからも引く（その場で足踏みしない）
+    const want = Math.hypot(mk.vel.x, mk.vel.z) * dt, got = Math.hypot(nx - mk.pos.x, nz - mk.pos.z);
+    const block = this.ps === 'free' && want > 0.5 * dt ? Math.max(0, 1 - got / want) : 0;
+    this.contact = damp(this.contact, block, block > this.contact ? 10 : 4, dt);
+    if (block > 0.2 && dt > 0) mk.vel.set((nx - mk.pos.x) / dt, 0, (nz - mk.pos.z) / dt);
+    if (block > 0.2) this.touchD = touch;
+    else if (this.contact < 0.05) this.touchD = null;
     mk.pos.x = nx; mk.pos.z = nz;
   }
   protected lungeV = 0;
+  protected contact = 0; protected touchD: Deity | null = null;
   protected gestIn = 3; protected gestT = -1; protected gestKind: 'staff' | 'robe' = 'robe';
   protected smileT = -9; protected landT = 9; protected hurtKind: 'flinch' | 'heavy' | 'side' | 'trip' | 'block' = 'flinch';
   protected dodgeCam = 0; protected trunkXZ: number[] | null = null;
