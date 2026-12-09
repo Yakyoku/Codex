@@ -133,7 +133,7 @@ export class MonjuChapter extends Prologue {
   }
 
   /** 幻のあいだは輪で答えを見せない（影を観て選ぶ） */
-  override telegraph(): ReturnType<Prologue['telegraph']> { return this.fake && !this.tut ? null : super.telegraph(); }
+  override telegraph(): ReturnType<Prologue['telegraph']> { return this.fake ? null : super.telegraph(); }
 
   override takeJudges(): ReturnType<Prologue['takeJudges']> { const j = super.takeJudges(); return this.mode === 'cutscene' || this.mode === 'done' ? [] : j; }
 

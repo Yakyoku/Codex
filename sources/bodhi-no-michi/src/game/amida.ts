@@ -20,7 +20,7 @@ export class AmidaChapter extends Prologue {
   protected started = false;
   protected sc!: AmidaScene;
   /** 光の流れ：この構えは打ち込みではない */
-  protected flow: Deity | null = null;
+  protected flow: Deity | null = null; private tutFlow = false;
   protected carry: { t: number; from: THREE.Vector3; to: THREE.Vector3; mid: THREE.Vector3 } | null = null;
   private glowMesh: THREE.Mesh | null = null;
   trust = 0; protected trust0 = 0; trustLog = { flows: 0, trusted: 0, resisted: 0 };
@@ -37,6 +37,8 @@ export class AmidaChapter extends Prologue {
     super.update(rdt, inp);
     if (this.carry) this.updateCarry(rdt);
     if (this.flow && !(this.flow.st === 'windup' || this.flow.st === 'strike') && !this.carry) this.flow = null;
+    // 最初の光の流れは、届く直前で時間を止めて「押さない」ことを教える
+    if (this.flow && !this.carry && !this.tutFlow && this.canTeach() && this.flow.st === 'windup' && this.flow.impactIn <= 0.5) { this.tutFlow = true; this.teachWatch('金の光は打ち込みではなく流れ ― 受けも躱しもせず、身を任せれば運ばれる'); }
     if (this.mode === 'trial' && this.phase === 2 && this.trust - this.trust0 < 2) this.inka = Math.min(this.inka, 0.85);
     this.sc?.glow(this.mode === 'trial' ? Math.min(1, 0.2 + this.trust / GOAL) : 0.4);
     this.updateGlow();

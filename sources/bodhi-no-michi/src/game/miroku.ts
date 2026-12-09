@@ -21,6 +21,7 @@ export class MirokuChapter extends Prologue {
   private started = false;
   private sc!: MirokuScene;
   /** 空の手：この構えは最後の一瞬で止まる */
+  private tutEmpty = false;
   private empty: Deity | null = null; private moved = false; private lastPs = '';
   still = 0; private still0 = 0; stillLog = { empty: 0, still: 0, moved: 0 };
   private get d(): Deity { return this.nio[0]; }
@@ -39,6 +40,7 @@ export class MirokuChapter extends Prologue {
       if (!(e.st === 'windup' || e.st === 'strike')) { this.empty = null; }
       else {
         if (enter && ['guard', 'dodge', 'light', 'heavy'].includes(this.ps)) this.moved = true;   // 構えの前から続いていた動きは数えない
+        if (!this.tutEmpty && this.canTeach() && e.impactIn <= ABORT_AT + 0.25 && e.impactIn > ABORT_AT) { this.tutEmpty = true; this.teachWatch('空の手 ― この構えは最後の一瞬で止まる。何も押さずに見送れば「不動」'); }
         if (e.impactIn <= ABORT_AT) this.settle(e);
       }
     }
@@ -151,7 +153,7 @@ export class MirokuChapter extends Prologue {
 
   override start(): void {
     this.mode = 'explore'; this.phase = 0; this.mind = 1; this.body = 1; this.inka = 0; this.ps = 'free'; this.camInit = false; this.started = false; this.virtue = false;
-    this.still = 0; this.empty = null; this.tutSweep = true;
+    this.still = 0; this.empty = null; this.tutSweep = true; this.tutEmpty = false;
     this.monk.place(0, 10.5, Math.PI); this.camYaw = 0; this.camPitch = 0.16; this.checkpointDone = true;
     this.audio.playChapter('miroku'); this.audio.setPhase(0);
     this.d.h.place(this.d.home.x, this.d.home.z, 0); this.sitDown(true);

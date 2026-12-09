@@ -88,7 +88,7 @@ export class Prologue {
   // 手応え：時間の止め・遅回し・揺れ・判定の文字・墨しぶき
   hitstop = 0; slow = 0; shake = 0; punch = 0; chain = 0; judgeQ: Judge[] = [];
   /** 最初の一回だけ時間を止めて教える */
-  tut: null | 'parry' | 'counter' | 'dodge' | 'bigparry' | 'breathe' = null; tutDodgeSw = false; tutDodgeWv = false; tutBigP = false; tutWhy = ''; tutParry = false; tutCounter = false; tutWave = false; tutFeint = false; tutSweep = false; tutBig = false; tutPincer = false; tutPincerDw = false; protected pincerN = 0; protected lastImpactT = -9; protected lateFrom = 0;
+  tut: null | 'parry' | 'counter' | 'dodge' | 'bigparry' | 'breathe' | 'watch' = null; protected tutT = 0; tutDodgeSw = false; tutDodgeWv = false; tutBigP = false; tutWhy = ''; tutParry = false; tutCounter = false; tutWave = false; tutFeint = false; tutSweep = false; tutBig = false; tutPincer = false; tutPincerDw = false; protected pincerN = 0; protected lastImpactT = -9; protected lateFrom = 0;
   protected burst!: { mesh: THREE.InstancedMesh; mat: THREE.ShaderMaterial; p: Float32Array; seed: Float32Array; n: number }[];
 
   constructor(protected stage: Stage, protected ui: UI, protected audio: GameAudio, protected hooks: PrologueHooks) {
@@ -150,10 +150,12 @@ export class Prologue {
     if (this.bot) inp = this.botInput(inp);
     // 教える一時停止：求める一手が押されるまで、世界の時間を止める
     if (this.tut) {
-      const ok = this.tut === 'parry' || this.tut === 'bigparry' ? (inp.pressed.guard || inp.held.guard) : this.tut === 'dodge' ? inp.pressed.dodge : this.tut === 'breathe' ? (inp.pressed.breathe || inp.held.breathe) : (inp.pressed.light || inp.pressed.heavy);
+      if (this.tut === 'watch') this.tutT -= rdt;   // 「何もしない」を教える止め：押さずに見ているあいだ、時間をかけて読ませる
+      const ok = this.tut === 'watch' ? this.tutT <= 0 : this.tut === 'parry' || this.tut === 'bigparry' ? (inp.pressed.guard || inp.held.guard) : this.tut === 'dodge' ? inp.pressed.dodge : this.tut === 'breathe' ? (inp.pressed.breathe || inp.held.breathe) : (inp.pressed.light || inp.pressed.heavy);
       if (!ok) { this.updateBursts(rdt); if (!this.hooks.vr()) this.updateCamera(rdt, inp); return; }
       if (this.tut === 'parry') this.tutParry = true; else if (this.tut === 'counter') this.tutCounter = true;
       if (this.tut === 'dodge') { this.ps = 'free'; this.pt = 0; }
+      if (this.tut === 'watch') inp = { ...inp, pressed: Object.fromEntries(Object.keys(inp.pressed).map(k => [k, false])) as InputState['pressed'] };
       this.tut = null; this.slow = 0.5;
     }
     if (this.lateFrom && inp.pressed.guard) {
@@ -1002,6 +1004,8 @@ export class Prologue {
   }
 
   /** 教える一時停止を出してよいか（自動操作・修行の難しさでは出さない） */
+  /** 「押さずに見送る」型を教える止め（読み終わるころに自然に動き出す） */
+  protected teachWatch(why: string, secs = 3.2): void { this.tutWhy = why; this.tutT = secs; this.tut = 'watch'; this.ps = 'free'; }
   protected canTeach(): boolean { return !this.bot && !this.tut && this.hooks.difficulty() !== 'ascetic'; }
 
   /** 構えの合図：蓮のまわりに縮む輪（画面上に描く）。k=0→1 で縮み、hot は「今」 */
@@ -1022,6 +1026,7 @@ export class Prologue {
     if (this.tut === 'parry') return { text: '今！', sub: (this.tutWhy ? this.tutWhy + ' ― ' : '輪が重なった ―') + '「受」を押す', action: 'guard', urgent: true };
     if (this.tut === 'counter') return { text: '返す！', sub: '隙ができた ―「攻」を押す', action: 'light', urgent: true };
     if (this.tut === 'dodge') return { text: '躱す！', sub: this.tutWhy + ' ―「躱」を押す', action: 'dodge', urgent: true };
+    if (this.tut === 'watch') return { text: '押さない', sub: this.tutWhy, action: null, urgent: true };
     if (this.tut === 'bigparry') return { text: '今！', sub: '溜めの大技 ― 輪が朱になった。「受」を押す', action: 'guard', urgent: true };
     if (this.mode !== 'trial' || this.busy || this.photo || this.hooks.difficulty() === 'ascetic') return null;
     const mk = this.monk, df = DIFF[this.hooks.difficulty()];
