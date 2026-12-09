@@ -132,6 +132,13 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           // 28回目の採点（3人）：毛が同じ向きの待ち針の列に見えると言われた。泳ぐ繊毛は打つ途中で後ろへ倒れ、列ごとに波（メタクロナル波）がずれて伝わる。毛を体の長い軸の後ろ向きへ、列にそって波打つ角度で倒す
           n.fromBufferAttribute(na, i).normalize(); const l = L * (0.7 + rl() * 0.6), ax3 = new THREE.Vector3(axI === 0 ? 1 : 0, axI === 1 ? 1 : 0, axI === 2 ? 1 : 0), along = (axI === 0 ? q.x : axI === 1 ? q.y : q.z) / (sz2.getComponent(axI) * 0.5), tilt = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(along * 9 + a1 * 2));
           n.addScaledVector(ax3, -tilt).normalize(); seg.push(v.x, v.y, v.z, v.x + n.x * l, v.y + n.y * l, v.z + n.z * l); }
+        // 35回目の採点（3人）：まだまばらなとげに見えると言われた。頂点の上だけでなく、三角形の面の中の点にも毛を生やして密度を約 3 倍にし、短く密な毛並みにする
+        if (geo.index) { const ix = geo.index, rt = makeRngZ(31), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), nA = new THREE.Vector3(), nB = new THREE.Vector3(), nC = new THREE.Vector3(), ax3 = new THREE.Vector3(axI === 0 ? 1 : 0, axI === 1 ? 1 : 0, axI === 2 ? 1 : 0);
+          for (let t = 0; t < ix.count; t += 3) for (let e = 0; e < 2; e++) { let x = rt(), y = rt(); if (x + y > 1) { x = 1 - x; y = 1 - y; } const z = 1 - x - y;
+            A.fromBufferAttribute(pa, ix.getX(t)); B.fromBufferAttribute(pa, ix.getX(t + 1)); C.fromBufferAttribute(pa, ix.getX(t + 2)); v.copy(A).multiplyScalar(x).addScaledVector(B, y).addScaledVector(C, z);
+            const q = v.clone().sub(cc), a1 = axI === 0 ? Math.atan2(q.z, q.y) : axI === 1 ? Math.atan2(q.x, q.z) : Math.atan2(q.y, q.x), along = (axI === 0 ? q.x : axI === 1 ? q.y : q.z) / (sz2.getComponent(axI) * 0.5), f = (((a1 + along * 0.7) / (Math.PI * 2)) * 26 % 1 + 1) % 1; if (f > 0.3) continue;
+            nA.fromBufferAttribute(na, ix.getX(t)); nB.fromBufferAttribute(na, ix.getX(t + 1)); nC.fromBufferAttribute(na, ix.getX(t + 2)); n.copy(nA).multiplyScalar(x).addScaledVector(nB, y).addScaledVector(nC, z).normalize();
+            const l = L * (0.6 + rt() * 0.5), tilt = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(along * 9 + a1 * 2)); n.addScaledVector(ax3, -tilt).normalize(); seg.push(v.x, v.y, v.z, v.x + n.x * l, v.y + n.y * l, v.z + n.z * l); } }
         const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
         const hairs = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xf6eee4, transparent: true, opacity: 0.24, depthWrite: false })); hairs.renderOrder = 10; bm.add(hairs);
         // 33回目の採点（3人）：繊毛が列（キネティ）でなく、まばらなとげに見えると言われた。根元の点を少し大きく明るくして、体を縦に走る点の列を強める
