@@ -63,7 +63,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     for (let k = 0; k < n; k++) {
       const c = new THREE.Mesh(new THREE.CapsuleGeometry(R, L - 2 * R, 8, 20), cellM); c.rotation.z = Math.PI / 2; c.position.x = (k - (n - 1) / 2) * (L - 0.14); g.add(c);
       // 28回目の採点（3人）：シュードモナスがどこにでもいる緑の棒で、この種らしさがないと言われた。名前（fluorescens＝蛍光を出す）のもとの色素ピオベルジンが紫外線で黄緑に光るのにちなみ、体のまわりにうすい黄緑の光のふちをつける（図鑑の見せ方。ふだんの光では光らない。35回目の採点で細胞の膜に見えると言われ、さらにうすく）
-      if (!bac) { const halo = new THREE.Mesh(new THREE.CapsuleGeometry(R * 1.18, L - 2 * R, 8, 20), new THREE.MeshBasicMaterial({ color: 0x9cffb4, transparent: true, opacity: 0.09, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending })); halo.rotation.z = Math.PI / 2; halo.position.copy(c.position); halo.renderOrder = 1; g.add(halo); }
+      // 37回目の採点（3人）：緑の光の輪が、莢膜やぬめりの層に見えてまぎらわしいと言われた。蛍光（ピオベルジン）のほのめかしとして、ごくうすく残す
+      if (!bac) { const halo = new THREE.Mesh(new THREE.CapsuleGeometry(R * 1.18, L - 2 * R, 8, 20), new THREE.MeshBasicMaterial({ color: 0x9cffb4, transparent: true, opacity: 0.04, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending })); halo.rotation.z = Math.PI / 2; halo.position.copy(c.position); halo.renderOrder = 1; g.add(halo); }
       // 30回目の採点（3人）：細菌が平板で、体の中の陰影がないと言われた。細胞の外側に、すこし暗い細胞壁の輪郭（裏側だけ描く殻）をつけて体の丸みを出し、細胞質の中に、リボソームの集まりを思わせる細かな粒を透かして散らす（電顕写真で細胞質が細かくざらついて見えるのにならう）
       { const wall = new THREE.Mesh(new THREE.CapsuleGeometry(R * 1.035, L - 2 * R, 8, 20), new THREE.MeshBasicMaterial({ color: bac ? 0x5a4a2a : 0x3e5a3a, transparent: true, opacity: 0.55, side: THREE.BackSide, depthWrite: false })); wall.rotation.z = Math.PI / 2; wall.position.copy(c.position); wall.renderOrder = 0; g.add(wall);
         const gr = makeRngZ(61 + k), gm = physical(bac ? 0x8a7650 : 0x6a8a5e, { roughness: 0.7, transparent: true, opacity: 0.5, depthWrite: false }), gg = new THREE.SphereGeometry(R * 0.045, 6, 4);
@@ -489,7 +490,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       const c = new THREE.Mesh(cellGeo(len, bend, rz() * 6), m); c.rotation.set(0.35 + rot * 0.4, Math.PI / 2 + rot * 0.6, 0.15); c.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), rot); c.position.set(x, y, (rot - 0.7) * 0.15); g.add(c);
       // 26回目の採点：べん毛がないと言われた。この仲間は体のまわりから 1〜6 本のべん毛を出して泳ぐ（Bergey's Manual：peritrichous）。細胞ごとに細いべん毛を 2 本、体の長さの 0.8〜1.1 倍で（本物はもっと長いが、27回目の採点で毛が体より目立つと言われたので図鑑では短めに）、ゆるく波打たせて出す
       // 31回目の採点（3人）：両端の長い波打つ毛が目立ちすぎると言われた。べん毛は本種にあるが（1〜6 本、体のまわりから）、図鑑では細胞の巻きが主役なので、長さを体の 0.5〜0.75 倍、太さを 7 割にする
-      for (let f = 0; f < 2; f++) { const tz = (f ? 1 : -1) * len * (0.2 + rz() * 0.25), a0 = rz() * 6.28, o = new THREE.Vector3(Math.cos(a0) * 0.1, Math.sin(a0) * 0.1, tz), d = new THREE.Vector3(Math.cos(a0) * 0.8, Math.sin(a0) * 0.8, (f ? 1 : -1) * 0.6).normalize(), fl = len * (0.5 + rz() * 0.25), fp: THREE.Vector3[] = [];
+      // 37回目の採点（3人）：両端から 1 本ずつ出るべん毛は、らせん菌（スピリルム）のように見えると言われた。本属のべん毛は体の横（まわり）から出るので、根元を体のまん中寄りに移し、横向きに出す
+      for (let f = 0; f < 2; f++) { const tz = (f ? 1 : -1) * len * (0.04 + rz() * 0.22), a0 = rz() * 6.28, o = new THREE.Vector3(Math.cos(a0) * 0.1, Math.sin(a0) * 0.1, tz), d = new THREE.Vector3(Math.cos(a0) * 0.9, Math.sin(a0) * 0.9, (f ? 1 : -1) * 0.35).normalize(), fl = len * (0.5 + rz() * 0.25), fp: THREE.Vector3[] = [];
         const s1 = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 0, 1)).normalize(), s2 = new THREE.Vector3().crossVectors(d, s1);
         for (let i = 0; i <= 40; i++) { const u = i / 40, am = 0.035 * Math.min(1, u * 4); fp.push(o.clone().addScaledVector(d, u * fl).addScaledVector(s1, Math.sin(u * fl * 26 + a0) * am).addScaledVector(s2, Math.cos(u * fl * 26 + a0) * am)); }
         c.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fp), 80, 0.008, 6), fM)); } }
