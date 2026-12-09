@@ -1,0 +1,47 @@
+# 「動き」の測定結果（tools/motion.mjs の出力）を数値にまとめる
+import json, math, sys
+d = json.load(open(sys.argv[1] if len(sys.argv) > 1 else '.shots/motion.json'))
+def h(a, b): return math.hypot(a[0]-b[0], a[2]-b[2])
+R = {}
+for key in ['walk', 'run']:
+    L = d[key]
+    sl = []
+    for side, f, st in [('L', 'fL', 'stepL'), ('R', 'fR', 'stepR')]:
+        for a, b in zip(L, L[1:]):
+            if not a[st] and not b[st] and math.hypot(*b['vel']) > 0.05: sl.append(h(a[f], b[f]))
+    lands = {'L': [], 'R': []}
+    for a, b in zip(L, L[1:]):
+        for side, f, st in [('L', 'fL', 'stepL'), ('R', 'fR', 'stepR')]:
+            if a[st] and not b[st]: lands[side].append((b['t'], b[f]))
+    mid = [x for x in L if 1.0 < x['t'] < 3.4]
+    sp = sum(math.hypot(*x['vel']) for x in mid) / len(mid)
+    strides = []; per = []
+    for side in 'LR':
+        ls = [x for x in lands[side] if 1.0 < x[0] < 3.6]
+        for p, q in zip(ls, ls[1:]): strides.append(h(p[1], q[1])); per.append(q[0]-p[0])
+    st = sum(strides)/len(strides) if strides else 0; pe = sum(per)/len(per) if per else 1
+    # 加速：0→90%
+    vmax = max(math.hypot(*x['vel']) for x in L)
+    t90 = next(x['t'] for x in L if math.hypot(*x['vel']) >= 0.9 * vmax)
+    stop_i = next(i for i, x in enumerate(L) if i > 10 and x['t'] > 3.4 and math.hypot(*x['vel']) < 0.9 * vmax) if key == 'walk' else next(i for i, x in enumerate(L) if x['t'] > 3.45 and math.hypot(*x['vel']) < 0.9*vmax)
+    t_stop = next((x['t'] for x in L[stop_i:] if math.hypot(*x['vel']) < 0.1 * vmax), None)
+    # 腕振り：左手の前後（進行方向 -z）と右足の前後の相関
+    ys = [x for x in mid]
+    hz = [-(x['hL'][2]-x['pos'][2]) for x in ys]; fz = [-(x['fR'][2]-x['pos'][2]) for x in ys]; fl = [-(x['fL'][2]-x['pos'][2]) for x in ys]
+    def corr(a, b):
+        ma, mb = sum(a)/len(a), sum(b)/len(b)
+        num = sum((x-ma)*(y-mb) for x, y in zip(a, b)); den = math.sqrt(sum((x-ma)**2 for x in a)*sum((y-mb)**2 for y in b)) or 1
+        return num/den
+    headb = max(x['head'][1] for x in mid) - min(x['head'][1] for x in mid)
+    R[key] = dict(speed=round(sp, 2), stride=round(st, 2), stepPeriod=round(pe, 3), ratio=round(st/pe/sp, 2) if sp else 0, slideMaxCm=round(max(sl)*100, 2) if sl else 0, slideMeanCm=round(sum(sl)/len(sl)*100, 3) if sl else 0, accel90=round(t90, 2), stopTo10=round(t_stop - L[stop_i]['t'], 2) if t_stop else None, armVsOppFoot=round(corr(hz, fz), 2), armVsSameFoot=round(corr(hz, fl), 2), headBobCm=round(headb*100, 1))
+T = d['turn']; dy = []
+for a, b in zip(T, T[1:]):
+    x = b['yaw'] - a['yaw']; x = math.atan2(math.sin(x), math.cos(x)); dy.append(abs(math.degrees(x)))
+R['turn'] = dict(maxDegPerFrame=round(max(dy), 1), framesOver30=sum(1 for x in dy if x > 30))
+I = d['idle']
+hy = [x['head'][1] for x in I]; hx = [x['hips'][0] for x in I]
+R['idle'] = dict(headRangeCm=round((max(hy)-min(hy))*100, 2), hipsSwayCm=round((max(hx)-min(hx))*100, 2))
+D = d['dodge']; lift = [x['lift'] for x in D]
+R['dodge'] = dict(maxLift=round(max(lift), 2), anticipationFrames=next(i for i, x in enumerate(lift) if x > 0.001) - 10)
+R['heights'] = d['heights']
+print(json.dumps(R, ensure_ascii=False, indent=1))

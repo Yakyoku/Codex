@@ -1,0 +1,46 @@
+{
+ "walk": {
+  "speed": 1.76,
+  "stride": 0.91,
+  "stepPeriod": 0.517,
+  "ratio": 1.0,
+  "slideMaxCm": 3.22,
+  "slideMeanCm": 0.32,
+  "accel90": 0.15,
+  "stopTo10": 0.15,
+  "armVsOppFoot": 0.01,
+  "armVsSameFoot": -0.01,
+  "headBobCm": 3.2
+ },
+ "run": {
+  "speed": 4.4,
+  "stride": 1.58,
+  "stepPeriod": 0.368,
+  "ratio": 0.98,
+  "slideMaxCm": 7.37,
+  "slideMeanCm": 3.232,
+  "accel90": 0.15,
+  "stopTo10": 0.15,
+  "armVsOppFoot": 0.08,
+  "armVsSameFoot": -0.07,
+  "headBobCm": 4.8
+ },
+ "turn": {
+  "maxDegPerFrame": 13.8,
+  "framesOver30": 0
+ },
+ "idle": {
+  "headRangeCm": 0.22,
+  "hipsSwayCm": 0.0
+ },
+ "dodge": {
+  "maxLift": 0.2,
+  "anticipationFrames": 1
+ },
+ "heights": {
+  "monkHead": 1.5028196299513727,
+  "monkScale": 1,
+  "stride": 0.5,
+  "stepTime": 0.24
+ }
+}

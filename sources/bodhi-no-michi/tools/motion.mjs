@@ -1,0 +1,55 @@
+// 「動き」の測定：ゲームの更新を 1/60 秒刻みで直接まわし、足・手・頭・向き・速さを毎フレーム記録して数値にする。
+// サーバーは立てない（通信の横取りでビルド結果を配る）。使い方: node tools/motion.mjs [out.json]
+import { createRequire } from 'node:module';
+import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join, extname } from 'node:path';
+const { chromium } = createRequire(import.meta.url)('/opt/node-tools/node_modules/playwright/index.js');
+const out = process.argv[2] ?? '.shots/motion.json';
+const root = new URL('../../../games/bodhi-no-michi/', import.meta.url).pathname;
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.bin': 'application/octet-stream', '.woff2': 'font/woff2' };
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: 320, height: 180 } });
+const errs = [];
+page.on('pageerror', e => errs.push(e.message));
+await page.route('http://game.local/**', route => {
+  let p = new URL(route.request().url()).pathname; if (p.endsWith('/')) p += 'index.html';
+  const f = join(root, p);
+  if (!existsSync(f)) return route.fulfill({ status: 404, body: 'nf' });
+  route.fulfill({ status: 200, contentType: types[extname(f)] || 'application/octet-stream', body: readFileSync(f) });
+});
+await page.goto('http://game.local/?auto=court&ui=0');
+await page.waitForFunction(() => window.__game && window.__game.game.monk && window.__game.game.mode, null, { timeout: 120000 });
+await page.waitForTimeout(3000);
+
+const res = await page.evaluate(() => {
+  const g = window.__game.game, mk = g.monk, V = mk.pos.constructor;
+  const keys = ['light', 'heavy', 'guard', 'dodge', 'breathe', 'pause', 'interact'];
+  const inp = (mx = 0, my = 0, press = {}) => ({ moveX: mx, moveY: my, lookX: 0, lookY: 0, usingTouch: false, held: Object.fromEntries(keys.map(k => [k, !!press[k + 'H']])), pressed: Object.fromEntries(keys.map(k => [k, !!press[k]])) });
+  const dt = 1 / 60, v = new V();
+  const W = n => { mk.boneWorld(n, v); return [v.x, v.y, v.z]; };
+  g.mode = 'explore'; g.ps = 'free'; g.camYaw = 0;
+  const rec = (frames, fn) => {
+    const L = [];
+    for (let i = 0; i < frames; i++) {
+      const steps = []; const prev = mk.onStep; mk.onStep = s => { steps.push(s); prev?.(s); };
+      g.mode = 'explore'; g.update(dt, fn(i));
+      mk.onStep = prev;
+      L.push({ i, t: i * dt, pos: [mk.pos.x, mk.pos.y, mk.pos.z], vel: [mk.vel.x, mk.vel.z], yaw: mk.yaw, fL: W('footL'), fR: W('footR'), stepL: mk.feet[0].stepping, stepR: mk.feet[1].stepping, hL: W('handL'), hR: W('handR'), head: W('head'), hips: W('hips'), steps, lift: mk.lift });
+    }
+    return L;
+  };
+  const place = () => { g.mode = 'explore'; mk.place(0, 6, Math.PI); mk.vel.set(0, 0, 0); g.ps = 'free'; g.pt = 0; g.camYaw = 0; for (let i = 0; i < 60; i++) { g.mode = 'explore'; g.update(dt, inp()); } };
+  const out = {};
+  place(); out.idle = rec(60 * 12, () => inp());
+  place(); out.walk = rec(60 * 5, i => inp(0, i < 240 ? 0.4 : 0));
+  place(); out.run = rec(60 * 5, i => inp(0, i < 210 ? 1 : 0));
+  place(); out.turn = rec(60 * 4, i => inp(i < 90 ? 0 : i < 150 ? 1 : 0, i < 90 ? 1 : i < 150 ? 0 : -1));
+  place(); out.dodge = rec(60 * 2, i => inp(0, 0, { dodge: i === 10 }));
+  out.dbg = { mode: g.mode, ps: g.ps, tut: g.tut, cine: g.cineWalk, botDir: !!g.botDir, bot: g.bot };
+  out.heights = { monkHead: W('head')[1] - mk.pos.y, monkScale: mk.scale, stride: mk.stride, stepTime: mk.stepTime };
+  return out;
+});
+mkdirSync('.shots', { recursive: true });
+writeFileSync(out, JSON.stringify(res));
+console.log('saved', out, errs.length ? 'ERR ' + errs.join(' | ') : '');
+await browser.close();
