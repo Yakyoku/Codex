@@ -510,25 +510,27 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         c.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fp), 80, 0.008, 6), fM)); } }
   } else if (id === 'streptomyces') {
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
-    const hy = physical(0xc4ac78, { roughness: 0.45, transmission: 0.1, thickness: 0.2 }), spM = physical(0xa597c4, { roughness: 0.5 }); const spGeo = new THREE.SphereGeometry(0.062, 12, 10), spMs = [0xd4cce4, 0xbcb0d4, 0xa597c4, 0x8e80b0, 0x7a6c9c].map((c) => physical(c, { roughness: 0.4, clearcoat: 0.6 })); const r = makeRngZ(23), r2 = makeRngZ(91);
+    const hy = physical(0xa89670, { roughness: 0.55, transmission: 0.1, thickness: 0.2 }), spM = physical(0xa597c4, { roughness: 0.5 }); const spGeo = new THREE.SphereGeometry(0.062, 12, 10), spMs = [0xd4cce4, 0xbcb0d4, 0xa597c4, 0x8e80b0, 0x7a6c9c].map((c) => physical(c, { roughness: 0.4, clearcoat: 0.6 })); const r = makeRngZ(23), r2 = makeRngZ(91);
     // 25回目の採点：地をはう基底菌糸と、立ち上がる気中菌糸が同じ色で 2 段の作りが読めないと言われた。基底菌糸は土になじむ黄土がかった色に、気中菌糸は白くかすかに光らせる（本物のコロニーも、気中菌糸が出ると表面が白い粉をふいたように見える）
     const hyA = physical(0xfffcf4, { roughness: 0.3, emissive: 0x4a463c }), hy1 = physical(0x8c7a56, { roughness: 0.55 }), hy2 = physical(0x5e5038, { roughness: 0.6, transparent: true, opacity: 0.45, depthWrite: false });
     // 14回目の採点：胞子の鎖が団子のようにからまると言われたので、鎖は 7 本までにし、1 本ずつのゆるいらせん（胞子 14 個）として読めるようにする
     // 37回目の採点（3人）：地をはう糸がからまった山で、カードの大きさでは読めず、まっすぐな数珠の鎖がらせんにまじって見えると言われた。いちばん細い枝の糸を暗くうすくして奥へ下げ、短い白い気中菌糸を半分に減らし、胞子の鎖はすべてらせんにする（1 つの種を見せるので、鎖の形をそろえる）
-    let chains = 0;
+    let chains = 0; const chainAt: THREE.Vector3[] = [];
+    // 39回目の採点（3人）：地をはう糸が太くまっすぐな「わらの山」に見えると言われた。本物の基底菌糸は細く、ゆるく曲がりながら枝分かれする。糸を約 7 割の細さにし、曲がりを大きく、色を明るいわら色から落ち着いた色にする
     const branch = (o: THREE.Vector3, d: THREE.Vector3, len: number, depth: number) => {
       // 本物の糸はぎざぎざに折れず、ゆるく弧を描く。向きではなく「曲がり具合」を少しずつ変えて、なめらかな曲線にする
       const pts = [o.clone()], p = o.clone(), dd = d.clone(); let bend = (r() - 0.5) * 0.06;
-      for (let i = 0; i < 24; i++) { bend = Math.max(-0.06, Math.min(0.06, bend + (r() - 0.5) * 0.035)); dd.applyAxisAngle(new THREE.Vector3(0, 1, 0), bend); p.addScaledVector(dd, len / 24); pts.push(p.clone()); if (depth < 2 && i > 4 && i % 2 === 0 && r() < (depth === 0 ? 0.42 : 0.3)) branch(p, dd.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (r() < 0.5 ? 1 : -1) * 1.2), len * 0.55, depth + 1); }
+      for (let i = 0; i < 24; i++) { bend = Math.max(-0.1, Math.min(0.1, bend + (r() - 0.5) * 0.05)); dd.applyAxisAngle(new THREE.Vector3(0, 1, 0), bend); p.addScaledVector(dd, len / 24); pts.push(p.clone()); if (depth < 2 && i > 4 && i % 2 === 0 && r() < (depth === 0 ? 0.42 : 0.3)) branch(p, dd.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (r() < 0.5 ? 1 : -1) * 1.2), len * 0.55, depth + 1); }
       // 2026-12-08：「針金の茂み」に見えると言われたので、太さに強弱をつける（元の糸ほど太く、枝ほど細い。太さ 0.5〜1µm の範囲。11回目の採点で「太い木の枝」と言われ、胞子（直径 約 0.7µm）と同じくらいまで細くした）。先は丸く閉じる（本物の糸の先は丸い）
       // 29回目の採点（3人）：基底菌糸がわらの山で、枝分かれの順が読めないと言われた。並びは変えずに、幹ほど太く明るく、枝ほど細く暗くして、太い幹から細い枝が出る順が見えるようにする
       // 31・32回目の採点（3人）：基底菌糸が太い棒のわらの山に見えると言われた。幹・枝・小枝の太さの順はそのままに、全体を 7 割ほどに細くする
-      const rad = [0.046, 0.03, 0.02][depth] ?? 0.02, hm = depth === 0 ? hy : depth === 1 ? hy1 : hy2;
+      const rad = [0.032, 0.024, 0.017][depth] ?? 0.017, hm = depth === 0 ? hy : depth === 1 ? hy1 : hy2;
       g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 72, rad, 10), hm));
       { const tip = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 10), hm); tip.position.copy(p); g.add(tip); }
       // 胞子の数珠は、まっすぐな棒ではなく、ゆるくしなう（本物の写真の「ゆらぎ形」の鎖）。数珠ごとに傾きとしなりを変える
       // 2026-12-08（7回目の採点）：鎖がまっすぐ縦に並ぶだけと言われた。この仲間の胞子の鎖は、種によって「ゆらぐ鎖」と「らせんに巻く鎖」がある（Bergey's Manual の分け方）ので、半分ほどをらせん（3 巻きほど）にする。枝分かれも増やし、糸の曲がりをおさえて「輪になった針金」に見えないようにする
-      if (depth >= 1 && chains < 7 && p.length() > 1.6 && r() < 0.3) { chains++; const ph = r() * 6.28, lean = (r() - 0.5) * 0.5, spiral = r() < 2;
+      // 鎖どうしが重なって団子にならないよう、すでに立てた鎖の根もとから 0.6 以上はなれた所だけに立てる
+      if (depth >= 1 && chains < 7 && p.length() > 1.6 && r() < 0.3 && !chainAt.some((q) => q.distanceTo(p) < 0.6)) { chains++; chainAt.push(p.clone()); const ph = r() * 6.28, lean = (r() - 0.5) * 0.5, spiral = r() < 2;
         // 17回目へ：らせんの鎖がはっきりしないと言われた。本物は、地をはう糸から「気中菌糸」がまっすぐ立ち上がり、その先が胞子の鎖になってらせんに巻く。先に白い気中菌糸を立て、その上に、すき間なく連なる胞子 20 個のらせん（2 巻き）を置く
         // 31〜34回目の採点（3人）：胞子の鎖が小さく、見どころにならないと言われた。鎖の胞子を 20 個から 30 個にし（らせんは約 3 巻き）、粒を少し大きくする
         const up: THREE.Vector3[] = [p.clone()]; for (let k = 1; k <= 10; k++) { const f = k / 10; up.push(p.clone().add(new THREE.Vector3(Math.sin(f * 2 + ph) * 0.08 + lean * f * 0.3, f * 1.1, Math.cos(f * 2 + ph) * 0.06))); }
