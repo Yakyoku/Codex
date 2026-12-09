@@ -390,7 +390,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 38回目の採点（3人）：厚い左右対称の「歯」の形と言われた。本物の活動している姿は平たく、進む側が扇のように広く、うしろが細い。進む側ほど幅を広げ（最大 1.22 倍）、うしろを細くし、厚みを 7 割に減らす
         const sm = (() => { const sg = new THREE.SphereGeometry(1, 96, 48), pa = sg.attributes.position as THREE.BufferAttribute, t = new THREE.Vector3();
           for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), th = Math.atan2(z, x), f = 1 + 0.08 * Math.sin(2 * th + 0.7) + 0.05 * Math.sin(3 * th + 1) + 0.035 * Math.sin(5 * th + 2) + 0.025 * Math.sin(7 * th + 4) + 0.16 * Math.exp(-((th / 0.55) ** 2)) + 0.07 * Math.exp(-(((th - 2.3) / 0.3) ** 2)) + 0.06 * Math.exp(-(((th + 2.5) / 0.28) ** 2));
-            t.copy(c).addScaledVector(U, x * ru * f).addScaledVector(V, z * rv * f * (1 + 0.22 * Math.cos(th))).addScaledVector(N, y * ax[thin] * 0.36 * (1 - 0.3 * Math.sqrt(x * x + z * z))); pa.setXYZ(i, t.x, t.y, t.z); }
+            t.copy(c).addScaledVector(U, x * ru * f).addScaledVector(V, z * rv * f * (1 + 0.22 * Math.cos(th))).addScaledVector(N, y * ax[thin] * 0.46 * (1 - 0.3 * Math.sqrt(x * x + z * z)) * (1 + 0.2 * Math.sin(3 * x + 1) * Math.sin(4 * z + 2) + 0.1 * Math.sin(7 * x + 5 * z))); pa.setXYZ(i, t.x, t.y, t.z); }
           sg.computeVertexNormals(); const mm = new THREE.Mesh(sg, bm.material); mm.renderOrder = bm.renderOrder; g.add(mm); mm.updateMatrixWorld(true); return mm; })();
         bm.visible = false;
         // 24回目の採点：真ん中の濃い部分（内質）と外側の透明な部分（外質）の区別がないと言われた。体の内側に、ひとまわり小さい、すこし濃い粒っぽい層を重ねる（本物は、粒の多い内質のまわりを透明な外質が囲む）
@@ -401,7 +401,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const hyal = (a: number) => 1 + 0.3 * Math.pow(Math.max(0, Math.cos(a)), 1.4);
         { const hg = sm.geometry.clone(), hp = hg.attributes.position as THREE.BufferAttribute, w = new THREE.Vector3();
           for (let i = 0; i < hp.count; i++) { w.fromBufferAttribute(hp, i).sub(c); const pu = w.dot(U), pv = w.dot(V), pn = w.dot(N), k = hyal(Math.atan2(pv, pu)); w.copy(c).addScaledVector(U, pu * k).addScaledVector(V, pv * k).addScaledVector(N, pn * (0.55 + 0.45 / k)); hp.setXYZ(i, w.x, w.y, w.z); }
-          hg.computeVertexNormals(); const hm = new THREE.Mesh(hg, physical(0xdcedf8, { roughness: 0.12, clearcoat: 1, sheen: 0.6, emissive: 0x3c5062, transparent: true, opacity: 0.58, depthWrite: false })); hm.renderOrder = 2; g.add(hm); }
+          hg.computeVertexNormals(); const hm = new THREE.Mesh(hg, physical(0xdcedf8, { roughness: 0.12, clearcoat: 1, sheen: 0.6, emissive: 0x1a2630, transparent: true, opacity: 0.5, depthWrite: false })); hm.renderOrder = 2; g.add(hm); }
         // 19回目の採点：下側のとげが体の縁から離れて宙に浮くと言われた。体の頂点から、向きごとの本当の縁までの距離を測り、とげの根元を縁のすぐ内側に埋める
         const vp = sm.geometry.attributes.position as THREE.BufferAttribute, edgePts: [number, number][] = []; { const w = new THREE.Vector3(); for (let i = 0; i < vp.count; i++) { w.fromBufferAttribute(vp, i).applyMatrix4(sm.matrixWorld).sub(c); edgePts.push([Math.atan2(w.dot(V), w.dot(U)), Math.hypot(w.dot(U), w.dot(V))]); } }
         const edge = (a: number) => { let m = 0; for (const [t, d] of edgePts) { let da = Math.abs(t - a); if (da > Math.PI) da = 2 * Math.PI - da; if (da < 0.12 && d > m) m = d; } return m || Math.min(ru, rv); };
@@ -416,9 +416,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 38回目の採点（3人）：とげが下の縁だけの太い氷のかけらに見えると言われた。進む側の縁の約 215° に、細いとげ 30 本を不ぞろいに出す
         // 40回目の採点（3人）：とげが「白いとげ（いばら）」に見えると言われた。色を体の細胞質と同じクリーム色にし、少し透かし、さらに細くする
         // 39回目の採点（3人）：とげが固い「ガラスの針」に見えると言われた。つやを消し、細胞質らしいやわらかな色にする
+        // 43回目の採点（3人）：平たいクラッカーのようで厚みがなく、とげが縁の下からだけ出ると言われた。体の厚みを 1.3 倍にし、見下ろす角度を深くして厚みを見せ、とげを上向き寄りにも出す
         const spM = physical(0xe6dcc0, { roughness: 0.55, sheen: 0.4, emissive: 0x3a3428, transparent: true, opacity: 0.85 }), rr = makeRngZ(17), rf = makeRngZ(18);
         // 31回目の採点（3人）：とげが下と横の縁だけに並ぶ硬い棘に見えると言われた。本物のとげ状の突起は、細く先細りで、体のまわりのあちこちから不ぞろいに出る（進む側にやや多く長い）。32 本を縁の約 280° に散らし、細くする。32回目の採点（3人）で「縁じゅうに刺した針」と言われたので、進む側のすきとおった縁（約 150°）だけから、少ない 16 本の細い先細りにする。36回目の採点（3人）で「小さく体の下に隠れる」と言われたので、20 本にして長さを体の 10〜26% にのばし、不透明な明るい色にして、縁からはっきり突き出す
-        for (let i = 0; i < 30; i++) { const a = (-0.6 + 1.2 * Math.pow((i + rr() * 1.6) / 31.6, 0.9 + 0.2 * rr())) * Math.PI, L = ax[long] * (0.1 + rr() * rr() * 0.16), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.5) * 0.5).normalize();
+        for (let i = 0; i < 30; i++) { const a = (-0.6 + 1.2 * Math.pow((i + rr() * 1.6) / 31.6, 0.9 + 0.2 * rr())) * Math.PI, L = ax[long] * (0.1 + rr() * rr() * 0.16), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.3) * 0.7).normalize();
           const eh = edge(a) * hyal(a), base = c.clone().addScaledVector(U, Math.cos(a) * eh * (0.94 + rr() * 0.03)).addScaledVector(V, Math.sin(a) * eh * (0.94 + rr() * 0.03));
           // 25回目の採点：とげが同じ太さの細い直線で、針に見えると言われた。本物のとげ状の突起は、根元が太く先へ細くなり、ときどき先が二またに分かれる（Khan 2006 の電顕写真）。根元を太くし、3 本に 1 本ほど、6 割の所から短い枝を出す
           // 30回目の採点（3人）：とげが体に「刺さった」ように見えると言われた。本物は縁の膜がそのまま細くのびたもの。根元を縁の内側へ深く埋め、すそが広がって膜から盛り上がり、先へ細くなる形（回転体）にする
@@ -428,7 +429,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
             const tw = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.0045, bl, 8), spM); tw.position.copy(bo).addScaledVector(bd, bl / 2); tw.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), bd); g.add(tw); } }
         const cv = ms.find((m) => m.name === 'acanthamoeba_cv'); if (cv) { cv.material = physical(0xe4f2ff, { roughness: 0.1, transmission: 0.9, thickness: 0.3, clearcoat: 1, emissive: 0x284058, transparent: true, opacity: 0.75, depthTest: false }); cv.renderOrder = 5; } } }
     // 平たい細胞なので、横からだと薄い線にしか見えない。いちばん薄い軸をカメラ（z）に向け、上から見た姿（顕微鏡で見る向き）で見せる
-    { const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); if (sz.y < sz.x && sz.y < sz.z) g.rotation.x = Math.PI / 2 - 0.35; else if (sz.x < sz.z) g.rotation.y = Math.PI / 2 - 0.35; else g.rotation.x = -0.35; }
+    { const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); if (sz.y < sz.x && sz.y < sz.z) g.rotation.x = Math.PI / 2 - 0.55; else if (sz.x < sz.z) g.rotation.y = Math.PI / 2 - 0.55; else g.rotation.x = -0.55; }
     return { group: g, animate: (t) => { for (const m of ms) { const d = m.morphTargetDictionary, inf = m.morphTargetInfluences; if (d && inf && d.flow !== undefined) inf[d.flow] = 0.5 - 0.5 * Math.cos((t / 8) * Math.PI * 2); } } };
   } else if (id === 'acrobeloides') {
     // 28回目の採点（3人）：体が細く暗く、図鑑の大きさで背景に沈むと言われた。明るい色にし、つやを強めて皮の縁が光るようにする（透け具合は、中の咽頭と腸が見える程度に残す。下げすぎると中が見えなくなった）
