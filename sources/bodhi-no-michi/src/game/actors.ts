@@ -57,12 +57,30 @@ export async function createMonk(): Promise<Humanoid & { staff: THREE.Mesh }> {
   // 体・顔・衣は Blender で作った一つの造形（tools/blender/build_monk.py）。関節の位置も造形から読む
   const [body, staff] = await Promise.all([loadMesh('monk-bl'), loadMesh('shakujo')]);
   const J = (body.userData.joints as Joints | undefined) ?? MONK_J;
+  const orig = body.clone();
   curlFingers(body, J, 'R', 2.9);   // 右手は錫杖を握る
   curlFingers(body, J, 'L', 0.7);   // 左手は力を抜いて、指が軽く曲がる
+  // 指の別の形（基本の形との差）：A＝左手を開いて伸ばす（合掌）・右手を強く握り込む（打つ瞬間）、B＝左手を握りこぶしに
+  const shape = (r: number, l: number): THREE.BufferAttribute => {
+    const g = orig.clone(); curlFingers(g, J, 'R', r); curlFingers(g, J, 'L', l);
+    const a = g.getAttribute('position').array as ArrayLike<number>, b = body.getAttribute('position').array as ArrayLike<number>;
+    const d = new Float32Array(b.length); for (let i = 0; i < b.length; i++) d[i] = a[i] - b[i];
+    g.dispose(); return new THREE.BufferAttribute(d, 3);
+  };
+  body.setAttribute('aHandA', shape(3.7, 0.02)); body.setAttribute('aHandB', shape(2.9, 3.9)); orig.dispose();
   const h = new Humanoid(J, 1) as Humanoid & { staff: THREE.Mesh };
   const monkMat = wcMaterial({ vertexColors: true, bands: [0.36, 0.66], soft: 0.08, dens: [1.3, 0.92, 0.45], mottle: 0.22, grain: 0.08, dry: 0.05, rim: 0.6, noiseScale: 1.4, sway: 1, wind: 0.05, emph: 0.6 });
   h.add(body, monkMat);
   paintedFace(h, monkMat, [0.033, 1.588, 0.133, 0.017], [0.031, 1.614, 0.135, 0.03]);   // 目と眉の位置は造形の色から測った
+  monkMat.defines = { ...(monkMat.defines ?? {}), USE_HAND: '' }; monkMat.needsUpdate = true;
+  { // 手の形は h.hand（目標）へなめらかに寄せる。握る・開くは素早く、ゆるめるのはゆっくり
+    const U = monkMat.uniforms.uHand.value as THREE.Vector4, face = h.face;
+    h.face = (dt: number): void => {
+      face?.(dt);
+      const t = h.hand, f = (c: number, g: number) => c + (g - c) * (1 - Math.exp(-dt * (g > c ? 18 : 5)));
+      U.set(f(U.x, t[0]), f(U.y, t[1]), f(U.z, t[2]), Math.sign(J.handL[0]) || 1);
+    };
+  }
   h.staff = new THREE.Mesh(staff, wcMaterial({ vertexColors: true, noiseScale: 1.5, bands: [0.36, 0.66], soft: 0.06, dens: [1.5, 1.0, 0.45], mottle: 0.25, grain: 0.1, dry: 0.08, emph: 1 }));
   h.rig.b('handR').add(h.staff);
   h.stride = 0.5; h.stepTime = 0.24;

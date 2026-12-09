@@ -24,6 +24,8 @@ export class Humanoid {
   target: Pose = {};
   rate = 12;                 // 姿勢を寄せる速さ
   private cur = new Map<BoneName, number[]>(); private vel3 = new Map<BoneName, number[]>(); private breathT = Math.random() * 6;
+  /** 指の形の目標（左手を開く, 左手を握る, 右手を握り込む）0〜1。形を持つ造形だけが使う */
+  hand: [number, number, number] = [0, 0, 0];
   hipDrop = 0; hipLean = 0; private reach = 0; private reachNext = 0;  // 腰の沈みと前傾（姿勢から指定）
   /** 腰かける姿：脚の骨の向きを直接与え（足の IK を止める）、腰の高さを seatY（造形の座標）にする。null で歩く脚に戻る */
   seat: { seatY: number; legs: Partial<Record<'thighL' | 'thighR' | 'shinL' | 'shinR' | 'footL' | 'footR', [number, number, number]>> } | null = null;

@@ -97,6 +97,10 @@ const VERT = /* glsl */`
 uniform float uTime; uniform vec3 uWind;
 uniform vec3 uSwayVec; uniform float uSway; uniform float uWindAmt; uniform float uNoiseScale;
 uniform vec4 uFace; uniform vec4 uFaceEye; uniform vec4 uFaceBrow;
+#ifdef USE_HAND
+// 指の形の切り替え：A は左手を開く・右手を握り込む、B は左手を握る（基本の形からの差）。uHand = (左開く, 左握る, 右握り込む)
+attribute vec3 aHandA; attribute vec3 aHandB; uniform vec4 uHand;
+#endif
 #ifdef USE_VC
 attribute vec4 color;
 #endif
@@ -121,6 +125,10 @@ void main(){
     transformed.y += fb * (uFace.y - uFace.z * inner);
     transformed.x -= sx * fb * uFace.z * 0.6;
   }
+  #ifdef USE_HAND
+    float sideL = step(0.0, position.x * uHand.w);   // w は左手の側の x の符号
+    transformed += aHandA * mix(uHand.z, uHand.x, sideL) + aHandB * (uHand.y * sideL);
+  #endif
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
   #include <skinning_vertex>
@@ -283,7 +291,7 @@ export function wcMaterial(o: WcOpts = {}): THREE.ShaderMaterial {
       uFadeY: { value: new THREE.Vector2(...(o.fadeY ?? [0, 0])) },
       uFlag: { value: new THREE.Vector4(...(o.flag ?? [0, 0, 0, 1])) },
       uSwayVec: { value: new THREE.Vector3() },
-      uFace: { value: new THREE.Vector4() }, uFaceEye: { value: new THREE.Vector4() }, uFaceBrow: { value: new THREE.Vector4() },
+      uFace: { value: new THREE.Vector4() }, uFaceEye: { value: new THREE.Vector4() }, uFaceBrow: { value: new THREE.Vector4() }, uHand: { value: new THREE.Vector4() },
       uSway: { value: o.sway ?? 0 },
       uWindAmt: { value: o.wind ?? 0 },
     },
