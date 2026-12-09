@@ -485,7 +485,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         c.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fp), 80, 0.008, 6), fM)); } }
   } else if (id === 'streptomyces') {
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
-    const hy = physical(0xc4ac78, { roughness: 0.45, transmission: 0.1, thickness: 0.2 }), spM = physical(0xa597c4, { roughness: 0.5 }); const r = makeRngZ(23), r2 = makeRngZ(91);
+    const hy = physical(0xc4ac78, { roughness: 0.45, transmission: 0.1, thickness: 0.2 }), spM = physical(0xa597c4, { roughness: 0.5 }); const spGeo = new THREE.SphereGeometry(0.062, 12, 10), spMs = [0xd4cce4, 0xbcb0d4, 0xa597c4, 0x8e80b0, 0x7a6c9c].map((c) => physical(c, { roughness: 0.4, clearcoat: 0.6 })); const r = makeRngZ(23), r2 = makeRngZ(91);
     // 25回目の採点：地をはう基底菌糸と、立ち上がる気中菌糸が同じ色で 2 段の作りが読めないと言われた。基底菌糸は土になじむ黄土がかった色に、気中菌糸は白くかすかに光らせる（本物のコロニーも、気中菌糸が出ると表面が白い粉をふいたように見える）
     const hyA = physical(0xfffcf4, { roughness: 0.3, emissive: 0x4a463c }), hy1 = physical(0x8c7a56, { roughness: 0.55 }), hy2 = physical(0x6e5f44, { roughness: 0.6, transparent: true, opacity: 0.8 });
     // 14回目の採点：胞子の鎖が団子のようにからまると言われたので、鎖は 7 本までにし、1 本ずつのゆるいらせん（胞子 14 個）として読めるようにする
@@ -507,8 +507,13 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 31〜34回目の採点（3人）：胞子の鎖が小さく、見どころにならないと言われた。鎖の胞子を 20 個から 30 個にし（らせんは約 3 巻き）、粒を少し大きくする
         const up: THREE.Vector3[] = [p.clone()]; for (let k = 1; k <= 10; k++) { const f = k / 10; up.push(p.clone().add(new THREE.Vector3(Math.sin(f * 2 + ph) * 0.08 + lean * f * 0.3, f * 1.1, Math.cos(f * 2 + ph) * 0.06))); }
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(up), 24, 0.03, 8), hyA)); const top = up[10];
-        for (let k = 0; k < 30; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), spM), a = k * 0.62 + ph, rr = 0.2 * Math.min(1, 0.4 + k * 0.2);
-          const off = spiral ? new THREE.Vector3(Math.cos(a) * rr - Math.cos(ph) * 0.2 * 0.4, 0.05 + k * 0.055, Math.sin(a) * rr - Math.sin(ph) * 0.2 * 0.4) : new THREE.Vector3(Math.sin(k * 0.3 + ph) * 0.06, 0.06 + k * 0.115, Math.cos(k * 0.3 + ph) * 0.04);
+        // 36回目の採点（3人）：らせんの鎖が平たい「S の字」に見え、立体のらせんに読めないと言われた。胞子は先の方から順に熟す（先ほど古い）ので、根もとの淡い色から先の濃い灰紫へ色を変え、粒は少し長い楕円にして、らせんの向きにそろえる。これで手前と奥の粒の向きと濃さがちがって見え、巻きが立体に読める
+        // らせんの軸を鎖ごとに少し（約 20°）ちがう向きへ傾け、どの向きから見ても、どれかの鎖の輪が楕円に開いて見えるようにする
+        const tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(ph * 1.7), 0, Math.sin(ph * 1.7)), spiral ? 0.35 : 0);
+        const offAt = (k: number) => { const a = k * 0.6 + ph, rr = 0.24 * Math.min(1, 0.4 + k * 0.2);
+          return (spiral ? new THREE.Vector3(Math.cos(a) * rr - Math.cos(ph) * 0.24 * 0.4, 0.05 + k * 0.05, Math.sin(a) * rr - Math.sin(ph) * 0.24 * 0.4) : new THREE.Vector3(Math.sin(k * 0.3 + ph) * 0.06, 0.06 + k * 0.115, Math.cos(k * 0.3 + ph) * 0.04)).applyQuaternion(tilt); };
+        for (let k = 0; k < 30; k++) { const s = new THREE.Mesh(spGeo, spMs[Math.min(spMs.length - 1, Math.floor((k / 30) * spMs.length))]);
+          const off = offAt(k), tan = offAt(k + 0.5).sub(offAt(k - 0.5)).normalize(); s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan); s.scale.set(1, 1.25, 1);
           s.position.copy(top).add(off); g.add(s); } }
       // 24回目の採点：立ち上がる気中菌糸が少なく、うしろに固まると言われた。本物のコロニーは、胞子をつける前の白い気中菌糸が一面に毛羽立つ。胞子の鎖にならない枝先からも、短い白い気中菌糸をゆるく立ち上げる
       else if (depth >= 1 && r2() < 0.5) { const ph = r2() * 6.28, h = 0.3 + r2() * 0.45, up: THREE.Vector3[] = [p.clone()];
