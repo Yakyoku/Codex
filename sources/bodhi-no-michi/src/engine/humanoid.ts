@@ -73,7 +73,8 @@ export class Humanoid {
     this.pos.y += (this.groundY(this.pos.x, this.pos.z) - this.pos.y) * Math.min(1, dt * 14);
     // 足運び：離れすぎた足を、もう一方が接地している時に踏み出す
     const speed = Math.hypot(this.vel.x, this.vel.z);
-    const stT = this.stepTime * (speed > 3.2 * sc ? 0.75 : 1);
+    // 大きな体ほど一歩がゆっくり（振り子の周期は脚の長さの平方根に比例する）
+    const stT = this.stepTime * Math.sqrt(sc) * (speed > 3.2 * sc ? 0.75 : 1);
     let maxSpread = 0;
     for (let i = 0; i < 2; i++) {
       const f = this.feet[i], o = this.feet[1 - i];
