@@ -323,6 +323,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 45回目の採点（3人）：1つ目と2つ目の樹枝状体が縦一列に並び、1本の菌糸が積んだ細胞を突き抜けて見えると言われた。2つ目を、すき間の菌糸ぞいに横へずれた内側の列の細胞（となりの段）へ移し、嚢状体を反対の端へ移す
         // 44回目の採点（3人）：まだ菌糸が細胞の壁をまっすぐ突き抜けて見えると言われた。2つ目の入口を 1 つ目の幹の延長から大きく横へ離し、反対側からななめに入れる
         // 53回目の採点（3人）：2つ目の樹枝状体が細胞の外へはみ出し、植物の細胞の核が見えないと言われた。本物の樹枝状体は 1 つの皮層細胞の中に収まる。房が広がってよい範囲を細胞の内側へせばめ、核を少し大きく濃くする
+        // 62回目の採点（3人）：2つ目の樹枝状体が、どの菌糸ともつながらず浮いて見えると言われた。本物の樹枝状体は、細胞のすき間を走る菌糸から出た幹が、細胞の壁をくぐって中で枝分かれする（Parniske 2008）。すき間の菌糸から房の根元まで幹をつなぎ、壁をくぐる所にくびれの輪を置く
+        { const s0 = new THREE.Vector3(gx2, cy2 - 0.75, end.z), s1 = new THREE.Vector3(gx2 + 0.12, cy2 - 0.6, end.z), s2 = new THREE.Vector3(gx2 + 0.2, cy2 - 0.45, end.z);
+          g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([s0, s1, s2]), 12, 0.06, 8), hy));
+          const wr = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.03, 8, 20), new THREE.MeshStandardMaterial({ color: 0xb8cf98, roughness: 0.6 })); wr.position.copy(s1); wr.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), s2.clone().sub(s0).normalize()); g.add(wr); }
         arb2(new THREE.Vector3(gx2 + 0.2, cy2 - 0.45, end.z), new THREE.Vector3(1, 0.5, 0).normalize(), 0.85, 0.11, 0); }
       { const merged = mergeGeometries(arbG); if (merged) { const am = new THREE.Mesh(merged, arbM); am.renderOrder = 7; g.add(am); } } }
     g.position.x = -2.2;
