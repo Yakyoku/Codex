@@ -361,7 +361,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     return { group: g, animate: (t) => { for (const m of ms) { const d = m.morphTargetDictionary, inf = m.morphTargetInfluences; if (d && inf && d.flow !== undefined) inf[d.flow] = 0.5 - 0.5 * Math.cos((t / 8) * Math.PI * 2); } } };
   } else if (id === 'acrobeloides') {
     // 28回目の採点（3人）：体が細く暗く、図鑑の大きさで背景に沈むと言われた。明るい色にし、つやを強めて皮の縁が光るようにする（透け具合は、中の咽頭と腸が見える程度に残す。下げすぎると中が見えなくなった）
-    const body = physical(0xf2d8cc, { roughness: 0.28, transmission: 0.5, thickness: 1, transparent: true, opacity: 0.55, clearcoat: 0.7, emissive: 0x1e120e });
+    const body = physical(0xf6e2d6, { roughness: 0.28, transmission: 0.2, thickness: 1, transparent: true, opacity: 0.6, clearcoat: 0.7, emissive: 0x4a3830 });
     // 2026-12-08：頭がどちらか分からないと言われたので、アクロベロイデスの見分けどころの頭の先の突起（唇・プロボラエ）を、体より明るい色で見せる
     const lips = physical(0xfff0e6, { roughness: 0.3, emissive: 0x5a3a30, transparent: true, opacity: 0.95 });
     const gut = physical(0x9a5e48, { roughness: 0.6 }), ph = physical(0xf3e2bf, { roughness: 0.35, emissive: 0x4a3a22, clearcoat: 0.5 });
@@ -411,7 +411,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         mg.setAttribute('position', new THREE.BufferAttribute(arr, 3)); mg.computeVertexNormals();
         mg.applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert()); const pm = new THREE.Mesh(mg, lipM.material); pm.name = 'acrobeloides_probolae'; g.add(pm); wm.push(pm); } }
     // 27回目の採点（3人）：腸の縞が体節に見え、ミミズのようだと言われた（線虫には体節がない）。縞のある腸は、色をうすくして、なめらかな一本の管に見えるようにする
-    for (const m of wm) if (m.name === 'acrobeloides_gut' || m.name === 'acrobeloides_intestine') m.material = physical(0xb07a5e, { roughness: 0.7, transparent: true, opacity: 0.55, depthWrite: false });
+    // 31〜33回目の採点（3人）：体が暗く背景に沈むと言われた。腸の粒を明るい黄土色にし、うすく透かして、体全体を明るく見せる
+    for (const m of wm) if (m.name === 'acrobeloides_gut' || m.name === 'acrobeloides_intestine') m.material = physical(0xd2a07c, { roughness: 0.6, emissive: 0x2a1a10, transparent: true, opacity: 0.45, depthWrite: false });
     const bent = bake(wm), base = bent.map((m) => Float32Array.from((m.geometry.attributes.position as THREE.BufferAttribute).array as Float32Array));
     const wave = (t: number) => { bent.forEach((m, k) => { const pa = m.geometry.attributes.position as THREE.BufferAttribute, b0 = base[k]; for (let i = 0; i < pa.count; i++) pa.setX(i, b0[i * 3] + 2.4 * Math.sin((b0[i * 3 + 2] / 26) * Math.PI * 2 - t * 1.6)); pa.needsUpdate = true; m.geometry.computeVertexNormals(); }); };
     wave(0);
