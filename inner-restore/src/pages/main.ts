@@ -331,8 +331,9 @@ async function main() {
   const sayLog: string[] = [];
   // オペレーターの表情（キャラクター⑫）：知らせの中身で似顔絵の顔が変わる（joy：治った・回復した／worry：病のようす・塊に初めて当たった）
   let sayN = 0;
-  const say = (ja: string, dur = 6, voice = true, mood: '' | 'joy' | 'worry' = '') => {
-    subs.dataset.mood = mood;
+  // 動き⑳：surprise（驚き）を追加し、lv＝2 で強い表情（区域を治しきった喜び・病んだ区域に着いた心配）
+  const say = (ja: string, dur = 6, voice = true, mood: '' | 'joy' | 'worry' | 'surprise' = '', lv = 1) => {
+    subs.dataset.mood = mood; subs.dataset.lv = String(lv);
     // キャラクター（2026-12-09）：区域の始まりの語りと、治った・回復したお祝い（joy）のときは、オペレーターの似顔絵を大きく出す（ふだんは字幕の小さな似顔絵だけで、顔が見えなかった）
     subs.classList.toggle('big', sayN++ === 0 || mood === 'joy');
     const text = tr(ja);   // 英語のときは字幕だけ訳す（声は日本語のまま＝持ち主の決定 2026-12-03）
@@ -879,7 +880,7 @@ async function main() {
   }
   function finish() {
     finished = true; glow = 1.5; audio.resolve(); audio.finale(); stage.health.setAll(1); hideCard(); queue.length = 0;
-    say(M.done, 5, true, 'joy');
+    say(M.done, 5, true, 'joy', 2);
     winT = 0; diver.wave(); setTimeout(() => { if (winT >= 0) diver.cheer(); }, 2600);   // 正面へ回りこんで、こちらへ手を振る（キャラクター④）
     const done = [...new Set([...(loadSave().done ?? []), M.id])]; const next = SZS[si + 1];
     writeSave({ done, zone: next ? next.id : M.id }); checkBadges(); hideQuiz(); parade.release(1);
@@ -896,7 +897,7 @@ async function main() {
         pImg.style.transition = 'filter 6s cubic-bezier(.2,.6,.2,1), transform 9s ease-out';
         pImg.style.filter = smell ? `grayscale(${(1 - m).toFixed(2)})` : `blur(${blur.toFixed(1)}px) brightness(${(0.55 + 0.45 * m).toFixed(2)}) saturate(${(0.45 + 0.55 * m).toFixed(2)})`; pImg.style.transform = 'scale(1)'; if (smell || breathP || comfortP || circP || rhyP || conP) wispM = m;
       }));
-      say(conP ? (last ? LINES.wakeLast : LINES.wakeMid) : rhyP ? (last ? LINES.rhythmLast : LINES.rhythmMid) : circP ? (last ? LINES.circLast : LINES.circMid) : comfortP ? (last ? LINES.comfortLast : LINES.comfortMid) : breathP ? (last ? LINES.breathLast : LINES.breathMid) : smell ? (last ? LINES.smellLast : LINES.smellMid) : last ? LINES.sightLast : LINES.sightMid, 7, true, 'joy');
+      say(conP ? (last ? LINES.wakeLast : LINES.wakeMid) : rhyP ? (last ? LINES.rhythmLast : LINES.rhythmMid) : circP ? (last ? LINES.circLast : LINES.circMid) : comfortP ? (last ? LINES.comfortLast : LINES.comfortMid) : breathP ? (last ? LINES.breathLast : LINES.breathMid) : smell ? (last ? LINES.smellLast : LINES.smellMid) : last ? LINES.sightLast : LINES.sightMid, 7, true, 'joy', last ? 2 : 1);
     }, 4500);
     const finale = last && ZONES[zi].stage === STAGES[STAGES.length - 1].id;   // 最後の器官（脳）を治しきった：灯先生が目を開ける
     let shown = false;
@@ -962,7 +963,7 @@ async function main() {
     for (const id of ['hud', 'patient', 'hint', 'topbtns']) $(id).classList.remove('hide');
     setTimeout(() => { $('hint').style.transition = 'opacity 2s'; $('hint').style.opacity = '0'; }, 20000);   // 操作の案内は、20秒で消える（一時停止の画面でいつでも見られる）
     setKind(input.kind); if (device === 'pc') canvas.requestPointerLock?.();
-    say(stage.start.swimming && M.enter ? M.enter : M.arrive, 10, true, 'worry');
+    say(stage.start.swimming && M.enter ? M.enter : M.arrive, 10, true, 'worry', 2);
     // 遊び始めて少ししたら、この区域で流れる語りの声と、全身マップの模型を、空いている時間に少しずつ取っておく（後で待たない）
     setTimeout(() => { const st = STAGES.find((x) => x.id === ZONES[zi].stage);
       const ls = [M.done, M.plugHit, ...[0, 1, 2].map((n) => M.plugCleared?.(n)), ...ATLAS.filter((e) => e.stage === st?.ja).map((e) => `${e.ja}。${e.intro}`)].filter((x): x is string => typeof x === 'string');
@@ -1032,13 +1033,13 @@ async function main() {
   let plugHelp = false;
   const healAt = (i: number) => { const pl = stage.plugs[i]; if (pl) healfx.play(new THREE.Vector3(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z), pl.p.z), true); };
   stage.setOnPlug((i, kind) => {
-    if (kind === 'hit') { if (!plugHelp) { plugHelp = true; say(M.plugHit, 8, true, 'worry'); } return; }
+    if (kind === 'hit') { if (!plugHelp) { plugHelp = true; say(M.plugHit, 8, true, 'surprise'); } return; }
     if (kind === 'pulse') { shake = Math.max(shake, 0.7); rumble(0.6 * F.rumble, 0.3 * F.rumble, 260); audio.hit();
       if (!ringTold && started) { ringTold = true; store.set('ir.ring', '1'); toast(input.kind === 'touch' ? '光の波が来ます。「上へ」で泳ぐと、よけられます' : `光の波が来ます。${input.kind === 'pad' ? padLabels(input.padBinds.up) : keyLabel(input.binds.up)} で上へ泳ぐと、よけられます`); }   // 操作（2026-12-09）：キーやボタンを入れ替えていても、いまの割り当てを出す
       return; }
     const left = stage.plugs.filter((p) => !p.cleared).length;
     hitStop = 0.16; shake = 1; glow = 1.2; rumble(0.9 * F.rumble, 0.9 * F.rumble, 320); buzz(60); audio.resolve(); purify.burst(); healAt(i); diver.recoil(1);   // 道具がはね上がる反動（動き㉕）
-    say(M.plugCleared(left), 7, true, 'joy'); resident(i, stage.plugs.length - left - 1); diver.wave();
+    say(M.plugCleared(left), 7, true, 'joy', left ? 1 : 2); resident(i, stage.plugs.length - left - 1); diver.wave();
   });
   // 読み上げの台本（AI の声を前もって録る道具が使う）
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }

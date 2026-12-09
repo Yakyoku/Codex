@@ -1,20 +1,22 @@
 // 話し手の似顔絵（キャラクター⑥）。字幕の頭に小さく出す。平たい絵で、まばたき（.eyes）と、話している間の口の動き（.mouth）を CSS で付ける。
 //   オペレーター：灯先生と同じ研究室の医師（Docs/GDD.md）。名前・性別は物語で決めていないので、短い髪・白衣・ヘッドセットで「研究室の医師」と分かる姿にする。
 //   灯先生：全身マップの模型と同じ、銀髪のボブと丸い眼鏡、患者衣。
-// 表情（キャラクター⑫）：.brows（まゆ）・.ej（にっこりの目）・.smile（笑った口）・.sweat（汗）を CSS で出し分ける（#subs[data-mood]）。
+// 表情（キャラクター⑫、動き⑳で驚きと強さの段階を追加）：.brows（まゆ）・.ej（にっこりの目）・.smile（笑った口）・.sweat（汗）・.ck（ほお）・.spk2（きらきら）を
+//   CSS で出し分ける（#subs[data-mood]＝normal／joy／worry／surprise、data-lv＝1 ふつう／2 強い）。
 // 胸のバッジは研究室のしるし（灯の炎）＝主人公のスーツの胸のしるしと同じ。
 const BADGE = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="2.4" fill="#2a1a3a"/><path d="M${x} ${y - 1.6}c.9 1.1 1.4 1.8 1.4 2.6a1.4 1.4 0 0 1-2.8 0c0-.8.5-1.5 1.4-2.6z" fill="#ffc890"/>`;
 export const OP_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#123039"/>
 <path d="M5 48c2-9 9-13.5 19-13.5S41 39 43 48z" fill="#eef4f6"/><path d="M19 35l5 7 5-7" fill="none" stroke="#9fb3bc" stroke-width="1.2"/><path d="M20.5 30h7v5.5l-3.5 2.5-3.5-2.5z" fill="#e9b892"/>
 ${BADGE(33, 41)}
 <circle cx="24" cy="22" r="10" fill="#f0c7a2"/><path d="M13.6 21.5c0-7.4 4.6-11.4 10.4-11.4s10.4 4 10.4 11.4c-1.6-3.6-5.2-5.6-10.4-5.6s-8.8 2-10.4 5.6z" fill="#3b2a22"/>
-<circle cx="18.6" cy="26" r="1.6" fill="#f2a29a" opacity=".55"/><circle cx="29.4" cy="26" r="1.6" fill="#f2a29a" opacity=".55"/>
+<g class="ck"><circle cx="18.6" cy="26" r="1.6" fill="#f2a29a" opacity=".55"/><circle cx="29.4" cy="26" r="1.6" fill="#f2a29a" opacity=".55"/></g>
 <g class="eyes"><ellipse cx="20.2" cy="22.6" rx="1.25" ry="1.45" fill="#2a1d18"/><ellipse cx="27.8" cy="22.6" rx="1.25" ry="1.45" fill="#2a1d18"/></g>
 <ellipse class="mouth" cx="24" cy="27.6" rx="2.1" ry=".9" fill="#9a4a3e"/>
 <g class="brows" stroke="#3b2a22" stroke-width="1.1" stroke-linecap="round"><path class="brL" d="M18.7 19.5h3"/><path class="brR" d="M26.3 19.5h3"/></g>
 <g class="ej" fill="none" stroke="#2a1d18" stroke-width="1.2" stroke-linecap="round"><path d="M19 23.2q1.2-1.5 2.4 0M26.6 23.2q1.2-1.5 2.4 0"/></g>
 <path class="sweat" d="M32.2 17.2c.9 1.3 1.4 2.1 1.4 2.8a1.4 1.4 0 0 1-2.8 0c0-.7.5-1.5 1.4-2.8z" fill="#9fe3ff"/>
 <path class="smile" d="M21.4 26.9q2.6 2.3 5.2 0" fill="none" stroke="#9a4a3e" stroke-width="1.2" stroke-linecap="round"/>
+<g class="spk2" fill="#ffe7a8"><path d="M37.5 11l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/><path d="M9.8 14.5l.5 1.4 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5z"/></g>
 <path d="M12.6 22a11.4 11.4 0 0 1 22.8 0" fill="none" stroke="#7fe0d2" stroke-width="1.7"/><rect x="11" y="19.5" width="3.6" height="6.6" rx="1.8" fill="#7fe0d2"/><path d="M13.2 26q.8 4.6 6 4.8" fill="none" stroke="#7fe0d2" stroke-width="1.3"/><circle cx="19.6" cy="30.8" r="1.1" fill="#7fe0d2"/></svg>`;
 // 灯先生の顔の窓（キャラクター⑯）：全身マップの模型の顔は小さいので、横に大きな顔を出す。AKARI_SVG に、開いた目（.eo）・閉じたまぶた（.ez）・
 //   結んだ口（.mf）・眠りの「z」（.zz）を足したもの。どれを見せるかは #akf[data-st]（sleep／peek／awake）と .bl（まばたき）・.pk（まぶたが少し開く）で CSS が決める
@@ -39,7 +41,9 @@ export const AKARI_FACE_SVG = AKARI_SVG.replace('</svg>', `${AK_FACE}</svg>`);
 //   独立した SVG を作る（mood：normal／worry／joy、blink：目を閉じた一瞬）。灯先生はいつもの にっこり顔
 const rm = (s: string, cls: string) => s.replace(new RegExp(`<g class="${cls}"[\\s\\S]*?</g>`), '').replace(new RegExp(`<(path|ellipse)[^>]*class="${cls}"[^>]*/>`), '');
 // 話している間の口（キャラクター㉒）：mouth は口の縦の大きさ（1＝閉じぎみのふだん。画面版の avTalk と同じ 0.5〜1.9 で開け閉めする）
-export function portraitSVG(who: 'op' | 'akari', mood: 'normal' | 'worry' | 'joy' = 'normal', blink = false, mouth = 1) {
+export type Mood = 'normal' | 'worry' | 'joy' | 'surprise' | 'worry2' | 'joy2';   // 2 がつくのは強い段階
+export function portraitSVG(who: 'op' | 'akari', moodIn: Mood = 'normal', blink = false, mouth = 1) {
+  const strong = moodIn.endsWith('2'), mood = moodIn.replace('2', '') as 'normal' | 'worry' | 'joy' | 'surprise';
   let s = who === 'akari' ? AKARI_SVG : OP_SVG;
   if (mouth !== 1) {
     const m = mouth.toFixed(2);
@@ -48,10 +52,16 @@ export function portraitSVG(who: 'op' | 'akari', mood: 'normal' | 'worry' | 'joy
       .replace('<path class="mouth" d="M21.6 28.4', `<path class="mouth" transform="translate(0 28.4) scale(1 ${m}) translate(0 -28.4)" d="M21.6 28.4`);
   }
   if (who === 'op') {
+    if (!(mood === 'joy' && strong)) s = rm(s, 'spk2');
+    if (mood === 'joy' && strong) s = s.replace('<g class="ck">', '<g class="ck" transform="translate(24 26) scale(1.3) translate(-24 -26)">').replace(/opacity="\.55"/g, 'opacity=".95"');
     if (mood === 'joy') { s = rm(rm(rm(s, 'eyes'), 'mouth'), 'sweat'); }
+    else if (mood === 'surprise') {   // 驚き：目を大きく、まゆを上げ、口を丸く
+      s = rm(rm(rm(s, 'ej'), 'smile'), 'sweat').replace(/rx="1\.25" ry="1\.45"/g, 'rx="1.6" ry="1.95"').replace('class="brows"', 'class="brows" transform="translate(0 -1.6)"').replace('rx="2.1" ry=".9"', 'rx="1.5" ry="1.7"');
+      if (blink) s = rm(s, 'eyes').replace('</svg>', '<path d="M19 22.8h2.4M26.6 22.8h2.4" stroke="#2a1d18" stroke-width="1.1" stroke-linecap="round"/></svg>');
+    }
     else {
       s = rm(rm(s, 'ej'), 'smile'); if (mood !== 'worry') s = rm(s, 'sweat');
-      if (mood === 'worry') s = s.replace('class="brL"', 'class="brL" transform="rotate(-22 20.2 19.5)"').replace('class="brR"', 'class="brR" transform="rotate(22 27.8 19.5)"').replace('rx="2.1" ry=".9"', 'rx="1.3" ry=".8"');
+      if (mood === 'worry') s = s.replace('class="brL"', `class="brL" transform="rotate(${strong ? -32 : -22} 20.2 19.5)"`).replace('class="brR"', `class="brR" transform="rotate(${strong ? 32 : 22} 27.8 19.5)"`).replace('rx="2.1" ry=".9"', 'rx="1.3" ry=".8"');
       if (blink) s = rm(s, 'eyes').replace('</svg>', '<path d="M19 22.8h2.4M26.6 22.8h2.4" stroke="#2a1d18" stroke-width="1.1" stroke-linecap="round"/></svg>');
     }
   }

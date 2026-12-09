@@ -27,7 +27,7 @@ import { startI18n, tr } from '../core/i18n';
 import { RESIDENTS } from '../data/residents';
 import { residentGeo, sizeInfo, motionOf } from '../game/parade';
 import { modelSrc } from '../game/viewer';
-import { portraitSVG, akariFaceSVG } from '../game/portraits';
+import { portraitSVG, akariFaceSVG, type Mood } from '../game/portraits';
 
 const W = window as unknown as Record<string, unknown>;
 const errors: string[] = (W.__irErrors = []) as string[];
@@ -156,17 +156,17 @@ async function main() {
   // 字幕の板の頭に、話し手の似顔絵（キャラクター⑰：画面版と同じ絵。オペレーターは知らせの中身で表情が変わり、4 秒あまりごとにまばたき）
   const faceImg = new Map<string, HTMLImageElement>();
   const faceOf = (key: string, svg: string) => { let im = faceImg.get(key); if (!im) { im = new Image(); im.onload = () => drawSub(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); faceImg.set(key, im); } return im; };
-  let subCur = { text: '', who: '', mood: 'normal' as 'normal' | 'worry' | 'joy' }, subBlink = false, subMouth = 1, vbT = 3, vbOn = false, vbTwice = false;   // subMouth：話している間の口の開き（キャラクター㉒）
+  let subCur = { text: '', who: '', mood: 'normal' as Mood }, subBlink = false, subMouth = 1, vbT = 3, vbOn = false, vbTwice = false;   // subMouth：話している間の口の開き（キャラクター㉒）
   function drawSub() {
     if (!subCur.text) return; const c = subP.ctx; subP.clear('rgba(4,7,9,0.72)');
     const ak = subCur.who.includes('灯'), key = ak ? `akari-${subMouth}` : `op-${subCur.mood}-${subBlink ? 1 : 0}-${subMouth}`, im = faceOf(key, ak ? portraitSVG('akari', 'normal', false, subMouth) : portraitSVG('op', subCur.mood, subBlink, subMouth));
     c.save(); c.beginPath(); c.arc(92, 96, 64, 0, Math.PI * 2); c.closePath(); c.fillStyle = '#123039'; c.fill(); c.clip(); if (im.complete && im.naturalWidth) c.drawImage(im, 28, 32, 128, 128); c.restore();
-    c.strokeStyle = subCur.mood === 'joy' ? '#ffc890' : '#7fe0d2aa'; c.lineWidth = 3; c.beginPath(); c.arc(92, 96, 65, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = subCur.mood.startsWith('joy') ? '#ffc890' : '#7fe0d2aa'; c.lineWidth = 3; c.beginPath(); c.arc(92, 96, 65, 0, Math.PI * 2); c.stroke();
     if (subMouth !== 1) { c.strokeStyle = '#ffc89066'; c.lineWidth = 8; c.beginPath(); c.arc(92, 96, 72, 0, Math.PI * 2); c.stroke(); }   // 話している間：似顔絵のまわりが灯の色にともる（画面版と同じ）
     c.fillStyle = '#ffc890'; c.font = `26px ${FONT}`; c.textAlign = 'center'; c.fillText(tr(subCur.who.replace('● ', '')), 92, 196); c.textAlign = 'left';
     c.fillStyle = '#eef3f5'; c.font = `38px ${FONT}`; subP.wrap(tr(subCur.text), 186, 58, 810, 52); subP.tex.needsUpdate = true;
   }
-  function say(text: string, dur = 7, who = '● オペレーター', mood: 'normal' | 'worry' | 'joy' = 'normal') {
+  function say(text: string, dur = 7, who = '● オペレーター', mood: Mood = 'normal') {
     speak(text);   // 読み上げ（声・速さは画面版の「設定」で選んだもの）
     subP.mesh.userData.off = !voiceSettings.subs; subCur = { text, who, mood }; subBlink = false; subMouth = 1; drawSub();
     { const ak = who.includes('灯'); for (const mo of [0.5, 1.2, 1.9]) faceOf(ak ? `akari-${mo}` : `op-${mood}-0-${mo}`, ak ? portraitSVG('akari', 'normal', false, mo) : portraitSVG('op', mood, false, mo)); }   // 口の開いた絵を先に読みこむ（ちらつき防止）
@@ -198,7 +198,7 @@ async function main() {
       session.addEventListener('end', () => { session = null; btn.textContent = 'VR で遊ぶ'; W.__irXR = false; });
       await renderer.xr.setSession(session);
       btn.textContent = 'VR を終了'; W.__irXR = true; recalib(); audio.start(); void audio.bed(`/static/audio/${M.id}.m4a`);
-      if (!started) { started = true; say(M.arrive, 12, undefined, 'worry'); }
+      if (!started) { started = true; say(M.arrive, 12, undefined, 'worry2'); }
     } catch (e) { msg.textContent = 'VR を開始できませんでした：' + String(e); errors.push(String(e)); }
   });
   // 右手・左手は、つながったコントローラーの種類（handedness）で決める
@@ -284,7 +284,7 @@ async function main() {
   stage.setOnPlug((i, kind) => {
     if (kind === 'hit' || kind === 'pulse') { if (kind === 'pulse') haptic(srcOf(left), 0.4, 200); return; }
     const rest = stage.plugs.filter((p) => !p.cleared).length; audio.resolve(); purify.burst(); healAt(i); haptic(srcOf(right), 1, 300); haptic(srcOf(left), 0.6, 300);
-    say(rest ? `塊がほぐれ、血が流れはじめました。残りの閉塞点は ${rest} か所です。` : 'すべての閉塞点がほぐれました。', 7, undefined, 'joy');
+    say(rest ? `塊がほぐれ、血が流れはじめました。残りの閉塞点は ${rest} か所です。` : 'すべての閉塞点がほぐれました。', 7, undefined, rest ? 'joy' : 'joy2');
     void showPalm(stage.plugs.length - rest - 1);
   });
   let last = performance.now();
@@ -402,8 +402,8 @@ async function main() {
       const SZS = stageZones(ZONES[zi].stage), next = SZS[SZS.indexOf(ZONES[zi]) + 1]; writeSave({ done: [...new Set([...(loadSave().done ?? []), M.id])], zone: next ? next.id : M.id });
       const st = STAGES.find((x) => x.id === ZONES[zi].stage), finale = !next && st === STAGES[STAGES.length - 1];
       // 最後の器官（脳）を治しきったら、灯先生の言葉（画面版の締めくくりの、最初と最後）
-      if (finale) { say(`${M.done}${LINES.wakeLast}`, 10, undefined, 'joy'); setTimeout(() => say(LINES.end1, 10, '● 灯先生'), 11000); setTimeout(() => say(LINES.end8, 12, '● 灯先生'), 22000); }
-      else say(M.done + (next ? `次は ${next.name}。VR を終えて「次の区域へ」を押してください。` : `「${st?.ja}」の治療が終わりました。目の前の全身マップで、治した器官が脈打ちます。`), 14, undefined, 'joy');
+      if (finale) { say(`${M.done}${LINES.wakeLast}`, 10, undefined, 'joy2'); setTimeout(() => say(LINES.end1, 10, '● 灯先生'), 11000); setTimeout(() => say(LINES.end8, 12, '● 灯先生'), 22000); }
+      else say(M.done + (next ? `次は ${next.name}。VR を終えて「次の区域へ」を押してください。` : `「${st?.ja}」の治療が終わりました。目の前の全身マップで、治した器官が脈打ちます。`), 14, undefined, 'joy2');
       // 全身マップ：目の前に、立体の人体を浮かべる（治した器官が脈打つ）。のぞき込める大きさで
       void buildHubModel(loadSave()).then((hm) => {
         const side = new THREE.Vector3(d.z, 0, -d.x);
