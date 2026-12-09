@@ -322,10 +322,11 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const ms = await glb('models/creatures/acanthamoeba.glb', (n) => (n === 'acanthamoeba_body_LOD0' || n === 'acanthamoeba_spines' ? body : n === 'acanthamoeba_vacuoles' || n === 'acanthamoeba_granules' ? inner : n === 'acanthamoeba_nucleus' || n === 'acanthamoeba_cv' ? nuc : null));
     // アカントアメーバの見分けどころ：細胞の約 6 分の 1 の大きさの核が 1 つ、そのまん中に濃い大きな核小体（Khan 2006 ほか）。
     // 食胞の粒に埋もれて見えなかったので、明視野の顕微鏡のように、うす明るい核と濃い核小体を体の中から透かして見せる（2026-12-07：目玉に見えないよう、どちらも うすめに）
+    // 34・35回目の採点（3人）：核（大きな核小体が 1 つ）と収縮胞が見えにくいと言われた（どちらもアカントアメーバの見分けどころ）。核を明るく濃く、核小体をはっきり暗く、収縮胞を青白く光る泡にする
     { const nm = ms.find((m) => m.name === 'acanthamoeba_nucleus');
       if (nm) { g.updateMatrixWorld(true); const nb = new THREE.Box3().setFromBufferAttribute(nm.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(nm.matrixWorld), c = nb.getCenter(new THREE.Vector3()), r = Math.min(...nb.getSize(new THREE.Vector3()).toArray()) / 2;
-        nm.material = physical(0xd2cfbd, { roughness: 0.75, transparent: true, opacity: 0.45, depthTest: false }); nm.renderOrder = 5;
-        const nl = new THREE.Mesh(new THREE.SphereGeometry(r * 0.48, 24, 16), physical(0x8a7a5c, { roughness: 0.6, transparent: true, opacity: 0.4, depthTest: false })); nl.position.copy(c); nl.renderOrder = 6; nl.name = 'acanthamoeba_nucleolus'; g.add(nl); } }
+        nm.material = physical(0xe6e2d0, { roughness: 0.6, transparent: true, opacity: 0.62, depthTest: false }); nm.renderOrder = 5;
+        const nl = new THREE.Mesh(new THREE.SphereGeometry(r * 0.48, 24, 16), physical(0x6e5c3e, { roughness: 0.5, transparent: true, opacity: 0.7, depthTest: false })); nl.position.copy(c); nl.renderOrder = 6; nl.name = 'acanthamoeba_nucleolus'; g.add(nl); } }
     // 2026-12-08（16回目の採点：長い針の「針山」に見えると言われ、細く短い突起 56 本にし、7 割を進む側の縁に集めた）
     // 18回目の採点：細い針を刺したように見え、本物は根元が太く先が細く短いと言われたので、根元を太く（体の長さの約 1.6%。19回目で「バラのとげ」と言われ 1% に戻した）、長さを体の 6〜13% にした
     // 17回目の採点：下半分に輪のように密集し「繊毛のスカート」に見えると言われた。進む側の縁の半周あまり（約 220°）に、長さのばらばらな細いとげ 24 本を、放射状に出す（24回目で「等間隔の針山」と言われ、間隔と長さを不ぞろいにした）
@@ -369,7 +370,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           const cone = new THREE.Mesh(new THREE.LatheGeometry(prof, 10), spM); cone.position.copy(base); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone);
           if (rf() < 0.35) { const bl = L * (0.35 + rf() * 0.2), bd = dir.clone().applyAxisAngle(N, (rf() < 0.5 ? 1 : -1) * (0.45 + rf() * 0.25)), bo = base.clone().addScaledVector(dir, L * 0.6);
             const tw = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.0045, bl, 8), spM); tw.position.copy(bo).addScaledVector(bd, bl / 2); tw.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), bd); g.add(tw); } }
-        const cv = ms.find((m) => m.name === 'acanthamoeba_cv'); if (cv) { cv.material = physical(0xf8fbff, { roughness: 0.1, transmission: 0.9, thickness: 0.3, transparent: true, opacity: 0.55, depthTest: false }); cv.renderOrder = 5; } } }
+        const cv = ms.find((m) => m.name === 'acanthamoeba_cv'); if (cv) { cv.material = physical(0xe4f2ff, { roughness: 0.1, transmission: 0.9, thickness: 0.3, clearcoat: 1, emissive: 0x284058, transparent: true, opacity: 0.75, depthTest: false }); cv.renderOrder = 5; } } }
     // 平たい細胞なので、横からだと薄い線にしか見えない。いちばん薄い軸をカメラ（z）に向け、上から見た姿（顕微鏡で見る向き）で見せる
     { const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); if (sz.y < sz.x && sz.y < sz.z) g.rotation.x = Math.PI / 2 - 0.35; else if (sz.x < sz.z) g.rotation.y = Math.PI / 2 - 0.35; else g.rotation.x = -0.35; }
     return { group: g, animate: (t) => { for (const m of ms) { const d = m.morphTargetDictionary, inf = m.morphTargetInfluences; if (d && inf && d.flow !== undefined) inf[d.flow] = 0.5 - 0.5 * Math.cos((t / 8) * Math.PI * 2); } } };
