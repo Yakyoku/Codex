@@ -449,6 +449,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     { const lipM = wm.find((m) => m.name === 'acrobeloides_lips');
       if (lipM) { const pa = lipM.geometry.attributes.position as THREE.BufferAttribute, lc = new THREE.Box3().setFromBufferAttribute(pa).getCenter(new THREE.Vector3()); for (let i = 0; i < pa.count; i++) pa.setXYZ(i, lc.x + (pa.getX(i) - lc.x) * 2.2, lc.y + (pa.getY(i) - lc.y) * 2.2, lc.z + (pa.getZ(i) - lc.z) * 2.2); pa.needsUpdate = true; lipM.geometry.computeVertexNormals(); }
     }
+    // 39〜41回目の採点（3人）：体が細すぎて、カードの大きさでは頭も咽頭も読めないと言われた。アクロベロイデスの体の長さと太さの比（a 値）は約 15〜25（Cephalobidae の記載）なので、その範囲の中で太めになるよう、体と中身をすべて体の芯から 1.3 倍に太くする
+    { const bodyM = wm.find((m) => m.name === 'acrobeloides_body_LOD0'); if (bodyM) { const c0 = new THREE.Box3().setFromBufferAttribute(bodyM.geometry.attributes.position as THREE.BufferAttribute).getCenter(new THREE.Vector3());
+      for (const m of wm) { const pa = m.geometry.attributes.position as THREE.BufferAttribute; for (let k = 0; k < pa.count; k++) { pa.setX(k, c0.x + (pa.getX(k) - c0.x) * 1.3); pa.setY(k, c0.y + (pa.getY(k) - c0.y) * 1.3); } pa.needsUpdate = true; m.geometry.computeVertexNormals(); } } }
     // 26回目の採点：咽頭がただのまっすぐな棒に見えると言われた。Cephalobidae の咽頭は、前の太い部分（体部）・細いくびれ（峡部）・弁のある丸い基部球の 3 つに分かれる（Andrássy 2005）。模型の咽頭と同じ長さ・位置で、この 3 つの形の回転体に置きかえる
     { const phM = wm.find((m) => m.name === 'acrobeloides_pharynx'), lipM = wm.find((m) => m.name === 'acrobeloides_lips');
       if (phM && lipM) { const pb = new THREE.Box3().setFromBufferAttribute(phM.geometry.attributes.position as THREE.BufferAttribute), lz = new THREE.Box3().setFromBufferAttribute(lipM.geometry.attributes.position as THREE.BufferAttribute).getCenter(new THREE.Vector3()).z;
