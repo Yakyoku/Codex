@@ -36,7 +36,7 @@ function curlFingers(g: THREE.BufferGeometry, J: Joints, side: 'L' | 'R', angle:
  * 造形に描かれた顔を動かす：まばたき（2〜6秒ごと）、瞑想・祈りでは目を閉じる、表情で眉を上げ下げ・寄せる。
  * eye・brow は基本姿勢での左右の中心（x は絶対値）と半径
  */
-export function paintedFace(h: Humanoid, mat: THREE.ShaderMaterial, eye: [number, number, number, number], brow: [number, number, number, number]): void {
+export function paintedFace(h: Humanoid, mat: THREE.ShaderMaterial, eye: [number, number, number, number], brow: [number, number, number, number], amp = 1): void {
   (mat.uniforms.uFaceEye.value as THREE.Vector4).set(...eye); (mat.uniforms.uFaceBrow.value as THREE.Vector4).set(...brow);
   const F = mat.uniforms.uFace.value as THREE.Vector4;
   let blinkIn = 1 + Math.random() * 3, blinkT = -1, shut = 0, smile = 0, stern = 0;
@@ -49,7 +49,7 @@ export function paintedFace(h: Humanoid, mat: THREE.ShaderMaterial, eye: [number
     shut += ((h.eyesShut ? 1 : 0) - shut) * (1 - Math.exp(-dt * 3));
     smile += ((h.mood === 'smile' ? 1 : 0) - smile) * (1 - Math.exp(-dt * 4));
     stern += ((h.mood === 'stern' ? 1 : 0) - stern) * (1 - Math.exp(-dt * 8));
-    F.set(Math.max(close, shut, smile * 0.4, stern * 0.35), smile * 0.005 - stern * 0.004, stern * 0.008, 0);   // ほほえむと目が細くなる
+    F.set(Math.max(close, shut, smile * 0.4, stern * 0.35), (smile * 0.005 - stern * 0.004) * amp, stern * 0.008 * amp, 0);   // amp は顔の大きさ（眉の動く量）   // ほほえむと目が細くなる
     h.faceState = { close: Math.max(close, shut), mouth: 0, smile, stern };
   };
 }
@@ -95,7 +95,10 @@ export async function createNio(kind: NioKind): Promise<Humanoid & { vajra?: THR
   const h = new Humanoid(J, NIO_SCALE) as Humanoid & { vajra?: THREE.Mesh; kind: NioKind };
   h.persona(kind === 'a' ? 0.85 : 0.72, 1.6, 0.6, 1.4, kind === 'a' ? 0.65 : 1.5);   // 門を守る像：深くゆっくり息をし、あまり身じろぎしない
   h.kind = kind;
-  h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.06, dens: [1.6, 1.05, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.8, sway: 1, wind: 0.22, emph: 1 }));
+  const nioMat = wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.06, dens: [1.6, 1.05, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.8, sway: 1, wind: 0.22, emph: 1 });
+  h.add(body, nioMat);
+  // 描かれた瞳（tools/eye-find.mjs で色から測った：y 1.870・z 0.163）と、彫られた眉の盛り上がり。まばたき・打つ前に目をすがめて眉を寄せる・受け止めたあと眉が開く
+  paintedFace(h, nioMat, [0.038, 1.870, 0.163, 0.022], [0.042, 1.905, 0.168, 0.034], 2.2);
   if (kind === 'a') {
     h.vajra = new THREE.Mesh(vj, wcMaterial({ vertexColors: true, noiseScale: 4, dens: [1.7, 1.0, 0.3], mottle: 0.5, grain: 0.4, dry: 0.2, emph: 1 }));
     h.vajra.scale.set(1.35, 0.72, 1.35); h.vajra.position.set(-0.08, -0.02, 0); h.vajra.rotation.set(Math.PI / 2, 0, 0);
