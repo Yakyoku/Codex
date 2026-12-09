@@ -62,6 +62,9 @@ export class Humanoid {
     let lx = this.vel.x * this.stepTime * 0.9, lz = this.vel.z * this.stepTime * 0.9; const ll = Math.hypot(lx, lz), lmax = this.leadMax * this.scale;
     if (ll > lmax) { lx *= lmax / ll; lz *= lmax / ll; }
     out.x += lx; out.z += lz;
+    // 段の縁にかからない所へ：つま先とかかとの下の高さが違えば、前後へずらして足裏が一つの段に乗る位置を探す
+    const toe = 0.14 * this.scale, heel = 0.08 * this.scale, lvl = (d: number): number => Math.abs(this.groundY(out.x + s * (d + toe), out.z + c * (d + toe)) - this.groundY(out.x + s * (d - heel), out.z + c * (d - heel)));
+    if (lvl(0) > 0.03) for (const d of [0.05, -0.05, 0.1, -0.1, 0.15, -0.15, 0.2, -0.2]) if (lvl(d * this.scale) <= 0.03) { out.x += s * d * this.scale; out.z += c * d * this.scale; break; }
     out.y = this.groundY(out.x, out.z);
     return out;
   }
@@ -92,7 +95,15 @@ export class Humanoid {
         f.to.copy(_v);
         const e = f.t * f.t * (3 - 2 * f.t);
         f.pos.lerpVectors(f.from, f.to, e);
+        // 段を上り下りするときは、高い方の段の高さを先に越えてから下ろす（上りは前半で上げ、下りは後半で下げる）
+        const top = Math.max(f.from.y, f.to.y);
+        f.pos.y = f.t < 0.5 ? f.from.y + (top - f.from.y) * sm01(f.t / 0.4) : top + (f.to.y - top) * sm01((f.t - 0.6) / 0.4);
         f.pos.y += Math.sin(Math.PI * f.t) * 0.13 * sc * Math.min(1, 0.4 + speed / (2 * sc));
+        { // つま先・かかとが段の角にめり込まないように
+          const fs = Math.sin(this.yaw), fc = Math.cos(this.yaw);
+          const need = Math.max(this.groundY(f.pos.x + fs * 0.14 * sc, f.pos.z + fc * 0.14 * sc), this.groundY(f.pos.x - fs * 0.08 * sc, f.pos.z - fc * 0.08 * sc)) + 0.02 * sc;
+          if (f.t < 0.92) f.pos.y = Math.max(f.pos.y, need);
+        }
         if (f.t >= 1) { f.stepping = false; f.pos.copy(f.to); f.planted = 0; this.onStep?.(f.side); }
       } else if (d > this.stride * sc * (speed > 0.2 ? 0.55 : 0.3) && !o.stepping || d > this.stride * sc * 1.6) {
         f.stepping = true; f.t = 0; f.from.copy(f.pos);

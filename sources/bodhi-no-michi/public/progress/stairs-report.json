@@ -1,0 +1,83 @@
+{
+ "before_walk": {
+  "worst": {
+   "nm": "down",
+   "t": 0.972222222222222,
+   "y": -2.368283522304259,
+   "gT": -2.3800000000000003,
+   "gH": -2.21,
+   "ground": -2.3800000000000003,
+   "z": 30.013948467257855,
+   "toY": -2.3800000000000003,
+   "fromY": -2.21
+  },
+  "up": {
+   "plantedSteps": 51,
+   "onEdgeRate": 0.24,
+   "stancePenCm": 0,
+   "stanceFloatCm": 0,
+   "minSwingClearanceCm": -15.9
+  },
+  "down": {
+   "plantedSteps": 50,
+   "onEdgeRate": 0.2,
+   "stancePenCm": 0,
+   "stanceFloatCm": 0,
+   "minSwingClearanceCm": -15.8
+  }
+ },
+ "walk": {
+  "worst": {
+   "nm": "down",
+   "t": 0.972222222222222,
+   "y": -1.3486697534428045,
+   "gT": -1.36,
+   "gH": -1.36,
+   "ground": -1.36,
+   "z": 24.851730382636603,
+   "toY": -1.36,
+   "fromY": -1.36
+  },
+  "up": {
+   "plantedSteps": 51,
+   "onEdgeRate": 0,
+   "stancePenCm": 0,
+   "stanceFloatCm": 0,
+   "minSwingClearanceCm": 1.1
+  },
+  "down": {
+   "plantedSteps": 50,
+   "onEdgeRate": 0,
+   "stancePenCm": 0,
+   "stanceFloatCm": 0,
+   "minSwingClearanceCm": 1.1
+  }
+ },
+ "run": {
+  "worst": {
+   "nm": "down",
+   "t": 0.8333333333333333,
+   "y": -1.3371064814814815,
+   "gT": -1.53,
+   "gH": -1.36,
+   "ground": -1.36,
+   "z": 24.98195302392525,
+   "toY": -1.53,
+   "fromY": -1.1900000000000002
+  },
+  "up": {
+   "plantedSteps": 26,
+   "onEdgeRate": 0,
+   "stancePenCm": 0,
+   "stanceFloatCm": 0,
+   "minSwingClearanceCm": 2
+  },
+  "down": {
+   "plantedSteps": 26,
+   "onEdgeRate": 0,
+   "stancePenCm": 0,
+   "stanceFloatCm": 0,
+   "minSwingClearanceCm": 2.3
+  }
+ }
+}

@@ -1,0 +1,50 @@
+// 石段の測定：蓮を参道の石段に沿って上り下りさせ、接地中の足裏と段の高さの差、振り出し中に段の角へ足がめり込む量、
+// 足を段の縁にかけてしまう割合を出す。使い方: node tools/stairs.mjs [速さ m/秒] [out.json]
+import { createRequire } from 'node:module';
+import { readFileSync, existsSync, writeFileSync } from 'node:fs';
+import { join, extname } from 'node:path';
+const { chromium } = createRequire(import.meta.url)('/opt/node-tools/node_modules/playwright/index.js');
+const spd = +(process.argv[2] ?? 1.76), out = process.argv[3] ?? '.shots/stairs.json';
+const root = new URL('../../../games/bodhi-no-michi/', import.meta.url).pathname;
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: 320, height: 180 } });
+await page.route('http://game.local/**', route => { let p = new URL(route.request().url()).pathname; if (p.endsWith('/')) p += 'index.html'; const f = join(root, p); if (!existsSync(f)) return route.fulfill({ status: 404, body: 'nf' }); route.fulfill({ status: 200, contentType: types[extname(f)] || 'application/octet-stream', body: readFileSync(f) }); });
+await page.goto('http://game.local/?auto=court&ui=0');
+await page.waitForFunction(() => window.__game && window.__game.game.monk, null, { timeout: 120000 });
+await page.waitForTimeout(2000);
+const res = await page.evaluate((spd) => {
+  const g = window.__game.game, mk = g.monk, gy = mk.groundY, V = mk.pos.constructor, v = new V();
+  const pathX = z => (z > 17 ? Math.sin((z - 17) * 0.07) * 3.2 : 0);
+  const R = {};
+  for (const [nm, z0, z1] of [['up', 44, 20], ['down', 20, 44]]) {
+    mk.place(pathX(z0), z0, z1 < z0 ? Math.PI : 0);
+    let pen = 0, float = 0, edge = 0, planted = 0, minClr = 9; const dir = Math.sign(z1 - z0);
+    const was = [false, false];
+    for (let i = 0; i < 60 * 40 && (mk.pos.z - z1) * dir < 0; i++) {
+      const dt = 1 / 60, nz = mk.pos.z + dir * 0.5, nx = pathX(nz);
+      const dx = nx - mk.pos.x, dz = nz - mk.pos.z, l = Math.hypot(dx, dz);
+      mk.vel.set(dx / l * spd, 0, dz / l * spd); mk.yaw = Math.atan2(dx, dz);
+      mk.pos.addScaledVector(mk.vel, dt); mk.update(dt); mk.root.updateMatrixWorld(true);
+      if (i < 60) continue;
+      mk.feet.forEach((f, k) => {
+        const ground = gy(f.pos.x, f.pos.z);
+        if (f.stepping && f.t > 0.02) {
+          // つま先と かかと（足首から前後 12cm）の下の段
+          const fx = Math.sin(mk.yaw), fz = Math.cos(mk.yaw);
+          const gT = gy(f.pos.x + fx * 0.14, f.pos.z + fz * 0.14), gH = gy(f.pos.x - fx * 0.08, f.pos.z - fz * 0.08);
+          const clr = f.pos.y - Math.max(gT, gH, ground); if (clr < minClr) { minClr = clr; R.worst = { nm, t: f.t, y: f.pos.y, gT, gH, ground, z: f.pos.z, toY: f.to.y, fromY: f.from.y }; }
+        } else if (!f.stepping) {
+          if (!was[k] || f.planted === 0) { planted++; const fx = Math.sin(mk.yaw), fz = Math.cos(mk.yaw); if (Math.abs(gy(f.pos.x + fx * 0.14, f.pos.z + fz * 0.14) - gy(f.pos.x - fx * 0.08, f.pos.z - fz * 0.08)) > 0.03) edge++; }
+          pen = Math.max(pen, ground - f.pos.y); float = Math.max(float, f.pos.y - ground);
+        }
+        was[k] = !f.stepping;
+      });
+    }
+    R[nm] = { plantedSteps: planted, onEdgeRate: +(edge / Math.max(1, planted)).toFixed(2), stancePenCm: +(pen * 100).toFixed(1), stanceFloatCm: +(float * 100).toFixed(1), minSwingClearanceCm: +(minClr * 100).toFixed(1) };
+  }
+  return R;
+}, spd);
+writeFileSync(out, JSON.stringify(res));
+console.log(spd, JSON.stringify(res));
+await browser.close();
