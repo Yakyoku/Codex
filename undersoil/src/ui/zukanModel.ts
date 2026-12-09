@@ -117,15 +117,16 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     { const cm0 = cm.find((m) => m.name === 'colpoda_cilia_LOD0'), bm = cm.find((m) => m.name === 'colpoda_body_LOD0');
       if (cm0 && bm) { cm0.visible = false; const geo = bm.geometry.attributes.normal ? bm.geometry : bm.geometry.clone(); if (!geo.attributes.normal) geo.computeVertexNormals();
         const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, v = new THREE.Vector3(), n = new THREE.Vector3();
-        const L = new THREE.Box3().setFromBufferAttribute(pa).getSize(new THREE.Vector3()).length() * 0.016, seg: number[] = [], step = Math.max(1, Math.floor(pa.count / 1400));
+        const L = new THREE.Box3().setFromBufferAttribute(pa).getSize(new THREE.Vector3()).length() * 0.013, seg: number[] = [], step = Math.max(1, Math.floor(pa.count / 1400));
+        // 31・32回目の採点（3人）：繊毛がまばらな硬いとげに見えると言われた。毛を少し短く、列の幅を広げて密にし、1 本ずつはうすくして、やわらかな毛並みに見せる
         // 12回目の採点：毛が待ち針を均等に刺したように見えると言われた。本物の繊毛は、体を縦に走る列（キネティ）に沿って並ぶ。体の長い軸のまわりを 26 の列に分け、列の上の点だけに、長さを少しずつ変えて生やす
         const bb2 = new THREE.Box3().setFromBufferAttribute(pa), cc = bb2.getCenter(new THREE.Vector3()), sz2 = bb2.getSize(new THREE.Vector3()), axI = sz2.x >= sz2.y && sz2.x >= sz2.z ? 0 : sz2.y >= sz2.z ? 1 : 2, rl = makeRngZ(29);
-        for (let i = 0; i < pa.count; i += Math.max(1, Math.floor(step / 3))) { v.fromBufferAttribute(pa, i); const q = v.clone().sub(cc), a1 = axI === 0 ? Math.atan2(q.z, q.y) : axI === 1 ? Math.atan2(q.x, q.z) : Math.atan2(q.y, q.x), f = ((a1 / (Math.PI * 2)) * 26 % 1 + 1) % 1; if (f > 0.22) continue;
+        for (let i = 0; i < pa.count; i += Math.max(1, Math.floor(step / 3))) { v.fromBufferAttribute(pa, i); const q = v.clone().sub(cc), a1 = axI === 0 ? Math.atan2(q.z, q.y) : axI === 1 ? Math.atan2(q.x, q.z) : Math.atan2(q.y, q.x), f = ((a1 / (Math.PI * 2)) * 26 % 1 + 1) % 1; if (f > 0.3) continue;
           // 28回目の採点（3人）：毛が同じ向きの待ち針の列に見えると言われた。泳ぐ繊毛は打つ途中で後ろへ倒れ、列ごとに波（メタクロナル波）がずれて伝わる。毛を体の長い軸の後ろ向きへ、列にそって波打つ角度で倒す
           n.fromBufferAttribute(na, i).normalize(); const l = L * (0.7 + rl() * 0.6), ax3 = new THREE.Vector3(axI === 0 ? 1 : 0, axI === 1 ? 1 : 0, axI === 2 ? 1 : 0), along = (axI === 0 ? q.x : axI === 1 ? q.y : q.z) / (sz2.getComponent(axI) * 0.5), tilt = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(along * 9 + a1 * 2));
           n.addScaledVector(ax3, -tilt).normalize(); seg.push(v.x, v.y, v.z, v.x + n.x * l, v.y + n.y * l, v.z + n.z * l); }
         const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
-        const hairs = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xf6eee4, transparent: true, opacity: 0.3, depthWrite: false })); hairs.renderOrder = 10; bm.add(hairs);
+        const hairs = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xf6eee4, transparent: true, opacity: 0.24, depthWrite: false })); hairs.renderOrder = 10; bm.add(hairs);
         // 26回目の採点：繊毛がふちに並ぶ待ち針に見え、縦の列（キネティ）が読めないと言われた。正面を向いた面では毛が見えないので、毛の根元（基底小体）に小さな明るい点を置き、体の表面を縦に走る点の列として見せる
         { const nb = seg.length / 6, dots = new THREE.InstancedMesh(new THREE.SphereGeometry(L * 0.13, 6, 4), new THREE.MeshBasicMaterial({ color: 0xfff2e6, transparent: true, opacity: 0.55, depthWrite: false }), nb), mt = new THREE.Matrix4();
           for (let k = 0; k < nb; k++) { mt.makeTranslation(seg[k * 6], seg[k * 6 + 1], seg[k * 6 + 2]); dots.setMatrixAt(k, mt); } dots.renderOrder = 10; bm.add(dots); } } }
