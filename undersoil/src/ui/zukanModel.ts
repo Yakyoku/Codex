@@ -2,6 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { vec3, pow, oneMinus, saturate, dot, normalView, positionViewDirection, materialEmissive } from 'three/tsl';
 import { loadGLB } from '../core/assets';
 import { buildSeed } from '../game/seed';
 import { ciliaMaterial } from '../game/creatures';
@@ -10,7 +11,9 @@ const makeRngZ = (seed: number) => { let x = seed * 9301 + 49297; return () => (
 // zoom：枠に合わせた大きさに、さらに掛ける倍率（横幅が枠の幅を少しはみ出してもよい生き物だけ）
 export type Model = { group: THREE.Object3D; animate?: (t: number) => void; cut?: (on: boolean) => void; zoom?: number };
 // 2026-12-07：生き物の輪郭が暗い背景にとけないよう、ふちが白く光る「つや（sheen）」を全部の材質に入れる
-const physical = (c: number, o: Partial<THREE.MeshPhysicalMaterialParameters> = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.55, sheen: 0.7, sheenColor: new THREE.Color(0xfff6e8), sheenRoughness: 0.35, ...o });
+// 47〜49回目の採点（3人）：3人とも毎回「プラスチックのよう、縁が暗い背景にとける、縁の光（リムライト）がほしい」と言う。見る向きに対して横を向いた面ほど、体の色を明るくしたかすかな光を足す（顕微鏡の暗視野で縁が光って見えるのに近い）
+const physical = (c: number, o: Partial<THREE.MeshPhysicalMaterialParameters> = {}) => { const m = new THREE.MeshPhysicalNodeMaterial({ color: c, roughness: 0.55, sheen: 0.7, sheenColor: new THREE.Color(0xfff6e8), sheenRoughness: 0.35, ...o });
+  const rimC = new THREE.Color(c).lerp(new THREE.Color(0xfff4e4), 0.6); m.emissiveNode = materialEmissive.add(vec3(rimC.r, rimC.g, rimC.b).mul(pow(oneMinus(saturate(dot(normalView, positionViewDirection).abs())), 2.0).mul(0.9))); return m; };
 
 export async function makeModel(base: string, id: string): Promise<Model> {
   const g = new THREE.Group();
