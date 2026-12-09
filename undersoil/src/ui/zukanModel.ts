@@ -257,6 +257,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 28〜30回目の採点（3人）：斜め上からだと脚が体の下に隠れ、「茶色のいも虫」に見えると言われた。ほぼ真横（わずかに上から）にして、8 本の脚と爪が並んで見える向きにする
     // 36回目の採点（3人）：縦長の枠では横向きの体が小さく映ると言われた。頭を少し手前に向けた斜め前からの向きにして、横幅を縮め、そのぶん大きく映す
     { const sz = posBox().getSize(new THREE.Vector3()); if (sz.z > sz.x) g.rotation.y = Math.PI / 2; g.rotateX(0.12); g.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), 0.6); }
+    // 43回目の採点（3人）：手前と奥の脚が交互に並び、爪が「黄色いふさ」に見えて脚が 4 対と数えられないと言われた。奥側の 4 本の爪を暗く小さくし、手前の 4 本だけがはっきり数えられるようにする
+    { g.updateMatrixWorld(true); const wz = claws.map((cw) => cw.m.getWorldPosition(new THREE.Vector3()).z), mid = wz.slice().sort((a, b) => a - b)[Math.floor(wz.length / 2)] ?? 0, farM = physical(0x6a5a40, { roughness: 0.7 });
+      claws.forEach((cw, i) => { if (wz[i] > mid) { cw.m.scale.setScalar(0.75); cw.m.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = farM; }); } }); }
     const KEYS = ['walk_a', 'walk_b', 'walk_c', 'walk_d'];
     const followClaws = () => { for (const cw of claws) { const geo = cw.host.geometry, pa = geo.attributes.position as THREE.BufferAttribute, mp = geo.morphAttributes.position, inf = cw.host.morphTargetInfluences; const v = new THREE.Vector3().fromBufferAttribute(pa, cw.idx);
       if (mp && inf) for (let j = 0; j < mp.length; j++) if (inf[j]) { const a = mp[j] as THREE.BufferAttribute; v.x += a.getX(cw.idx) * inf[j]; v.y += a.getY(cw.idx) * inf[j]; v.z += a.getZ(cw.idx) * inf[j]; }
