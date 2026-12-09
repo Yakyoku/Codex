@@ -264,7 +264,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const followClaws = () => { for (const cw of claws) { const geo = cw.host.geometry, pa = geo.attributes.position as THREE.BufferAttribute, mp = geo.morphAttributes.position, inf = cw.host.morphTargetInfluences; const v = new THREE.Vector3().fromBufferAttribute(pa, cw.idx);
       if (mp && inf) for (let j = 0; j < mp.length; j++) if (inf[j]) { const a = mp[j] as THREE.BufferAttribute; v.x += a.getX(cw.idx) * inf[j]; v.y += a.getY(cw.idx) * inf[j]; v.z += a.getZ(cw.idx) * inf[j]; }
       cw.host.updateMatrix(); const hostToG = new THREE.Matrix4(); let o: THREE.Object3D | null = cw.host; const chain: THREE.Object3D[] = []; while (o && o !== g) { chain.push(o); o = o.parent; } for (let k = chain.length - 1; k >= 0; k--) { chain[k].updateMatrix(); hostToG.multiply(chain[k].matrix); } cw.m.position.copy(v.applyMatrix4(hostToG)); cw.m.position.y += cw.up; } };
-    return { group: g, zoom: 1.3, animate: (t) => { const x = (t * 1.6) % 4, i = Math.floor(x), f = x - i; for (const m of ms) { const d = m.morphTargetDictionary!, inf = m.morphTargetInfluences!; inf.fill(0); inf[d[KEYS[i]]] = 1 - f; inf[d[KEYS[(i + 1) % 4]]] = f; } followClaws(); } };
+    // 43回目の採点（3人）：カードの真ん中の 3 分の 1 にしか映らず小さいと言われた。表示の倍率を 1.3 から 1.55 にする
+    return { group: g, zoom: 1.55, animate: (t) => { const x = (t * 1.6) % 4, i = Math.floor(x), f = x - i; for (const m of ms) { const d = m.morphTargetDictionary!, inf = m.morphTargetInfluences!; inf.fill(0); inf[d[KEYS[i]]] = 1 - f; inf[d[KEYS[(i + 1) % 4]]] = f; } followClaws(); } };
   } else if (id === 'rhizophagus-irregularis') {
     // 胞子（直径 約 90 µm）と、柄から伸びる菌糸（太さ 約 8 µm）。大きさの比は本物どおり
     // 35回目の採点：本物の胞子は透きとおらず、厚い壁で中がぼんやりとしか見えないと言われた。壁の透けを弱める
