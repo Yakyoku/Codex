@@ -252,6 +252,13 @@ export class Diver {
   point(x: number, z: number) { this.ptYaw = Math.atan2(x - this.root.position.x, z - this.root.position.z); this.ptT = 0; }
   /** 両手を上げて喜ぶ */
   cheer() { this.chT = 0; }
+  // 動き⑭（2026-12-09 14:22）：視線。近くの閉塞点・助けを求める住人の方へ、頭（7割）と胸（2割5分）を向ける。左右は ±1.1rad、上下は ±0.5rad まで。
+  //   光を当てている・指さしている・泳いでいる間は使わない。見ている間は肩ごしの振り返りをしない
+  private gzP = new THREE.Vector3(); private gzW = 0; private gzY = 0; private gzX = 0; private gzA = 0;
+  /** 見る先（ワールド座標）。w=0 で見ない。毎コマ update の前に呼ぶ */
+  gaze(x: number, y: number, z: number, w: number) { this.gzP.set(x, y, z); this.gzW = w; }
+  /** いまの視線の向き（体から見た左右・上下 rad と、効き 0〜1）。測定用 */
+  gazeNow() { return { yaw: this.gzY, pitch: this.gzX, w: this.gzA }; }
   // 動き⑱（2026-12-09 14:xx）：拍手とうなずきを足す。指の骨は無いので、両手首を内へ返して手のひらを合わせ、当たる瞬間に手首が少しはね返る
   private clT = 9; private clWait = -1; private ndT = 9; private ndK = 1;
   /** 胸の前で3回手をたたく（光を当てている間は、離すまで3秒まで待つ） */
@@ -342,7 +349,7 @@ export class Diver {
     this.addRot('chest', lean * 0.6, this.headLeadS * 0.35 * Diver.YAW, bank * 0.8); this.addRot('head', -lean * 0.3, this.headLeadS * Diver.YAW, -bank * 0.3);
     // 振り返り：止まって 2.2 秒たつと、頭が大きく・胸が少し、肩ごしに後ろへ回る（止まるたびに左右を入れかえる）
     if (this.still < dt * 1.5 && this.lbS < 0.05) this.lbSide = -this.lbSide;
-    const wantLB = this.faceCam || this.clT < Diver.CL_LEN ? 0 : this.still > 2.2 && !this.swimming && !scanning ? 1 : this.waveT < 1.8 ? 0.6 : 0;
+    const wantLB = this.faceCam || this.clT < Diver.CL_LEN || this.gzA > 0.3 ? 0 : this.still > 2.2 && !this.swimming && !scanning ? 1 : this.waveT < 1.8 ? 0.6 : 0;
     this.lbS += (wantLB - this.lbS) * Math.min(1, dt * (wantLB > this.lbS ? 2.2 : 5));
     const LB = this.lbS * this.lbS * (3 - 2 * this.lbS);
     if (LB > 0.001) { this.addRot('chest', 0, 0.62 * LB * this.lbSide * Diver.YAW, 0); this.addRot('head', -0.12 * LB, 1.25 * LB * this.lbSide * Diver.YAW, 0.12 * LB * this.lbSide); }
@@ -359,6 +366,15 @@ export class Diver {
     if (this.hitT < 0.9) { const e = Math.min(1, this.hitT / 0.08) * Math.pow(1 - (this.hitT - Math.min(this.hitT, 0.08)) / 0.82, 2) * this.hitK;
       this.addRot('chest', Diver.HIT_X * this.hitF * e, 0, Diver.HIT_Z * this.hitS * e); this.addRot('head', Diver.HIT_X * 0.6 * this.hitF * e, 0, Diver.HIT_Z * 0.5 * this.hitS * e);
       this.blendTo('upperArmL', -0.3, 0, Diver.HIT_ARM, 0.85 * e); this.blendTo('upperArmR', Diver.HIT_ARM_RX, 0, Diver.HIT_ARM_R, 0.85 * e); }
+    // 視線（動き⑭）
+    { const on = this.gzW > 0 && !aiming && this.ptT > 1.6 && !this.swimming && !this.faceCam;
+      if (on) { const r = this.root.position, dx = this.gzP.x - r.x, dz = this.gzP.z - r.z;
+        let rel = Math.atan2(dx, dz) - this.root.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+        const ty = Math.max(-1.1, Math.min(1.1, rel)), tx = Math.max(-0.5, Math.min(0.5, -Math.atan2(this.gzP.y - (r.y + 1.75), Math.hypot(dx, dz))));
+        const k = Math.min(1, dt * 6); this.gzY += (ty - this.gzY) * k; this.gzX += (tx - this.gzX) * k; }
+      this.gzA += ((on ? Math.min(1, this.gzW) : 0) - this.gzA) * Math.min(1, dt * 3);
+      if (this.gzA > 0.001) { const A = this.gzA * this.gzA * (3 - 2 * this.gzA);
+        this.addRot('chest', 0, this.gzY * 0.25 * A * Diver.YAW, 0); this.addRot('head', this.gzX * 1.1 * A, this.gzY * 0.7 * A * Diver.YAW, 0); } }
     // 指さす・喜ぶ（動き⑱）
     this.ptT += dt; this.chT += dt; this.recT += dt;
     if (this.ptT < 1.6 && !aiming) { const e = Math.min(1, this.ptT / 0.25, (1.6 - this.ptT) / 0.35);

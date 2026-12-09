@@ -700,6 +700,10 @@ async function main() {
     // 構えて動くとき：脚は進む方向、上半身は狙う方向へひねる
     let aimTwist = 0; if (input.fire) { aimTwist = Math.atan2(Math.sin(yaw - facing), Math.cos(yaw - facing)); aimTwist = Math.max(-1.4, Math.min(1.4, aimTwist)); }
     diver.root.position.copy(pos); diver.root.rotation.y = facing; diver.root.visible = !firstPerson;
+    // 視線（動き⑭）：助けを求める住人がいればそちら、いなければ 10µm 以内でいちばん近い閉塞点を見る
+    { let gw = 0; if (rbT > 0) { diver.gaze(rbAt.x, rbAt.y, rbAt.z, 1); gw = 1; }
+      else { let bd = 10; for (const pl of stage.plugs) { if (pl.cleared) continue; const d = Math.hypot(pl.p.x - pos.x, pl.p.z - pos.z); if (d < bd && d > 1.2) { bd = d; diver.gaze(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z) + 0.6, pl.p.z, 1); gw = 1; } } }
+      if (!gw) diver.gaze(0, 0, 0, 0); }
     diver.update(dt, speed, input.fire, pitch, turnRate, input.scan, aimTwist);
     diver.footIK(stage.floorHeight, dt);   // 坂で足が床にめり込まない・浮かない（動き④）
     // 足音：足が床に着く瞬間（歩き・走りの1周期に2回）。泳いでいる間は、水をかく音
