@@ -680,8 +680,10 @@ async function main() {
     // 向き：進みたい方向へ体を回す（速いほどゆっくり曲がる）。構えて止まっている間は狙う方向へ
     const wantFace = moving ? Math.atan2(tmp.x, tmp.z) : input.fire ? yaw : facing;
     let df = wantFace - facing; df = Math.atan2(Math.sin(df), Math.cos(df));
-    const maxTurn = (curSpeed > 2 ? 6.5 : 9.5) * dt;
-    const dFace = Math.max(-maxTurn, Math.min(maxTurn, df * Math.min(1, dt * P.turnLerp * 1.4))); facing += dFace; turnRate = dt > 0 ? dFace / dt : 0;
+    // 動き③（2026-12-09 23:22）：90° の向き変えが 0.23〜0.28 秒で、本物（0.3〜0.5 秒）より速くて体が「くるっ」と回っていた。
+    //   回る速さの上限を 走り 5.0・それ以外 5.5 rad/秒、追いかけを毎秒 10 にして、90° を 0.37〜0.39 秒にする（回り始めの半分までは 0.13〜0.15 秒で、入力への反応は保つ）
+    const maxTurn = (curSpeed > 2 ? 5.0 : 5.5) * dt;
+    const dFace = Math.max(-maxTurn, Math.min(maxTurn, df * Math.min(1, dt * P.turnLerp))); facing += dFace; turnRate = dt > 0 ? dFace / dt : 0;
     // 進む：体の向いている方向へだけ進む（足が地面を横に滑らないように）。向きが大きくずれている間は、まず向きを変えてから加速する
     const align = Math.cos(df);
     // 動き④（2026-12-09）：上り坂では速さを落とす（本物は上りで2〜3割遅くなる。傾き 20° で 25% 減。下りは変えない）
