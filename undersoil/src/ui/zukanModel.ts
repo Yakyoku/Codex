@@ -193,8 +193,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 脚：4 対。第 1〜3 脚は腹の横から下へ、第 4 脚は体の後ろの端から後ろ下へ向く。どの脚の先にも、根元でつながった 2 本の Y 字の爪（主枝と副枝）が 2 組（Macrobiotidae の特徴）
     // 本種の生きた姿には目がない（Sugiura et al. 2022）ので、目はつけない
     const body = physical(0xf6ecd8, { roughness: 0.4, sheen: 0.5, clearcoat: 0.5, emissive: 0x5e5240, transparent: true, opacity: 0.8, depthWrite: true });
+    // 66回目の採点（3人）：頭の形がなく「いも虫」に見えると言われた。頭の後ろに首のような浅いくびれを入れ、頭を少し細くして、丸い頭が体から分かれて見えるようにする
     const L = 1, R = 0.17, prof: THREE.Vector2[] = [];
-    const rad = (u: number) => { const e = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u * 2 - 1), 3.2)), 0.42), band = 1 - 0.075 * [0.22, 0.42, 0.62, 0.8].reduce((a, c) => a + Math.exp(-(((u - c) / 0.035) ** 2)), 0), head = u < 0.2 ? 0.86 + 0.14 * (u / 0.2) : 1; return R * e * band * head; };
+    const rad = (u: number) => { const e = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u * 2 - 1), 3.2)), 0.42), band = 1 - 0.075 * [0.22, 0.42, 0.62, 0.8].reduce((a, c) => a + Math.exp(-(((u - c) / 0.035) ** 2)), 0) - 0.09 * Math.exp(-(((u - 0.14) / 0.03) ** 2)), head = u < 0.2 ? 0.8 + 0.2 * (u / 0.2) : 1; return R * e * band * head; };
     for (let i = 0; i <= 80; i++) { const u = i / 80; prof.push(new THREE.Vector2(Math.max(0.0005, rad(u)), u * L - L / 2)); }
     const bg = new THREE.LatheGeometry(prof, 48); { const pa = bg.attributes.position as THREE.BufferAttribute; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i); pa.setXYZ(i, y, x < 0 ? x * 0.82 : x, z * 1.08); } const ix = bg.index!; for (let t = 0; t < ix.count; t += 3) { const a = ix.getX(t + 1); ix.setX(t + 1, ix.getX(t + 2)); ix.setX(t + 2, a); } bg.computeVertexNormals(); }
     const bm = new THREE.Mesh(bg, body); bm.renderOrder = 3; g.add(bm);
