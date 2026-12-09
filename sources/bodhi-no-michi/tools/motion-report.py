@@ -50,5 +50,11 @@ hr = [x['hips'][1] - x['pos'][1] - x['lift'] for x in D]; base = hr[5]
 up = next(i for i, x in enumerate(lift) if x > 0.001); down = next(i for i in range(up, len(lift)) if lift[i] <= 0.001)
 R['dodge'].update(preDipCm=round((base - min(hr[10:up + 1])) * 100, 1), landDipCm=round((base - min(hr[down - 3:down + 20])) * 100, 1),
   landRecoverFrames=next((i - down for i in range(down, len(hr)) if base - hr[i] < 0.01), None), airFrames=down - up)
+if 'hurt' in d:
+  R['hurt'] = {}
+  for k, L in d['hurt'].items():
+    b = L[-1]['hipY'] if L[-1]['ps'] == 'free' else L[0]['hipY']
+    R['hurt'][k] = dict(hipDropCm=round((max(x['hipY'] for x in L[:5]) - min(x['hipY'] for x in L)) * 100, 1), maxLiftCm=round(max(x['lift'] for x in L) * 100, 1),
+      pitchDeg=round(math.degrees(max((x['pitch'] for x in L), key=abs)), 1), rollDeg=round(math.degrees(max((x['roll'] for x in L), key=abs)), 1), frames=next((i for i, x in enumerate(L) if x['ps'] != 'hurt'), len(L)))
 R['heights'] = d['heights']
 print(json.dumps(R, ensure_ascii=False, indent=1))

@@ -21,7 +21,7 @@
   "slideMeanCm": 0.123,
   "accel90": 0.42,
   "stopTo10": 0.32,
-  "armVsOppFoot": 0.89,
+  "armVsOppFoot": 0.9,
   "armVsSameFoot": -0.97,
   "headBobCm": 4.7
  },
@@ -30,9 +30,9 @@
   "framesOver30": 0
  },
  "idle": {
-  "headRangeCm": 0.26,
-  "hipsSwayCm": 5.07,
-  "headYawRangeDeg": 31.1,
+  "headRangeCm": 0.24,
+  "hipsSwayCm": 5.7,
+  "headYawRangeDeg": 34.9,
   "weightShifts": 3
  },
  "dodge": {
@@ -43,8 +43,45 @@
   "landRecoverFrames": 29,
   "airFrames": 20
  },
+ "hurt": {
+  "palm": {
+   "hipDropCm": 17.5,
+   "maxLiftCm": 0,
+   "pitchDeg": -27.5,
+   "rollDeg": 3.2,
+   "frames": 37
+  },
+  "smash": {
+   "hipDropCm": 35.9,
+   "maxLiftCm": 0,
+   "pitchDeg": 46.1,
+   "rollDeg": -6.3,
+   "frames": 47
+  },
+  "sweepR": {
+   "hipDropCm": 20.2,
+   "maxLiftCm": 0,
+   "pitchDeg": -35.2,
+   "rollDeg": 37.2,
+   "frames": 37
+  },
+  "stomp": {
+   "hipDropCm": 19.8,
+   "maxLiftCm": 12.0,
+   "pitchDeg": 27.1,
+   "rollDeg": -5.3,
+   "frames": 43
+  },
+  "palmBack": {
+   "hipDropCm": 17.5,
+   "maxLiftCm": 0,
+   "pitchDeg": 31.4,
+   "rollDeg": -5.1,
+   "frames": 37
+  }
+ },
  "heights": {
-  "monkHead": 1.5004948404115261,
+  "monkHead": 1.4984569664777942,
   "monkScale": 1,
   "stride": 0.5,
   "stepTime": 0.24

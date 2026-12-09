@@ -45,6 +45,19 @@ const res = await page.evaluate(() => {
   place(); out.run = rec(60 * 5, i => inp(0, i < 210 ? 1 : 0));
   place(); out.turn = rec(60 * 4, i => inp(i < 90 ? 0 : i < 150 ? 1 : 0, i < 90 ? 1 : i < 150 ? 0 : -1));
   place(); out.dodge = rec(60 * 2, i => inp(0, 0, { dodge: i === 10 }));
+  // やられ：技ごと・向きごと（尊格を正面または右に置いて、当たったことにする）
+  const d0 = g.nio[0], keep = { pos: d0.h.pos.clone(), move: d0.move, big: d0.big };
+  const chestAng = () => { const e = mk.rig.b('chest').matrixWorld.elements; const up = [e[4], e[5], e[6]]; const c = Math.cos(mk.yaw), s2 = Math.sin(mk.yaw); return { pitch: Math.atan2(up[0] * s2 + up[2] * c, up[1]), roll: Math.atan2(up[0] * c - up[2] * s2, up[1]) }; };
+  out.hurt = {};
+  for (const [name, move, big, side] of [['palm', 'palm', false, 0], ['smash', 'smash', true, 0], ['sweepR', 'sweep', false, 1], ['stomp', 'stomp', false, 0], ['palmBack', 'palm', false, 2]]) {
+    place();
+    const a = mk.yaw + (side === 1 ? Math.PI / 2 : side === 2 ? Math.PI : 0) * -1;
+    d0.h.pos.set(mk.pos.x + Math.sin(mk.yaw + (side === 1 ? -Math.PI / 2 : side === 2 ? Math.PI : 0)) * 4, mk.pos.y, mk.pos.z + Math.cos(mk.yaw + (side === 1 ? -Math.PI / 2 : side === 2 ? Math.PI : 0)) * 4);
+    d0.move = move; d0.big = big; g.struckBy(d0);
+    const L = []; for (let i = 0; i < 70; i++) { g.mode = 'explore'; g.update(dt, inp()); mk.root.updateMatrixWorld(true); const ca = chestAng(); L.push({ hipY: W('hips')[1] - mk.pos.y - mk.lift, lift: mk.lift, pitch: ca.pitch, roll: ca.roll, ps: g.ps }); }
+    out.hurt[name] = L; void a;
+  }
+  d0.h.pos.copy(keep.pos); d0.move = keep.move; d0.big = keep.big;
   out.dbg = { mode: g.mode, ps: g.ps, tut: g.tut, cine: g.cineWalk, botDir: !!g.botDir, bot: g.bot };
   out.heights = { monkHead: W('head')[1] - mk.pos.y, monkScale: mk.scale, stride: mk.stride, stepTime: mk.stepTime };
   return out;

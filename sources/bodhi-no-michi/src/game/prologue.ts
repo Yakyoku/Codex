@@ -397,8 +397,20 @@ export class Prologue {
       }
       case 'hurt': {
         const k = 1 - sm(this.pt / 0.5); speed = 5 * k; wx = this.dodgeDir.x; wz = this.dodgeDir.z;
-        mk.target = P_HURT; mk.rate = 18; mk.hipDrop = 0.12; this.staffEuler.set(0.5, 0, 0.3);
-        if (this.pt > (this.has('shojin') ? 0.45 : 0.62)) this.ps = 'free';   // 徳「精進」：崩されても、すぐに構え直せる
+        // やられ方は、受けた技と向きで変わる：押された向きへ体が流れ、大技はひざが折れ、波は足をすくわれ、受けた上から押されれば構えたまま下がる
+        const fw = Math.sin(mk.yaw) * this.dodgeDir.x + Math.cos(mk.yaw) * this.dodgeDir.z, sd = Math.cos(mk.yaw) * this.dodgeDir.x - Math.sin(mk.yaw) * this.dodgeDir.z;
+        const dur = (this.has('shojin') ? 0.45 : 0.62) + (this.hurtKind === 'heavy' ? 0.18 : this.hurtKind === 'trip' ? 0.1 : 0), u = Math.min(1, this.pt / dur);
+        const wob = Math.sin(this.pt * 15) * 0.09 * (1 - u), lean = -sd * 0.4, pitch = fw > 0 ? 0.35 : -0.3;
+        const hk = this.hurtKind;
+        mk.target = hk === 'heavy' ? { chest: [0.45, 0.1, lean * 0.6 + wob], spine: [0.3, 0, 0], head: [0.25, 0, 0], armL: [0.5, 0.2, -0.9], armR: [0.5, -0.2, 0.9], foreR: [0, 0.9, 0] }
+          : hk === 'trip' ? { chest: [0.3, 0, lean + wob], spine: [0.15, 0, 0], head: [-0.1, 0, 0], armL: [-0.4, 0, -0.35], armR: [-0.4, 0, 0.35] }
+          : hk === 'block' ? { ...P_GUARD, chest: [-0.2, 0, lean * 0.5 + wob], spine: [-0.1, 0, 0] }
+          : { ...P_HURT, chest: [pitch, 0.25 * Math.sign(sd || 1), lean + wob], spine: [pitch * 0.5, 0, lean * 0.4] };
+        mk.rate = 18;
+        mk.hipDrop = hk === 'heavy' ? 0.36 * (1 - sm((u - 0.6) / 0.4)) : hk === 'trip' ? (this.pt < 0.28 ? 0.02 : 0.2 * (1 - sm((u - 0.5) / 0.5))) : hk === 'block' ? 0.14 : 0.12;
+        mk.lift = hk === 'trip' ? Math.sin(Math.PI * Math.min(1, this.pt / 0.28)) * 0.12 : 0;
+        this.staffEuler.set(hk === 'block' ? 0.1 : 0.5, 0, hk === 'block' ? 1.5 : 0.3);
+        if (this.pt > dur) { this.ps = 'free'; mk.lift = 0; }   // 徳「精進」：崩されても、すぐに構え直せる
         break;
       }
       case 'sit': mk.target = P_SIT; mk.hipDrop = 0.5; mk.rate = 4; this.staffEuler.set(0.2, 0, 0.2); break;
@@ -419,7 +431,7 @@ export class Prologue {
     mk.pos.x = nx; mk.pos.z = nz;
   }
   protected lungeV = 0;
-  protected landT = 9;
+  protected landT = 9; protected hurtKind: 'flinch' | 'heavy' | 'side' | 'trip' | 'block' = 'flinch';
   protected dodgeCam = 0; protected trunkXZ: number[] | null = null;
   protected ray = new THREE.Raycaster(); protected occluders: THREE.Object3D[] | null = null; protected occN = 0; protected occDist = 1e9;
   protected dodgeDir = new THREE.Vector3(); protected botDir: THREE.Vector3 | null = null;
@@ -753,7 +765,7 @@ export class Prologue {
       if (this.ps === 'guard') {
         this.audio.sfx('guard', { pos: this.p3(mk.pos) }); this.chain = 0;
         this.body = Math.max(0, this.body - 0.1 * df.dmg); this.mind = Math.max(0, this.mind - 0.1); this.shake = 0.35;
-        this.ps = 'hurt'; this.pt = 0.25;
+        this.ps = 'hurt'; this.pt = 0.25; this.hurtKind = 'block';
         const kx = mk.pos.x - d.h.pos.x, kz = mk.pos.z - d.h.pos.z, kl = Math.hypot(kx, kz) || 1; this.dodgeDir.set(kx / kl, 0, kz / kl);
         this.judge('受けきれない', '薙ぎ払いは「躱」で見切る', 'bad'); return;
       }
@@ -790,7 +802,7 @@ export class Prologue {
       // 大技を遅れて受けた：受けきれずに崩れる
       this.chain = 0; this.audio.sfx('guard', { pos: this.p3(mk.pos), pitch: 0.7 });
       this.body = Math.max(0, this.body - 0.12 * df.dmg * (this.has('jikai') ? 0.7 : 1)); this.mind = Math.max(0, this.mind - 0.12); this.shake = 0.45;
-      this.ps = 'hurt'; this.pt = 0.2;
+      this.ps = 'hurt'; this.pt = 0.2; this.hurtKind = 'heavy';
       const kx = mk.pos.x - d.h.pos.x, kz = mk.pos.z - d.h.pos.z, kl = Math.hypot(kx, kz) || 1; this.dodgeDir.set(kx / kl, 0, kz / kl);
       this.judge('受けきれない', '大技は輪が朱になる瞬間に', 'bad');
     } else {
@@ -816,6 +828,7 @@ export class Prologue {
     // 受けそびれたときは、あとで「受」を押した瞬間に、何秒遅れたかを教える
     this.lateFrom = this.ps !== 'light' && this.ps !== 'heavy' && this.ps !== 'breathe' && d.move !== 'sweep' && d.move !== 'stomp' && this.stats.hurt <= 4 ? this.lastImpactT : 0;
     this.ps = 'hurt'; this.pt = 0; this.shake = 0.5;
+    this.hurtKind = d.move === 'stomp' ? 'trip' : d.move === 'smash' || d.big ? 'heavy' : d.move === 'sweep' ? 'side' : 'flinch';
     const kx = mk.pos.x - d.h.pos.x, kz = mk.pos.z - d.h.pos.z, kl = Math.hypot(kx, kz) || 1; this.dodgeDir.set(kx / kl, 0, kz / kl);
     mk.kick(kx / kl * 3.4, 1.4, kz / kl * 3.4);   // 崩されると、衣は大きく煽られる
     this.judge('崩れ', why, 'bad');
