@@ -159,13 +159,16 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         let side = 1, best = 6, depth = -Infinity;
         for (const s of [1, -1]) for (let b = 4; b < NB - 4; b++) { const edge = s > 0 ? top[b] : -bot[b], d = (Math.max(...(s > 0 ? top : bot.map((x) => -x)).slice(0, b)) + Math.max(...(s > 0 ? top : bot.map((x) => -x)).slice(b + 1))) / 2 - edge; if (d > depth) { depth = d; best = b; side = s; } }
         const bx = bb.min.x + ((best + 0.5) / NB) * sz.x, ey = side > 0 ? top[best] : bot[best], mouth = new THREE.Vector3(bx, ey - side * sz.y * 0.04, ctr.z + sz.z * 0.2), inward = new THREE.Vector3(0.25, -side, -0.7).normalize();
-        const fun = new THREE.Mesh(new THREE.ConeGeometry(sz.y * 0.16, sz.y * 0.32, 28, 1, true), physical(0x4a2420, { roughness: 0.8, side: THREE.DoubleSide, transparent: true, opacity: 0.5, depthWrite: false, depthTest: false }));
+        const fun = new THREE.Mesh(new THREE.ConeGeometry(sz.y * 0.2, sz.y * 0.4, 28, 1, true), physical(0x2a1410, { roughness: 0.8, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false, depthTest: false }));
         fun.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), inward.clone().negate()); fun.position.copy(mouth).addScaledVector(inward, sz.y * 0.15); fun.renderOrder = 8;
         const seg: number[] = [], ro = makeRngZ(77);
-        for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2, r0 = sz.y * 0.15, q = new THREE.Vector3(Math.cos(a) * r0, 0, Math.sin(a) * r0).applyQuaternion(fun.quaternion).add(mouth), l = sz.y * (0.08 + ro() * 0.04), d = q.clone().sub(mouth).normalize().multiplyScalar(-0.5).addScaledVector(inward, 0.8).normalize(); seg.push(q.x, q.y, q.z, q.x + d.x * l, q.y + d.y * l, q.z + d.z * l); }
+        for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2, r0 = sz.y * 0.18, q = new THREE.Vector3(Math.cos(a) * r0, 0, Math.sin(a) * r0).applyQuaternion(fun.quaternion).add(mouth), l = sz.y * (0.08 + ro() * 0.04), d = q.clone().sub(mouth).normalize().multiplyScalar(-0.5).addScaledVector(inward, 0.8).normalize(); seg.push(q.x, q.y, q.z, q.x + d.x * l, q.y + d.y * l, q.z + d.z * l); }
         const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
         const oc = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xfff4ea, transparent: true, opacity: 0.6, depthWrite: false, depthTest: false })); oc.renderOrder = 11;
-        const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(); for (const o of [fun, oc]) { o.applyMatrix4(inv); g.add(o); } } }
+        // 36回目の採点（3人）：口のくぼみ（前庭）がまだ小さく暗くて分かりにくいと言われた。漏斗を大きく・濃くし、入り口のふちを明るい輪で縁どって、へこみの形が読めるようにする
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(sz.y * 0.17, sz.y * 0.008, 6, 40), physical(0xfff0e0, { roughness: 0.4, emissive: 0x4a3a30, transparent: true, opacity: 0.45, depthWrite: false, depthTest: false }));
+        rim.quaternion.copy(fun.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2)); rim.position.copy(mouth).addScaledVector(inward, sz.y * 0.03); rim.renderOrder = 9;
+        const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(); for (const o of [fun, oc, rim]) { o.applyMatrix4(inv); g.add(o); } } }
   } else if (id === 'paramacrobiotus-metropolitanus') {
     // 2026-12-08：つるつるのプラスチックに見えると言われたので、つやを落とし、透けを増やして、細胞らしいやわらかさに
     // 2026-12-08（7回目の採点）：一色の粘土のようで中が見えないと言われた。本物は体がすきとおり、中に丸い貯蔵細胞がたくさん浮いて見える（Hara et al. 2021 の写真）。体を半透明にし、中に貯蔵細胞の粒を入れる
