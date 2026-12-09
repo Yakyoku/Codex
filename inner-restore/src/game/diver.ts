@@ -417,6 +417,7 @@ export class Diver {
   //   アニメーションは平らな床で作ってあるので、プラークの山のような坂では、上り側の足が床にめり込み（最大 15.6cm 相当）、下り側の足が浮いていた（17.5cm）。
   //   片足ずつ、足の真下の床の高さと体の位置の床の高さの差だけ足首を上げ下げし（ひざを曲げのばす 2 本の骨の IK）、届かない分は腰を下げる。
   //   足首は元の向きを保ち、着いている足は床の傾きに合わせる。泳いでいるときは使わない
+  static TOE = 0.18; static TOE_GAP = 0.012; static UP = new THREE.Vector3(0, 1, 0);   // 足首からつま先の付け根まで（15cm 相当）、床とのすき間（1cm 相当）
   private ikOff = 0; private ikD = [0, 0]; private ikW = 0;
   private brPh = 0; private brLen = 3.7; private swPh = 0.3; private swLen = 7.5; private swayX = 0; private breathY = 0;
   private iv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
@@ -461,6 +462,10 @@ export class Diver {
       const n = new THREE.Vector3(nx, 2 * e, nz).normalize(); const near = Math.max(0, 1 - (ank.y - floor(ank.x, ank.z)) / 0.25) * this.ikW;
       qb.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n); qa.identity().slerp(qb, near); qf.premultiply(qa);
       sh.getWorldQuaternion(qc); ft.quaternion.copy(qc.invert().multiply(qf)); ft.updateMatrixWorld(true);
+      // つま先（動き⑲）：足の骨の先 TOE 先がつま先の付け根。坂の上り側などでつま先が床より下になるときは、足首を軸につま先を持ち上げる
+      for (let it = 0; it < 3; it++) { const d = tmp.set(0, 1, 0).applyQuaternion(qf), toe = tgt.copy(ank).addScaledVector(d, Diver.TOE), fl = floor(toe.x, toe.z) + Diver.TOE_GAP;
+        if (toe.y < fl) { const ang = Math.min(0.8, Math.asin(Math.min(1, (fl - toe.y) / Diver.TOE))) * this.ikW, ax = hip.crossVectors(d, Diver.UP);
+          if (ax.lengthSq() > 1e-8) { qb.setFromAxisAngle(ax.normalize(), ang); qf.premultiply(qb); sh.getWorldQuaternion(qc); ft.quaternion.copy(qc.invert().multiply(qf)); ft.updateMatrixWorld(true); } } else break; }   // 持ち上げた先の床がまた高いこともあるので3回まで
     });
   }
   /** アニメーションの姿勢に、体の向きを基準にした回転を上乗せする */
