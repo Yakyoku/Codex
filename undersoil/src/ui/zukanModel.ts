@@ -171,6 +171,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const body = physical(0xf6ecd8, { roughness: 0.4, sheen: 0.5, clearcoat: 0.5, emissive: 0x5e5240, transparent: true, opacity: 0.72, depthWrite: true });
     const inner = physical(0x7a5a2c, { roughness: 0.6 });
     const ms = await glb('models/creatures/tardigrade.glb', (n) => (n.startsWith('tardigrade_body_LOD0') ? body : n.startsWith('tardigrade_inner_LOD0') ? inner : null));
+    // 31〜35回目の採点（3人）：体が風船をつないだようなでこぼこで、粘土やおもちゃに見えると言われた。本物の体はなめらかな太い円筒で、体節の境目はうっすら分かる程度。体の皮の形を、となりの頂点との平均に 3 回近づけて（ならし）、でこぼこを弱める（脚の形は残る程度）
+    { const bm = ms.find((m) => m.name.startsWith('tardigrade_body_LOD0')); const gi = bm?.geometry.index;
+      if (bm && gi) { const pa = bm.geometry.attributes.position as THREE.BufferAttribute, nb: Set<number>[] = Array.from({ length: pa.count }, () => new Set<number>());
+        const key = (i: number) => `${pa.getX(i).toFixed(5)},${pa.getY(i).toFixed(5)},${pa.getZ(i).toFixed(5)}`, weld = new Map<string, number>(), rep = new Int32Array(pa.count); for (let i = 0; i < pa.count; i++) { const k = key(i); if (!weld.has(k)) weld.set(k, i); rep[i] = weld.get(k)!; }
+        for (let t = 0; t < gi.count; t += 3) { const a = rep[gi.getX(t)], b = rep[gi.getX(t + 1)], c = rep[gi.getX(t + 2)]; nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b); }
+        const P = new Float32Array(pa.count * 3); for (let i = 0; i < pa.count; i++) { P[i * 3] = pa.getX(i); P[i * 3 + 1] = pa.getY(i); P[i * 3 + 2] = pa.getZ(i); }
+        for (let it = 0; it < 3; it++) { const Q = new Float32Array(P); for (let i = 0; i < pa.count; i++) { if (rep[i] !== i || nb[i].size === 0) continue; let x = 0, y = 0, z = 0; for (const j of nb[i]) { x += P[j * 3]; y += P[j * 3 + 1]; z += P[j * 3 + 2]; } const k = nb[i].size; Q[i * 3] = P[i * 3] * 0.5 + (x / k) * 0.5; Q[i * 3 + 1] = P[i * 3 + 1] * 0.5 + (y / k) * 0.5; Q[i * 3 + 2] = P[i * 3 + 2] * 0.5 + (z / k) * 0.5; } P.set(Q); }
+        for (let i = 0; i < pa.count; i++) { const r = rep[i]; pa.setXYZ(i, P[r * 3], P[r * 3 + 1], P[r * 3 + 2]); } pa.needsUpdate = true; bm.geometry.computeVertexNormals(); } }
     // 2026-12-07：前後が分からないと言われたので、本物の写真（Hara et al. 2021）で頭の先に明るく見える「口の管」をつける。長さは体長の約 9%（記載値）。眼の黒い点は本種では見えないので、つけない
     { const inn = ms.find((m) => m.name.startsWith('tardigrade_inner_LOD0')), bod = ms.find((m) => m.name.startsWith('tardigrade_body_LOD0'));
       if (inn && bod) { g.updateMatrixWorld(true);
