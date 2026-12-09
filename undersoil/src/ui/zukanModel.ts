@@ -297,7 +297,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 29回目の採点（3人）：根の細胞が灰色の箱のタイルに見えると言われた。角を大きく丸め、植物の細胞らしく、中の大部分を占める大きな液胞（うすく明るい袋）を入れる。樹枝状体の入った細胞は、液胞が小さく分かれるので入れない
         if ((dx || dy) && !(dx && Math.abs(dy - 1.66) < 0.01)) { const vac = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshStandardMaterial({ color: 0xe6f0d8, roughness: 0.3, transparent: true, opacity: 0.16, depthWrite: false })); vac.scale.set(cw * 0.36, ch * 0.34, 0.55); vac.position.copy(cell.position).add(new THREE.Vector3(dx ? 0.15 : -0.15, -0.05, 0)); g.add(vac); } }
       // 菌糸が細胞の壁を通る入口：壁のところで菌糸がくびれ、まわりの壁が少し盛り上がる（本物では、ここから細胞の中に入って枝分かれする）
-      { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.04, 10, 24), new THREE.MeshStandardMaterial({ color: 0xb8cf98, roughness: 0.6 })); ring.rotation.y = Math.PI / 2; ring.position.set(end.x - 0.72, end.y + 0.0, end.z); g.add(ring); }
+      // 67回目の採点（3人）：菌糸が壁を通る所の輪が、菌糸の節（隔壁）に見えると言われた。この菌の菌糸には隔壁がないので、輪は見せない
+      { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.04, 10, 24), new THREE.MeshStandardMaterial({ color: 0xb8cf98, roughness: 0.6 })); ring.rotation.y = Math.PI / 2; ring.position.set(end.x - 0.72, end.y + 0.0, end.z); ring.visible = false; g.add(ring); }
       // 21回目の採点：根に入る入口（付着器）・細胞のすき間を走る菌糸・袋（嚢状体）がないと言われた。入口に平たいふくらみ（付着器）を置き、皮層の 2 列の細胞のすき間を縦に走る菌糸と、その先の楕円の嚢状体（養分をためる袋。Rhizophagus はつくる）を加える
       { const app = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 12), physical(0xead39a, { roughness: 0.4, emissive: 0x3a3010 })); app.scale.set(0.45, 1, 1); app.position.set(end.x - 0.82, end.y, end.z); g.add(app);
         const gx = end.x + 2.625, ip: THREE.Vector3[] = []; for (let k = 0; k <= 16; k++) { const t = k / 16; ip.push(new THREE.Vector3(gx + Math.sin(t * 7) * 0.025, end.y + 0.1 - 2.6 + t * 5.2, end.z + Math.cos(t * 5) * 0.12)); }
@@ -329,7 +330,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 62回目の採点（3人）：2つ目の樹枝状体が、どの菌糸ともつながらず浮いて見えると言われた。本物の樹枝状体は、細胞のすき間を走る菌糸から出た幹が、細胞の壁をくぐって中で枝分かれする（Parniske 2008）。すき間の菌糸から房の根元まで幹をつなぎ、壁をくぐる所にくびれの輪を置く
         { const s0 = new THREE.Vector3(gx2, cy2 - 0.75, end.z), s1 = new THREE.Vector3(gx2 + 0.12, cy2 - 0.6, end.z), s2 = new THREE.Vector3(gx2 + 0.2, cy2 - 0.45, end.z);
           g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([s0, s1, s2]), 12, 0.06, 8), hy));
-          const wr = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.03, 8, 20), new THREE.MeshStandardMaterial({ color: 0xb8cf98, roughness: 0.6 })); wr.position.copy(s1); wr.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), s2.clone().sub(s0).normalize()); g.add(wr); }
+          const wr = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.03, 8, 20), new THREE.MeshStandardMaterial({ color: 0xb8cf98, roughness: 0.6 })); wr.position.copy(s1); wr.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), s2.clone().sub(s0).normalize()); wr.visible = false; g.add(wr); }
         arb2(new THREE.Vector3(gx2 + 0.2, cy2 - 0.45, end.z), new THREE.Vector3(1, 0.5, 0).normalize(), 0.85, 0.11, 0); }
       { const merged = mergeGeometries(arbG); if (merged) { const am = new THREE.Mesh(merged, arbM); am.renderOrder = 7; g.add(am); } } }
     g.position.x = -2.2;
