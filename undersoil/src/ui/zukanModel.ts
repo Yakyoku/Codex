@@ -175,6 +175,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 36回目の採点（3人）：口のくぼみ（前庭）がまだ小さく暗くて分かりにくいと言われた。漏斗を大きく・濃くし、入り口のふちを明るい輪で縁どって、へこみの形が読めるようにする
         const rim = new THREE.Mesh(new THREE.TorusGeometry(sz.y * 0.17, sz.y * 0.008, 6, 40), physical(0xfff0e0, { roughness: 0.4, emissive: 0x4a3a30, transparent: true, opacity: 0.25, depthWrite: false, depthTest: false }));
         rim.quaternion.copy(fun.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2)); rim.position.copy(mouth).addScaledVector(inward, sz.y * 0.03); rim.renderOrder = 9;
+        // 46回目の採点（3人）：口が丸い「火口」に見えると言われた。コルポダの口の前庭は、へこんだ側の前寄りに斜めに切れこむ細長いくぼみ（Foissner 1993）。漏斗・ふちの輪・口の繊毛をまとめて、体の長い軸に約 25° 斜めの向きへ 1.7 倍のばし、横を 0.5 倍にして、溝の形にする
+        { const ob = new THREE.Matrix4().makeRotationZ(side * 0.44), M = new THREE.Matrix4().makeTranslation(mouth.x, mouth.y, mouth.z).multiply(ob).multiply(new THREE.Matrix4().makeScale(1.7, 0.5, 1)).multiply(ob.clone().invert()).multiply(new THREE.Matrix4().makeTranslation(-mouth.x, -mouth.y, -mouth.z));
+          for (const o of [fun, oc, rim]) { o.updateMatrix(); o.geometry = o.geometry.clone().applyMatrix4(o.matrix).applyMatrix4(M); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1); } }
         const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(); for (const o of [fun, oc, rim]) { o.applyMatrix4(inv); g.add(o); } } }
   } else if (id === 'paramacrobiotus-metropolitanus') {
     // 2026-12-08：つるつるのプラスチックに見えると言われたので、つやを落とし、透けを増やして、細胞らしいやわらかさに
