@@ -32,6 +32,27 @@ function curlFingers(g: THREE.BufferGeometry, J: Joints, side: 'L' | 'R', angle:
   }
   P.needsUpdate = true; if (N) N.needsUpdate = true;
 }
+/**
+ * 造形に描かれた顔を動かす：まばたき（2〜6秒ごと）、瞑想・祈りでは目を閉じる、表情で眉を上げ下げ・寄せる。
+ * eye・brow は基本姿勢での左右の中心（x は絶対値）と半径
+ */
+export function paintedFace(h: Humanoid, mat: THREE.ShaderMaterial, eye: [number, number, number, number], brow: [number, number, number, number]): void {
+  (mat.uniforms.uFaceEye.value as THREE.Vector4).set(...eye); (mat.uniforms.uFaceBrow.value as THREE.Vector4).set(...brow);
+  const F = mat.uniforms.uFace.value as THREE.Vector4;
+  let blinkIn = 1 + Math.random() * 3, blinkT = -1, shut = 0, smile = 0, stern = 0;
+  h.face = (dt: number): void => {
+    if (dt > 0.5) return;
+    blinkIn -= dt;
+    if (blinkIn <= 0 && blinkT < 0) { blinkT = 0; blinkIn = Math.random() < 0.18 ? 0.35 : 2 + Math.random() * 4; }
+    let close = 0;
+    if (blinkT >= 0) { blinkT += dt; const u = blinkT / 0.16; close = u < 0.45 ? u / 0.45 : Math.max(0, 1 - (u - 0.45) / 0.55); if (u >= 1) blinkT = -1; }
+    shut += ((h.eyesShut ? 1 : 0) - shut) * Math.min(1, dt * 3);
+    smile += ((h.mood === 'smile' ? 1 : 0) - smile) * Math.min(1, dt * 4);
+    stern += ((h.mood === 'stern' ? 1 : 0) - stern) * Math.min(1, dt * 8);
+    F.set(Math.max(close, shut, smile * 0.4), smile * 0.005 - stern * 0.004, stern * 0.008, 0);   // ほほえむと目が細くなる
+    h.faceState = { close: Math.max(close, shut), mouth: 0, smile, stern };
+  };
+}
 export async function createMonk(): Promise<Humanoid & { staff: THREE.Mesh }> {
   // 体・顔・衣は Blender で作った一つの造形（tools/blender/build_monk.py）。関節の位置も造形から読む
   const [body, staff] = await Promise.all([loadMesh('monk-bl'), loadMesh('shakujo')]);
@@ -39,7 +60,9 @@ export async function createMonk(): Promise<Humanoid & { staff: THREE.Mesh }> {
   curlFingers(body, J, 'R', 2.9);   // 右手は錫杖を握る
   curlFingers(body, J, 'L', 0.7);   // 左手は力を抜いて、指が軽く曲がる
   const h = new Humanoid(J, 1) as Humanoid & { staff: THREE.Mesh };
-  h.add(body, wcMaterial({ vertexColors: true, bands: [0.36, 0.66], soft: 0.08, dens: [1.3, 0.92, 0.45], mottle: 0.22, grain: 0.08, dry: 0.05, rim: 0.6, noiseScale: 1.4, sway: 1, wind: 0.05, emph: 0.6 }));
+  const monkMat = wcMaterial({ vertexColors: true, bands: [0.36, 0.66], soft: 0.08, dens: [1.3, 0.92, 0.45], mottle: 0.22, grain: 0.08, dry: 0.05, rim: 0.6, noiseScale: 1.4, sway: 1, wind: 0.05, emph: 0.6 });
+  h.add(body, monkMat);
+  paintedFace(h, monkMat, [0.033, 1.588, 0.133, 0.017], [0.031, 1.614, 0.135, 0.03]);   // 目と眉の位置は造形の色から測った
   h.staff = new THREE.Mesh(staff, wcMaterial({ vertexColors: true, noiseScale: 1.5, bands: [0.36, 0.66], soft: 0.06, dens: [1.5, 1.0, 0.45], mottle: 0.25, grain: 0.1, dry: 0.08, emph: 1 }));
   h.rig.b('handR').add(h.staff);
   h.stride = 0.5; h.stepTime = 0.24;

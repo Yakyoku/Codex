@@ -96,6 +96,7 @@ const VERT = /* glsl */`
 #include <skinning_pars_vertex>
 uniform float uTime; uniform vec3 uWind;
 uniform vec3 uSwayVec; uniform float uSway; uniform float uWindAmt; uniform float uNoiseScale;
+uniform vec4 uFace; uniform vec4 uFaceEye; uniform vec4 uFaceBrow;
 #ifdef USE_VC
 attribute vec4 color;
 #endif
@@ -108,6 +109,18 @@ void main(){
   #else
     vCol = vec3(1.0); vLoose = 0.0;
   #endif
+  // 描いた顔を動かす（基本姿勢の座標で）：目のまわりを横線へ縮めてまばたき、眉を上げ下げ・寄せる
+  if (uFaceEye.w > 0.0 && (uFace.x > 0.001 || abs(uFace.y) + abs(uFace.z) > 0.0001)) {
+    float sx = sign(transformed.x);
+    vec3 de = transformed - vec3(sx * uFaceEye.x, uFaceEye.y, uFaceEye.z);
+    float fe = (1.0 - smoothstep(0.55, 1.0, length(vec2(de.x / uFaceEye.w, de.y / (uFaceEye.w * 0.85))))) * step(-0.02, de.z);
+    transformed.y -= de.y * uFace.x * fe;
+    vec3 db = transformed - vec3(sx * uFaceBrow.x, uFaceBrow.y, uFaceBrow.z);
+    float fb = (1.0 - smoothstep(0.5, 1.0, length(vec2(db.x / uFaceBrow.w, db.y / (uFaceBrow.w * 0.5))))) * step(-0.02, db.z);
+    float inner = clamp(1.0 - (abs(transformed.x) - (uFaceBrow.x - uFaceBrow.w)) / (2.0 * uFaceBrow.w), 0.0, 1.0);
+    transformed.y += fb * (uFace.y - uFace.z * inner);
+    transformed.x -= sx * fb * uFace.z * 0.6;
+  }
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
   #include <skinning_vertex>
@@ -270,6 +283,7 @@ export function wcMaterial(o: WcOpts = {}): THREE.ShaderMaterial {
       uFadeY: { value: new THREE.Vector2(...(o.fadeY ?? [0, 0])) },
       uFlag: { value: new THREE.Vector4(...(o.flag ?? [0, 0, 0, 1])) },
       uSwayVec: { value: new THREE.Vector3() },
+      uFace: { value: new THREE.Vector4() }, uFaceEye: { value: new THREE.Vector4() }, uFaceBrow: { value: new THREE.Vector4() },
       uSway: { value: o.sway ?? 0 },
       uWindAmt: { value: o.wind ?? 0 },
     },

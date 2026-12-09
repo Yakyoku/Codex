@@ -341,6 +341,9 @@ export class Prologue {
       } else this.ps = 'free';
     }
     if (this.ps !== 'free') mk.fidget = 0;
+    // 蓮の顔：崩されると眉を寄せ、見事に受けるとほほえみ、坐る・祈るときは目を閉じる
+    mk.mood = this.ps === 'hurt' ? 'stern' : this.time - this.smileT < 1.6 ? 'smile' : 'calm';
+    mk.eyesShut = this.ps === 'sit' || this.ps === 'pray' || this.ps === 'breathe';
     switch (this.ps) {
       case 'free': {
         speed = wl > 0.12 ? 4.4 * Math.min(1, wl) : 0;
@@ -433,7 +436,7 @@ export class Prologue {
     mk.pos.x = nx; mk.pos.z = nz;
   }
   protected lungeV = 0;
-  protected landT = 9; protected hurtKind: 'flinch' | 'heavy' | 'side' | 'trip' | 'block' = 'flinch';
+  protected smileT = -9; protected landT = 9; protected hurtKind: 'flinch' | 'heavy' | 'side' | 'trip' | 'block' = 'flinch';
   protected dodgeCam = 0; protected trunkXZ: number[] | null = null;
   protected ray = new THREE.Raycaster(); protected occluders: THREE.Object3D[] | null = null; protected occN = 0; protected occDist = 1e9;
   protected dodgeDir = new THREE.Vector3(); protected botDir: THREE.Vector3 | null = null;
@@ -453,7 +456,7 @@ export class Prologue {
 
   /** 蓮の一手が届いたか。尊格は傷つかず、金剛杵や腕で受け止める（印可が進む） */
   judgeLog: string[] = [];
-  protected judge(text: string, sub: string, kind: Judge['kind']): void { this.judgeQ.push({ text, sub, kind }); this.judgeLog.push(text + (sub ? '（' + sub + '）' : '')); if (this.judgeLog.length > 80) this.judgeLog.shift(); }
+  protected judge(text: string, sub: string, kind: Judge['kind']): void { if (kind === 'great' || kind === 'counter') this.smileT = this.time; this.judgeQ.push({ text, sub, kind }); this.judgeLog.push(text + (sub ? '（' + sub + '）' : '')); if (this.judgeLog.length > 80) this.judgeLog.shift(); }
 
   /** 墨しぶき：受け（藍）・返し（朱）・見事（金） */
   protected splash(kind: 0 | 1 | 2, at: THREE.Vector3, n: number, speed: number): void {

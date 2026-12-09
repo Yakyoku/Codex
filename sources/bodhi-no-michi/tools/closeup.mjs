@@ -1,4 +1,5 @@
 // 骨に寄って撮る：node tools/closeup.mjs <query> <actor:monk|nio0> <bone> <距離> <out.png> [横から=side]
+// SET='{"mood":"stern"}' で、その値に固定して撮る
 import { createRequire } from 'node:module';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
@@ -12,16 +13,17 @@ await page.route('http://game.local/**', route => { let p = new URL(route.reques
 await page.goto('http://game.local/' + q);
 await page.waitForFunction(() => window.__game && window.__game.game.monk && window.__game.game.nio, null, { timeout: 120000 });
 await page.waitForTimeout(+(process.env.WAIT ?? 6000));
-await page.evaluate(([actor, bone, dist, view]) => {
+await page.evaluate(([actor, bone, dist, view, set, up]) => {
   const g = window.__game.game, h = actor === 'monk' ? g.monk : g.nio[+actor.slice(3)].h, cam = g.stage.camera;
+  for (const [k, v] of Object.entries(set)) Object.defineProperty(h, k, { configurable: true, get: () => v, set() {} });
   g.updateCamera = () => {};
   const tick = () => {
     const p = h.rig.b(bone).getWorldPosition(new cam.position.constructor());
     const a = h.yaw + (view === 'side' ? Math.PI / 2 : 0);
-    cam.position.set(p.x + Math.sin(a) * dist * h.scale, p.y + 0.1 * h.scale, p.z + Math.cos(a) * dist * h.scale); cam.lookAt(p); cam.fov = 35; cam.updateProjectionMatrix();
+    p.y += up * h.scale; cam.position.set(p.x + Math.sin(a) * dist * h.scale, p.y + 0.02 * h.scale, p.z + Math.cos(a) * dist * h.scale); cam.lookAt(p); cam.fov = 35; cam.updateProjectionMatrix();
     requestAnimationFrame(tick);
   }; tick();
-}, [actor, bone, +dist, view]);
+}, [actor, bone, +dist, view, JSON.parse(process.env.SET ?? '{}'), +(process.env.UP ?? 0)]);
 await page.waitForTimeout(800);
 await page.screenshot({ path: out });
 await browser.close();

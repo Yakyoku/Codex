@@ -217,6 +217,8 @@ export class Humanoid {
   faceState?: { close: number; mouth: number; smile: number; stern: number };
   /** 表情：calm 静か / smile ほほえみ / stern 厳しい */
   mood: 'calm' | 'smile' | 'stern' = 'calm';
+  /** 目を閉じる（瞑想・祈り） */
+  eyesShut = false;
   /** 揺れに一押し（腕を振った時など） */
   kick(x: number, y: number, z: number): void { this.swayV.x += x; this.swayV.y += y; this.swayV.z += z; }
   boneWorld(n: BoneName, out: THREE.Vector3): THREE.Vector3 { return out.setFromMatrixPosition(this.rig.bones[n].matrixWorld); }
