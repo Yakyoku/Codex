@@ -373,6 +373,16 @@ export class Prologue {
         }
         // 躱しの着地：ひざで受けて、0.22 秒でなめらかに立ち上がる
         this.landT += dt; mk.hipDrop = 0.2 * (1 - sm(this.landT / 0.22)); mk.rate = 12;
+        // 走りから止まるとき：勢いを受けて腰を落とし、上体を後ろへ引いて踏ん張る（0.4秒）。腕は前へ出して釣り合いを取る
+        const vNow = Math.hypot(mk.vel.x, mk.vel.z);
+        if (speed < 0.3 && this.runSp > 2.6 && this.braceT > 0.5) this.braceT = 0;
+        this.runSp = speed > 0.3 ? Math.max(this.runSp * Math.exp(-dt * 2), vNow) : this.runSp * Math.exp(-dt * 8);
+        this.braceT += dt;
+        if (this.braceT < 0.4 && speed < 0.3) {
+          const b = sm(this.braceT / 0.08) * (1 - sm((this.braceT - 0.15) / 0.25));
+          mk.target = { ...mk.target, chest: [0.05 - 0.22 * b, 0, 0], spine: [-0.12 * b, 0, 0], head: [0.08 + 0.12 * b, 0, 0], armL: [0.05 - 0.4 * b, -0.8 + 0.25 * b, -1.05 + 0.3 * b] };
+          mk.hipDrop = Math.max(mk.hipDrop, 0.16 * b); mk.rate = 16;
+        }
         mk.fidget = speed > 0.3 || this.landT < 1 ? 0 : 1;
         this.staffEuler.set(speed > 0.3 ? 0.25 : 0.06 - 0.18 * gestStaff, 0, 0);
         // 静かに立てば、心はゆっくり澄む
@@ -470,7 +480,7 @@ export class Prologue {
   protected lungeV = 0;
   protected contact = 0; protected touchD: Deity | null = null;
   protected gestIn = 3; protected gestT = -1; protected gestKind: 'staff' | 'robe' = 'robe';
-  protected smileT = -9; protected landT = 9; protected hurtKind: 'flinch' | 'heavy' | 'side' | 'trip' | 'block' = 'flinch';
+  protected smileT = -9; protected landT = 9; protected braceT = 9; protected runSp = 0; protected hurtKind: 'flinch' | 'heavy' | 'side' | 'trip' | 'block' = 'flinch';
   protected dodgeCam = 0; protected lookIdle = 9; protected trunkXZ: number[] | null = null;
   protected ray = new THREE.Raycaster(); protected occluders: THREE.Object3D[] | null = null; protected occN = 0; protected occDist = 1e9;
   protected dodgeDir = new THREE.Vector3(); protected botDir: THREE.Vector3 | null = null;

@@ -19,6 +19,7 @@ await page.goto('http://game.local/?auto=jizo&ui=0');
 await page.waitForFunction(() => window.__game && window.__game.game.monk && window.__game.game.mode, null, { timeout: 120000 });
 await page.waitForTimeout(2000);
 // 押されたときの立て直し：技ごとに、押されてから最初の一歩までの時間・歩数・接地した足のすべり・重心（腰）が足の間から外れた最大量
+if (process.env.STOP) await page.evaluate(() => { window.__stop = 1; });
 if (process.env.SHOT) {
   // 大技で押されたときを横から 0.07 秒ごとに撮って並べる
   await page.evaluate(() => {
@@ -31,11 +32,12 @@ if (process.env.SHOT) {
     mk.place(mk.pos.x, best[1], Math.PI); window.__flat = best;
     for (let i = 0; i < 90; i++) { g.mode = 'explore'; g.update(1 / 60, window.__inp); }
     const d0 = g.nio[0]; d0.h.pos.set(mk.pos.x + Math.sin(mk.yaw) * 4, mk.pos.y, mk.pos.z + Math.cos(mk.yaw) * 4); d0.move = 'smash'; d0.big = true; d0.h.root.visible = false;
+    if (window.__stop) { const run = { ...window.__inp, moveY: 1 }; for (let i = 0; i < 50; i++) { g.mode = 'explore'; g.update(1 / 60, run); } }   // STOP=1：走ってから止まるところを撮る
     window.__base = mk.pos.clone(); window.__yaw = mk.yaw;
     const up = g.update.bind(g); window.__step = n => { for (let i = 0; i < n; i++) { g.mode = 'explore'; up(1 / 60, window.__inp); } };
     g.update = () => {}; g.updateCamera = () => {};
     const cam = g.stage.camera, a = mk.yaw + Math.PI / 2, b = window.__base; cam.position.set(b.x + Math.sin(a) * 4.2 - Math.sin(mk.yaw) * 0.6, b.y + 1.0, b.z + Math.cos(a) * 4.2 - Math.cos(mk.yaw) * 0.6); cam.lookAt(b.x - Math.sin(mk.yaw) * 0.6, b.y + 0.8, b.z - Math.cos(mk.yaw) * 0.6); cam.fov = 40; cam.updateProjectionMatrix();
-    g.struckBy(d0);
+    if (!window.__stop) g.struckBy(d0);
   });
   const { writeFileSync: wf } = await import('node:fs'); const frames = [];
   for (let k = 0; k < 7; k++) { await page.waitForTimeout(400); frames.push(await page.screenshot()); await page.evaluate(() => window.__step(4)); }
