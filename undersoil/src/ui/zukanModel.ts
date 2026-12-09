@@ -270,9 +270,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 36回目の採点（3人）：縦長の枠では横向きの体が小さく映ると言われた。頭を少し手前に向けた斜め前からの向きにして、横幅を縮め、そのぶん大きく映す
     { const sz = posBox().getSize(new THREE.Vector3()); if (sz.z > sz.x) g.rotation.y = Math.PI / 2; g.rotateX(0.12); g.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), 0.6); }
     // 43回目の採点（3人）：手前と奥の脚が交互に並び、爪が「黄色いふさ」に見えて脚が 4 対と数えられないと言われた。奥側の 4 本の爪を暗く小さくし、手前の 4 本だけがはっきり数えられるようにする
+    // 52回目の採点（3人）：奥側の暗い爪が「脚の下の毛・ひげ」に見えると言われた。奥側の爪は体のかげで見えない向きなので描かない
     // 50回目の採点（3人）：手前と奥の爪の房が重なって、脚が5〜6組に見えると言われた。奥側の爪をさらに小さく暗く、半分すきとおらせて、手前の4本の脚を数えやすくする
     { g.updateMatrixWorld(true); const wz = claws.map((cw) => cw.m.getWorldPosition(new THREE.Vector3()).z), mid = wz.slice().sort((a, b) => a - b)[Math.floor(wz.length / 2) - 1] ?? 0, farM = physical(0x4a3e2c, { roughness: 0.8, transparent: true, opacity: 0.55 });
-      claws.forEach((cw, i) => { if (wz[i] > mid) { cw.m.scale.setScalar(0.55); cw.m.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = farM; }); } }); }
+      claws.forEach((cw, i) => { if (wz[i] > mid) { cw.m.visible = false; cw.m.scale.setScalar(0.55); cw.m.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = farM; }); } }); }
     const KEYS = ['walk_a', 'walk_b', 'walk_c', 'walk_d'];
     const followClaws = () => { for (const cw of claws) { const geo = cw.host.geometry, pa = geo.attributes.position as THREE.BufferAttribute, mp = geo.morphAttributes.position, inf = cw.host.morphTargetInfluences; const v = new THREE.Vector3().fromBufferAttribute(pa, cw.idx);
       if (mp && inf) for (let j = 0; j < mp.length; j++) if (inf[j]) { const a = mp[j] as THREE.BufferAttribute; v.x += a.getX(cw.idx) * inf[j]; v.y += a.getY(cw.idx) * inf[j]; v.z += a.getZ(cw.idx) * inf[j]; }
@@ -491,9 +492,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       if (phM && lipM) { const pb = new THREE.Box3().setFromBufferAttribute(phM.geometry.attributes.position as THREE.BufferAttribute), lz = new THREE.Box3().setFromBufferAttribute(lipM.geometry.attributes.position as THREE.BufferAttribute).getCenter(new THREE.Vector3()).z;
         const pc = pb.getCenter(new THREE.Vector3()), ps = pb.getSize(new THREE.Vector3()), r1 = Math.min(ps.x, ps.y) * 0.4, plen = ps.z, headHi = Math.abs(lz - pb.max.z) > Math.abs(lz - pb.min.z);
         const prof: THREE.Vector2[] = []; for (let i = 0; i <= 60; i++) { const u = i / 60; let rr: number;
-          if (u < 0.55) rr = r1 * 0.62 * (0.75 + 0.25 * Math.sin(Math.min(1, u / 0.1) * Math.PI / 2)) * (1 - 0.15 * u); else if (u < 0.78) rr = r1 * (0.3 + 0.2 * Math.max(0, 1 - (u - 0.55) / 0.06)); else { const b = (u - 0.78) / 0.22; rr = r1 * 1.5 * Math.sqrt(Math.max(0, 1 - (2 * b - 1) ** 2)) + r1 * 0.45 * (b < 0.15 ? 1 - b / 0.15 : 0); }
+          if (u < 0.55) rr = r1 * (0.55 + 0.35 * Math.sin(Math.min(1, u / 0.55) * Math.PI)) * Math.min(1, 0.6 + u * 8); else if (u < 0.78) rr = r1 * (0.3 + 0.2 * Math.max(0, 1 - (u - 0.55) / 0.06)); else { const b = (u - 0.78) / 0.22; rr = r1 * 1.5 * Math.sqrt(Math.max(0, 1 - (2 * b - 1) ** 2)) + r1 * 0.45 * (b < 0.15 ? 1 - b / 0.15 : 0); }
           prof.push(new THREE.Vector2(Math.max(0.0001, rr), u * plen)); }
         const lg = new THREE.LatheGeometry(prof, 24); lg.rotateX(headHi ? -Math.PI / 2 : Math.PI / 2); lg.translate(pc.x, pc.y, headHi ? pb.max.z : pb.min.z); phM.geometry = lg;
+        // 52回目の採点（3人）：前の部分が細い棒に見え、口針（やり）と誤解されると言われた（アクロベロイデスは細菌を食べ、口針はない）。前の部分を、中ほどがふくらむ紡錘形（体部）にし、細いくびれ・丸い基部球との太さの差を残す
         // 49・50回目の採点（3人）：のど（咽頭）の 3 つの部分が分かれて見えないと言われた。前の太い部分（体部）が頭の幅いっぱいで、頭そのものがクリーム色に見えていたので、体部を約 6 割の太さにして体の輪郭の内側に収め、くびれも細くして、丸い基部球との差をはっきりさせる
         // 32回目の採点（3人）：咽頭の 3 つの形（体部・くびれ・基部球）が、暗い体と腸にまぎれて読めないと言われた。咽頭を体の皮ごしでも前に描き（奥行きの判定をしない）、明るくかすかに光らせる
         phM.material = physical(0xfff0d0, { roughness: 0.35, emissive: 0x6a5434, clearcoat: 0.5, transparent: true, opacity: 0.92, depthTest: false }); phM.renderOrder = 8; } }
