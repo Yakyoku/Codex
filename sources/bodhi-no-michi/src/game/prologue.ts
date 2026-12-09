@@ -77,7 +77,7 @@ export class Prologue {
   // 蓮
   ps: PState = 'free'; pt = 0; mind = 1; body = 1; inka = 0; lastAtkEnd = -9; hitDone = false; runPh = 0;
   staffEuler = new THREE.Euler(0, 0, 0); staffQ = new THREE.Quaternion(); protected staffSlide = 0; protected staffTipY: number | null = null; protected staffTap = 0; protected staffDown = false;
-  camYaw = 0; camPitch = 0.22; camPos = new THREE.Vector3(); camLook = new THREE.Vector3(); camInit = false; camOff = 0;
+  camYaw = 0; camPitch = 0.22; camPos = new THREE.Vector3(); camLook = new THREE.Vector3(); camInit = false; camOff = 0; protected camFromCine = false; protected cineBlend = 0;
   cine: { from: THREE.Vector3; to: THREE.Vector3; lf: THREE.Vector3; lt: THREE.Vector3; t: number; dur: number } | null = null;
   time = 0; cycleT = 2.2; beatPhase = 0; cycleN = 0; lastPhase = 0;
   checkpointDone = false; hintT = 0; hint = ''; guardPressT = -9; breathHold = 0; busy = false; photo = false;
@@ -1029,7 +1029,7 @@ export class Prologue {
       const c = this.cine; c.t = Math.min(c.dur, c.t + dt); const k = sm(c.t / c.dur);
       this.camPos.lerpVectors(c.from, c.to, k); this.camLook.lerpVectors(c.lf, c.lt, k);
       cam.position.copy(this.camPos); cam.lookAt(this.camLook); cam.fov = damp(cam.fov, 50, 2, dt); cam.updateProjectionMatrix();
-      this.camInit = false;
+      this.camFromCine = true;
       return;
     }
     this.camPitch = Math.min(1.1, Math.max(-0.25, this.camPitch + inp.lookY));
@@ -1132,8 +1132,11 @@ export class Prologue {
       const ex = _v2.x - d.h.pos.x, ez = _v2.z - d.h.pos.z, e = Math.hypot(ex, ez), R = 2.8;
       if (e < R) { const ux = e > 1e-3 ? ex / e : Math.sin(this.camYaw), uz = e > 1e-3 ? ez / e : Math.cos(this.camYaw); _v2.x = d.h.pos.x + ux * R; _v2.z = d.h.pos.z + uz * R; _v2.y += (R - e) * 0.9; }
     }
+    // 演出が終わったら：近ければ、演出の構図から追いかけのカメラへ 1 秒ほどかけてなめらかにつなぐ（遠ければ切り替える）
+    if (this.camFromCine) { this.camFromCine = false; this.cineBlend = this.camPos.distanceTo(_v2) < 12 ? 1 : 0; this.camInit = this.cineBlend > 0; }
     if (!this.camInit) { this.camPos.copy(_v2); this.camLook.copy(_v); this.camInit = true; }
-    const k = 1 - Math.exp(-7 * dt);
+    this.cineBlend = Math.max(0, this.cineBlend - dt / 1.1);
+    const k = 1 - Math.exp(-(7 - 5.8 * sm(this.cineBlend)) * dt);
     this.camPos.lerp(_v2, k); this.camLook.lerp(_v, k);
     cam.position.copy(this.camPos);
     if (this.shake > 0) { const a = this.shake * this.shake * 0.35; cam.position.x += (Math.random() - 0.5) * a; cam.position.y += (Math.random() - 0.5) * a; }
