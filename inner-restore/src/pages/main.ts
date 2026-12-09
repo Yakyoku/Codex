@@ -39,6 +39,8 @@ import simplify from '../data/simplify.json';
 import { startI18n, getLang, untranslated, tr } from '../core/i18n';
 import { startLoadQuiz } from '../game/loadquiz';
 import { RESIDENTS } from '../data/residents';
+/** 遊びやすさ（2026-12-09）：句読点で区切った短いかたまり（9文字以下）は、途中で折り返さない（吹き出しで「ほぐ／して」と折れていた） */
+const nb = (t: string) => t.replace(/([^、。！？<>]{1,9}[、。！？])/g, '<span class="nb">$1</span>');
 import { Parade, preloadParade, sizeInfo, motionOf, MOTION_JA } from '../game/parade';
 
 const W = window as unknown as Record<string, unknown>;
@@ -237,7 +239,7 @@ async function main() {
   let rbT = 0, rbDelay = 0; const rbAt = new THREE.Vector3(), rbV = new THREE.Vector3();
   const resident = (i: number, n: number) => {
     const r = RESIDENTS[M.id]?.[Math.min(n, 2)], e = r && ATLAS.find((x) => x.id === r[0]); const pl = stage.plugs[i]; if (!r || !e || !pl) return;
-    rbub.innerHTML = `<span class="av"><img src="/static/img/atlas/${e.id}.webp" alt=""></span><span class="tx"><b>${tr(e.ja)}</b><span>${tr(r[1])}</span></span>`;
+    rbub.innerHTML = `<span class="av"><img src="/static/img/atlas/${e.id}.webp" alt=""></span><span class="tx"><b>${tr(e.ja)}</b><span>${nb(tr(r[1]))}</span></span>`;
     rbAt.set(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z) + 1.6, pl.p.z); rbDelay = 0.9; rbT = 7.5; rbub.className = ''; rbub.dataset.ask = '';
     // 大きさくらべ（2026-12-05）：潜行士とならべた小さな図と倍率。大きすぎて仲間が来られない住人も、どれくらい大きいかがわかる
     void sizeInfo(e.id).then((si) => { if (!si || rbub.dataset.id !== e.id) return; rbub.querySelector('.tx')!.insertAdjacentHTML('beforeend', `<span class="sz">${si.svg}<i>${tr(si.word)}</i></span>`); });
@@ -252,7 +254,7 @@ async function main() {
   const residentAsk = (i: number) => {
     const r = RESIDENTS[M.id]?.[0], e = r && ATLAS.find((x) => x.id === r[0]); const pl = stage.plugs[i]; if (!r || !e || !pl || askDone) return false;
     askDone = true;
-    rbub.innerHTML = `<span class="av"><img src="/static/img/atlas/${e.id}.webp" alt=""></span><span class="tx"><b>${tr(e.ja)}</b><span>${tr(`この${M.plugName}のせいで、仕事ができなくて困っているんだ。ほぐしてくれる？`)}</span></span>`;
+    rbub.innerHTML = `<span class="av"><img src="/static/img/atlas/${e.id}.webp" alt=""></span><span class="tx"><b>${tr(e.ja)}</b><span>${nb(tr(`この${M.plugName}のせいで、仕事ができなくて困っているんだ。ほぐしてくれる？`))}</span></span>`;
     rbAt.set(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z) + 1.6, pl.p.z); rbDelay = 0.3; rbT = 6.5; rbub.className = ''; rbub.dataset.id = e.id; rbub.dataset.ask = '1';
     return true;
   };

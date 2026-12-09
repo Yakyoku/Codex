@@ -457,5 +457,10 @@ body { text-wrap: pretty; word-break: auto-phrase; }
   body.tch #hint { top:var(--pTop); bottom:auto; left:max(12px, env(safe-area-inset-left)); right:max(12px, env(safe-area-inset-right)); width:auto; transform:none; }
   body.tch #tut { top:var(--pTop); max-width:calc(100vw - 24px); }
   body.tch #touch .tb { white-space:nowrap; letter-spacing:0; }
-  body.tch:has(#tut.on) #hint { opacity:0; }   /* 同じ場所なので、最初の操作の案内が出ている間は操作の説明を隠す（案内が同じことを教える） */
+  body.tch:has(#tut.on) #hint { opacity:0; }
+  /* 左上の表示：幅 156px で「時間を」だけの行ができていた。右上の患者の窓の手前まで広げる */
+  body.tch #hud { width:calc(100vw - max(18px, env(safe-area-inset-left)) - max(18px, env(safe-area-inset-right)) - min(30vw, 300px) - 10px); }   /* 同じ場所なので、最初の操作の案内が出ている間は操作の説明を隠す（案内が同じことを教える） */
 }
+/* 遊びやすさ（2026-12-09）：住人の吹き出しの中で「ほぐ／して」のように言葉の途中で折れていた。行の長さをそろえ、文の切れ目（、。）で折れやすくする */
+#rbub .tx > span { text-wrap: balance; }
+#rbub .nb { white-space: nowrap; }
