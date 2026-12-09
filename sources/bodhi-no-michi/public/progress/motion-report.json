@@ -8,9 +8,9 @@
   "slideMeanCm": 0.11,
   "accel90": 0.42,
   "stopTo10": 0.32,
-  "armVsOppFoot": -0.02,
-  "armVsSameFoot": 0.03,
-  "headBobCm": 3.0
+  "armVsOppFoot": 0.98,
+  "armVsSameFoot": -0.96,
+  "headBobCm": 3.2
  },
  "run": {
   "speed": 4.4,
@@ -21,9 +21,9 @@
   "slideMeanCm": 0.122,
   "accel90": 0.42,
   "stopTo10": 0.32,
-  "armVsOppFoot": -0.04,
-  "armVsSameFoot": 0.06,
-  "headBobCm": 4.7
+  "armVsOppFoot": 0.9,
+  "armVsSameFoot": -0.97,
+  "headBobCm": 4.8
  },
  "turn": {
   "maxDegPerFrame": 13.8,
@@ -38,7 +38,7 @@
   "anticipationFrames": 1
  },
  "heights": {
-  "monkHead": 1.5003580595093045,
+  "monkHead": 1.2808800014799282,
   "monkScale": 1,
   "stride": 0.5,
   "stepTime": 0.24
