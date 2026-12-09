@@ -147,8 +147,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
   } else if (id === 'paramacrobiotus-metropolitanus') {
     // 2026-12-08：つるつるのプラスチックに見えると言われたので、つやを落とし、透けを増やして、細胞らしいやわらかさに
     // 2026-12-08（7回目の採点）：一色の粘土のようで中が見えないと言われた。本物は体がすきとおり、中に丸い貯蔵細胞がたくさん浮いて見える（Hara et al. 2021 の写真）。体を半透明にし、中に貯蔵細胞の粒を入れる
-    const body = physical(0xd9a05c, { roughness: 0.7, sheen: 0.4, transparent: true, opacity: 0.5, depthWrite: true });
-    const inner = physical(0x4d3f1c, { roughness: 0.6 });
+    // 31回目の採点（3人）：一様な不透明の茶色で、ぬいぐるみやスポンジに見えると言われた。本種の生きた姿は、白っぽくすきとおった体に、黄色みのある貯蔵細胞が透けて見える（Stec et al. 2021 の写真）。体を白っぽいクリーム色にし、つやと透けを足す
+    const body = physical(0xf0e2c6, { roughness: 0.45, sheen: 0.5, clearcoat: 0.5, emissive: 0x3a3020, transparent: true, opacity: 0.62, depthWrite: true });
+    const inner = physical(0x7a5a2c, { roughness: 0.6 });
     const ms = await glb('models/creatures/tardigrade.glb', (n) => (n.startsWith('tardigrade_body_LOD0') ? body : n.startsWith('tardigrade_inner_LOD0') ? inner : null));
     // 2026-12-07：前後が分からないと言われたので、本物の写真（Hara et al. 2021）で頭の先に明るく見える「口の管」をつける。長さは体長の約 9%（記載値）。眼の黒い点は本種では見えないので、つけない
     { const inn = ms.find((m) => m.name.startsWith('tardigrade_inner_LOD0')), bod = ms.find((m) => m.name.startsWith('tardigrade_body_LOD0'));
@@ -180,7 +181,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           const gut = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp), 60, len * 0.035, 14), physical(0x9a6a30, { roughness: 0.6, transparent: true, opacity: 0.22, depthWrite: false })); gut.renderOrder = 4; g.add(gut); }
         // 27回目の採点（3人）：貯蔵細胞が皮の外のいぼに見えると言われた。散らばる幅を体の芯の近くにせばめ、色をうすくして、皮ごしに透けて見える粒にする
         // 18回目の採点：背中の粒々が本物にない模様に見えると言われた。貯蔵細胞は体の中に浮かぶものなので、背の皮から離して体の芯の高さに置き、うすくする
-        const cellM = new THREE.MeshBasicMaterial({ color: 0xf2c47e, transparent: true, opacity: 0.2, depthTest: false, depthWrite: false }), rc = makeRngZ(41), bc = bb.getCenter(new THREE.Vector3());
+        const cellM = new THREE.MeshBasicMaterial({ color: 0xe8a64a, transparent: true, opacity: 0.42, depthTest: false, depthWrite: false }), rc = makeRngZ(41), bc = bb.getCenter(new THREE.Vector3());
         // 体の皮の頂点のうち、粒にいちばん近い点の外向きの面と比べ、皮の内側で、皮から粒の大きさ以上離れている所だけに置く（光線の交わりで調べる方法は、皮が閉じていない所で失敗した）
         const bpa = bod.geometry.attributes.position as THREE.BufferAttribute, bna = bod.geometry.attributes.normal as THREE.BufferAttribute, nm = new THREE.Matrix3().getNormalMatrix(bod.matrixWorld), VP: THREE.Vector3[] = [], VN: THREE.Vector3[] = [];
         for (let i = 0; i < bpa.count; i += 2) { VP.push(new THREE.Vector3().fromBufferAttribute(bpa, i).applyMatrix4(bod.matrixWorld)); VN.push(new THREE.Vector3().fromBufferAttribute(bna, i).applyMatrix3(nm).normalize()); }
