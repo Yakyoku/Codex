@@ -1,3 +1,4 @@
+import math
 # 「動き」の測定結果（tools/motion.mjs の出力）を数値にまとめる
 import json, math, sys
 d = json.load(open(sys.argv[1] if len(sys.argv) > 1 else '.shots/motion.json'))
@@ -38,6 +39,12 @@ T = d['turn']; dy = []
 for a, b in zip(T, T[1:]):
     x = b['yaw'] - a['yaw']; x = math.atan2(math.sin(x), math.cos(x)); dy.append(abs(math.degrees(x)))
 R['turn'] = dict(maxDegPerFrame=round(max(dy), 1), framesOver30=sum(1 for x in dy if x > 30))
+if 'roll' in T[0]:
+  yr = [math.atan2(math.sin(b['yaw'] - a['yaw']), math.cos(b['yaw'] - a['yaw'])) * 60 * math.hypot(*b['vel']) for a, b in zip(T, T[1:])]
+  ro = [b['roll'] - T[0]['roll'] for b in T[1:]]
+  m1, m2 = sum(yr) / len(yr), sum(ro) / len(ro)
+  cv = sum((a - m1) * (b - m2) for a, b in zip(yr, ro)); sa = math.sqrt(sum((a - m1) ** 2 for a in yr)); sb = math.sqrt(sum((b - m2) ** 2 for b in ro))
+  R['turn'].update(leanIntoTurnCorr=round(cv / (sa * sb), 2) if sa * sb > 0 else None, maxLeanDeg=round(math.degrees(max(ro, key=abs)), 1))
 I = d['idle']
 hy = [x['head'][1] for x in I]; hx = [x['hips'][0] for x in I]
 import math
@@ -63,5 +70,11 @@ for nm in ('walk', 'run'):
   offs = [L[i]['pL'] for i in range(1, len(L)) if not L[i - 1]['stepL'] and L[i]['stepL']]
   R[nm]['heelStrikeDeg'] = round(math.degrees(sum(lands) / len(lands)), 1) if lands else None
   R[nm]['toeOffDeg'] = round(math.degrees(sum(offs) / len(offs)), 1) if offs else None
+if 'circle' in d:
+  C = d['circle']
+  yr = [math.atan2(math.sin(b['yaw'] - a['yaw']), math.cos(b['yaw'] - a['yaw'])) * 60 for a, b in zip(C, C[1:])]
+  ro = [b['roll'] for b in C[1:]]
+  L1 = [r for r, y in zip(ro[60:230], yr[60:230])]; L2 = [r for r, y in zip(ro[300:470], yr[300:470])]
+  R['circle'] = dict(yawRateA=round(sum(yr[60:230]) / 170, 2), leanA_deg=round(math.degrees(sum(L1) / len(L1)), 1), yawRateB=round(sum(yr[300:470]) / 170, 2), leanB_deg=round(math.degrees(sum(L2) / len(L2)), 1), speed=round(math.hypot(*C[200]['vel']), 2))
 R['heights'] = d['heights']
 print(json.dumps(R, ensure_ascii=False, indent=1))

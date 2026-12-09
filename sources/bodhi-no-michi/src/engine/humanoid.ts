@@ -14,6 +14,7 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 interface Foot { pos: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; t: number; stepping: boolean; side: 1 | -1; planted: number; pitch: number }
 
 const _fp = new THREE.Vector3();
+const TURN_SIGN = +((globalThis as { __turnSign?: number }).__turnSign ?? -1);   // 骨の z 回転の向きと、内側の向きの対応（測って決めた）
 const sm01 = (t: number): number => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 export class Humanoid {
   rig: Rig;
@@ -111,6 +112,12 @@ export class Humanoid {
     // 姿勢はばねで追う：溜めから振り抜くと少し行き過ぎて戻り、末端（前腕・手・頭）は胴より遅れて付いてくる
     this.breathT += dt * this.breathRate;
     const sub = Math.max(1, Math.ceil(dt / 0.008)), h = dt / sub;
+    // 曲がる速さ×進む速さ（向心の強さ）から、内側への傾きを決める
+    if (dt > 0 && dt < 0.5) {
+      let dyw = this.yaw - this.leanYaw; dyw = Math.atan2(Math.sin(dyw), Math.cos(dyw)); this.leanYaw = this.yaw;
+      const want = Math.max(-0.35, Math.min(0.35, (dyw / dt) * speed / sc * 0.07));
+      this.turnLean += (want - this.turnLean) * (1 - Math.exp(-dt * 8));
+    }
     // 待つあいだの仕草：ばらついた間隔で、重心を左右の足へ移し、ときどき周りを見る
     if (dt < 0.5) {
       this.fidW += (this.fidget - this.fidW) * (1 - Math.exp(-dt * 2));
@@ -144,7 +151,7 @@ export class Humanoid {
       const w = this.rate * lag, zeta = this.rate > 14 ? 0.62 : 0.85;   // 速い動きほど余韻（行き過ぎ）を残す
       const tx = (t ? t[0] : 0) + (n === 'chest' ? Math.sin(this.breathT * 1.6) * 0.018 * this.breathAmp : 0) + (n === 'head' ? Math.sin(this.breathT * 1.6 - 0.6) * 0.008 * this.breathAmp : 0);
       const lookX = n === 'head' ? -this.lookP * 0.7 : n === 'chest' ? -this.lookP * 0.2 : 0, lookYw = n === 'head' ? this.lookY * 0.6 : n === 'chest' ? this.lookY * 0.3 : n === 'spine' ? this.lookY * 0.1 : 0;
-      const fz = n === 'chest' ? -this.fidSide * this.fidW * 1.6 : n === 'spine' ? this.fidSide * this.fidW * 0.8 : 0;   // 重心を移すと、胸は逆へ少し傾いて釣り合う
+      const fz = (n === 'chest' ? -this.fidSide * this.fidW * 1.6 : n === 'spine' ? this.fidSide * this.fidW * 0.8 : 0) + (n === 'spine' ? 0.6 : n === 'chest' ? 0.4 : 0) * this.turnLean * TURN_SIGN;   // 曲がるときは内側へ体を傾ける   // 重心を移すと、胸は逆へ少し傾いて釣り合う
       const fy2 = this.look ? 0 : (n === 'head' ? 0.65 : n === 'chest' ? 0.25 : 0) * this.glance;
       const tgt = [tx + lookX, (t ? t[1] : 0) + lookYw + fy2, (t ? t[2] : 0) + fz];
       for (let s2 = 0; s2 < sub; s2++) for (let i = 0; i < 3; i++) {
@@ -218,6 +225,7 @@ export class Humanoid {
   persona(rate: number, amp: number, fid: number, every: number): this { this.breathRate = rate * (0.95 + Math.random() * 0.1); this.breathAmp = amp; this.fidAmp = fid; this.fidEvery = every; return this; }
   /** 待つ仕草の強さ（0〜1）。止まって待つ状態のときに 1 を入れる */
   fidget = 0;
+  private turnLean = 0; private leanYaw = 0;
   private fidW = 0; private fidN = Math.floor(Math.random() * 3); private fidIn = 1 + Math.random() * 3; private fidTo = 0; private fidSide = 0; private glT = 9; private glTo = 0; private glance = 0;
   /** 顔の動き（まばたき・口・表情）。顔を描いた像だけが持つ */
   face?: (dt: number) => void;

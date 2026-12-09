@@ -17,6 +17,7 @@ await page.route('http://game.local/**', route => {
   if (!existsSync(f)) return route.fulfill({ status: 404, body: 'nf' });
   route.fulfill({ status: 200, contentType: types[extname(f)] || 'application/octet-stream', body: readFileSync(f) });
 });
+if (process.env.TURNSIGN) await page.addInitScript(v => { window.__turnSign = v; }, +process.env.TURNSIGN);
 await page.goto('http://game.local/?auto=court&ui=0');
 await page.waitForFunction(() => window.__game && window.__game.game.monk && window.__game.game.mode, null, { timeout: 120000 });
 await page.waitForTimeout(3000);
@@ -34,7 +35,7 @@ const res = await page.evaluate(() => {
       const steps = []; const prev = mk.onStep; mk.onStep = s => { steps.push(s); prev?.(s); };
       g.mode = 'explore'; g.update(dt, fn(i)); mk.root.updateMatrixWorld(true);
       mk.onStep = prev;
-      L.push({ i, t: i * dt, pos: [mk.pos.x, mk.pos.y, mk.pos.z], vel: [mk.vel.x, mk.vel.z], yaw: mk.yaw, fL: W('footL'), fR: W('footR'), stepL: mk.feet[0].stepping, stepR: mk.feet[1].stepping, hL: W('handL'), hR: W('handR'), head: W('head'), hips: W('hips'), steps, lift: mk.lift, pL: mk.feet[0].pitch, pR: mk.feet[1].pitch, headYaw: (() => { const e = mk.rig.b('head').matrixWorld.elements; return Math.atan2(e[8], e[10]) - mk.yaw; })() });
+      L.push({ i, t: i * dt, pos: [mk.pos.x, mk.pos.y, mk.pos.z], vel: [mk.vel.x, mk.vel.z], yaw: mk.yaw, fL: W('footL'), fR: W('footR'), stepL: mk.feet[0].stepping, stepR: mk.feet[1].stepping, hL: W('handL'), hR: W('handR'), head: W('head'), hips: W('hips'), steps, lift: mk.lift, pL: mk.feet[0].pitch, pR: mk.feet[1].pitch, roll: (() => { const a = W('head'), b = W('hips'), c = Math.cos(mk.yaw), s2 = Math.sin(mk.yaw); return Math.atan2((a[0] - b[0]) * c - (a[2] - b[2]) * s2, a[1] - b[1]); })(), headYaw: (() => { const e = mk.rig.b('head').matrixWorld.elements; return Math.atan2(e[8], e[10]) - mk.yaw; })() });
     }
     return L;
   };
@@ -44,6 +45,7 @@ const res = await page.evaluate(() => {
   place(); out.walk = rec(60 * 5, i => inp(0, i < 240 ? 0.4 : 0));
   place(); out.run = rec(60 * 5, i => inp(0, i < 210 ? 1 : 0));
   place(); out.turn = rec(60 * 4, i => inp(i < 90 ? 0 : i < 150 ? 1 : 0, i < 90 ? 1 : i < 150 ? 0 : -1));
+  place(); out.circle = rec(60 * 8, i => { const a = (i < 240 ? 1 : -1) * Math.min(i, 240) / 60 * 1.2 + (i >= 240 ? 2 * 240 / 60 * 1.2 : 0) * 0; const t = i / 60, w = i < 240 ? 1.2 : -1.2, ang = i < 240 ? t * 1.2 : 4.8 - (t - 4) * 1.2; return inp(Math.sin(ang), Math.cos(ang)); });
   place(); out.dodge = rec(60 * 2, i => inp(0, 0, { dodge: i === 10 }));
   // やられ：技ごと・向きごと（尊格を正面または右に置いて、当たったことにする）
   const d0 = g.nio[0], keep = { pos: d0.h.pos.clone(), move: d0.move, big: d0.big };
