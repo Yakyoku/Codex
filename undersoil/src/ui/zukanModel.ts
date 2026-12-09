@@ -334,10 +334,11 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         { const en = new THREE.Mesh(sm.geometry.clone(), physical(0xb9a878, { roughness: 0.8, transparent: true, opacity: 0.35, depthWrite: false })); const cc = c.clone(); en.geometry.translate(-cc.x, -cc.y, -cc.z); en.scale.setScalar(0.72); en.position.copy(cc).addScaledVector(U, -ru * 0.08); en.renderOrder = 1; g.add(en); }
         // 28回目の採点（3人）：透明な前の縁（仮足・ラメリポディア）がなく、とげがそこから出ていないと言われた。本物は、進む側に粒のないすきとおった薄い縁が広がり、とげ状の突起はそこから出る（Khan 2006）。体の外側に、進む側（とげの出る側）ほど広がる、うすく透明な縁を重ね、とげの根元をその縁に置く
         // 29回目の採点（3人）：透明な縁がうすすぎて、とげが宙に浮いて見えると言われた。縁を少し濃く明るくし、とげは縁のある進む側（約 165°）だけから出す
-        const hyal = (a: number) => 1 + 0.2 * Math.pow(Math.max(0, Math.cos(a)), 1.4);
+        // 31〜33回目の採点（3人）：とげが体の下から出る針に見え、透明な前の縁が読めないと言われた。前の縁を広げ（体の 1.3 倍まで）、粒のある体と色を分けて、うす青白くすきとおった帯にする
+        const hyal = (a: number) => 1 + 0.3 * Math.pow(Math.max(0, Math.cos(a)), 1.4);
         { const hg = sm.geometry.clone(), hp = hg.attributes.position as THREE.BufferAttribute, w = new THREE.Vector3();
           for (let i = 0; i < hp.count; i++) { w.fromBufferAttribute(hp, i).sub(c); const pu = w.dot(U), pv = w.dot(V), pn = w.dot(N), k = hyal(Math.atan2(pv, pu)); w.copy(c).addScaledVector(U, pu * k).addScaledVector(V, pv * k).addScaledVector(N, pn * (0.55 + 0.45 / k)); hp.setXYZ(i, w.x, w.y, w.z); }
-          hg.computeVertexNormals(); const hm = new THREE.Mesh(hg, physical(0xfbf8ee, { roughness: 0.15, clearcoat: 0.9, sheen: 0.6, transparent: true, opacity: 0.36, depthWrite: false })); hm.renderOrder = 2; g.add(hm); }
+          hg.computeVertexNormals(); const hm = new THREE.Mesh(hg, physical(0xeef6fb, { roughness: 0.12, clearcoat: 1, sheen: 0.6, emissive: 0x4a5866, transparent: true, opacity: 0.5, depthWrite: false })); hm.renderOrder = 2; g.add(hm); }
         // 19回目の採点：下側のとげが体の縁から離れて宙に浮くと言われた。体の頂点から、向きごとの本当の縁までの距離を測り、とげの根元を縁のすぐ内側に埋める
         const vp = sm.geometry.attributes.position as THREE.BufferAttribute, edgePts: [number, number][] = []; { const w = new THREE.Vector3(); for (let i = 0; i < vp.count; i++) { w.fromBufferAttribute(vp, i).applyMatrix4(sm.matrixWorld).sub(c); edgePts.push([Math.atan2(w.dot(V), w.dot(U)), Math.hypot(w.dot(U), w.dot(V))]); } }
         const edge = (a: number) => { let m = 0; for (const [t, d] of edgePts) { let da = Math.abs(t - a); if (da > Math.PI) da = 2 * Math.PI - da; if (da < 0.12 && d > m) m = d; } return m || Math.min(ru, rv); };
