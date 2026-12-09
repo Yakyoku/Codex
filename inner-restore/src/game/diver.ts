@@ -193,6 +193,7 @@ export class Diver {
   mixer?: THREE.AnimationMixer; private act: Record<string, THREE.AnimationAction> = {};
   private w: Record<string, number> = { idle: 1, walk: 0, run: 0, squat: 0, crouch: 0, swim: 0, float: 0 };
   static WALK_SPEED = 0.82; static RUN_SPEED = 3.17;   // それぞれの動きが、足が滑らずに見える速さ（µm/s）
+  private animQ: Record<string, THREE.Quaternion> = {};
   private still = 0; gait = 0; private twistS = 0; private turnStepS = 0; private settle = true; private headLeadS = 0;
   initAnimations(clips: THREE.AnimationClip[], model: THREE.Object3D) {
     this.mixer = new THREE.AnimationMixer(model);
@@ -251,6 +252,16 @@ export class Diver {
   point(x: number, z: number) { this.ptYaw = Math.atan2(x - this.root.position.x, z - this.root.position.z); this.ptT = 0; }
   /** 両手を上げて喜ぶ */
   cheer() { this.chT = 0; }
+  // 動き⑱（2026-12-09 14:xx）：拍手とうなずきを足す。指の骨は無いので、両手首を内へ返して手のひらを合わせ、当たる瞬間に手首が少しはね返る
+  private clT = 9; private clWait = -1; private ndT = 9; private ndK = 1;
+  /** 胸の前で3回手をたたく（光を当てている間は、離すまで3秒まで待つ） */
+  clap() { this.clWait = 0; }
+  /** 小さく2回うなずく（k：強さ 0〜1） */
+  nod(k = 1) { if (this.ndT > 0.9) { this.ndT = 0; this.ndK = k; } }
+  static CL_L = [-1.16, -1.24, -1.21, -0.02, -0.58, 0.23]; static CL_R = [0.3, -1.73, 0.95, -0.1, 0.93, 1.69]; static CO_L = [-0.45, -1.08, -0.37, 0.13, -0.75, 0.44]; static CO_R = [0.73, -2.32, 1.26, 0.47, 0.97, 1.61]; static CL_LEN = 1.5; static CL_HZ = 2.6; static ND_X = 0.28; static ND_LEN = 0.85;   // CL・CO は実測で探した値（閉じ：両手首が胸の前でふれる / 開き：約28cm、ひじは外）
+  /** 拍手の、いまの手の開き（0：合わさっている〜1：開いている）。測定用 */
+  clapOpen() { return this.clT < Diver.CL_LEN ? this.clO : -1; }
+  private clO = 1;
   static SWIM_GATE = 0.25; static PT = [-1.2, 0, -1.4]; static PT_SIDE = [-1.4, 0, -0.6]; static PT_R = [-1.2, 0, 0.1]; static PT_RSIDE = [-1.2, 0, -0.75]; static CH_L = [-0.2, 0, -2.5]; static CH_R = [-0.2, 0, 2.5];   // 右腕は骨の向きが左と対称でないので、PT_R は実測で決めた値
   private qa2 = new THREE.Quaternion(); private qt = new THREE.Quaternion();
   /** speed: 進む速さ（µm/s）, aiming: 道具を構えているか, pitch: 視点の上下, turn: 向きの変わる速さ（rad/s）, scanning: スキャン中か */
@@ -308,7 +319,11 @@ export class Diver {
     }
     if (this.act.walk) { this.act.walk.timeScale = 0; this.act.walk.time = this.gait * wd; }
     if (this.act.run) { this.act.run.timeScale = 0; this.act.run.time = this.gait * rd; }
+    // three.js の合成は「前のコマと同じ値なら骨に書かない」。待機のように動かない骨（頭など）では、下で重ねた回転が毎コマ積み重なり、
+    //   振り返りの 1.25rad が毎コマ足されて頭が回り続けていた（2026-12-09 に発見）。前のコマのアニメーションの姿勢へ戻してから合成する
+    for (const n in this.animQ) this.b[n].bone.quaternion.copy(this.animQ[n]);
     this.mixer.update(dt);
+    for (const n in this.b) (this.animQ[n] ??= new THREE.Quaternion()).copy(this.b[n].bone.quaternion);
     // 待機の呼吸と重心移動（動き⑦）：立っている重みに応じて、3.2〜4.4 秒ごと（毎回少し変える）に胸がふくらんで少し反り、
     //   6〜9 秒ごとに腰を左右へ 3cm 相当ずつ移す（足は footIK で床に着いたまま）
     const idleW = this.w.idle * (1 - this.swimOn);
@@ -327,7 +342,7 @@ export class Diver {
     this.addRot('chest', lean * 0.6, this.headLeadS * 0.35 * Diver.YAW, bank * 0.8); this.addRot('head', -lean * 0.3, this.headLeadS * Diver.YAW, -bank * 0.3);
     // 振り返り：止まって 2.2 秒たつと、頭が大きく・胸が少し、肩ごしに後ろへ回る（止まるたびに左右を入れかえる）
     if (this.still < dt * 1.5 && this.lbS < 0.05) this.lbSide = -this.lbSide;
-    const wantLB = this.faceCam ? 0 : this.still > 2.2 && !this.swimming && !scanning ? 1 : this.waveT < 1.8 ? 0.6 : 0;
+    const wantLB = this.faceCam || this.clT < Diver.CL_LEN ? 0 : this.still > 2.2 && !this.swimming && !scanning ? 1 : this.waveT < 1.8 ? 0.6 : 0;
     this.lbS += (wantLB - this.lbS) * Math.min(1, dt * (wantLB > this.lbS ? 2.2 : 5));
     const LB = this.lbS * this.lbS * (3 - 2 * this.lbS);
     if (LB > 0.001) { this.addRot('chest', 0, 0.62 * LB * this.lbSide * Diver.YAW, 0); this.addRot('head', -0.12 * LB, 1.25 * LB * this.lbSide * Diver.YAW, 0.12 * LB * this.lbSide); }
@@ -356,6 +371,21 @@ export class Diver {
     if (this.chT < 1.6 && !aiming) { const e = Math.min(1, this.chT / 0.2, (1.6 - this.chT) / 0.4), bob = Math.sin(this.chT * 9) * 0.25;
       this.blendTo('upperArmL', Diver.CH_L[0], Diver.CH_L[1], Diver.CH_L[2] + bob, e); this.blendTo('upperArmR', Diver.CH_R[0], Diver.CH_R[1], Diver.CH_R[2] - bob, e);
       this.blendTo('foreArmL', 0, 0, -0.5, e); this.blendTo('foreArmR', 0, 0, 0.5, e); this.addRot('chest', -0.12 * e, 0, 0); }
+    // 拍手（動き⑱）：腕を胸の前へ出し、ひじを曲げて両手を寄せ、開いては合わせる。合わさる瞬間に手首が外へはね返る
+    this.clT += dt; this.ndT += dt;
+    if (this.clWait >= 0) { this.clWait += dt; if (!aiming) { this.clT = 0; this.clWait = -1; } else if (this.clWait > 3) this.clWait = -1; }
+    if (this.clT < Diver.CL_LEN && !aiming) { const e = Math.min(1, this.clT / 0.22, (Diver.CL_LEN - this.clT) / 0.3);
+      const ph = Math.max(0, this.clT - 0.22) * Diver.CL_HZ, o = 0.5 + 0.5 * Math.cos(ph * Math.PI * 2);   // 開いた形から入り、0 で合わさる（寄せる途中で手が交差しない）
+      const hp = (ph + 0.5) % 1, hit = Math.exp(-hp * hp * 60) * (this.clT > 0.22 ? 1 : 0);   // 合わさった直後の手首のはね返り
+      this.clO = o; const k = e * (1 - o);   // 開いた形へ寄せてから、閉じた形へ (1-o) だけ寄せる（四元数で補間するので、途中で腕がねじれない）
+      for (const [S, P, Q] of [['L', Diver.CO_L, Diver.CL_L], ['R', Diver.CO_R, Diver.CL_R]] as const) {
+        this.blendTo('upperArm' + S, P[0], P[1], P[2], e); this.blendTo('foreArm' + S, P[3], P[4], P[5], e);
+        this.blendTo('upperArm' + S, Q[0], Q[1], Q[2], k); this.blendTo('foreArm' + S, Q[3], Q[4], Q[5], k); }
+      this.addRot('handL', 0, 0, -0.35 * hit * e); this.addRot('handR', 0, 0, 0.35 * hit * e);
+      this.addRot('head', 0.1 * e, 0, 0); this.addRot('chest', -0.05 * e - 0.03 * hit * e, 0, 0); }
+    // うなずき（動き⑱）：頭を2回、小さく前へ倒す（1回目が深い）
+    if (this.ndT < Diver.ND_LEN) { const u = this.ndT / Diver.ND_LEN, w = Math.sin(u * Math.PI * 2) ** 2 * (u < 0.5 ? 1 : 0.6) * this.ndK;
+      this.addRot('head', Diver.ND_X * w, 0, 0); this.addRot('chest', Diver.ND_X * 0.15 * w, 0, 0); }
     // 上乗せ：構えると右腕を前へ伸ばし、胴と頭を道具の方へ向ける（アニメーションの上に重ねる）
     const A = this.aimS.step(aiming ? 1 : 0, dt);
     if (A > 0.001) {

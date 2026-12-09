@@ -342,6 +342,7 @@ async function main() {
     if (subPages.length > 1) { subTx.textContent = subPages[0]; subPageT = pageTime(subPages[0]); subT = Math.max(dur, subPages.reduce((a, p) => a + pageTime(p), 0) + 0.5); subPages.shift(); }
     else { subTx.textContent = text; subT = dur; subPages = []; }
     if (voice) speak(ja, ttsSel.value === 'on' && sim === null);   // 声は日本語の台本で（録音した声と合う）
+    if (mood === '' || mood === 'joy') diver.nod(mood === 'joy' ? 1 : 0.6);   // オペレーターの言葉に、潜行士が小さくうなずく（動き⑱）
     subs.classList.remove('hop'); if (mood) requestAnimationFrame(() => subs.classList.add('hop'));   // 跳ねる・ふるえる動きを、せりふごとに始め直す
   };
   function showCard(id: string, at: THREE.Vector3 | null, replay = false) {
@@ -1039,7 +1040,7 @@ async function main() {
       return; }
     const left = stage.plugs.filter((p) => !p.cleared).length;
     hitStop = 0.16; shake = 1; glow = 1.2; rumble(0.9 * F.rumble, 0.9 * F.rumble, 320); buzz(60); audio.resolve(); purify.burst(); healAt(i); diver.recoil(1);   // 道具がはね上がる反動（動き㉕）
-    say(M.plugCleared(left), 7, true, 'joy', left ? 1 : 2); resident(i, stage.plugs.length - left - 1); diver.wave();
+    say(M.plugCleared(left), 7, true, 'joy', left ? 1 : 2); resident(i, stage.plugs.length - left - 1); if (left) diver.clap(); else diver.wave();   // 途中は拍手、最後は手を振る（動き⑱）
   });
   // 読み上げの台本（AI の声を前もって録る道具が使う）
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }
