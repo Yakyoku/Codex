@@ -258,7 +258,7 @@ async function main() {
     const r = RESIDENTS[M.id]?.[0], e = r && ATLAS.find((x) => x.id === r[0]); const pl = stage.plugs[i]; if (!r || !e || !pl || askDone) return false;
     askDone = true;
     rbub.innerHTML = `<span class="av"><img src="/static/img/atlas/${e.id}.webp" alt=""></span><span class="tx"><b>${tr(e.ja)}</b><span>${nb(tr(`この${M.plugName}のせいで、仕事ができなくて困っているんだ。ほぐしてくれる？`))}</span></span>`;
-    rbAt.set(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z) + 1.6, pl.p.z); rbDelay = 0.3; rbT = 6.5; rbub.className = ''; rbub.dataset.id = e.id; rbub.dataset.ask = '1';
+    rbAt.set(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z) + 1.6, pl.p.z); rbDelay = 0.3; rbT = 6.5; rbub.className = ''; rbub.dataset.id = e.id; rbub.dataset.ask = '1'; diver.point(pl.p.x, pl.p.z);
     return true;
   };
   // 数あてクイズ（2026-12-05）：集まった仲間の数を3つから選ぶ。数も選択肢の並びも毎回かわる。まちがえたらその答えを消して、正解まで数え直せる。
@@ -874,7 +874,7 @@ async function main() {
   function finish() {
     finished = true; glow = 1.5; audio.resolve(); audio.finale(); stage.health.setAll(1); hideCard(); queue.length = 0;
     say(M.done, 5, true, 'joy');
-    winT = 0; diver.wave(); setTimeout(() => { if (winT >= 0) diver.wave(); }, 2600);   // 正面へ回りこんで、こちらへ手を振る（キャラクター④）
+    winT = 0; diver.wave(); setTimeout(() => { if (winT >= 0) diver.cheer(); }, 2600);   // 正面へ回りこんで、こちらへ手を振る（キャラクター④）
     const done = [...new Set([...(loadSave().done ?? []), M.id])]; const next = SZS[si + 1];
     writeSave({ done, zone: next ? next.id : M.id }); checkBadges(); hideQuiz(); parade.release(1);
     // 集めた音（2026-12-05）：治した区域ごとに1音。区域を治しきるたび、集めた音を順に鳴らす（曲が1音ずつのびる）

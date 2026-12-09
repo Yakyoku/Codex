@@ -230,6 +230,14 @@ export class Diver {
     const l = Math.hypot(dx, dz) || 1, f = this.root.rotation.y, fx = Math.sin(f), fz = Math.cos(f);
     this.hitF = (dx * fx + dz * fz) / l; this.hitS = (dx * fz - dz * fx) / l; this.hitK = Math.max(0.2, Math.min(1, k)); this.hitT = 0; this.landHit(0.6 * this.hitK);
   }
+  // 動き⑱（2026-12-09）：指の骨が無く、手の仕草は「手を振る」「道具を構える」の2つだけだった。
+  //   腕と胸・頭で見せる仕草を足す：閉塞点を左手で指さす（胸と頭もそちらへ向く、約1.6秒）、治しきったら両手を上げて喜ぶ（約1.6秒）
+  private ptT = 9; private ptYaw = 0; private chT = 9;
+  /** その場所（ワールドの x・z）を左手で指さす */
+  point(x: number, z: number) { this.ptYaw = Math.atan2(x - this.root.position.x, z - this.root.position.z); this.ptT = 0; }
+  /** 両手を上げて喜ぶ */
+  cheer() { this.chT = 0; }
+  static PT = [-1.2, 0, -1.4]; static PT_SIDE = [-1.4, 0, -0.6]; static PT_R = [-1.2, 0, 0.1]; static PT_RSIDE = [-1.2, 0, -0.75]; static CH_L = [-0.2, 0, -2.5]; static CH_R = [-0.2, 0, 2.5];   // 右腕は骨の向きが左と対称でないので、PT_R は実測で決めた値
   private qa2 = new THREE.Quaternion(); private qt = new THREE.Quaternion();
   /** speed: 進む速さ（µm/s）, aiming: 道具を構えているか, pitch: 視点の上下, turn: 向きの変わる速さ（rad/s）, scanning: スキャン中か */
   update(dt: number, speed: number, aiming: boolean, pitch: number, turn = 0, scanning = false, aimTwist = 0) {
@@ -240,7 +248,7 @@ export class Diver {
     // 目標の重み：止まっていれば立ち、ゆっくりなら歩き、速ければ走り。止まってスキャンすると片ひざ
     const k = (x: number, a: number, b: number) => Math.min(1, Math.max(0, (x - a) / (b - a)));
     const crouch = scanning && sp < 0.6 ? 1 : 0;
-    const squat = !crouch && this.still > 9 && (this.still % 14) < 4 ? 1 : 0;   // 長く立ち止まると、ときどきしゃがむ
+    const squat = !crouch && this.still > 9 && (this.still % 14) < 4 && this.ptT > 1.6 && this.chT > 1.6 && this.waveT > 1.8 ? 1 : 0;   // 仕草の間はしゃがまない   // 長く立ち止まると、ときどきしゃがむ
     // その場で向きを変えるとき：足を小さく踏みかえる（体だけが回って、足が床の上を滑って見えるのを防ぐ。操作の第2ラウンド⑪）
     const turnStep = sp < 0.4 && !this.swimming ? k(Math.abs(turn), 1.2, 4.5) : 0;
     this.turnStepS += (turnStep - this.turnStepS) * Math.min(1, dt * 8);
@@ -312,6 +320,18 @@ export class Diver {
     if (this.hitT < 0.9) { const e = Math.min(1, this.hitT / 0.08) * Math.pow(1 - (this.hitT - Math.min(this.hitT, 0.08)) / 0.82, 2) * this.hitK;
       this.addRot('chest', Diver.HIT_X * this.hitF * e, 0, Diver.HIT_Z * this.hitS * e); this.addRot('head', Diver.HIT_X * 0.6 * this.hitF * e, 0, Diver.HIT_Z * 0.5 * this.hitS * e);
       this.blendTo('upperArmL', -0.3, 0, Diver.HIT_ARM, 0.85 * e); this.blendTo('upperArmR', Diver.HIT_ARM_RX, 0, Diver.HIT_ARM_R, 0.85 * e); }
+    // 指さす・喜ぶ（動き⑱）
+    this.ptT += dt; this.chT += dt;
+    if (this.ptT < 1.6 && !aiming) { const e = Math.min(1, this.ptT / 0.25, (1.6 - this.ptT) / 0.35);
+      let rel = this.ptYaw - this.root.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel)); const tw = Math.max(-0.9, Math.min(0.9, rel));
+      this.addRot('chest', 0, tw * 0.55 * e * Diver.YAW, 0); this.addRot('head', 0, tw * 0.45 * e * Diver.YAW, 0);
+      // 目標が横にあるほど腕を外へ開く。右側なら右腕で指す
+      const k = Math.abs(tw) / 0.9, px = Diver.PT[0] + (Diver.PT_SIDE[0] - Diver.PT[0]) * k, pz = Diver.PT[2] + (Diver.PT_SIDE[2] - Diver.PT[2]) * k;
+      if (tw >= 0) { this.blendTo('upperArmL', px, 0, pz, e); this.blendTo('foreArmL', 0, 0, 0, e); }
+      else { const R = Diver.PT_R, RS = Diver.PT_RSIDE; this.blendTo('upperArmR', R[0] + (RS[0] - R[0]) * k, 0, R[2] + (RS[2] - R[2]) * k, e); this.blendTo('foreArmR', 0, 0, 0, e); } }
+    if (this.chT < 1.6 && !aiming) { const e = Math.min(1, this.chT / 0.2, (1.6 - this.chT) / 0.4), bob = Math.sin(this.chT * 9) * 0.25;
+      this.blendTo('upperArmL', Diver.CH_L[0], Diver.CH_L[1], Diver.CH_L[2] + bob, e); this.blendTo('upperArmR', Diver.CH_R[0], Diver.CH_R[1], Diver.CH_R[2] - bob, e);
+      this.blendTo('foreArmL', 0, 0, -0.5, e); this.blendTo('foreArmR', 0, 0, 0.5, e); this.addRot('chest', -0.12 * e, 0, 0); }
     // 上乗せ：構えると右腕を前へ伸ばし、胴と頭を道具の方へ向ける（アニメーションの上に重ねる）
     const A = this.aimS.step(aiming ? 1 : 0, dt);
     if (A > 0.001) {
