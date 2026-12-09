@@ -48,16 +48,19 @@ const HOWTO_HTML = `<div class="bd-howto-in">
   <div class="bd-howto-step"><div class="bd-howto-key">金</div><div><b>差しのべる手</b>：金に光る手は打ち込みではなく、花を差し出している。<b>打たずに「息」</b>で受け取ると花びら二枚。打つと花は散る。</div></div>
 </div>
 <h3 class="bd-howto-sub">第五章　<ruby>文殊<rt>もんじゅ</rt></ruby>・<ruby>普賢<rt>ふげん</rt></ruby> ― <ruby>智慧<rt>ちえ</rt></ruby></h3>
+<div class="bd-mini" aria-label="幻を見極める見本"><svg viewBox="-110 -60 220 120"><ellipse class="bd-mini-shadow" cx="-50" cy="34" rx="26" ry="7"/><circle class="bd-mini-fig" cx="-50" cy="0" r="18"/><circle class="bd-mini-fig bd-mini-fake" cx="50" cy="0" r="18"/><circle class="bd-mini-ring m5r" cx="-50" cy="0" r="18"/><circle class="bd-mini-ring m5r bd-mini-fake" cx="50" cy="0" r="18"/><text class="bd-mini-word m5w" x="-50" y="-30">受</text><text class="bd-mini-ghost" x="50" y="-30">幻</text></svg><ol class="bd-demo-cap"><li class="c1">① 二人が同時に構える</li><li class="c2">② 足もとに<b>影</b>のある方が真</li><li class="c3">③ 真の技に合わせる（剣なら「受」）</li></ol></div>
 <div class="bd-howto-grid">
   <div class="bd-howto-step"><div class="bd-howto-key">二</div><div><b>二人の師</b>：<ruby>文殊<rt>もんじゅ</rt></ruby>の剣は「受」、<ruby>普賢<rt>ふげん</rt></ruby>の地を踏む波と払いは「躱」。二人は交互に来る。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key shu">影</div><div><b><ruby>幻<rt>まぼろし</rt></ruby></b>（第二段から）：二人が同時に構えたら、どちらか一方は幻。<b>月は真の姿にだけ影を落とす</b>。足もとに影のある方の技に合わせる（剣なら「受」、払いなら「躱」）。見極めるたびに印可が大きく進む。</div></div>
 </div>
 <h3 class="bd-howto-sub">第六章　<ruby>弥勒<rt>みろく</rt></ruby> ― <ruby>禅定<rt>ぜんじょう</rt></ruby></h3>
+<div class="bd-mini" aria-label="空の手の見本"><svg viewBox="-110 -60 220 120"><circle class="bd-mini-fig" cx="0" cy="0" r="18"/><circle class="bd-mini-ring m6r" cx="0" cy="0" r="18"/><text class="bd-mini-word m6w" x="0" y="-30">不動</text></svg><ol class="bd-demo-cap"><li class="c1">① 輪が縮む</li><li class="c2">② 最後の一瞬で<b>止まる</b></li><li class="c3">③ 押さずに見送れば「不動」</li></ol></div>
 <div class="bd-howto-grid">
   <div class="bd-howto-step"><div class="bd-howto-key shu">空</div><div><b><ruby>空<rt>くう</rt></ruby>の手</b>：師の構えの中には、最後の一瞬で止まる手が交じる。<b>早く「受」「躱」を押すと「心が動いた」</b>。輪が朱になるまで待てば、止まる手は見送れて（不動）、本物の手には間に合う。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key">定</div><div><b>定の珠</b>（左上）：動かずに見送れた数。第二段は三度見送るまで終わらない。</div></div>
 </div>
 <h3 class="bd-howto-sub">第七章　<ruby>阿弥陀<rt>あみだ</rt></ruby> ― <ruby>委<rt>ゆだ</rt></ruby>ねる</h3>
+<div class="bd-mini" aria-label="光の流れの見本"><svg viewBox="-110 -60 220 120"><circle class="bd-mini-glow" cx="50" cy="0" r="26"/><circle class="bd-mini-fig" cx="50" cy="0" r="18"/><circle class="bd-mini-monk" cx="-70" cy="10" r="9"/><text class="bd-mini-word m7w" x="50" y="-34">重</text></svg><ol class="bd-demo-cap"><li class="c1">① 胸の前が<b>金</b>に光る</li><li class="c2">② 何も押さず、身を任せる</li><li class="c3">③ 師のかたわらへ運ばれ ―「重」で大返し</li></ol></div>
 <div class="bd-howto-grid">
   <div class="bd-howto-step"><div class="bd-howto-key shu">光</div><div><b>光の流れ</b>：師の胸の前が金に光ったら、打ち込みではない。<b>何も押さず、動かずに身を任せる</b>と、流れが師のかたわらへ運んでくれる。着いたら大きな隙 ―「重」で大返し。運ばれている途中で動いたり押したりすると「抗った」。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key">委</div><div><b>委の珠</b>（左上）：身を任せられた数。第二段は二度委ねるまで終わらない。</div></div>
