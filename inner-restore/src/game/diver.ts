@@ -500,7 +500,7 @@ export class Diver {
   //   片足ずつ、足の真下の床の高さと体の位置の床の高さの差だけ足首を上げ下げし（ひざを曲げのばす 2 本の骨の IK）、届かない分は腰を下げる。
   //   足首は元の向きを保ち、着いている足は床の傾きに合わせる。泳いでいるときは使わない
   static TOE = 0.18; static TOE_GAP = 0.012; static UP = new THREE.Vector3(0, 1, 0);   // 足首からつま先の付け根まで（15cm 相当）、床とのすき間（1cm 相当）
-  private ikOff = 0; private ikD = [0, 0]; private ikW = 0;
+  static IK_RATE = 8; private ikOff = 0; private ikD = [0, 0]; private ikF = [NaN, NaN]; private ikW = 0;   // ikF：足の下の床の高さ（なめらかにした世界の高さ。体の上下は遅らせない）
   private brPh = 0; private brLen = 3.7; private swPh = 0.3; private swLen = 7.5; private swayX = 0; private breathY = 0;
   private iv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   private iq = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
@@ -514,12 +514,13 @@ export class Diver {
     if (this.kickT < Diver.KICK_T2) {   // しゃがむ間に足が床より下へ行かないよう、見た目の体を持ち上げる
       const fv = this.iv[0], fy = Math.min(this.b.footL.bone.getWorldPosition(fv).y, this.b.footR.bone.getWorldPosition(fv).y);
       kOff += Math.max(0, this.kickY0 + Diver.FOOT_H - fy); this.holder.position.y = -Diver.HIP + kOff; this.root.updateMatrixWorld(true); }
-    if (this.ikW < 0.01) { this.ikOff = 0; this.ikD[0] = this.ikD[1] = 0; return; }
+    if (this.ikW < 0.01) { this.ikOff = 0; this.ikD[0] = this.ikD[1] = 0; this.ikF[0] = this.ikF[1] = NaN; return; }
     const [hip, knee, ank, tgt, tmp] = this.iv; const [qa, qb, qc, qf] = this.iq;
     const sides = ['L', 'R'] as const; const ankY = [0, 0], ankP: THREE.Vector3[] = [new THREE.Vector3(), new THREE.Vector3()];
     sides.forEach((s, i) => { this.b['foot' + s].bone.getWorldPosition(ankP[i]); ankY[i] = ankP[i].y;
-      const d = Math.max(-0.7, Math.min(0.7, floor(ankP[i].x, ankP[i].z) - rootY));
-      this.ikD[i] += (d - this.ikD[i]) * Math.min(1, dt * 14); });
+      // 動き④：なめらかにするのは床の高さだけで、それも1秒に IK_RATE までの速さ制限（坂なら遅れず、急な段差だけゆっくり）。体の高さとの差をなめらかにすると、坂を下る間は体が下がるぶん遅れて、着いた足首が床へ沈む（下り 2.7cm／平ら 5.8cm だった）
+      const fh = floor(ankP[i].x, ankP[i].z); this.ikF[i] = Number.isNaN(this.ikF[i]) ? fh : this.ikF[i] + Math.max(-dt * Diver.IK_RATE, Math.min(dt * Diver.IK_RATE, fh - this.ikF[i]));
+      this.ikD[i] = Math.max(-0.7, Math.min(0.7, this.ikF[i] - rootY)); });
     const want = Math.min(0, this.ikD[0], this.ikD[1]) * this.ikW;
     this.ikOff += (want - this.ikOff) * Math.min(1, dt * 10);
     this.holder.position.set(this.swayX * this.ikW, -Diver.HIP + this.ikOff + (this.breathY - this.brakeDrop) * this.ikW + kOff, 0); this.root.updateMatrixWorld(true);   // 待機の重心移動・呼吸（足は下の IK で元の場所に残す）
