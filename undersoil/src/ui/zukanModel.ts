@@ -452,7 +452,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       for (let i = 0; i < 24; i++) { bend = Math.max(-0.06, Math.min(0.06, bend + (r() - 0.5) * 0.035)); dd.applyAxisAngle(new THREE.Vector3(0, 1, 0), bend); p.addScaledVector(dd, len / 24); pts.push(p.clone()); if (depth < 2 && i > 4 && i % 2 === 0 && r() < (depth === 0 ? 0.42 : 0.3)) branch(p, dd.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (r() < 0.5 ? 1 : -1) * 1.2), len * 0.55, depth + 1); }
       // 2026-12-08：「針金の茂み」に見えると言われたので、太さに強弱をつける（元の糸ほど太く、枝ほど細い。太さ 0.5〜1µm の範囲。11回目の採点で「太い木の枝」と言われ、胞子（直径 約 0.7µm）と同じくらいまで細くした）。先は丸く閉じる（本物の糸の先は丸い）
       // 29回目の採点（3人）：基底菌糸がわらの山で、枝分かれの順が読めないと言われた。並びは変えずに、幹ほど太く明るく、枝ほど細く暗くして、太い幹から細い枝が出る順が見えるようにする
-      const rad = [0.064, 0.04, 0.026][depth] ?? 0.026, hm = depth === 0 ? hy : depth === 1 ? hy1 : hy2;
+      // 31・32回目の採点（3人）：基底菌糸が太い棒のわらの山に見えると言われた。幹・枝・小枝の太さの順はそのままに、全体を 7 割ほどに細くする
+      const rad = [0.046, 0.03, 0.02][depth] ?? 0.02, hm = depth === 0 ? hy : depth === 1 ? hy1 : hy2;
       g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 72, rad, 10), hm));
       { const tip = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 10), hm); tip.position.copy(p); g.add(tip); }
       // 胞子の数珠は、まっすぐな棒ではなく、ゆるくしなう（本物の写真の「ゆらぎ形」の鎖）。数珠ごとに傾きとしなりを変える
