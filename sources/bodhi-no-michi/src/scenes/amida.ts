@@ -66,8 +66,24 @@ export async function buildAmida(): Promise<AmidaScene> {
     const a = (i / 12) * Math.PI * 2 + 0.13, d = AMIDA_R + 9 + (i % 2) * 5, x = Math.cos(a) * d, z = Math.sin(a) * d, s = 1 + (i % 3) * 0.2;
     if (Math.abs(x) < 7 && z < 0) continue;   // 夕日の正面はあける
     const t = new THREE.CylinderGeometry(0.22 * s, 0.34 * s, 7 * s, 8); t.translate(x, 3.2 * s, z); trunks.push(t.toNonIndexed());
-    const col = JEWEL[i % 4];
-    for (let k = 0; k < 9; k++) { const c = wobble(new THREE.SphereGeometry((1.0 + r() * 0.6) * s, 10, 8), 0.4, 1.2); c.scale(1.3, 0.8, 1.3); const lv = k % 3; c.translate(x + (r() - 0.5) * (3.2 - lv) * s, (4.2 + lv * 1.5 + r() * 0.5) * s, z + (r() - 0.5) * (3.2 - lv) * s); colorize(c, (_x, yy) => { const v = Math.min(0.12, Math.max(0, (yy - 3) * 0.02)); return [col[0] + v, col[1] + v, col[2] + v * 0.5, 0]; }); crowns.push(c.toNonIndexed()); }
+    // 段ごとに葉の輪（小さなにじみの塊を輪に並べる）を重ね、上ほど小さく。段ごとに宝の色を替え、縁から宝珠を垂らす
+    const TIERS = 4;
+    for (let lv = 0; lv < TIERS; lv++) {
+      const col = JEWEL[(i + lv) % 4], ty = (3.4 + lv * 1.35) * s, rr = (2.5 - lv * 0.5) * s, n = 9 - lv;
+      for (let k = 0; k < n; k++) {
+        const aa = (k / n) * Math.PI * 2 + lv * 0.4 + r() * 0.2;
+        const c = wobble(new THREE.SphereGeometry((0.62 - lv * 0.06 + r() * 0.15) * s, 8, 6), 0.3, 1.4); c.scale(1.45, 0.5, 1.2);
+        c.rotateY(-aa); c.translate(x + Math.cos(aa) * rr * 0.72, ty + r() * 0.15, z + Math.sin(aa) * rr * 0.72);
+        colorize(c, (_x, yy) => { const t = Math.max(0, Math.min(1, (yy - ty + 0.3) / 0.6)); return [col[0] * (0.78 + 0.26 * t), col[1] * (0.78 + 0.26 * t), col[2] * (0.82 + 0.2 * t), 0]; });
+        crowns.push(c.toNonIndexed());
+        if (k % 2 === 0) { const j = new THREE.SphereGeometry(0.11 * s, 6, 4); j.translate(x + Math.cos(aa) * rr * 1.02, ty - 0.55 * s, z + Math.sin(aa) * rr * 1.02); const jc = JEWEL[(i + lv + 2) % 4]; colorize(j, () => [jc[0], jc[1], jc[2], 0]); crowns.push(j.toNonIndexed()); }
+      }
+      // 段の芯（輪の内側を埋める淡い葉）
+      const core = wobble(new THREE.SphereGeometry(rr * 0.55, 10, 6), 0.25, 1.2); core.scale(1, 0.32, 1); core.translate(x, ty + 0.05, z);
+      colorize(core, () => [col[0] * 0.85, col[1] * 0.85, col[2] * 0.88, 0]); crowns.push(core.toNonIndexed());
+    }
+    // 頂の宝珠
+    { const tip = new THREE.SphereGeometry(0.26 * s, 8, 6); tip.translate(x, (3.4 + TIERS * 1.35) * s - 0.2, z); colorize(tip, () => [0.95, 0.82, 0.5, 0]); crowns.push(tip.toNonIndexed()); }
   }
   { const g = mergeGeometries(trunks, false)!; g.computeVertexNormals(); group.add(new THREE.Mesh(g, wcMaterial({ tint: 0x4f5a5a, noiseScale: 2, dens: [1.55, 1.05, 0.5], mottle: 0.8, grain: 0.5, dry: 0.4, line: 0.9, rim: 0.3 }))); }
   { const g = mergeGeometries(crowns, false)!; g.computeVertexNormals(); group.add(new THREE.Mesh(g, wcMaterial({ vertexColors: true, worldAnchor: true, noiseScale: 0.9, bands: [0.42, 0.74], dens: [1.4, 1.0, 0.55], mottle: 1.0, grain: 0.3, dry: 0.3, line: 0.5, rim: 0.5 }))); }
