@@ -424,7 +424,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 43回目の採点（3人）：平たいクラッカーのようで厚みがなく、とげが縁の下からだけ出ると言われた。体の厚みを 1.3 倍にし、見下ろす角度を深くして厚みを見せ、とげを上向き寄りにも出す
         const spM = physical(0xe6dcc0, { roughness: 0.55, sheen: 0.4, emissive: 0x3a3428, transparent: true, opacity: 0.85 }), rr = makeRngZ(17), rf = makeRngZ(18);
         // 31回目の採点（3人）：とげが下と横の縁だけに並ぶ硬い棘に見えると言われた。本物のとげ状の突起は、細く先細りで、体のまわりのあちこちから不ぞろいに出る（進む側にやや多く長い）。32 本を縁の約 280° に散らし、細くする。32回目の採点（3人）で「縁じゅうに刺した針」と言われたので、進む側のすきとおった縁（約 150°）だけから、少ない 16 本の細い先細りにする。36回目の採点（3人）で「小さく体の下に隠れる」と言われたので、20 本にして長さを体の 10〜26% にのばし、不透明な明るい色にして、縁からはっきり突き出す
-        for (let i = 0; i < 30; i++) { const a = (-0.6 + 1.2 * Math.pow((i + rr() * 1.6) / 31.6, 0.9 + 0.2 * rr())) * Math.PI, L = ax[long] * (0.1 + rr() * rr() * 0.16), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.3) * 0.7).normalize();
+        // 45回目の採点（3人）：とげが縁のまわりに均等に並ぶ毛（繊毛）に見えると言われた。本数を 20 本にへらし、進む側のすきとおった縁を中心に、不規則な間隔（中心ほど多い）で出す
+        for (let i = 0; i < 20; i++) { const a = (rr() + rr() - 1) * 0.5 * Math.PI, L = ax[long] * (0.1 + rr() * rr() * 0.18), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.3) * 0.7).normalize();
           const eh = edge(a) * hyal(a), base = c.clone().addScaledVector(U, Math.cos(a) * eh * (0.94 + rr() * 0.03)).addScaledVector(V, Math.sin(a) * eh * (0.94 + rr() * 0.03));
           // 25回目の採点：とげが同じ太さの細い直線で、針に見えると言われた。本物のとげ状の突起は、根元が太く先へ細くなり、ときどき先が二またに分かれる（Khan 2006 の電顕写真）。根元を太くし、3 本に 1 本ほど、6 割の所から短い枝を出す
           // 30回目の採点（3人）：とげが体に「刺さった」ように見えると言われた。本物は縁の膜がそのまま細くのびたもの。根元を縁の内側へ深く埋め、すそが広がって膜から盛り上がり、先へ細くなる形（回転体）にする
