@@ -159,14 +159,15 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         let side = 1, best = 6, depth = -Infinity;
         for (const s of [1, -1]) for (let b = 4; b < NB - 4; b++) { const edge = s > 0 ? top[b] : -bot[b], d = (Math.max(...(s > 0 ? top : bot.map((x) => -x)).slice(0, b)) + Math.max(...(s > 0 ? top : bot.map((x) => -x)).slice(b + 1))) / 2 - edge; if (d > depth) { depth = d; best = b; side = s; } }
         const bx = bb.min.x + ((best + 0.5) / NB) * sz.x, ey = side > 0 ? top[best] : bot[best], mouth = new THREE.Vector3(bx, ey - side * sz.y * 0.04, ctr.z + sz.z * 0.2), inward = new THREE.Vector3(0.25, -side, -0.7).normalize();
-        const fun = new THREE.Mesh(new THREE.ConeGeometry(sz.y * 0.2, sz.y * 0.4, 28, 1, true), physical(0x2a1410, { roughness: 0.8, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false, depthTest: false }));
-        fun.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), inward.clone().negate()); fun.position.copy(mouth).addScaledVector(inward, sz.y * 0.15); fun.renderOrder = 8;
+        const fun = new THREE.Mesh(new THREE.ConeGeometry(sz.y * 0.2, sz.y * 0.24, 28, 1, true), physical(0x2a1410, { roughness: 0.8, side: THREE.DoubleSide, transparent: true, opacity: 0.6, depthWrite: false, depthTest: false }));
+        fun.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), inward.clone().negate()); fun.position.copy(mouth).addScaledVector(inward, sz.y * 0.14); fun.renderOrder = 8;
         const seg: number[] = [], ro = makeRngZ(77);
         for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2, r0 = sz.y * 0.18, q = new THREE.Vector3(Math.cos(a) * r0, 0, Math.sin(a) * r0).applyQuaternion(fun.quaternion).add(mouth), l = sz.y * (0.08 + ro() * 0.04), d = q.clone().sub(mouth).normalize().multiplyScalar(-0.5).addScaledVector(inward, 0.8).normalize(); seg.push(q.x, q.y, q.z, q.x + d.x * l, q.y + d.y * l, q.z + d.z * l); }
         const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
         const oc = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xfff4ea, transparent: true, opacity: 0.6, depthWrite: false, depthTest: false })); oc.renderOrder = 11;
+        // 37回目の採点（3人）：漏斗が体の外に貼りついたように見えると言われた。漏斗を浅く短くして体の内側へ収め、ふちの輪もうすくする（体に切れこんだくぼみに見せる）
         // 36回目の採点（3人）：口のくぼみ（前庭）がまだ小さく暗くて分かりにくいと言われた。漏斗を大きく・濃くし、入り口のふちを明るい輪で縁どって、へこみの形が読めるようにする
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(sz.y * 0.17, sz.y * 0.008, 6, 40), physical(0xfff0e0, { roughness: 0.4, emissive: 0x4a3a30, transparent: true, opacity: 0.45, depthWrite: false, depthTest: false }));
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(sz.y * 0.17, sz.y * 0.008, 6, 40), physical(0xfff0e0, { roughness: 0.4, emissive: 0x4a3a30, transparent: true, opacity: 0.25, depthWrite: false, depthTest: false }));
         rim.quaternion.copy(fun.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2)); rim.position.copy(mouth).addScaledVector(inward, sz.y * 0.03); rim.renderOrder = 9;
         const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(); for (const o of [fun, oc, rim]) { o.applyMatrix4(inv); g.add(o); } } }
   } else if (id === 'paramacrobiotus-metropolitanus') {
