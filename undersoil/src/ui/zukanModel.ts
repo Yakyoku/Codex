@@ -54,7 +54,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const bac = id === 'bacillus-subtilis', R = bac ? 0.4 : 0.36, L = bac ? 3.2 : 2.2;
     // 2026-12-07：灰色で背景にとけていたので、明るい色に。シュードモナスは、出す色素（ピオベルジン）が紫外線で黄緑に光るのにちなみ、かすかに光らせる
     // 32回目の採点（3人）：細胞そのものが緑に見えるが、本物の細胞は無色に近く、黄緑に光るのは外へ出す色素（ピオベルジン）だと言われた。細胞はうすいクリーム色にし、光は体のまわりの黄緑のふち（外へ出た色素の見立て）だけにする
-    const cellM = physical(bac ? 0xc9b98e : 0xdcdcc4, { roughness: 0.5, transmission: 0.3, thickness: 0.6, transparent: true, opacity: 0.88, clearcoat: bac ? 0 : 0.4 });
+    const cellM = physical(bac ? 0xe2d2a2 : 0xdcdcc4, { roughness: 0.45, transmission: 0.3, thickness: 0.6, transparent: true, opacity: 0.88, clearcoat: 0.4 });
     const flagM = new THREE.MeshStandardMaterial({ color: 0xd6cfbb, roughness: 0.5 });
     // 2026-12-08（10回目の採点）：枯草菌の鞭毛が短く少ないと言われた。本物は体のまわりから 1 細胞に 10 本前後、体の 2〜3 倍の長さ（5〜10 µm）。毛が多いと 3 つの細胞では絡まって見えるので、2 つつながった姿にして、1 細胞 7 本・体の約 1.5 倍の長さにする。泳ぐときは毛が後ろへなびいて束になるので、どの毛も後ろ向きに傾ける（図鑑の枠に細胞が小さくならないように）
     const n = bac ? 2 : 1;
@@ -92,8 +92,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 220, bac ? 0.021 : 0.025, 8), flagM));
       }
     }
-    // 芽胞（細胞の外に出た、つやのある明るい楕円の粒。まわりに芽胞殻）
-    if (bac) { const sp = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0xfbfff2, { roughness: 0.1, clearcoat: 1, emissive: 0xc8d0b0, emissiveIntensity: 0.9 })); sp.scale.set(0.5, 0.29, 0.29); sp.position.set(L * 0.55, -2.1, 0.5); g.add(sp);
+    // 芽胞（細胞の外に出た、つやのある明るい楕円の粒。まわりに芽胞殻）。33回目の採点で、べん毛が重なって「毛のついた粒」に見えると言われたので、べん毛のない前の端の先に離して置く
+    if (bac) { const sp = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0xfbfff2, { roughness: 0.1, clearcoat: 1, emissive: 0xc8d0b0, emissiveIntensity: 0.9 })); sp.scale.set(0.5, 0.29, 0.29); sp.position.set(L * 1.4, 0.75, 0.3); g.add(sp);
       const coat = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0x8a7a52, { roughness: 0.5, transparent: true, opacity: 0.4, depthWrite: false })); coat.scale.set(0.57, 0.35, 0.35); coat.position.copy(sp.position); coat.renderOrder = 3; g.add(coat); }
     // 31回目の採点（3人）：細菌が縦長の図鑑の枠で横向きに置かれ、小さく見えると言われた。体の長い軸を枠の縦に近い向き（少しななめ）に立て、枠いっぱいに大きく見せる
     g.rotation.z = Math.PI / 2 - 0.25;
