@@ -94,16 +94,17 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 28回目の採点（3人）：べん毛が乱れた束でらせんに見えないと言われた。枯草菌は、黄金角（約 137.5°）ずつ回した位置に、体の長さにそって均等に並べ、根元から体の外へ出て後ろへゆるく曲がる線を芯にし、その芯にそって、向きに垂直な面で一定のピッチのらせんを巻く
         // 29回目の採点で、放射状に出す形も試したが、30回目の採点で「乱れて折れた毛」と言われ点が下がったので、後ろへなびく形に戻した
         if (bac) { const ga = f * 2.39996 + k, rad = new THREE.Vector3(0, Math.cos(ga), Math.sin(ga)), P = new THREE.Vector3(c.position.x + ((f + 0.5) / flags - 0.5) * (L - 2 * R) * 0.95, 0, 0).addScaledVector(rad, R * 0.97), X = new THREE.Vector3(-1, 0, 0), stepL = len / 90;
-          for (let i = 0; i <= 90; i++) { const sv = i / 90, d = rad.clone().multiplyScalar(1 - 0.6 * sv).addScaledVector(X, 0.15 + 0.85 * sv).normalize(), p1 = new THREE.Vector3().crossVectors(d, X).normalize(), p2 = new THREE.Vector3().crossVectors(d, p1).normalize(), am = 0.16 * Math.min(1, sv * 4), q = sv * len * 2.7 + ph;
+          for (let i = 0; i <= 90; i++) { const sv = i / 90, d = rad.clone().multiplyScalar(1 - 0.45 * Math.min(1, sv * 2.5)).addScaledVector(X, 0.15 + 0.6 * Math.min(1, sv * 2.5)).normalize(), p1 = new THREE.Vector3().crossVectors(d, X).normalize(), p2 = new THREE.Vector3().crossVectors(d, p1).normalize(), am = 0.16 * Math.min(1, sv * 4), q = sv * len * 2.7 + ph;
             pts.push(P.clone().addScaledVector(p1, Math.cos(q) * am).addScaledVector(p2, Math.sin(q) * am)); P.addScaledVector(d, stepL); } }
         // 39回目の採点（3人）：シュードモナスのべん毛が太い縄や触手に見えると言われた。太さを 6 割にする
       // 36回目の採点（3人）：べん毛がゆるい波で、本物の規則正しいらせんに見えないと言われた。シュードモナスのべん毛は、どれも同じ巻きのらせん（ピッチ 約 1.5 µm）なので、巻きを細かく、本数ごとのばらつきをなくす
         else for (let i = 0; i <= 90; i++) { const s = i / 90; const d = bac ? new THREE.Vector3(lean, Math.cos(a), Math.sin(a)).normalize() : new THREE.Vector3(-1, Math.cos(a) * 0.22, Math.sin(a) * 0.22).normalize();
-          const wl = bac ? 2.6 : 4.0, am = bac ? 0.2 : 0.14; pts.push(o.clone().addScaledVector(d, s * len).add(new THREE.Vector3(0, Math.sin(s * len * wl + ph) * am * Math.min(1, s * 3), Math.cos(s * len * wl + ph) * am * Math.min(1, s * 3)))); }
+          const wl = bac ? 2.6 : 3.4, am = bac ? 0.2 : 0.18; pts.push(o.clone().addScaledVector(d, s * len).add(new THREE.Vector3(0, Math.sin(s * len * wl + ph) * am * Math.min(1, s * 3), Math.cos(s * len * wl + ph) * am * Math.min(1, s * 3)))); }
         // べん毛はなめらかなバネ形に（2026-12-08：9回目の採点で「曲がった棒」に見えると言われたので、波の長さを長さによらず一定（約 2.4）にし、どの毛にも 1 波以上入るようにした。その前は、折れ線に見えると言われたので、点を倍にし、巻きをゆるく大きくした。太さも上げて、小さな画面でも見えるように。2026-12-08：細すぎると言われ 0.035 → 0.05）
         // 32・33回目の採点（3人）：べん毛が太さの一様なロープに見えると言われた。根元から先へ 3 割の太さまで細くし、先細りの糸に見せる
+        // 63回目の採点（3人）：べん毛が折れた針金・ゆるんだ糸に見え、規則正しいらせんに見えないと言われた。枯草菌は芯の曲がりを根元の近くだけにして先はまっすぐなびかせ、シュードモナスは巻きを少し大きくする。先細りをゆるめ（先で 5.5 割）、先のらせんまで見えるようにする
         { const cv = new THREE.CatmullRomCurve3(pts), tg = new THREE.TubeGeometry(cv, 220, bac ? 0.03 : 0.018, 8), tp = tg.attributes.position as THREE.BufferAttribute, cc = new THREE.Vector3(), w = new THREE.Vector3();
-          for (let i = 0; i <= 220; i++) { cv.getPointAt(i / 220, cc); const k = 1 - 0.7 * (i / 220); for (let j = 0; j <= 8; j++) { const id = i * 9 + j; w.fromBufferAttribute(tp, id).sub(cc).multiplyScalar(k).add(cc); tp.setXYZ(id, w.x, w.y, w.z); } }
+          for (let i = 0; i <= 220; i++) { cv.getPointAt(i / 220, cc); const k = 1 - 0.45 * (i / 220); for (let j = 0; j <= 8; j++) { const id = i * 9 + j; w.fromBufferAttribute(tp, id).sub(cc).multiplyScalar(k).add(cc); tp.setXYZ(id, w.x, w.y, w.z); } }
           tg.computeVertexNormals(); g.add(new THREE.Mesh(tg, flagM)); }
       }
     }
