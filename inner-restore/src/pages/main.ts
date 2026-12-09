@@ -229,6 +229,7 @@ async function main() {
   const camCol = new THREE.Vector3(), camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), tmp = new THREE.Vector3(), dir = new THREE.Vector3(), hit = new THREE.Vector3(), focus = new THREE.Vector3();
   let patientDone = false; let edgeT = 0; let swimming = stage.start.swimming, arrived = !stage.start.swimming; const swimVel = new THREE.Vector3(); let scanWas = false, diagT = 0;
   const F = tuning.feel; let hitStop = 0, shake = 0, rumbleT = 0, wasHitting = false, lastStep = -1;
+  let winAmt = 0, winT = -1; const winP = new THREE.Vector3(), winL = new THREE.Vector3();   // 治しきったときの正面カメラ（キャラクター④）
   let focusAmt = 0; let focusOn = false; let scanT = 0; let curSpeed = 0; let shotReq = false; let glow = 0, gradeH = 0, lastFoot = -1, prefetched = false, rtT = 0, retT = 0, fovKick = 0, guideT = 0; const lookS = { x: 0, y: 0 }, guideP = new THREE.Vector3(), hitS = new THREE.Vector3(); let guideOn = false, hitSOk = false;
   const sbarI = $('sbar').querySelector('i') as HTMLElement, sbarS = $('sbar').querySelector('span') as HTMLElement; let sbarV = 0, sbarW = 0;
   const hud = new Hud(`${backendLabel} · ${TIER_LABEL[tier]} · ${DEVICE_LABEL[device]}`, () => dyn ? `解像度 ×${dyn.scale.toFixed(2)}` : '');
@@ -706,10 +707,20 @@ async function main() {
       if (stage.collide) { camCol.copy(tmp); stage.collide(camCol, 0.7); if (camCol.distanceToSquared(tmp) > 1e-6) { tmp.lerp(camCol, 1); } }
       camPos.lerp(tmp, started || sim !== null ? Math.min(1, dt * tuning.camera.follow) : 1); }
     camera.position.copy(camPos);
+    // キャラクター④（2026-12-09）：ふだんは後ろ姿しか見えず、潜行士の顔を正面から見る場面が無かった。
+    //   区域を治しきると、カメラがゆっくり潜行士の斜め前へ回りこみ、こちらを向いて手を振る顔を見せる。動かす・光を当てると、いつもの肩ごしに戻る
+    if (finished && winT >= 0) { winT += dt; if (winT > 1.2 && (curSpeed > 0.6 || input.fire)) winT = -1; }
+    diver.faceCam = winAmt > 0.3;
+    winAmt += ((finished && winT >= 0 && !firstPerson ? 1 : 0) - winAmt) * Math.min(1, dt * 1.1);
+    if (winAmt > 0.002) { const ws = winAmt * winAmt * (3 - 2 * winAmt), fa = facing + 0.3;
+      winP.set(pos.x + Math.sin(fa) * 3.6, pos.y + P.eyeHeight * 0.85, pos.z + Math.cos(fa) * 3.6); winP.y = Math.max(winP.y, stage.floorHeight(winP.x, winP.z) + 0.5);
+      if (stage.collide) stage.collide(winP, 0.7);
+      camera.position.lerp(winP, ws); winL.set(pos.x, pos.y + P.eyeHeight * 0.72, pos.z); }
     if (view.calm) shake = 0;
     if (shake > 0.001) { const a = shake * shake * F.shake; camera.position.x += (Math.random() - 0.5) * a; camera.position.y += (Math.random() - 0.5) * a; shake = Math.max(0, shake - dt * 5); }
     tmp.copy(firstPerson ? camPos : camTarget).addScaledVector(dir, 12); if (focusAmt > 0.001 && focus.distanceTo(pos) < 26) tmp.lerp(focus, focusAmt * 0.4);
     fovKick += ((!swimming && curSpeed > P.walkSpeed * 1.2 ? Math.min(1, (curSpeed - P.walkSpeed) / (P.dashSpeed - P.walkSpeed)) : 0) - fovKick) * Math.min(1, dt * 3);   // 走ると視野が少し広がる（速さの手応え）
+    if (winAmt > 0.002) tmp.lerp(winL, winAmt * winAmt * (3 - 2 * winAmt));
     camera.lookAt(tmp); camera.fov = tuning.camera.fov - 8 * focusAmt + (view.calm ? 0 : 5 * fovKick); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     camera.getWorldDirection(dir); audio.listen(camera.position, dir);
     // 目盛り（顕微鏡の写真の目盛りと同じ）：主人公の位置で、画面の何ピクセルが何 µm かを示す（世界の 1 単位＝1µm）
@@ -859,6 +870,7 @@ async function main() {
   function finish() {
     finished = true; glow = 1.5; audio.resolve(); audio.finale(); stage.health.setAll(1); hideCard(); queue.length = 0;
     say(M.done, 5, true, 'joy');
+    winT = 0; diver.wave(); setTimeout(() => { if (winT >= 0) diver.wave(); }, 2600);   // 正面へ回りこんで、こちらへ手を振る（キャラクター④）
     const done = [...new Set([...(loadSave().done ?? []), M.id])]; const next = SZS[si + 1];
     writeSave({ done, zone: next ? next.id : M.id }); checkBadges(); hideQuiz(); parade.release(1);
     // 集めた音（2026-12-05）：治した区域ごとに1音。区域を治しきるたび、集めた音を順に鳴らす（曲が1音ずつのびる）
