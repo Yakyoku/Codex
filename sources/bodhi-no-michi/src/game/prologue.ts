@@ -1058,6 +1058,15 @@ export class Prologue {
   }
 
   /** 判定の文字（「見事」「返し」など）を取り出す */
+  /** 判定の文字を顔にかけないよう、いま見えている師の頭の位置（世界座標） */
+  faces(): THREE.Vector3[] {
+    const out: THREE.Vector3[] = [];
+    for (const d of this.nio) {
+      if (!d.active && d.st === 'rest') continue;
+      try { const v = new THREE.Vector3(); d.h.rig.b('head').getWorldPosition(v); out.push(v); } catch { /* 頭の骨がない姿 */ }
+    }
+    return out;
+  }
   takeJudges(): Judge[] { const j = this.judgeQ; this.judgeQ = []; return j; }
 
   hud(): HudState {

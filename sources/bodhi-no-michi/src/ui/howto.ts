@@ -78,7 +78,7 @@ const HOWTO_HTML = `<div class="bd-howto-in">
 <button class="bd-howto-go" type="button">はじめる</button>
 </div>`;
 
-export function createHowto(root: HTMLElement): { show(): Promise<void>; readonly open: boolean; setCue(c: Cue | null): void; setRing(x: number, y: number, k: number, hot: boolean, scale: number): void; hideRing(): void; judge(text: string, sub: string, kind: string): void } {
+export function createHowto(root: HTMLElement): { show(): Promise<void>; readonly open: boolean; setCue(c: Cue | null): void; setRing(x: number, y: number, k: number, hot: boolean, scale: number): void; hideRing(): void; judge(text: string, sub: string, kind: string, faces?: { x: number; y: number }[]): void } {
   const el = document.createElement('div'); el.className = 'bd-howto'; el.innerHTML = HOWTO_HTML; root.appendChild(el);
   let resolve: (() => void) | null = null;
   el.querySelector('.bd-howto-go')!.addEventListener('click', () => { el.classList.remove('is-on'); resolve?.(); resolve = null; });
@@ -103,8 +103,14 @@ export function createHowto(root: HTMLElement): { show(): Promise<void>; readonl
       rOut.style.opacity = String(0.35 + k * 0.65);
     },
     hideRing() { ring.classList.remove('is-on'); },
-    judge(text, sub, kind) {
+    judge(text, sub, kind, faces) {
       jdB.textContent = text; jdS.textContent = sub;
+      // 師の顔にかからない高さを選ぶ（ふだんは 40%、かかるなら下へずらす。上は合図の場所）
+      const W = root.clientWidth, H = root.clientHeight, band = Math.min(W, H) * 0.2 + 30;
+      const hit = (top: number) => (faces ?? []).some(f => f.x > W * 0.18 && f.x < W * 0.82 && f.y > top - 24 && f.y < top + band + 24);
+      const tops = [0.4, 0.56, 0.48].map(t => t * H);   // 上は合図の場所なので使わない
+      const top = tops.find(t => !hit(t)) ?? tops[0];
+      jd.style.top = top + 'px';
       jd.className = 'bd-judge is-' + kind; void jd.offsetWidth; jd.classList.add('is-on');
     },
     show() { el.classList.add('is-on'); return new Promise<void>(r => { resolve = r; }); },

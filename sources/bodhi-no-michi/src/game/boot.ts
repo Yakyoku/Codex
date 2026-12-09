@@ -200,7 +200,12 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
       // 字幕が出ている間は、合図と判定を出さない（言葉を優先し、重ねない）
       const subOn = !!uiRoot.querySelector('.bd-sub.is-on');
       const cue = vrActive || subOn ? null : game.cue(); howto.setCue(cue); input.highlight(cue?.action ?? null);
-      for (const j of game.takeJudges()) if (!vrActive && !subOn) howto.judge(j.text, j.sub, j.kind);
+      const js = game.takeJudges();
+      if (js.length && !vrActive && !subOn) {
+        const r = canvas.getBoundingClientRect();
+        const faces = game.faces().map(v => v.project(stage.camera)).filter(p => p.z < 1).map(p => ({ x: (p.x * 0.5 + 0.5) * r.width, y: (-p.y * 0.5 + 0.5) * r.height }));
+        for (const j of js) howto.judge(j.text, j.sub, j.kind, faces);
+      }
       const tg = vrActive ? null : game.telegraph();
       if (tg) {
         const p = tg.pos.clone().project(stage.camera), r = canvas.getBoundingClientRect();
