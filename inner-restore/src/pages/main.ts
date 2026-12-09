@@ -997,7 +997,7 @@ async function main() {
   stage.setOnPlug((i, kind) => {
     if (kind === 'hit') { if (!plugHelp) { plugHelp = true; say(M.plugHit, 8, true, 'worry'); } return; }
     if (kind === 'pulse') { shake = Math.max(shake, 0.7); rumble(0.6 * F.rumble, 0.3 * F.rumble, 260); audio.hit();
-      if (!ringTold && started) { ringTold = true; store.set('ir.ring', '1'); toast(input.kind === 'pad' ? '光の波が来ます。A ボタンで上へ泳ぐと、よけられます' : input.kind === 'touch' ? '光の波が来ます。「上へ」で泳ぐと、よけられます' : '光の波が来ます。スペースで上へ泳ぐと、よけられます'); }
+      if (!ringTold && started) { ringTold = true; store.set('ir.ring', '1'); toast(input.kind === 'touch' ? '光の波が来ます。「上へ」で泳ぐと、よけられます' : `光の波が来ます。${input.kind === 'pad' ? padLabels(input.padBinds.up) : keyLabel(input.binds.up)} で上へ泳ぐと、よけられます`); }   // 操作（2026-12-09）：キーやボタンを入れ替えていても、いまの割り当てを出す
       return; }
     const left = stage.plugs.filter((p) => !p.cleared).length;
     hitStop = 0.16; shake = 1; glow = 1.2; rumble(0.9 * F.rumble, 0.9 * F.rumble, 320); buzz(60); audio.resolve(); purify.burst(); healAt(i);

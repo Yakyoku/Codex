@@ -2,9 +2,7 @@
 # 画面版の知らせ・案内（main.ts のうち en_ui.py にないもの）、読み込み中の豆知識（ui.ts の TIPS_BY）。
 # tools/en_ui.py が読み込んで src/data/en.json に足す。
 T = {
-"光の波が来ます。A ボタンで上へ泳ぐと、よけられます": "A wave of light is coming. Swim up with the A button to dodge it.",
 "光の波が来ます。「上へ」で泳ぐと、よけられます": "A wave of light is coming. Tap Up to swim and dodge it.",
-"光の波が来ます。スペースで上へ泳ぐと、よけられます": "A wave of light is coming. Press Space to swim up and dodge it.",
 "よけた！ 波は床の上を走ります": "Dodged! The wave only travels along the floor.",
 "光る輪は、心臓の拍に合わせて光ります。光った瞬間に当てると、よくほぐれます": "The glowing ring flashes with the heartbeat. Hit it the moment it lights up to loosen the clump faster.",
 "光る輪は、息のようにゆっくり左右にゆれます。追いかけて当てつづけよう": "The glowing ring sways slowly left and right, like breathing. Follow it and keep your light on it.",
@@ -269,6 +267,7 @@ P = [
  [r"いちばんの記録 (.+)", "Best record $1"],
  # 終わりの目印（HUD）
  [r"(.+) ([●○]+)（あと(\d+)つ）", "{1} $2 ($3 left)"],
+[r"光の波が来ます。(.+?) で上へ泳ぐと、よけられます", "A wave of light is coming. Press {1} to swim up and dodge it."],
  [r"この(.+?)のせいで、仕事ができなくて困っているんだ。ほぐしてくれる？", "This {1} is stopping us from doing our job. Can you clear it for us?"],
  [r"(.+) (●+)　あとは まわりを治しきろう", "{1} $2   Now heal everything around them"],
  [r"右クリック（または (.+)）でスキャン。病んでいる所がわかります", "Right click (or {1}) to scan. It shows you where things are sick"],
