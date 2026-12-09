@@ -49,7 +49,7 @@ export function paintedFace(h: Humanoid, mat: THREE.ShaderMaterial, eye: [number
     shut += ((h.eyesShut ? 1 : 0) - shut) * (1 - Math.exp(-dt * 3));
     smile += ((h.mood === 'smile' ? 1 : 0) - smile) * (1 - Math.exp(-dt * 4));
     stern += ((h.mood === 'stern' ? 1 : 0) - stern) * (1 - Math.exp(-dt * 8));
-    F.set(Math.max(close, shut, smile * 0.4), smile * 0.005 - stern * 0.004, stern * 0.008, 0);   // ほほえむと目が細くなる
+    F.set(Math.max(close, shut, smile * 0.4, stern * 0.35), smile * 0.005 - stern * 0.004, stern * 0.008, 0);   // ほほえむと目が細くなる
     h.faceState = { close: Math.max(close, shut), mouth: 0, smile, stern };
   };
 }
@@ -319,7 +319,7 @@ function bodhiProps(kind: BodhiKind): { r?: THREE.Object3D; l?: THREE.Object3D }
  * 文殊は智慧の仏として目をひらき（上の瞼の弧と瞳）、ほかは伏せた半眼で静かに下を観る
  */
 const BODHI_NAME: Record<BodhiKind, string> = { monju: '文殊菩薩', fugen: '普賢菩薩', miroku: '弥勒菩薩', amida: '阿弥陀如来', dainichi: '大日如来' };
-function bodhiFace(h: Humanoid, kind: BodhiKind): void {
+function bodhiFace(h: Humanoid, kind: BodhiKind, bodyMat?: THREE.ShaderMaterial): void {
   const root = h.rig.root; root.updateMatrixWorld(true);
   const ink = wcMaterial({ tint: 0x4a3a2c, noiseScale: 3, dens: [1.6, 1.2, 0.8], mottle: 0.2, grain: 0.2, dry: 0.1, rim: 0, emph: 1 });
   const pearl = wcMaterial({ tint: 0xf4ecd8, noiseScale: 3, dens: [1.2, 0.9, 0.4], mottle: 0.2, grain: 0.2, dry: 0.1, rim: 0.8, emph: 1 });
@@ -344,6 +344,7 @@ function bodhiFace(h: Humanoid, kind: BodhiKind): void {
   const lip = arc(0.014, 0.0035, Math.PI * 0.6, vermil, 0, 1.797, 0.183, true);
   // 口の中：話すときだけ、唇の下にのぞく暗い楕円
   const mouthIn = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 6).scale(1, 0.5, 0.3), ink); mouthIn.position.set(0, 1.791, 0.181); mouthIn.scale.y = 0.01; face.add(mouthIn);
+  if (bodyMat) { (bodyMat.uniforms.uFaceEye.value as THREE.Vector4).set(0.04, 1.85 + 0.023, 0.158 + 0.006 - 0.02, 0.02); (bodyMat.uniforms.uFaceBrow.value as THREE.Vector4).set(0, 9, 0, 0.01); }
   const name = BODHI_NAME[kind];
   let LIP_Y = 1.797;
   let blinkIn = 1.5 + Math.random() * 3, blinkT = -1, talkT = 0, mouth = 0, smile = 0, stern = 0;
@@ -354,7 +355,9 @@ function bodhiFace(h: Humanoid, kind: BodhiKind): void {
     if (blinkIn <= 0 && blinkT < 0) { blinkT = 0; blinkIn = Math.random() < 0.18 ? 0.35 : 2 + Math.random() * 4; }
     let close = 0;
     if (blinkT >= 0) { blinkT += dt; const u = blinkT / 0.16; close = u < 0.45 ? u / 0.45 : Math.max(0, 1 - (u - 0.45) / 0.55); if (u >= 1) blinkT = -1; }
-    for (const l of lids) { l.scale.y = open ? 1 - close * 0.9 : 1 - close * 0.55; l.position.y = (open ? 1.846 : 1.85) - close * (open ? 0.004 : 0.003); }
+    const cl = Math.max(close, stern * 0.45);   // 技の溜めでは目を細めて相手を見据える
+    if (bodyMat) (bodyMat.uniforms.uFace.value as THREE.Vector4).set(cl, 0, 0, 0);   // 造形に描かれた目も、墨の瞼と一緒に閉じる
+    for (const l of lids) { l.scale.y = open ? 1 - cl * 0.9 : 1 - cl * 0.55; l.position.y = (open ? 1.846 : 1.85) - cl * (open ? 0.004 : 0.003); }
     // 口：自分の名で字幕が出ている間、音節ほどの速さで開け閉め
     const talking = document.body.dataset.speaker === name;
     talkT += dt;
@@ -624,7 +627,7 @@ export async function createBodhi(kind: BodhiKind): Promise<Bodhi> {
   };
   let halo: THREE.Group | null = null;
   if (kind === 'dainichi') dainichiAttire(h);
-  bodhiFace(h, kind);
+  bodhiFace(h, kind, bodyMat);
   if (kind === 'amida') amidaRobe(h);
   if (kind === 'monju' || kind === 'fugen' || kind === 'miroku') bodhiTenne(h, kind === 'monju' ? 0xa8c8d8 : kind === 'fugen' ? 0xe8c8d0 : 0xc0d8b8);
   if (kind === 'dainichi') {
