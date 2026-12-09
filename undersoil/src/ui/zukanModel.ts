@@ -246,10 +246,11 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const bb = new THREE.Box3().setFromPoints(W), bs = bb.getSize(new THREE.Vector3()), len = Math.max(bs.x, bs.z), low = W.map((w, i) => [w, i] as const).filter(([w]) => w.y < bb.min.y + bs.y * 0.1).sort((a, b) => a[0].y - b[0].y);
         const groups: { c: THREE.Vector3; idx: number }[] = []; for (const [w, i] of low) { if (groups.some((gr) => Math.hypot(gr.c.x - w.x, gr.c.z - w.z) < len * 0.07)) continue; groups.push({ c: w.clone(), idx: i }); if (groups.length >= 8) break; }
         // 30回目の採点（3人）：横から見ても爪が小さく、脚の先の点に見えると言われた。Paramacrobiotus の爪は脚の先で目立つ二重の鉤なので、1.5 倍に大きくする（34回目の採点でもまだ小さいと言われ、さらに 1.3 倍）
+        // 42回目の採点（3人）：爪が一本の鉤に見え、この仲間の二またの爪（主枝と副枝）が読めないと言われた。左右の爪の間を広げて外へ少し開き、副枝を長く、主枝から大きく開く
         // 39回目の採点（3人）：爪が小さく、カードの大きさでは二またの爪が読めないと言われた。爪を約 1.25 倍にする
         const clawM = physical(0xf6e2b0, { roughness: 0.35, clearcoat: 0.6, emissive: 0x3a2a10 }), sc = len * 0.072, fwd = bs.z >= bs.x ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(-1, 0, 0);
         const hook = (L: number, r: number) => { const pts: THREE.Vector3[] = []; for (let k = 0; k <= 10; k++) { const a = (k / 10) * 1.9; pts.push(new THREE.Vector3(0, -Math.sin(a) * L * 0.6, (1 - Math.cos(a)) * L * 0.6)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, r, 6); };
-        for (const gr of groups) { const cl = new THREE.Group(); for (const [dx, L] of [[-0.35, 1], [0.35, 0.8]] as const) { const main = new THREE.Mesh(hook(sc * L, sc * 0.09), clawM); main.position.x = dx * sc; cl.add(main); const sec = new THREE.Mesh(hook(sc * L * 0.55, sc * 0.07), clawM); sec.position.x = dx * sc; sec.rotation.x = 0.6; cl.add(sec); }
+        for (const gr of groups) { const cl = new THREE.Group(); for (const [dx, L] of [[-0.5, 1], [0.5, 0.8]] as const) { const main = new THREE.Mesh(hook(sc * L, sc * 0.09), clawM); main.position.x = dx * sc; main.rotation.y = dx * 0.5; cl.add(main); const sec = new THREE.Mesh(hook(sc * L * 0.62, sc * 0.075), clawM); sec.position.x = dx * sc; sec.rotation.x = 0.85; sec.rotation.y = dx * 0.5; cl.add(sec); }
           cl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), fwd); const holder = new THREE.Group(); holder.add(cl); g.add(holder); holder.position.copy(gr.c).applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert()); claws.push({ m: holder, idx: gr.idx, host: bod, up: sc * 0.7 }); holder.position.y += sc * 0.7; }
         } }
     // 正面からだと小さな丸にしか見えない。体の長い軸を横に、少し上から見下ろして、8 本の脚と爪が見える向き
@@ -272,11 +273,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     { const ro = makeRngZ(55); for (let i = 0; i < 240; i++) { const v = new THREE.Vector3(ro() * 2 - 1, ro() * 2 - 1, ro() * 2 - 1); if (v.length() > 1) continue; const m = new THREE.Mesh(new THREE.SphereGeometry(0.045 + ro() * 0.03, 8, 6), lip); m.position.copy(v.multiplyScalar(0.84)); g.add(m); } }
     { const outer = new THREE.Mesh(new THREE.SphereGeometry(1.05, 48, 32), physical(0xf4ecd8, { roughness: 0.15, clearcoat: 1, transparent: true, opacity: 0.22, depthWrite: false })); outer.renderOrder = 6; g.add(outer); }
     const hy = physical(0xf2eedc, { roughness: 0.3, transparent: true, opacity: 0.9, emissive: 0x3a3428 });
-    const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.3, 16), wall); stub.rotation.z = Math.PI / 2; stub.position.x = 1.1; g.add(stub);
+    // 42回目の採点（3人）：胞子が T 字の棒の上にのった「棒つきキャンディー」の図に見えると言われた。本物の胞子は、土の中を走る菌糸の途中から横に出た短い枝の先にできる。胞子を、根へ向かう菌糸の横に移し、短い柄で菌糸の横腹につなぐ（T 字の棒はやめる）
+    const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.42, 16), wall); stub.position.set(0, -1.12, 0); g.add(stub);
+    { const S = new THREE.Vector3(2.4, 1.5, 0); for (const o of g.children) o.position.add(S); }
     // 31回目の採点（3人）：胞子が柄の上にのった風船（キノコやカビの胞子のう）に見えると言われた。本物の胞子は、土の中を走る菌糸の途中から出た短い枝（付着菌糸）の先にできる。胞子の付け根に、左右へ走る菌糸を 1 本通し、胞子が菌糸の横についている形にする
-    { const ru = makeRngZ(57), rp: THREE.Vector3[] = []; for (let i = 0; i <= 30; i++) { const s = i / 30; rp.push(new THREE.Vector3(1.3 + Math.sin(s * 5 + ru()) * 0.06 + (s - 0.3) * (s - 0.3) * 1.2, (s - 0.3) * 4.6, Math.cos(s * 6) * 0.1)); }
-      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rp), 90, 0.09, 10), hy)); for (const e of [rp[0], rp[30]]) { const tp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), hy); tp.position.copy(e); g.add(tp); } }
-    const pts: THREE.Vector3[] = []; for (let i = 0; i <= 40; i++) { const s = i / 40; pts.push(new THREE.Vector3(1.5 + s * 5, Math.sin(s * 9) * 0.18 + s * 0.3, Math.cos(s * 7) * 0.12)); }
+    // 31回目に付けた、胞子の付け根を左右へ走る菌糸（T 字）は、42回目に胞子を菌糸の横へ移したのでやめた
+    const pts: THREE.Vector3[] = []; for (let i = 0; i <= 40; i++) { const s = i / 40; pts.push(new THREE.Vector3(-0.4 + s * 6.9, Math.sin(s * 9) * 0.18 + s * 0.3, Math.cos(s * 7) * 0.12)); }
     const main = new THREE.CatmullRomCurve3(pts); g.add(new THREE.Mesh(new THREE.TubeGeometry(main, 120, 0.09, 10), hy));
     // 2026-12-07：アーバスキュラー菌根菌の菌糸は、太い走る菌糸から細い枝を左右に出し、さらに細かく分かれて土に広がる。1 本だけだと分かりにくいので、細い枝を 4 本、その先に小枝を足す
     const twig = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => {
@@ -463,9 +465,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 32回目の採点（3人）：咽頭の 3 つの形（体部・くびれ・基部球）が、暗い体と腸にまぎれて読めないと言われた。咽頭を体の皮ごしでも前に描き（奥行きの判定をしない）、明るくかすかに光らせる
         phM.material = physical(0xfff0d0, { roughness: 0.35, emissive: 0x6a5434, clearcoat: 0.5, transparent: true, opacity: 0.92, depthTest: false }); phM.renderOrder = 8; } }
     // 25回目の採点：体に輪の模様がなく、ただのひもに見えると言われた。線虫の体の表面（クチクラ）には細かい輪のみぞ（環紋）が並ぶ。体の皮に、頭から尾まで浅い輪のみぞを 46 本つける（本物はもっと細かいが、図鑑の大きさで見える間隔にとどめる）
+    // 42回目の採点（3人）：深い輪のみぞが「ミミズの体節」に見えると言われた。線虫の環紋は細く浅いみぞなので、深さを半分にする
     { const bodyM = wm.find((m) => m.name === 'acrobeloides_body_LOD0');
       if (bodyM) { const pa = bodyM.geometry.attributes.position as THREE.BufferAttribute, bb = new THREE.Box3().setFromBufferAttribute(pa), c0 = bb.getCenter(new THREE.Vector3()), len = bb.max.z - bb.min.z;
-        for (let i = 0; i < pa.count; i++) { const u = (pa.getZ(i) - bb.min.z) / len, k = 1 - 0.06 * Math.pow(0.5 + 0.5 * Math.cos(u * 46 * Math.PI * 2), 3) * Math.min(1, Math.min(u, 1 - u) * 12);
+        for (let i = 0; i < pa.count; i++) { const u = (pa.getZ(i) - bb.min.z) / len, k = 1 - 0.03 * Math.pow(0.5 + 0.5 * Math.cos(u * 46 * Math.PI * 2), 3) * Math.min(1, Math.min(u, 1 - u) * 12);
           pa.setX(i, c0.x + (pa.getX(i) - c0.x) * k); pa.setY(i, c0.y + (pa.getY(i) - c0.y) * k); } pa.needsUpdate = true; bodyM.geometry.computeVertexNormals(); } }
     // 27回目の採点（3人）：頭の先の唇の突起（プロボラエ）が見えないと言われた。アクロベロイデスの頭には、先が二またに分かれた 3 本の突起が、頭の先から前へ立つ（Cephalobidae の記載、Andrássy 2005）。唇の位置から、120° ずつ 3 本の突起を出し、それぞれの先を 2 つに分ける（本物は小さいので、図鑑では少し大きくして見せる）
     // 31回目の採点（3人）：頭の突起が大きなとげの冠に見えると言われた。本物のプロボラエは、唇の上の低く小さな二またの突起なので、長さを半分ほどにし、少し外へ開く（35回目でもまだ大きい冠と言われ、さらに 4 分の 3 に）
