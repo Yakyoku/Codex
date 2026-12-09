@@ -19,7 +19,7 @@ interface Deity {
   h: Nio; st: DState; t: number; active: boolean; home: THREE.Vector3; homeYaw: number;
   move: 'smash' | 'palm' | 'stomp' | 'sweep'; impactIn: number; struck: boolean; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; lastCycle: number;
   big: boolean; bigOpen: boolean; chargeT: number; pincer: boolean;
-  wind: number; cool: number; combo: number; feint: number; grace: number; waveR: number; waveHit: boolean; pat: number; spam: number; push: number;
+  wind: number; cool: number; combo: number; feint: number; grace: number; waveR: number; waveHit: boolean; pat: number; spam: number; push: number; recv?: number;
 }
 type Judge = { text: string; sub: string; kind: 'great' | 'good' | 'bad' | 'counter' };
 
@@ -114,7 +114,7 @@ export class Prologue {
       const ringMat = blotMaterial({ color: 0x3f4a66, opacity: 0, soft: 0.25, edge: 0.9 });
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2), ringMat); ring.renderOrder = 3; ring.visible = false; root.add(ring);
       const home = this.scene.nioHome[i];
-      const d: Deity = { h, st: 'rest', t: 0, active: false, home, homeYaw: i === 0 ? -0.12 : 0.12, move: 'smash', impactIn: 0, struck: false, ring, ringMat, lastCycle: -1, big: false, bigOpen: false, chargeT: 0, pincer: false, wind: 1, cool: 2, combo: 1, feint: 0, grace: 0, waveR: 0, waveHit: false, pat: 0, spam: 0, push: 0 };
+      const d: Deity = { h, st: 'rest', t: 0, active: false, home, homeYaw: i === 0 ? -0.12 : 0.12, move: 'smash', impactIn: 0, struck: false, ring, ringMat, lastCycle: -1, big: false, bigOpen: false, chargeT: 0, pincer: false, wind: 1, cool: 2, combo: 1, feint: 0, grace: 0, waveR: 0, waveHit: false, pat: 0, spam: 0, push: 0, recv: 0 };
       h.place(home.x, home.z, d.homeYaw); h.target = i === 0 ? NIO_A_STAND : NIO_UN_STAND; h.rate = 5;
       h.onStep = () => { if (d.st === 'approach') this.audio.sfx('stomp', { pos: this.p3(h.pos), gain: 0.35 }); };
       this.nio.push(d);
@@ -591,7 +591,7 @@ export class Prologue {
         for (const x of [d, other]) {
           const pv = new THREE.Vector3().copy(x.h.pos).lerp(mk.pos, 0.4).setY(mk.pos.y + 1.8);
           this.splash(1, pv, 22, 7); this.splash(2, pv, 10, 5);
-          x.bigOpen = false; x.st = 'receive'; x.t = -0.45; x.push = 3; x.cool = 1.8;
+          x.recv = 1; x.h.squash(0.05); x.bigOpen = false; x.st = 'receive'; x.t = -0.45; x.push = 3; x.cool = 1.8;
         }
         this.judge('双返し', '二尊へ一振り ― 返しが二つ重なった', 'counter'); this.stats.twin++;
         this.flash.position.copy(_v); this.flashT = 0;
@@ -603,7 +603,7 @@ export class Prologue {
       this.splash(1, _v, 22, 7); this.splash(2, _v, 8, 4);
       this.judge(heavy ? '大返し' : '返し', (twin > 1 ? '二尊の隙 ' : '') + (this.chain > 1 ? `見事 ${this.chain} 連 ― 返し ×${chainMul}` : ''), 'counter');
       this.flash.position.copy(_v); this.flashT = 0;
-      d.st = 'receive'; d.t = -0.35; d.push = 2.6; d.cool = 1.5;
+      d.recv = heavy && (chainMul > 1 || twin > 1) ? 1 : heavy ? 0.8 : 0.6; d.h.squash(0.03 + 0.03 * (d.recv ?? 0)); d.st = 'receive'; d.t = -0.35; d.push = 2.6 * (0.7 + 0.4 * (d.recv ?? 0)); d.cool = 1.5;
       return;
     }
     // ふだんの一手：尊格は動じずに受け止める（印可はわずか）
@@ -611,7 +611,7 @@ export class Prologue {
     this.audio.sfx('guard', { pos: [_v.x, _v.y, _v.z], gain: 0.7, pitch: 0.8 });
     this.splash(0, _v, 4, 3); this.flash.position.copy(_v); this.flashT = 0.15;
     d.spam += 1;
-    if (d.st === 'approach' || d.st === 'recover') { d.st = 'receive'; d.t = 0; }
+    if (d.st === 'approach' || d.st === 'recover') { d.st = 'receive'; d.t = 0; d.recv = heavy ? 0.3 : 0.1; }
   }
 
   // ───────── 金剛力士 ─────────
@@ -807,9 +807,12 @@ export class Prologue {
       }
       case 'receive': {
         // 蓮の一手を受け止める。返しを受けたときは押されて半歩下がる
-        h.target = P.receive; h.rate = 16; h.hipDrop = 0.12; turn(toP, 4);
+        // 受け止め方は打ちの強さで変わる（recv 0〜1）：ふだんの一手は動じず、返しは胸を引いて腰を落とし、大返しは片ひざが沈むほど深く受けて、ゆっくり起き上がる（傷つく・倒れる表現はしない）
+        const R = d.recv ?? 0, up = d.t < 0 ? 1 : 1 - sm(d.t / (0.5 + 0.5 * R));
+        h.target = { ...P.receive, chest: [(P.receive.chest?.[0] ?? 0) - 0.35 * R * up, P.receive.chest?.[1] ?? 0, P.receive.chest?.[2] ?? 0], spine: [-0.15 * R * up, 0, 0], head: [(P.receive.head?.[0] ?? 0) + 0.2 * R * up, 0, 0] };
+        h.rate = 16 - 6 * R; h.hipDrop = 0.12 + 0.2 * R * R * up; h.wide = 0.5 + 0.3 * R; turn(toP, 4);
         if (d.push > 0) { const k = d.push * dt * 4; h.vel.set((-dx / dist) * k / dt, 0, (-dz / dist) * k / dt); d.push = Math.max(0, d.push - k); }
-        if (d.t > 0.5) { d.st = 'approach'; d.t = 0; }
+        if (d.t > 0.5 + 0.5 * (d.recv ?? 0)) { d.st = 'approach'; d.t = 0; d.recv = 0; }
         break;
       }
     }
