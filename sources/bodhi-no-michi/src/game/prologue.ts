@@ -465,7 +465,7 @@ export class Prologue {
   protected contact = 0; protected touchD: Deity | null = null;
   protected gestIn = 3; protected gestT = -1; protected gestKind: 'staff' | 'robe' = 'robe';
   protected smileT = -9; protected landT = 9; protected hurtKind: 'flinch' | 'heavy' | 'side' | 'trip' | 'block' = 'flinch';
-  protected dodgeCam = 0; protected trunkXZ: number[] | null = null;
+  protected dodgeCam = 0; protected lookIdle = 9; protected trunkXZ: number[] | null = null;
   protected ray = new THREE.Raycaster(); protected occluders: THREE.Object3D[] | null = null; protected occN = 0; protected occDist = 1e9;
   protected dodgeDir = new THREE.Vector3(); protected botDir: THREE.Vector3 | null = null;
   virtue = false;
@@ -995,7 +995,17 @@ export class Prologue {
       // 縦持ちでは横の画角が狭いので、横の広さが保てるところまで縦の画角を広げ、師と自分が両方入るようにする
       if (asp < 1) fov = 2 * Math.atan(Math.tan(fov * Math.PI / 360) * Math.min(1.7, 0.8 / asp)) * 180 / Math.PI;
       this.camPitch = damp(this.camPitch, 0.3, 1.5, dt);
-    } else this.camYaw -= inp.lookX;
+    } else {
+      this.camYaw -= inp.lookX;
+      // 歩いている間、しばらく視点を動かしていなければ、蓮の背中の側へゆっくり回り込む（横へ歩くと景色が少しずつ回る）
+      this.lookIdle = Math.abs(inp.lookX) > 1e-4 ? 0 : this.lookIdle + dt;
+      const spd = Math.hypot(mk.vel.x, mk.vel.z);
+      if (this.mode === 'explore' && !this.photo && this.lookIdle > 1.2 && spd > 0.4) {
+        const d = angDiff(this.camYaw, mk.yaw + Math.PI);
+        // こちらへ向かって歩くときは回さない（ぐるりと振り回さない）。速さに応じて真横へ歩き続けると 0.45 rad/秒ほど
+        if (Math.abs(d) < 2.3) this.camYaw += d * (1 - Math.exp(-dt * 0.3 * Math.min(1, spd / 3) * Math.min(1, (this.lookIdle - 1.2) / 1.5)));
+      }
+    }
     const cp = Math.cos(this.camPitch), sp = Math.sin(this.camPitch);
     _v2.set(mk.pos.x + Math.sin(this.camYaw) * cp * dist, mk.pos.y + 1.5 + sp * dist + (this.mode === 'trial' ? 0.6 : 0), mk.pos.z + Math.cos(this.camYaw) * cp * dist);
     _v2.y = Math.max(_v2.y, groundY(_v2.x, _v2.z) + 0.5);
