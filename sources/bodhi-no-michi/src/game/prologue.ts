@@ -184,7 +184,7 @@ export class Prologue {
     for (const d of this.nio) this.updateDeity(d, dt);
     this.monk.update(dt);
     this.updateStaff(dt);
-    for (const d of this.nio) { d.h.mood = d.st === 'windup' || d.st === 'strike' || d.st === 'wave' ? 'stern' : d.st === 'acknowledge' || d.st === 'receive' ? 'smile' : 'calm'; d.h.update(dt); }
+    for (const d of this.nio) { d.h.fidget = d.st === 'calm' || d.st === 'rest' || d.st === 'acknowledge' ? 0.8 : 0; d.h.mood = d.st === 'windup' || d.st === 'strike' || d.st === 'wave' ? 'stern' : d.st === 'acknowledge' || d.st === 'receive' ? 'smile' : 'calm'; d.h.update(dt); }
     this.scene.update(dt, this.time, this.stage.camera);
     // 心の澄み具合 → 絵と音
     G.uClarity.value = damp(G.uClarity.value, 0.25 + this.mind * 0.75, 3, dt);
@@ -338,6 +338,7 @@ export class Prologue {
         if (this.ps !== 'breathe') { this.ps = 'breathe'; this.pt = 0; this.audio.sfx('breathIn', { gain: 0.7 }); this.breathHold = 0; }
       } else this.ps = 'free';
     }
+    if (this.ps !== 'free') mk.fidget = 0;
     switch (this.ps) {
       case 'free': {
         speed = wl > 0.12 ? 4.4 * Math.min(1, wl) : 0;
@@ -346,6 +347,7 @@ export class Prologue {
         mk.target = speed > 0.3 ? P_RUN(mk.gait + ARM_PH) : MONK_IDLE;   // 腕振りは足の踏み出しに合わせる（右足と左手が同じ向き）
         // 躱しの着地：ひざで受けて、0.22 秒でなめらかに立ち上がる
         this.landT += dt; mk.hipDrop = 0.2 * (1 - sm(this.landT / 0.22)); mk.rate = 12;
+        mk.fidget = speed > 0.3 || this.landT < 1 ? 0 : 1;
         this.staffEuler.set(speed > 0.3 ? 0.25 : 0.06, 0, 0);
         // 静かに立てば、心はゆっくり澄む
         this.mind = Math.min(1, this.mind + dt * (speed > 0 ? 0.02 : 0.045));

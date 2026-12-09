@@ -17,8 +17,8 @@
   "stride": 1.61,
   "stepPeriod": 0.368,
   "ratio": 0.99,
-  "slideMaxCm": 1.35,
-  "slideMeanCm": 0.122,
+  "slideMaxCm": 1.36,
+  "slideMeanCm": 0.123,
   "accel90": 0.42,
   "stopTo10": 0.32,
   "armVsOppFoot": 0.89,
@@ -30,8 +30,10 @@
   "framesOver30": 0
  },
  "idle": {
-  "headRangeCm": 0.22,
-  "hipsSwayCm": 0.0
+  "headRangeCm": 0.26,
+  "hipsSwayCm": 5.07,
+  "headYawRangeDeg": 31.1,
+  "weightShifts": 3
  },
  "dodge": {
   "maxLift": 0.22,
@@ -42,7 +44,7 @@
   "airFrames": 20
  },
  "heights": {
-  "monkHead": 1.5000457768842999,
+  "monkHead": 1.5004948404115261,
   "monkScale": 1,
   "stride": 0.5,
   "stepTime": 0.24

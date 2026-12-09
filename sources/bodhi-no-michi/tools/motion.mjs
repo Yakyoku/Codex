@@ -34,13 +34,13 @@ const res = await page.evaluate(() => {
       const steps = []; const prev = mk.onStep; mk.onStep = s => { steps.push(s); prev?.(s); };
       g.mode = 'explore'; g.update(dt, fn(i)); mk.root.updateMatrixWorld(true);
       mk.onStep = prev;
-      L.push({ i, t: i * dt, pos: [mk.pos.x, mk.pos.y, mk.pos.z], vel: [mk.vel.x, mk.vel.z], yaw: mk.yaw, fL: W('footL'), fR: W('footR'), stepL: mk.feet[0].stepping, stepR: mk.feet[1].stepping, hL: W('handL'), hR: W('handR'), head: W('head'), hips: W('hips'), steps, lift: mk.lift });
+      L.push({ i, t: i * dt, pos: [mk.pos.x, mk.pos.y, mk.pos.z], vel: [mk.vel.x, mk.vel.z], yaw: mk.yaw, fL: W('footL'), fR: W('footR'), stepL: mk.feet[0].stepping, stepR: mk.feet[1].stepping, hL: W('handL'), hR: W('handR'), head: W('head'), hips: W('hips'), steps, lift: mk.lift, headYaw: (() => { const e = mk.rig.b('head').matrixWorld.elements; return Math.atan2(e[8], e[10]) - mk.yaw; })() });
     }
     return L;
   };
   const place = () => { g.mode = 'explore'; mk.place(0, 6, Math.PI); mk.vel.set(0, 0, 0); g.ps = 'free'; g.pt = 0; g.camYaw = 0; for (let i = 0; i < 60; i++) { g.mode = 'explore'; g.update(dt, inp()); } };
   const out = {};
-  place(); out.idle = rec(60 * 12, () => inp());
+  place(); out.idle = rec(60 * 20, () => inp());
   place(); out.walk = rec(60 * 5, i => inp(0, i < 240 ? 0.4 : 0));
   place(); out.run = rec(60 * 5, i => inp(0, i < 210 ? 1 : 0));
   place(); out.turn = rec(60 * 4, i => inp(i < 90 ? 0 : i < 150 ? 1 : 0, i < 90 ? 1 : i < 150 ? 0 : -1));
