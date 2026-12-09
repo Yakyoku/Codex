@@ -432,7 +432,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const hyal = (a: number) => 1 + 0.2 * Math.pow(Math.max(0, Math.cos(a)), 1.4);
         { const hg = sm.geometry.clone(), hp = hg.attributes.position as THREE.BufferAttribute, w = new THREE.Vector3();
           for (let i = 0; i < hp.count; i++) { w.fromBufferAttribute(hp, i).sub(c); const pu = w.dot(U), pv = w.dot(V), pn = w.dot(N), k = hyal(Math.atan2(pv, pu)); w.copy(c).addScaledVector(U, pu * k).addScaledVector(V, pv * k).addScaledVector(N, pn * (0.55 + 0.45 / k)); hp.setXYZ(i, w.x, w.y, w.z); }
-          hg.computeVertexNormals(); const hm = new THREE.Mesh(hg, physical(0x6c7276, { roughness: 0.1, clearcoat: 1, sheen: 0.4, emissive: 0x101418, transparent: true, opacity: 0.6, depthWrite: false })); hm.material.blending = THREE.AdditiveBlending; hm.renderOrder = 2; g.add(hm); }
+          hg.computeVertexNormals(); const hm = new THREE.Mesh(hg, physical(0x6c7276, { roughness: 0.1, clearcoat: 1, sheen: 0.4, emissive: 0x101418, transparent: true, opacity: 0.6, depthWrite: false })); hm.material.blending = THREE.AdditiveBlending; hm.renderOrder = 2; g.add(hm);
+          // 52〜58回目の採点（3人）：体の外にずれて重なる灰色の層が、何回も「描きまちがい」と言われた。別の層として重ねるのをやめる（とげは体の縁から出す）
+          hm.visible = false; }
         // 19回目の採点：下側のとげが体の縁から離れて宙に浮くと言われた。体の頂点から、向きごとの本当の縁までの距離を測り、とげの根元を縁のすぐ内側に埋める
         const vp = sm.geometry.attributes.position as THREE.BufferAttribute, edgePts: [number, number][] = []; { const w = new THREE.Vector3(); for (let i = 0; i < vp.count; i++) { w.fromBufferAttribute(vp, i).applyMatrix4(sm.matrixWorld).sub(c); edgePts.push([Math.atan2(w.dot(V), w.dot(U)), Math.hypot(w.dot(U), w.dot(V))]); } }
         const edge = (a: number) => { let m = 0; for (const [t, d] of edgePts) { let da = Math.abs(t - a); if (da > Math.PI) da = 2 * Math.PI - da; if (da < 0.12 && d > m) m = d; } return m || Math.min(ru, rv); };
@@ -462,7 +464,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const spA: number[] = [], rq = makeRngZ(19); for (let k = 0; k < 30; k++) spA.push((rq() + rq() - 1) * 0.5 * Math.PI);
         for (let i = 0; i < spA.length; i++) { const a = spA[i] + (rr() + rr() - 1) * 0.0, L = ax[long] * (0.05 + Math.pow(rr(), 0.7) * 0.2), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, 0.05 + rr() * 0.8).normalize();
           // 横向きのとげは、見下ろす角度のせいで縁の外に根元が見えるので、根元を縁の少し内側（0.82 倍）へ寄せる
-          const eh = edge(a) * hyal(a) * (Math.abs(Math.sin(a)) > 0.5 ? 0.82 : 1), base = c.clone().addScaledVector(U, Math.cos(a) * eh * (0.94 + rr() * 0.03)).addScaledVector(V, Math.sin(a) * eh * (0.94 + rr() * 0.03));
+          const eh = edge(a) * (Math.abs(Math.sin(a)) > 0.5 ? 0.82 : 1), base = c.clone().addScaledVector(U, Math.cos(a) * eh * (0.94 + rr() * 0.03)).addScaledVector(V, Math.sin(a) * eh * (0.94 + rr() * 0.03));
           // 25回目の採点：とげが同じ太さの細い直線で、針に見えると言われた。本物のとげ状の突起は、根元が太く先へ細くなり、ときどき先が二またに分かれる（Khan 2006 の電顕写真）。根元を太くし、3 本に 1 本ほど、6 割の所から短い枝を出す
           // 30回目の採点（3人）：とげが体に「刺さった」ように見えると言われた。本物は縁の膜がそのまま細くのびたもの。根元を縁の内側へ深く埋め、すそが広がって膜から盛り上がり、先へ細くなる形（回転体）にする
           const rb = ax[long] * 0.0055, sink = L * 0.18, prof: THREE.Vector2[] = []; for (let k = 0; k <= 12; k++) { const t = k / 12; prof.push(new THREE.Vector2(Math.max(rb * 0.06, rb * (Math.pow(1 - t, 1.3) + 0.3 * Math.exp(-t * 8))), t * (L + sink) - sink)); }
