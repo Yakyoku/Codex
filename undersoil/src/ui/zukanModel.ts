@@ -194,11 +194,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           const gut = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp), 60, len * 0.035, 14), physical(0x9a6a30, { roughness: 0.6, transparent: true, opacity: 0.22, depthWrite: false })); gut.renderOrder = 4; g.add(gut); }
         // 27回目の採点（3人）：貯蔵細胞が皮の外のいぼに見えると言われた。散らばる幅を体の芯の近くにせばめ、色をうすくして、皮ごしに透けて見える粒にする
         // 18回目の採点：背中の粒々が本物にない模様に見えると言われた。貯蔵細胞は体の中に浮かぶものなので、背の皮から離して体の芯の高さに置き、うすくする
-        const cellM = new THREE.MeshBasicMaterial({ color: 0xe8a64a, transparent: true, opacity: 0.42, depthTest: false, depthWrite: false }), rc = makeRngZ(41), bc = bb.getCenter(new THREE.Vector3());
+        // 33〜35回目の採点（3人）：オレンジの点が皮の上のしみに見えると言われた。本物の貯蔵細胞は、体の中にたくさん浮かぶ小さくうすい黄白色の粒。粒を小さく（約 6 割）、数を 30 から 70 に増やし、色をうすくする
+        const cellM = new THREE.MeshBasicMaterial({ color: 0xf6e0b4, transparent: true, opacity: 0.38, depthTest: false, depthWrite: false }), rc = makeRngZ(41), bc = bb.getCenter(new THREE.Vector3());
         // 体の皮の頂点のうち、粒にいちばん近い点の外向きの面と比べ、皮の内側で、皮から粒の大きさ以上離れている所だけに置く（光線の交わりで調べる方法は、皮が閉じていない所で失敗した）
         const bpa = bod.geometry.attributes.position as THREE.BufferAttribute, bna = bod.geometry.attributes.normal as THREE.BufferAttribute, nm = new THREE.Matrix3().getNormalMatrix(bod.matrixWorld), VP: THREE.Vector3[] = [], VN: THREE.Vector3[] = [];
         for (let i = 0; i < bpa.count; i += 2) { VP.push(new THREE.Vector3().fromBufferAttribute(bpa, i).applyMatrix4(bod.matrixWorld)); VN.push(new THREE.Vector3().fromBufferAttribute(bna, i).applyMatrix3(nm).normalize()); }
-        for (let i = 0, placed = 0; i < 600 && placed < 30; i++) { const u = (rc() - 0.5) * 0.7, v = (rc() - 0.5) * 0.4, w = (rc() - 0.5) * 0.35, rad = len * (0.01 + rc() * 0.006);
+        for (let i = 0, placed = 0; i < 1600 && placed < 70; i++) { const u = (rc() - 0.5) * 0.7, v = (rc() - 0.5) * 0.4, w = (rc() - 0.5) * 0.35, rad = len * (0.006 + rc() * 0.004);
           const pos = new THREE.Vector3(bc.x + (alongZ ? v * bs.x : u * bs.x), bb.min.y + bs.y * (0.6 + w), bc.z + (alongZ ? u * bs.z : v * bs.z));
           let bi = 0, bd = Infinity; for (let k = 0; k < VP.length; k++) { const d = VP[k].distanceToSquared(pos); if (d < bd) { bd = d; bi = k; } }
           if (pos.clone().sub(VP[bi]).dot(VN[bi]) > 0 || Math.sqrt(bd) < rad * 1.6) continue;
