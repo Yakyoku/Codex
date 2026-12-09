@@ -99,20 +99,20 @@ export class Humanoid {
     this.root.rotation.y = this.yaw;
     // 姿勢を目標へ寄せる（動き出しと止めに緩急）
     // 姿勢はばねで追う：溜めから振り抜くと少し行き過ぎて戻り、末端（前腕・手・頭）は胴より遅れて付いてくる
-    this.breathT += dt;
+    this.breathT += dt * this.breathRate;
     const sub = Math.max(1, Math.ceil(dt / 0.008)), h = dt / sub;
     // 待つあいだの仕草：ばらついた間隔で、重心を左右の足へ移し、ときどき周りを見る
     if (dt < 0.5) {
       this.fidW += (this.fidget - this.fidW) * Math.min(1, dt * 2);
       this.fidIn -= dt * (this.fidget > 0 ? 1 : 0);
       if (this.fidIn <= 0) {
-        this.fidIn = 2.5 + Math.random() * 6;
+        this.fidIn = (2.5 + Math.random() * 6) * this.fidEvery;
         if (++this.fidN % 3 !== 0) this.fidTo = (this.fidTo >= 0 ? -1 : 1) * (0.6 + Math.random() * 0.4);
         else { this.glT = 0; this.glTo = (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.5); }
       }
-      this.fidSide += (this.fidTo * 0.035 - this.fidSide) * Math.min(1, dt * 1.8);
+      this.fidSide += (this.fidTo * 0.035 * this.fidAmp - this.fidSide) * Math.min(1, dt * 1.8);
       this.glT += dt; const gt = this.glT;
-      this.glance = this.glTo * this.fidW * (gt < 0.6 ? gt / 0.6 * (gt / 0.6) * (3 - 2 * gt / 0.6) : gt < 1.8 ? 1 : Math.max(0, 1 - (gt - 1.8) / 0.7));
+      this.glance = this.glTo * this.fidAmp * this.fidW * (gt < 0.6 ? gt / 0.6 * (gt / 0.6) * (3 - 2 * gt / 0.6) : gt < 1.8 ? 1 : Math.max(0, 1 - (gt - 1.8) / 0.7));
     }
     {
       let wy = 0, wp = 0;
@@ -132,7 +132,7 @@ export class Humanoid {
       if (!cur) { cur = [0, 0, 0]; vel = [0, 0, 0]; this.cur.set(n, cur); this.vel3.set(n, vel); }
       const lag = LAG[n] ?? 1;
       const w = this.rate * lag, zeta = this.rate > 14 ? 0.62 : 0.85;   // 速い動きほど余韻（行き過ぎ）を残す
-      const tx = (t ? t[0] : 0) + (n === 'chest' ? Math.sin(this.breathT * 1.6) * 0.018 : 0) + (n === 'head' ? Math.sin(this.breathT * 1.6 - 0.6) * 0.008 : 0);
+      const tx = (t ? t[0] : 0) + (n === 'chest' ? Math.sin(this.breathT * 1.6) * 0.018 * this.breathAmp : 0) + (n === 'head' ? Math.sin(this.breathT * 1.6 - 0.6) * 0.008 * this.breathAmp : 0);
       const lookX = n === 'head' ? -this.lookP * 0.7 : n === 'chest' ? -this.lookP * 0.2 : 0, lookYw = n === 'head' ? this.lookY * 0.6 : n === 'chest' ? this.lookY * 0.3 : n === 'spine' ? this.lookY * 0.1 : 0;
       const fz = n === 'chest' ? -this.fidSide * this.fidW * 1.6 : n === 'spine' ? this.fidSide * this.fidW * 0.8 : 0;   // 重心を移すと、胸は逆へ少し傾いて釣り合う
       const fy2 = this.look ? 0 : (n === 'head' ? 0.65 : n === 'chest' ? 0.25 : 0) * this.glance;
@@ -193,6 +193,9 @@ export class Humanoid {
     for (const m of this.mats) (m.uniforms.uSwayVec.value as THREE.Vector3).copy(this.sway);
     this.face?.(dt);
   }
+  /** 個性：呼吸の速さと深さ、待つ仕草の大きさと間隔（1 がふつう） */
+  breathRate = 0.9 + Math.random() * 0.2; breathAmp = 1; fidAmp = 1; fidEvery = 1;
+  persona(rate: number, amp: number, fid: number, every: number): this { this.breathRate = rate * (0.95 + Math.random() * 0.1); this.breathAmp = amp; this.fidAmp = fid; this.fidEvery = every; return this; }
   /** 待つ仕草の強さ（0〜1）。止まって待つ状態のときに 1 を入れる */
   fidget = 0;
   private fidW = 0; private fidN = Math.floor(Math.random() * 3); private fidIn = 1 + Math.random() * 3; private fidTo = 0; private fidSide = 0; private glT = 9; private glTo = 0; private glance = 0;
