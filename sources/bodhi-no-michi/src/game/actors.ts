@@ -75,7 +75,7 @@ export async function createNio(kind: NioKind): Promise<Humanoid & { vajra?: THR
   const [body, vj] = await Promise.all([loadMesh(kind === 'a' ? 'nio-bl-a' : 'nio-bl-un'), loadMesh('vajra')]);
   const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
   const h = new Humanoid(J, NIO_SCALE) as Humanoid & { vajra?: THREE.Mesh; kind: NioKind };
-  h.persona(kind === 'a' ? 0.85 : 0.72, 1.6, 0.6, 1.4);   // 門を守る像：深くゆっくり息をし、あまり身じろぎしない
+  h.persona(kind === 'a' ? 0.85 : 0.72, 1.6, 0.6, 1.4, kind === 'a' ? 0.65 : 1.5);   // 門を守る像：深くゆっくり息をし、あまり身じろぎしない
   h.kind = kind;
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.06, dens: [1.6, 1.05, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.8, sway: 1, wind: 0.22, emph: 1 }));
   if (kind === 'a') {
@@ -106,7 +106,7 @@ export async function createAshura(): Promise<Humanoid> {
   const body = await loadMesh('ashura-bl');
   const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
   const h = new Humanoid(J, ASHURA_SCALE);
-  h.persona(1.25, 1.2, 1.3, 0.65);   // 阿修羅：息が速く、落ち着きなく重心を移す
+  h.persona(1.25, 1.2, 1.3, 0.65, 1.7);   // 阿修羅：息が速く、落ち着きなく重心を移す
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.07, dens: [1.45, 1.0, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.7, sway: 1, wind: 0.12, emph: 1 }));
   h.stride = 0.45; h.stepTime = 0.32; h.wide = 0.3; h.hipDrop = 0.02;
   return h;
@@ -165,7 +165,7 @@ export async function createTenno(kind: TennoKind): Promise<Tenno> {
   const body = await loadMesh('tenno-' + kind);
   const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
   const h = new Humanoid(J, TENNO_SCALE) as Tenno;
-  { const i = (['jikoku', 'zocho', 'komoku', 'tamon'] as const).indexOf(kind); h.persona(0.85 + ((i + 4) % 4) * 0.1, 1.1 + ((i + 4) % 4) * 0.12, [0.9, 1.2, 0.6, 0.8][(i + 4) % 4], [1, 0.8, 1.3, 1.1][(i + 4) % 4]); }   // 四天王：四体で息と仕草をずらす
+  { const i = (['jikoku', 'zocho', 'komoku', 'tamon'] as const).indexOf(kind); h.persona(0.85 + ((i + 4) % 4) * 0.1, 1.1 + ((i + 4) % 4) * 0.12, [0.9, 1.2, 0.6, 0.8][(i + 4) % 4], [1, 0.8, 1.3, 1.1][(i + 4) % 4], [0.8, 1.35, 0.65, 1.1][(i + 4) % 4]); }   // 四天王：四体で息と仕草をずらす
   h.kind = kind;
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.06, dens: [1.55, 1.03, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.8, sway: 1, wind: 0.15, emph: 1 }));
   const p = tennoProps(kind);
@@ -248,7 +248,7 @@ export async function createFudo(): Promise<Fudo> {
   const body = await loadMesh('fudo-bl');
   const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
   const h = new Humanoid(J, FUDO_SCALE) as Fudo;
-  h.persona(0.65, 1.8, 0.35, 2);   // 不動：その名のとおりほとんど動かず、深く重い息
+  h.persona(0.65, 1.8, 0.35, 2, 0.55);   // 不動：その名のとおりほとんど動かず、深く重い息
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.06, dens: [1.55, 1.03, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.2, emph: 1 }));
   const p = fudoProps();
   h.propR = p.r; h.rig.b('handR').add(p.r);
@@ -280,7 +280,7 @@ export async function createSenju(): Promise<Humanoid> {
   const body = await loadMesh('senju-bl');
   const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
   const h = new Humanoid(J, SENJU_SCALE);
-  h.persona(0.8, 0.9, 0.7, 1.2);
+  h.persona(0.8, 0.9, 0.7, 1.2, 1.15);
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.08, dens: [1.4, 1.0, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.14, emph: 1 }));
   h.stride = 0.45; h.stepTime = 0.4; h.wide = 0.3; h.hipDrop = 0.02;
   return h;
@@ -594,7 +594,7 @@ export async function createBodhi(kind: BodhiKind): Promise<Bodhi> {
   const body = kind === 'dainichi' ? goldBody(raw) : raw;
   const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
   const h = new Humanoid(J, BODHI_SCALE) as Bodhi;
-  h.persona(kind === 'monju' ? 0.55 : kind === 'fugen' ? 0.72 : 0.62, kind === 'fugen' ? 0.85 : 0.7, kind === 'monju' ? 0.8 : 0.5, kind === 'monju' ? 1.2 : 1.7);   // 菩薩・如来：浅く静かな息。文殊は智慧の仏として、よく周りを観る
+  h.persona(kind === 'monju' ? 0.55 : kind === 'fugen' ? 0.72 : 0.62, kind === 'fugen' ? 0.85 : 0.7, kind === 'monju' ? 0.8 : 0.5, kind === 'monju' ? 1.2 : 1.7, kind === 'monju' ? 1.3 : kind === 'fugen' ? 0.7 : 0.9);   // 菩薩・如来：浅く静かな息。文殊は智慧の仏として、よく周りを観る
   h.kind = kind;
   const bodyMat = wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.08, dens: [1.4, 1.0, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.14, emph: 1 });
   const bodyMesh = h.add(body, bodyMat);

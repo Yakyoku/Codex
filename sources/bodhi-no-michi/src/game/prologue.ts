@@ -694,7 +694,7 @@ export class Prologue {
       case 'windup': {
         // 間外し：輪が途中で止まり、もう一度縮み始める
         if (d.feint > 0 && d.impactIn < d.wind * 0.5) d.feint -= dt; else d.impactIn -= dt;
-        const w = sm(1 - d.impactIn / d.wind);
+        const w = sm(Math.pow(Math.max(0, 1 - d.impactIn / d.wind), h.windCurve));   // 溜めの入り方は尊格ごと（早く構えて待つ／ぎりぎりで一気に）。打つ瞬間は同じ
         if (d.move !== 'stomp') turn(toP, d.impactIn > 0.3 ? 2.8 : 0.4);
         h.target = pose(w, 0); h.rate = 6; h.hipDrop = 0.1 + 0.15 * w; h.hipLean = -0.1 * w;
         if (d.move === 'stomp') this.showWave(d, 0.6 + 0.4 * w, 1.2);

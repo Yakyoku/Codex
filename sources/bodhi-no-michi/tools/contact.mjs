@@ -8,7 +8,7 @@ const out = process.argv[2] ?? '.shots/contact.json';
 const root = new URL('../../../games/bodhi-no-michi/', import.meta.url).pathname;
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 320, height: 180 } });
+const page = await browser.newPage({ viewport: process.env.SHOT ? { width: 480, height: 360 } : { width: 320, height: 180 }, deviceScaleFactor: process.env.SHOT ? 3 : 1 });
 const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.text().startsWith('d ')) console.log(m.text()); });
 await page.route('http://game.local/**', route => { let p = new URL(route.request().url()).pathname; if (p.endsWith('/')) p += 'index.html'; const f = join(root, p); if (!existsSync(f)) return route.fulfill({ status: 404, body: 'nf' }); route.fulfill({ status: 200, contentType: types[extname(f)] || 'application/octet-stream', body: readFileSync(f) }); });
 await page.goto('http://game.local/?auto=court&ui=0');
@@ -37,13 +37,14 @@ const res = await page.evaluate(() => {
       if (i > 60) lean = Math.min(lean, ((v.x - w.x) * Math.sin(mk.yaw) + (v.z - w.z) * Math.cos(mk.yaw)) - lean0);
       look = Math.max(look, mk.look ? 1 : 0);
     }
-    if (nm === window.__shot) { const cam = g.stage.camera; g.updateCamera = () => {}; g.update = () => {}; const p = mk.pos; cam.position.set(p.x + Math.cos(mk.yaw) * 4.5 + Math.sin(mk.yaw) * 1.5, p.y + 2.2, p.z - Math.sin(mk.yaw) * 4.5 + Math.cos(mk.yaw) * 1.5); cam.lookAt(p.x + Math.sin(mk.yaw) * 1, p.y + 1.6, p.z + Math.cos(mk.yaw) * 1); cam.fov = 40; cam.updateProjectionMatrix(); return { shot: true, R }; }
+    if (nm === window.__shot) { const cam = g.stage.camera; g.updateCamera = () => {}; g.update = () => {}; const p = mk.pos.clone(), yw = mk.yaw;
+      const tick = () => { cam.position.set(p.x + Math.cos(yw) * 3.2 + Math.sin(yw) * 0.8, p.y + 1.6, p.z - Math.sin(yw) * 3.2 + Math.cos(yw) * 0.8); cam.lookAt(p.x + Math.sin(yw) * 0.6, p.y + 1.2, p.z + Math.cos(yw) * 0.6); cam.fov = 45; cam.updateProjectionMatrix(); requestAnimationFrame(tick); }; tick(); return { shot: true, R }; }
     mk.onStep = prev; g.botDir = null; window.__bd = undefined; window.__dp = undefined;
     R[nm] = { movedFirst1s: +moved1.toFixed(2), movedTotal: +mk.pos.distanceTo(p0).toFixed(2), stepsAfterBlocked2s: steps, handRaiseCm: +((maxHand - h0) * 100).toFixed(1), headBehindHipsCm: +(lean * 100).toFixed(1), looksUp: !!look, contact: +(g.contact ?? 0).toFixed(2) };
   }
   return R;
 });
-if (process.env.SHOT) { await page.waitForTimeout(400); await page.screenshot({ path: `.shots/contact-${process.env.SHOT}.png` }); }
+if (process.env.SHOT) { await page.waitForTimeout(900); await page.screenshot({ path: `.shots/contact-${process.env.SHOT}.png` }); }
 writeFileSync(out, JSON.stringify({ errs, res }));
 console.log(JSON.stringify(res), errs.length);
 await browser.close();

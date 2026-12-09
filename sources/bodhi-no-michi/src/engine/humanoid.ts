@@ -233,7 +233,9 @@ export class Humanoid {
   }
   /** 個性：呼吸の速さと深さ、待つ仕草の大きさと間隔（1 がふつう） */
   breathRate = 0.9 + Math.random() * 0.2; breathAmp = 1; fidAmp = 1; fidEvery = 1;
-  persona(rate: number, amp: number, fid: number, every: number): this { this.breathRate = rate * (0.95 + Math.random() * 0.1); this.breathAmp = amp; this.fidAmp = fid; this.fidEvery = every; return this; }
+  /** 技の溜めの入り方（1 がふつう、小さいほど早く構えて待ち、大きいほどぎりぎりで一気に構える） */
+  windCurve = 1;
+  persona(rate: number, amp: number, fid: number, every: number, wind = 1): this { this.windCurve = wind; this.breathRate = rate * (0.95 + Math.random() * 0.1); this.breathAmp = amp; this.fidAmp = fid; this.fidEvery = every; return this; }
   /** 待つ仕草の強さ（0〜1）。止まって待つ状態のときに 1 を入れる */
   fidget = 0;
   private turnLean = 0; private leanYaw = 0;
