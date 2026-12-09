@@ -64,15 +64,25 @@ export async function buildMonju(): Promise<MonjuScene> {
   for (const [px, pz, ps] of [[-16, -12, 1.2], [15, -10, 1.0], [-19, 4, 0.9], [18, 8, 1.1], [-7, -21, 0.8], [9, -22, 0.9]] as [number, number, number][]) {
     const pts = [new THREE.Vector3(px, 0, pz), new THREE.Vector3(px + 0.8 * ps, 3 * ps, pz), new THREE.Vector3(px - 0.6 * ps, 5.5 * ps, pz + 0.4), new THREE.Vector3(px + 1.2 * ps, 7.5 * ps, pz)];
     trunks.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.32 * ps, 7).toNonIndexed());
-    for (let k = 0; k < 9; k++) { const c = wobble(new THREE.SphereGeometry((0.8 + r() * 0.7) * ps, 8, 6), 0.35, 1.1); c.scale(1.5, 0.55 + r() * 0.25, 1.2); const q = pts[1 + (k % 3)].clone(); c.translate(q.x + (r() - 0.5) * 3.4 * ps, q.y + 0.6 + (k % 3) * 0.5 + r() * 0.6, q.z + (r() - 0.5) * 2.4); colorize(c, () => [0.3, 0.38, 0.36, 0]); crowns.push(c.toNonIndexed()); }
+    // 葉の塊は枝先ごとに小さな雲を寄せ集め、段（棚）をつくる。下面は濃く、上面だけ月に淡く光る
+    for (let k = 0; k < 16; k++) {
+      const tier = k % 3, q = pts[1 + tier].clone(), big = (0.55 + r() * 0.45) * ps * (tier === 2 ? 0.8 : 1);
+      const c = wobble(new THREE.SphereGeometry(big, 9, 7), 0.4, 1.4); c.scale(1.7, 0.62 + r() * 0.2, 1.3);
+      const side = (k % 2 ? 1 : -1) * (0.6 + r() * 1.4) * ps;
+      c.translate(q.x + side, q.y + 0.5 + r() * 0.4, q.z + (r() - 0.5) * 1.8);
+      colorize(c, (_x, y) => { const t = Math.max(0, Math.min(1, (y - (q.y + 0.3)) / (big * 0.9))); return [0.17 + 0.16 * t, 0.24 + 0.15 * t, 0.24 + 0.12 * t, 0]; });
+      crowns.push(c.toNonIndexed());
+    }
   }
   { const g = mergeGeometries(trunks, false)!; g.computeVertexNormals(); group.add(new THREE.Mesh(g, wcMaterial({ tint: 0x5a4a40, noiseScale: 2, dens: [1.55, 1.05, 0.5], mottle: 0.8, grain: 0.5, dry: 0.4, line: 0.9, rim: 0.3 }))); }
-  { const g = mergeGeometries(crowns, false)!; g.computeVertexNormals(); group.add(new THREE.Mesh(g, wcMaterial({ vertexColors: true, worldAnchor: true, noiseScale: 0.9, bands: [0.42, 0.74], dens: [1.6, 1.1, 0.55], mottle: 1.1, grain: 0.4, dry: 0.4, line: 0.6, rim: 0.3 }))); }
+  { const g = mergeGeometries(crowns, false)!; g.computeVertexNormals(); group.add(new THREE.Mesh(g, wcMaterial({ vertexColors: true, worldAnchor: true, noiseScale: 0.9, bands: [0.5, 0.82], dens: [2.3, 1.7, 1.0], mottle: 1.2, grain: 0.45, dry: 0.45, line: 0.75, rim: 0.2 }))); }
 
   // 遠景の峰（雲の上に頭を出す）
   const peaks: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2 + r() * 0.3, d = 90 + r() * 30, h = 16 + r() * 18; const g = new THREE.ConeGeometry(14 + r() * 10, h, 6, 3); wobble(g, 2, 0.1); g.translate(Math.cos(a) * d, h / 2 - 6, Math.sin(a) * d); colorize(g, () => [0.52, 0.56, 0.68, 0]); peaks.push(g.toNonIndexed()); }
-  { const g = mergeGeometries(peaks, false)!; g.computeVertexNormals(); group.add(new THREE.Mesh(g, wcMaterial({ vertexColors: true, worldAnchor: true, noiseScale: 0.3, bands: [0.45, 0.78], dens: [1.3, 0.95, 0.55], mottle: 1.0, grain: 0.2, dry: 0.2, line: 0.4, aerial: 0.9 }))); }
+  for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2 + r() * 0.3, d = 90 + r() * 30, h = 16 + r() * 18; const g = new THREE.ConeGeometry(14 + r() * 10, h, 11, 5); wobble(g, 3.6, 0.06); g.translate(Math.cos(a) * d, h / 2 - 6, Math.sin(a) * d); colorize(g, (_x, y) => { const t = Math.max(0, Math.min(1, (y + 6) / (h + 2))); return [0.4 - 0.06 * t, 0.44 - 0.06 * t, 0.58 - 0.05 * t, 0]; }); peaks.push(g.toNonIndexed());
+    // 稜線の手前に、低く淡い峰をもう一つ（重なりで奥行き）
+    const g2 = new THREE.ConeGeometry(10 + r() * 8, h * 0.55, 9, 3); wobble(g2, 2.8, 0.06); g2.translate(Math.cos(a + 0.12) * (d - 14), h * 0.27 - 6, Math.sin(a + 0.12) * (d - 14)); colorize(g2, () => [0.5, 0.53, 0.64, 0]); peaks.push(g2.toNonIndexed()); }
+  { const g = mergeGeometries(peaks, false)!; g.computeVertexNormals(); group.add(new THREE.Mesh(g, wcMaterial({ vertexColors: true, worldAnchor: true, noiseScale: 0.3, bands: [0.45, 0.78], dens: [1.15, 0.95, 0.75], mottle: 1.2, grain: 0.2, dry: 0.3, line: 0.12, aerial: 0.35 }))); }
 
   // 月：経堂の屋根の上、淡い金のにじみ
   const moon = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blotMaterial({ color: 0xf6ecc4, opacity: 0.95, soft: 0.35, edge: 0.3, billboard: true, white: 0.6 }));
