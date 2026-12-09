@@ -11,7 +11,7 @@ const LAG: Partial<Record<BoneName, number>> = { hips: 1.1, spine: 1.05, chest: 
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q2 = new THREE.Quaternion();
 const DOWN = new THREE.Vector3(0, -1, 0);
 
-interface Foot { pos: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; t: number; stepping: boolean; side: 1 | -1; planted: number; pitch: number }
+interface Foot { pos: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; t: number; stepping: boolean; side: 1 | -1; planted: number; pitch: number; yo: number }
 
 const _fp = new THREE.Vector3();
 const TURN_SIGN = +((globalThis as { __turnSign?: number }).__turnSign ?? -1);   // 骨の z 回転の向きと、内側の向きの対応（測って決めた）
@@ -56,14 +56,14 @@ export class Humanoid {
     shadowMat ??= blotMaterial({ color: 0x55647e, opacity: 0.42, soft: 0.75, edge: 0.5 });
     this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), shadowMat);
     this.shadow.renderOrder = 2;
-    this.feet = [1, -1].map(s => ({ pos: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3(), t: 1, stepping: false, side: s as 1 | -1, planted: 9, pitch: 0 }));
+    this.feet = [1, -1].map(s => ({ pos: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3(), t: 1, stepping: false, side: s as 1 | -1, planted: 9, pitch: 0, yo: 0 }));
   }
   add(geo: THREE.BufferGeometry, mat: THREE.ShaderMaterial): THREE.SkinnedMesh { this.mats.push(mat); return this.rig.add(geo, mat); }
   place(x: number, z: number, yaw: number): void {
     this.pos.set(x, this.groundY(x, z), z); this.yaw = yaw; this.lastPos.copy(this.pos); this.lastYaw = yaw; this.sway.set(0, 0, 0); this.swayV.set(0, 0, 0);
     for (const f of this.feet) { this.home(f, _v); f.pos.copy(_v); f.stepping = false; f.t = 1; }
   }
-  private home(f: Foot, out: THREE.Vector3): THREE.Vector3 {
+  private home(f: Foot, out: THREE.Vector3, prev?: THREE.Vector3): THREE.Vector3 {
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw), w = this.hipW * this.scale * 1.25 * f.side * (1 + this.wide);
     out.set(this.pos.x + c * w, 0, this.pos.z - s * w);
     // 踏み出す先は速さの分だけ前へ。ただし脚が届く範囲まで（届かない先に置くと、着地後に足が引きずられる）
@@ -72,9 +72,19 @@ export class Humanoid {
     out.x += lx; out.z += lz;
     // 段の縁にかからない所へ：つま先とかかとの下の高さが違えば、前後へずらして足裏が一つの段に乗る位置を探す
     const toe = 0.14 * this.scale, heel = 0.08 * this.scale, lvl = (d: number): number => Math.abs(this.groundY(out.x + s * (d + toe), out.z + c * (d + toe)) - this.groundY(out.x + s * (d - heel), out.z + c * (d - heel)));
-    if (lvl(0) > 0.03) for (const d of [0.05, -0.05, 0.1, -0.1, 0.15, -0.15, 0.2, -0.2]) if (lvl(d * this.scale) <= 0.03) { out.x += s * d * this.scale; out.z += c * d * this.scale; break; }
+    // 踏み出している途中（prev あり）は、置ける位置のうち前のコマの行き先にいちばん近いものを選ぶ（段の縁をまたぐ瞬間に、前後どちらへずらすかが入れ替わって足が飛ばないように）
+    if (prev) {
+      let best = 0, bd = Infinity;
+      for (const d of [0, 0.05, -0.05, 0.1, -0.1, 0.15, -0.15, 0.2, -0.2]) if (lvl(d * this.scale) <= 0.03) { const e = Math.hypot(out.x + s * d * this.scale - prev.x, out.z + c * d * this.scale - prev.z) + Math.abs(d) * 0.1; if (e < bd) { bd = e; best = d; } }
+      out.x += s * best * this.scale; out.z += c * best * this.scale;
+    } else if (lvl(0) > 0.03) for (const d of [0.05, -0.05, 0.1, -0.1, 0.15, -0.15, 0.2, -0.2]) if (lvl(d * this.scale) <= 0.03) { out.x += s * d * this.scale; out.z += c * d * this.scale; break; }
     out.y = this.groundY(out.x, out.z);
     return out;
+  }
+  /** 踏み出し中の足の高さ（段を上り下りするときは、高い方の段の高さを先に越えてから下ろす）。toY は行き先の高さ */
+  private swingY(f: Foot, toY: number): number {
+    const top = Math.max(f.from.y, toY), sc = this.scale, speed = Math.hypot(this.vel.x, this.vel.z);
+    return (f.t < 0.5 ? f.from.y + (top - f.from.y) * sm01(f.t / 0.4) : top + (toY - top) * sm01((f.t - 0.6) / 0.4)) + Math.sin(Math.PI * f.t) * 0.13 * sc * Math.min(1, 0.4 + speed / (2 * sc)) * this.stepLift;
   }
   wide = 0; // 足幅の広げ（構え）
   /** 目で追う先（世界座標）。null なら正面。首と胸が分けて向き、ばねで遅れて付く */
@@ -97,17 +107,20 @@ export class Humanoid {
     if (fsub > 1) this.pos.lerpVectors(this.lastPos, _fp, (s + 1) / fsub);
     for (let i = 0; i < 2; i++) {
       const f = this.feet[i], o = this.feet[1 - i];
-      this.home(f, _v);
+      this.home(f, _v, f.stepping ? f.to : undefined);
       const d = Math.hypot(_v.x - f.pos.x, _v.z - f.pos.z);
       if (f.stepping) {
+        // 行き先が一コマで大きく変わったら（段の上の置き場所が隣の段へ移るなど）、今の足の位置がそのままつながるように出発点を置き直す
+        { const e0 = f.t * f.t * (3 - 2 * f.t), jump = Math.hypot(_v.x - f.to.x, _v.z - f.to.z) > 0.08 * sc || Math.abs(_v.y - f.to.y) > 0.05 * sc;
+          if (jump && e0 > 0.02 && e0 < 0.9) { const k = e0 / (1 - e0); f.from.set(f.from.x + (f.to.x - _v.x) * k, f.from.y, f.from.z + (f.to.z - _v.z) * k); }
+          if (Math.abs(_v.y - f.to.y) > 0.01 * sc) f.yo += this.swingY(f, f.to.y) - this.swingY(f, _v.y);   // 高さも、今の足の高さから続ける（差は0.1秒ほどでならす）
+          f.yo *= Math.exp(-fdt * 12); }
         f.t = Math.min(1, f.t + fdt / stT);
         f.to.copy(_v);
         const e = f.t * f.t * (3 - 2 * f.t);
         f.pos.lerpVectors(f.from, f.to, e);
         // 段を上り下りするときは、高い方の段の高さを先に越えてから下ろす（上りは前半で上げ、下りは後半で下げる）
-        const top = Math.max(f.from.y, f.to.y);
-        f.pos.y = f.t < 0.5 ? f.from.y + (top - f.from.y) * sm01(f.t / 0.4) : top + (f.to.y - top) * sm01((f.t - 0.6) / 0.4);
-        f.pos.y += Math.sin(Math.PI * f.t) * 0.13 * sc * Math.min(1, 0.4 + speed / (2 * sc)) * this.stepLift;
+        f.pos.y = this.swingY(f, f.to.y) + f.yo * (1 - sm01((f.t - 0.75) / 0.25));
         { // つま先・かかとが段の角にめり込まないように
           const fs = Math.sin(this.yaw), fc = Math.cos(this.yaw);
           const need = Math.max(this.groundY(f.pos.x + fs * 0.14 * sc, f.pos.z + fc * 0.14 * sc), this.groundY(f.pos.x - fs * 0.08 * sc, f.pos.z - fc * 0.08 * sc)) + 0.02 * sc;
@@ -115,7 +128,7 @@ export class Humanoid {
         }
         if (f.t >= 1) { f.stepping = false; f.pos.copy(f.to); f.planted = 0; this.onStep?.(f.side); }
       } else if (d > this.stride * sc * (speed > 0.2 ? 0.55 : 0.3) * this.stepBoost && !o.stepping && this.stepHold <= 0 || d > this.stride * sc * 1.6 * this.stepBoost) {
-        f.stepping = true; f.t = 0; f.from.copy(f.pos);
+        f.stepping = true; f.t = 0; f.from.copy(f.pos); f.yo = 0;
       }
       maxSpread = Math.max(maxSpread, d);
     }
