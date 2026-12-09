@@ -50,8 +50,10 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
   gltf.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.updateWorldMatrix(true, false); geos[m.name] = m.geometry.clone().applyMatrix4(m.matrixWorld); } });
   const scene = new THREE.Scene();
   // 鼻の中の空気の中：湿って温かく、粘膜の桃色の光に包まれる
-  scene.background = new THREE.Color(0x3a2624);
-  scene.fog = new THREE.FogExp2(0x8a6a64, 0.012);
+  scene.background = new THREE.Color(lung ? 0x2e2630 : 0x3a2624);
+  scene.fog = new THREE.FogExp2(lung ? 0x9a8496 : 0x8a6a64, lung ? 0.010 : 0.012);
+  // 映像（2026-12-09）：肺の細気管支は、鼻の粘液の区域と同じ色・同じ置き方で、ほとんど見分けがつかなかった。
+  //   肺は空気の通り道なので、霧と背景を冷たく明るいばら色（少し藤色）に、塊は吸いこんだ粒子の混じった灰褐色に、置き方も変える
   scene.environment = makeEnvironment(renderer, new THREE.Color(0.9, 0.62, 0.58)); scene.environmentIntensity = 0.35;
   const hc = tuning.health;
   const health = new HealthField(hc.gridW, Math.round(hc.gridW * D / W), W, D, 0.2);
@@ -92,10 +94,10 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
   const muc = mucusLayer(W, D, H, noiseTex, flowX, rich); scene.add(muc);
 
   // ---- 粘液栓（3か所）と、粘液にとらえられたほこり・細菌 ----
-  const cores = variant === 'A' ? [[-0.25, -0.2], [0.05, 0.22], [0.3, -0.05]] : [[-0.2, 0.0], [0.08, 0.05], [0.33, -0.02]];
+  const cores = variant === 'A' ? [[-0.25, -0.2], [0.05, 0.22], [0.3, -0.05]] : lung ? [[-0.22, 0.2], [0.04, -0.18], [0.32, 0.14]] : [[-0.2, 0.0], [0.08, 0.05], [0.33, -0.02]];
   const plugs: (Plug & { gone: number; shake: number })[] = cores.map(([fx, fz]) => ({ p: new THREE.Vector3(fx * W, 0, fz * D), hp: 1, cleared: false, gone: 0, shake: 0 }));
   const plugMat = new THREE.MeshPhysicalNodeMaterial({ transparent: true });
-  plugMat.colorNode = color(0xd8c48a); plugMat.roughnessNode = float(0.3); plugMat.opacityNode = float(0.8); plugMat.clearcoatNode = float(0.7); plugMat.clearcoatRoughnessNode = float(0.25);
+  plugMat.colorNode = lung ? mix(color(0x6e645c), color(0x2a2522), texture(noiseTex, positionWorld.xz.mul(1 / 1.6)).r.mul(1.6).sub(0.45).clamp(0, 1)) : color(0xd8c48a);   // 肺：すすのような粒子の点々 plugMat.roughnessNode = float(0.3); plugMat.opacityNode = float(0.8); plugMat.clearcoatNode = float(0.7); plugMat.clearcoatRoughnessNode = float(0.25);
   plugMat.emissiveNode = color(0xfff0c0).mul(sin(u.time.mul(2)).mul(0.03).add(0.05));
   const plugMesh = new THREE.InstancedMesh(geos.plug, plugMat, plugs.length); plugMesh.frustumCulled = false; scene.add(plugMesh);
   const NP = vr ? 30 : 60;
@@ -181,7 +183,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
       neuts.forEach((n, i) => { const k = Math.max(0, 1 - prog * 1.2); n.p.x += Math.sin(t * 0.3 + i) * dt * 0.6; v.copy(n.p); v.y = 2.2 + 0.2 * Math.sin(t * 0.7 + i); neu.setMatrixAt(i, m4.compose(v, q.setFromEuler(new THREE.Euler(0, n.r + t * 0.05, 0)), sv.set(0.5 * k + 0.001, 0.5 * k + 0.001, 0.5 * k + 0.001))); });
       neu.instanceMatrix.needsUpdate = true;
       sun.intensity = 1.2 + 1.2 * u.lightIn.value;
-      (scene.fog as THREE.FogExp2).color.setRGB(0.5 + 0.12 * prog, 0.38 + 0.08 * prog, 0.36 + 0.06 * prog);
+      if (lung) (scene.fog as THREE.FogExp2).color.setRGB(0.52 + 0.1 * prog, 0.44 + 0.09 * prog, 0.52 + 0.08 * prog); else (scene.fog as THREE.FogExp2).color.setRGB(0.5 + 0.12 * prog, 0.38 + 0.08 * prog, 0.36 + 0.06 * prog);   // 肺は藤色がかった、明るいばら色
       (scene.background as THREE.Color).copy((scene.fog as THREE.FogExp2).color).multiplyScalar(0.5);
       if (health.version !== hVersion) { health.toBytes(hBytes); hTex.needsUpdate = true; hVersion = health.version; }
       keyLightDirView.value.copy(sun.position).normalize().transformDirection(camera.matrixWorldInverse);
