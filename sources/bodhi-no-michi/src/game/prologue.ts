@@ -436,12 +436,16 @@ export class Prologue {
         // 予備動作：最初の 0.06 秒は沈んで踏み切り、そこから山なりに跳ぶ（受けの判定の時間は変えない）
         const air = Math.max(0, Math.min(1, (this.pt - 0.06) / 0.34));
         mk.lift = Math.sin(Math.PI * air) * 0.22;
-        mk.target = { chest: [0.45, 0, 0], spine: [0.25, 0, 0], armL: [0.6, 0, -1.2], armR: [0.6, 0.2, 1.1], foreR: [0, 1.0, 0] }; mk.rate = 20;
+        // 跳ぶ向きで体の使い方を変える：前へは胸から突っ込み腕を後ろへ、後ろへは背を丸めて腕を前へ、横へは跳ぶ側へ体を倒して外の腕で釣り合う
+        const fw = Math.sin(mk.yaw) * this.dodgeDir.x + Math.cos(mk.yaw) * this.dodgeDir.z, sd = Math.cos(mk.yaw) * this.dodgeDir.x - Math.sin(mk.yaw) * this.dodgeDir.z;
+        const F = Math.max(0, fw), B = Math.max(0, -fw), roll = -sd * 0.5 * Math.sin(Math.PI * Math.min(1, this.pt / 0.42));
+        mk.target = { chest: [0.3 + 0.3 * F + 0.15 * B, 0, roll], spine: [0.15 + 0.15 * F + 0.1 * B, 0, roll * 0.5], head: [-0.15 * F + 0.1 * B, 0, -roll * 0.6],
+          armL: [0.6 - 1.0 * F + 0.0 * B - 0.4 * Math.max(0, -sd), 0, -1.2 - 0.25 * Math.max(0, sd)], armR: [0.6 - 1.0 * F - 0.4 * Math.max(0, sd), 0.2, 1.1 + 0.25 * Math.max(0, -sd)], foreR: [0, 1.0, 0] }; mk.rate = 20;
         mk.hipDrop = this.pt < 0.06 ? 0.24 * sm(this.pt / 0.05) : this.pt < 0.4 ? 0.24 - 0.1 * Math.sin(Math.PI * air) : 0.2;   // 踏み切りで沈み、宙で脚を伸ばし、着地で沈む
         this.landT = 0;
         this.staffEuler.set(0.9, 0, 0);
         // 着地：衣は跳んだ向きへ流れ、ふわりと沈む
-        if (this.pt >= 0.4 && this.pt - dt < 0.4) mk.kick(this.dodgeDir.x * 2.4, -2.2, this.dodgeDir.z * 2.4);
+        if (this.pt >= 0.4 && this.pt - dt < 0.4) { mk.kick(this.dodgeDir.x * 2.4, -2.2, this.dodgeDir.z * 2.4); mk.onStep?.(1); this.audio.sfx('step', { pos: this.p3(mk.pos), gain: 0.5, pitch: 0.8 }); }   // 着地は両足がそろって鳴る（いつもの足音に、低い音を重ねる）
         if (this.pt > 0.45) this.ps = 'free';
         break;
       }
