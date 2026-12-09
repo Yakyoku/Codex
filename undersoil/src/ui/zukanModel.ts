@@ -482,9 +482,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 20回目の採点：まん中から放射状に伸びる「星形の交点」が人工的だと言われた。本物は 1 つの胞子から芽を出した糸が伸びながら枝分かれするので、起点を 3 か所（芽を出した胞子）に分け、それぞれから 3 本ずつ向きをばらばらに伸ばし、糸を上下にもわずかに波打たせる
     for (const [ox, oz, a0] of [[-0.9, -0.4, 0.3], [0.8, -0.6, 2.4], [0.1, 0.9, 4.3]] as const) { const o = new THREE.Vector3(ox, 0, oz); g.add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), spM)).position.copy(o);
       for (let k = 0; k < 3; k++) { const a = a0 + (k - 1) * 1.6 + (r() - 0.5) * 0.6; branch(o, new THREE.Vector3(Math.cos(a), (r() - 0.5) * 0.1, Math.sin(a)).normalize(), 2.2, 0); } }
-    // 31回目の採点（3人）：基底菌糸が宙に浮いたわらの山に見え、地をはう糸と立ち上がる糸の 2 段が分からないと言われた。基底菌糸の下に、ふちのぼやけた土の面をうすく敷き、地をはう網と、そこから白く立ち上がる気中菌糸を分けて見せる
+    // 31回目の採点（3人）：基底菌糸が宙に浮いたわらの山に見え、地をはう糸と立ち上がる糸の 2 段が分からないと言われた。基底菌糸の下に、ふちのぼやけた土の面をうすく敷き（33回目の採点で黄色い光に見えると言われたので、背景より暗い土の色にする）、地をはう網と、そこから白く立ち上がる気中菌糸を分けて見せる
     { const bb = new THREE.Box3().setFromObject(g), rr0 = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) * 0.5, cv = document.createElement('canvas'); cv.width = cv.height = 128; const cx = cv.getContext('2d');
-      if (cx) { const gd = cx.createRadialGradient(64, 64, 0, 64, 64, 64); gd.addColorStop(0, 'rgba(74,56,36,1)'); gd.addColorStop(0.75, 'rgba(66,50,32,0.8)'); gd.addColorStop(1, 'rgba(70,52,34,0)'); cx.fillStyle = gd; cx.fillRect(0, 0, 128, 128);
+      if (cx) { const gd = cx.createRadialGradient(64, 64, 0, 64, 64, 64); gd.addColorStop(0, 'rgba(34,28,22,0.95)'); gd.addColorStop(0.75, 'rgba(30,25,20,0.7)'); gd.addColorStop(1, 'rgba(30,25,20,0)'); cx.fillStyle = gd; cx.fillRect(0, 0, 128, 128);
         const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const soil = new THREE.Mesh(new THREE.CircleGeometry(rr0 * 0.98, 48), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
         soil.rotation.x = -Math.PI / 2; soil.position.set((bb.min.x + bb.max.x) / 2, -0.09, (bb.min.z + bb.max.z) / 2); soil.renderOrder = -1; g.add(soil); } }
     // 真横からだと糸が一本の線に重なるので、斜め上から見下ろす
