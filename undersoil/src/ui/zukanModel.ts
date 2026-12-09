@@ -546,9 +546,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         c.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fp), 80, 0.008, 6), fM)); } }
   } else if (id === 'streptomyces') {
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
-    const hy = physical(0xa89670, { roughness: 0.55, transmission: 0.1, thickness: 0.2 }), spM = physical(0xa597c4, { roughness: 0.5 }); const spGeo = new THREE.SphereGeometry(0.062, 12, 10), spMs = [0xd4cce4, 0xbcb0d4, 0xa597c4, 0x8e80b0, 0x7a6c9c].map((c) => physical(c, { roughness: 0.4, clearcoat: 0.6 })); const r = makeRngZ(23), r2 = makeRngZ(91);
+    const hy = physical(0xdcc89c, { roughness: 0.5, transmission: 0.1, thickness: 0.2, emissive: 0x3a3020 }), spM = physical(0xa597c4, { roughness: 0.5 }); const spGeo = new THREE.SphereGeometry(0.062, 12, 10), spMs = [0xd4cce4, 0xbcb0d4, 0xa597c4, 0x8e80b0, 0x7a6c9c].map((c) => physical(c, { roughness: 0.4, clearcoat: 0.6 })); const r = makeRngZ(23), r2 = makeRngZ(91);
     // 25回目の採点：地をはう基底菌糸と、立ち上がる気中菌糸が同じ色で 2 段の作りが読めないと言われた。基底菌糸は土になじむ黄土がかった色に、気中菌糸は白くかすかに光らせる（本物のコロニーも、気中菌糸が出ると表面が白い粉をふいたように見える）
-    const hyA = physical(0xfffcf4, { roughness: 0.3, emissive: 0x4a463c }), hy1 = physical(0x8c7a56, { roughness: 0.55 }), hy2 = physical(0x5e5038, { roughness: 0.6, transparent: true, opacity: 0.45, depthWrite: false });
+    // 62・63回目の採点（3人）：地をはう糸が暗く背景にしずみ、カードの大きさで消えると言われた。幹・枝・小枝の明るさの順は残したまま、全体を明るいわら色に上げ、かすかに光らせる
+    const hyA = physical(0xfffcf4, { roughness: 0.3, emissive: 0x4a463c }), hy1 = physical(0xc4ae80, { roughness: 0.5, emissive: 0x2a2418 }), hy2 = physical(0x9a8662, { roughness: 0.55, emissive: 0x1a160e, transparent: true, opacity: 0.65, depthWrite: false });
     // 14回目の採点：胞子の鎖が団子のようにからまると言われたので、鎖は 7 本までにし、1 本ずつのゆるいらせん（胞子 14 個）として読めるようにする
     // 37回目の採点（3人）：地をはう糸がからまった山で、カードの大きさでは読めず、まっすぐな数珠の鎖がらせんにまじって見えると言われた。いちばん細い枝の糸を暗くうすくして奥へ下げ、短い白い気中菌糸を半分に減らし、胞子の鎖はすべてらせんにする（1 つの種を見せるので、鎖の形をそろえる）
     let chains = 0, orig = 0; const chainAt: THREE.Vector3[] = [], perOrig = [0, 0, 0];
