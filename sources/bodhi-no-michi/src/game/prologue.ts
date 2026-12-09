@@ -702,6 +702,7 @@ export class Prologue {
     d.t += dt; d.spam = Math.max(0, d.spam - dt * 0.7);
     const dx = mk.pos.x - h.pos.x, dz = mk.pos.z - h.pos.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz);
     const turn = (yaw: number, k: number) => { h.yaw += angDiff(h.yaw, yaw) * (1 - Math.exp(-k * dt)); };
+    const pvx = h.vel.x, pvz = h.vel.z;
     h.vel.set(0, 0, 0); d.ring.visible = false; h.hipLean = 0;
     const P = this.deityPoses(d), stand = P.stand;
     const pose = (w: number, s2: number) => P.attack(w, s2);
@@ -807,6 +808,8 @@ export class Prologue {
         break;
       }
     }
+    // 重さ：歩き寄る・下がる・戻るときは、大きな体ほどゆっくり動き出し、ゆっくり止まる（踏み込み・押されは鋭いまま）
+    if (d.st === 'approach' || d.st === 'rest' || d.st === 'calm') { const k = 4.2 / Math.sqrt(h.scale); h.vel.x = damp(pvx, h.vel.x, k, dt); h.vel.z = damp(pvz, h.vel.z, k, dt); }
     h.pos.x += h.vel.x * dt; h.pos.z += h.vel.z * dt;
     const r = Math.hypot(h.pos.x, h.pos.z); if (d.active && r > COURT_R - 3) { h.pos.x *= (COURT_R - 3) / r; h.pos.z *= (COURT_R - 3) / r; }
   }
