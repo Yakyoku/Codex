@@ -61,8 +61,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const n = bac ? 2 : 1;
     for (let k = 0; k < n; k++) {
       const c = new THREE.Mesh(new THREE.CapsuleGeometry(R, L - 2 * R, 8, 20), cellM); c.rotation.z = Math.PI / 2; c.position.x = (k - (n - 1) / 2) * (L - 0.14); g.add(c);
-      // 28回目の採点（3人）：シュードモナスがどこにでもいる緑の棒で、この種らしさがないと言われた。名前（fluorescens＝蛍光を出す）のもとの色素ピオベルジンが紫外線で黄緑に光るのにちなみ、体のまわりにうすい黄緑の光のふちをつける（図鑑の見せ方。ふだんの光では光らない）
-      if (!bac) { const halo = new THREE.Mesh(new THREE.CapsuleGeometry(R * 1.18, L - 2 * R, 8, 20), new THREE.MeshBasicMaterial({ color: 0x9cffb4, transparent: true, opacity: 0.16, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending })); halo.rotation.z = Math.PI / 2; halo.position.copy(c.position); halo.renderOrder = 1; g.add(halo); }
+      // 28回目の採点（3人）：シュードモナスがどこにでもいる緑の棒で、この種らしさがないと言われた。名前（fluorescens＝蛍光を出す）のもとの色素ピオベルジンが紫外線で黄緑に光るのにちなみ、体のまわりにうすい黄緑の光のふちをつける（図鑑の見せ方。ふだんの光では光らない。35回目の採点で細胞の膜に見えると言われ、さらにうすく）
+      if (!bac) { const halo = new THREE.Mesh(new THREE.CapsuleGeometry(R * 1.18, L - 2 * R, 8, 20), new THREE.MeshBasicMaterial({ color: 0x9cffb4, transparent: true, opacity: 0.09, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending })); halo.rotation.z = Math.PI / 2; halo.position.copy(c.position); halo.renderOrder = 1; g.add(halo); }
       // 30回目の採点（3人）：細菌が平板で、体の中の陰影がないと言われた。細胞の外側に、すこし暗い細胞壁の輪郭（裏側だけ描く殻）をつけて体の丸みを出し、細胞質の中に、リボソームの集まりを思わせる細かな粒を透かして散らす（電顕写真で細胞質が細かくざらついて見えるのにならう）
       { const wall = new THREE.Mesh(new THREE.CapsuleGeometry(R * 1.035, L - 2 * R, 8, 20), new THREE.MeshBasicMaterial({ color: bac ? 0x5a4a2a : 0x3e5a3a, transparent: true, opacity: 0.55, side: THREE.BackSide, depthWrite: false })); wall.rotation.z = Math.PI / 2; wall.position.copy(c.position); wall.renderOrder = 0; g.add(wall);
         const gr = makeRngZ(61 + k), gm = physical(bac ? 0x8a7650 : 0x6a8a5e, { roughness: 0.7, transparent: true, opacity: 0.5, depthWrite: false }), gg = new THREE.SphereGeometry(R * 0.045, 6, 4);
@@ -416,12 +416,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         for (let i = 0; i < pa.count; i++) { const u = (pa.getZ(i) - bb.min.z) / len, k = 1 - 0.06 * Math.pow(0.5 + 0.5 * Math.cos(u * 46 * Math.PI * 2), 3) * Math.min(1, Math.min(u, 1 - u) * 12);
           pa.setX(i, c0.x + (pa.getX(i) - c0.x) * k); pa.setY(i, c0.y + (pa.getY(i) - c0.y) * k); } pa.needsUpdate = true; bodyM.geometry.computeVertexNormals(); } }
     // 27回目の採点（3人）：頭の先の唇の突起（プロボラエ）が見えないと言われた。アクロベロイデスの頭には、先が二またに分かれた 3 本の突起が、頭の先から前へ立つ（Cephalobidae の記載、Andrássy 2005）。唇の位置から、120° ずつ 3 本の突起を出し、それぞれの先を 2 つに分ける（本物は小さいので、図鑑では少し大きくして見せる）
-    // 31回目の採点（3人）：頭の突起が大きなとげの冠に見えると言われた。本物のプロボラエは、唇の上の低く小さな二またの突起なので、長さを半分ほどにし、少し外へ開く
+    // 31回目の採点（3人）：頭の突起が大きなとげの冠に見えると言われた。本物のプロボラエは、唇の上の低く小さな二またの突起なので、長さを半分ほどにし、少し外へ開く（35回目でもまだ大きい冠と言われ、さらに 4 分の 3 に）
     { const lipM = wm.find((m) => m.name === 'acrobeloides_lips'), bodyM = wm.find((m) => m.name === 'acrobeloides_body_LOD0');
       if (lipM && bodyM) { g.updateMatrixWorld(true); const lb = new THREE.Box3().setFromBufferAttribute(lipM.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(lipM.matrixWorld), lc = lb.getCenter(new THREE.Vector3()), bb = new THREE.Box3().setFromBufferAttribute(bodyM.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(bodyM.matrixWorld);
         const sg = Math.abs(lc.z - bb.max.z) < Math.abs(lc.z - bb.min.z) ? 1 : -1, R = (bb.max.x - bb.min.x) * 0.5, parts: THREE.BufferGeometry[] = [];
         const prong = (o: THREE.Vector3, d: THREE.Vector3, L: number, r0: number) => { const c = new THREE.ConeGeometry(r0, L, 8); c.translate(0, L / 2, 0); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)); c.translate(o.x, o.y, o.z); parts.push(c.toNonIndexed()); };
-        for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2 + 0.5, rad = new THREE.Vector3(Math.cos(a), Math.sin(a), 0), o = lc.clone().addScaledVector(rad, R * 0.4), d = new THREE.Vector3(0, 0, sg).addScaledVector(rad, 0.45).normalize(), L = R * 0.55;
+        for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2 + 0.5, rad = new THREE.Vector3(Math.cos(a), Math.sin(a), 0), o = lc.clone().addScaledVector(rad, R * 0.4), d = new THREE.Vector3(0, 0, sg).addScaledVector(rad, 0.45).normalize(), L = R * 0.42;
           prong(o, d, L, R * 0.2); const tip = o.clone().addScaledVector(d, L * 0.7), side = new THREE.Vector3().crossVectors(d, rad).normalize();
           for (const sd of [1, -1]) prong(tip, d.clone().addScaledVector(side, sd * 0.6).normalize(), L * 0.5, R * 0.14); }
         const mg = new THREE.BufferGeometry(); const all = parts.map((p0) => (p0.attributes.position as THREE.BufferAttribute).array as Float32Array), tot = all.reduce((n, a) => n + a.length, 0), arr = new Float32Array(tot); let off = 0; for (const a of all) { arr.set(a, off); off += a.length; }
