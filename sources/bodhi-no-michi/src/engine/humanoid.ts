@@ -24,7 +24,7 @@ export class Humanoid {
   target: Pose = {};
   rate = 12;                 // 姿勢を寄せる速さ
   private cur = new Map<BoneName, number[]>(); private vel3 = new Map<BoneName, number[]>(); private breathT = Math.random() * 6;
-  hipDrop = 0; hipLean = 0;  // 腰の沈みと前傾（姿勢から指定）
+  hipDrop = 0; hipLean = 0; private reach = 0; private reachNext = 0;  // 腰の沈みと前傾（姿勢から指定）
   /** 腰かける姿：脚の骨の向きを直接与え（足の IK を止める）、腰の高さを seatY（造形の座標）にする。null で歩く脚に戻る */
   seat: { seatY: number; legs: Partial<Record<'thighL' | 'thighR' | 'shinL' | 'shinR' | 'footL' | 'footR', [number, number, number]>> } | null = null;
   lift = 0;                  // 体全体の浮き（跳ぶとき）
@@ -177,14 +177,17 @@ export class Humanoid {
     const legMax = this.thighLen + this.shinLen;
     const drop = Math.max(0, spread - this.hipW * 2.6) * 0.22 + this.hipDrop;
     const fy = (this.feet[0].pos.y + this.feet[1].pos.y) / 2 - this.pos.y;
-    const hy = this.seat ? this.seat.seatY : rest[1] - drop + Math.min(0, fy / sc) * 0.5;
+    // 脚が届かない（踏みしめた足が遠い）ぶんだけ腰を落とす：大きな歩幅でも足が地面をすべらない
+    this.reach += (this.reachNext - this.reach) * (1 - Math.exp(-dt * (this.reachNext > this.reach ? 30 : 6)));
+    const hy = this.seat ? this.seat.seatY : rest[1] - drop - this.reach + Math.min(0, fy / sc) * 0.5;
     hips.position.y += (hy - hips.position.y) * (1 - Math.exp(-dt * 10));
     hips.position.z += (rest[2] + this.hipLean - hips.position.z) * (1 - Math.exp(-dt * 10));
     hips.position.x = rest[0] + this.fidSide * this.fidW;
     this.root.updateMatrixWorld(true);
     // 脚のIK（腰かけているときは、与えた向きをそのまま使う）
     if (this.seat) for (const n of ['thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR'] as const) { const e = this.seat.legs[n] ?? [0, 0, 0]; this.rig.bones[n].quaternion.setFromEuler(_e.set(e[0], e[1], e[2], 'XYZ')); }
-    else for (const f of this.feet) {
+    let over = 0;
+    if (!this.seat) for (const f of this.feet) {
       const L = f.side > 0;
       const thigh = this.rig.bones[L ? 'thighL' : 'thighR'], shin = this.rig.bones[L ? 'shinL' : 'shinR'], foot = this.rig.bones[L ? 'footL' : 'footR'];
       // 目標（足首）を腰のローカルへ
@@ -201,7 +204,7 @@ export class Humanoid {
       _v.set(f.pos.x, f.pos.y + this.footH * sc + (!f.stepping && f.pitch > 0 ? Math.sin(f.pitch) * 0.12 * sc : 0), f.pos.z);   // かかとが上がるときは、つま先を支点に足首が持ち上がる
       hips.worldToLocal(_v); _v.sub(thigh.position);
       const a = this.thighLen, b = this.shinLen;
-      let d = _v.length(); d = Math.min(Math.max(d, Math.abs(a - b) + 0.02), (a + b) * 0.999);
+      let d = _v.length(); if (!f.stepping) over = Math.max(over, d - (a + b) * 0.985); d = Math.min(Math.max(d, Math.abs(a - b) + 0.02), (a + b) * 0.999);
       const cosK = (a * a + b * b - d * d) / (2 * a * b), bend = Math.PI - Math.acos(Math.min(1, Math.max(-1, cosK)));
       const cosA = (a * a + d * d - b * b) / (2 * a * d), A = Math.acos(Math.min(1, Math.max(-1, cosA)));
       _q.setFromUnitVectors(DOWN, _v2.copy(_v).normalize());
@@ -214,6 +217,7 @@ export class Humanoid {
       foot.quaternion.copy(_q).multiply(_q2);
       void legMax;
     }
+    this.reachNext = this.seat ? 0 : Math.min(0.12, Math.max(0, this.reach + over));
     // 揺れもの：根の動きに遅れて付いてくるばね
     _v.copy(this.pos).sub(this.lastPos); this.lastPos.copy(this.pos);
     this.swayV.addScaledVector(_v, -9);                      // 動いた分だけ後ろへ引かれる

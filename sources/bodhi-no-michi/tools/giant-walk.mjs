@@ -17,14 +17,14 @@ const r = await page.evaluate((spd) => {
   const g = window.__game.game, h = g.nio[0].h, V = h.pos.constructor, v = new V();
   h.root.updateMatrixWorld(true); h.boneWorld('head', v); const height = v.y - h.pos.y;
   const steps = []; const prev = h.onStep; let t = 0; h.onStep = s => { steps.push(t); prev?.(s); };
-  let slide = 0, last = [null, null];
+  let slide = 0, steady = 0, last = [null, null];
   for (let i = 0; i < 360; i++) {
     t = i / 60; h.vel.set(0, 0, spd); h.yaw = 0; h.pos.addScaledVector(h.vel, 1 / 60); h.update(1 / 60); h.root.updateMatrixWorld(true);
-    ['footL', 'footR'].forEach((n, k) => { h.boneWorld(n, v); const f = h.feet[k]; if (i > 60 && !f.stepping && last[k]) slide = Math.max(slide, Math.hypot(v.x - last[k][0], v.z - last[k][1])); last[k] = f.stepping ? null : [v.x, v.z]; });
+    ['footL', 'footR'].forEach((n, k) => { h.boneWorld(n, v); const f = h.feet[k]; if (i > 60 && !f.stepping && last[k]) { const s = Math.hypot(v.x - last[k][0], v.z - last[k][1]); slide = Math.max(slide, s); if (i > 120) steady = Math.max(steady, s); } last[k] = f.stepping ? null : [v.x, v.z]; });
   }
   h.onStep = prev;
   const st = steps.filter(x => x > 1); const per = (st[st.length - 1] - st[0]) / (st.length - 1);
-  return { kind: h.kind, scale: h.scale, headH: +height.toFixed(2), speed: spd, heightsPerSec: +(spd / height).toFixed(2), stepPeriod: +per.toFixed(3), stride: +(spd * per).toFixed(2), strideOverHeight: +(spd * per / height).toFixed(2), slideMaxCm: +(slide * 100).toFixed(1) };
+  return { kind: h.kind, scale: h.scale, headH: +height.toFixed(2), speed: spd, heightsPerSec: +(spd / height).toFixed(2), stepPeriod: +per.toFixed(3), stride: +(spd * per).toFixed(2), strideOverHeight: +(spd * per / height).toFixed(2), slideMaxCm: +(slide * 100).toFixed(1), slideSteadyCm: +(steady * 100).toFixed(1) };
 }, spd);
 console.log(JSON.stringify(r));
 await browser.close();
