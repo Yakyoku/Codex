@@ -481,9 +481,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       // 2026-12-08（7回目の採点）：鎖がまっすぐ縦に並ぶだけと言われた。この仲間の胞子の鎖は、種によって「ゆらぐ鎖」と「らせんに巻く鎖」がある（Bergey's Manual の分け方）ので、半分ほどをらせん（3 巻きほど）にする。枝分かれも増やし、糸の曲がりをおさえて「輪になった針金」に見えないようにする
       if (depth >= 1 && chains < 7 && p.length() > 1.6 && r() < 0.3) { chains++; const ph = r() * 6.28, lean = (r() - 0.5) * 0.5, spiral = r() < 0.8;
         // 17回目へ：らせんの鎖がはっきりしないと言われた。本物は、地をはう糸から「気中菌糸」がまっすぐ立ち上がり、その先が胞子の鎖になってらせんに巻く。先に白い気中菌糸を立て、その上に、すき間なく連なる胞子 20 個のらせん（2 巻き）を置く
+        // 31〜34回目の採点（3人）：胞子の鎖が小さく、見どころにならないと言われた。鎖の胞子を 20 個から 30 個にし（らせんは約 3 巻き）、粒を少し大きくする
         const up: THREE.Vector3[] = [p.clone()]; for (let k = 1; k <= 10; k++) { const f = k / 10; up.push(p.clone().add(new THREE.Vector3(Math.sin(f * 2 + ph) * 0.08 + lean * f * 0.3, f * 1.1, Math.cos(f * 2 + ph) * 0.06))); }
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(up), 24, 0.03, 8), hyA)); const top = up[10];
-        for (let k = 0; k < 20; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 10), spM), a = k * 0.62 + ph, rr = 0.2 * Math.min(1, 0.4 + k * 0.2);
+        for (let k = 0; k < 30; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), spM), a = k * 0.62 + ph, rr = 0.2 * Math.min(1, 0.4 + k * 0.2);
           const off = spiral ? new THREE.Vector3(Math.cos(a) * rr - Math.cos(ph) * 0.2 * 0.4, 0.05 + k * 0.055, Math.sin(a) * rr - Math.sin(ph) * 0.2 * 0.4) : new THREE.Vector3(Math.sin(k * 0.3 + ph) * 0.06, 0.06 + k * 0.115, Math.cos(k * 0.3 + ph) * 0.04);
           s.position.copy(top).add(off); g.add(s); } }
       // 24回目の採点：立ち上がる気中菌糸が少なく、うしろに固まると言われた。本物のコロニーは、胞子をつける前の白い気中菌糸が一面に毛羽立つ。胞子の鎖にならない枝先からも、短い白い気中菌糸をゆるく立ち上げる
