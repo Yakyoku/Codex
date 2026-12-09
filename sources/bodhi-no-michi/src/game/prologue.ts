@@ -350,10 +350,23 @@ export class Prologue {
         if (speed > 0) face(Math.atan2(wx, wz), 10); else if (tgt && this.mode === 'trial') face(Math.atan2(tgt.h.pos.x - mk.pos.x, tgt.h.pos.z - mk.pos.z), 3);
         this.runPh += dt * speed * 2.3;
         mk.target = speed > 0.3 ? P_RUN(mk.gait + ARM_PH) : MONK_IDLE;   // 腕振りは足の踏み出しに合わせる（右足と左手が同じ向き）
+        // 待つあいだの手の仕草：ばらついた間隔で、錫杖を持ち直す（少し持ち上げて突き直す）／衣の襟を整える
+        let gestStaff = 0;
+        if (speed < 0.3 && this.landT > 1) {
+          this.gestIn -= dt;
+          if (this.gestIn <= 0 && this.gestT < 0) { this.gestT = 0; this.gestKind = this.gestKind === 'staff' ? 'robe' : 'staff'; this.gestIn = 4 + Math.random() * 7; }
+        } else { this.gestT = -1; this.gestIn = Math.max(this.gestIn, 2); }
+        if (this.gestT >= 0) {
+          this.gestT += dt;
+          const D = this.gestKind === 'staff' ? 1.3 : 1.6, u = this.gestT / D, env = sm(u / 0.3) * (1 - sm((u - 0.7) / 0.3));
+          if (u >= 1) this.gestT = -1;
+          if (this.gestKind === 'staff') { mk.target = { ...MONK_IDLE, foreR: [0, 1.25 + 0.4 * env, 0], handR: [0, 0, 0.25 * env], chest: [0.05, -0.06 * env, 0] }; gestStaff = env; }
+          else mk.target = { ...MONK_IDLE, armL: [0.05 - 0.35 * env, -0.8 - 0.1 * env, -1.05 + 0.1 * env], foreL: [0, -1.75 - 0.35 * env, 0], handL: [0.3 * env, 0, 0.55 + 0.35 * env], head: [0.08 + 0.12 * env, 0.1 * env, 0] };   // 衣を整えるときは手元へ目を落とす
+        }
         // 躱しの着地：ひざで受けて、0.22 秒でなめらかに立ち上がる
         this.landT += dt; mk.hipDrop = 0.2 * (1 - sm(this.landT / 0.22)); mk.rate = 12;
         mk.fidget = speed > 0.3 || this.landT < 1 ? 0 : 1;
-        this.staffEuler.set(speed > 0.3 ? 0.25 : 0.06, 0, 0);
+        this.staffEuler.set(speed > 0.3 ? 0.25 : 0.06 - 0.18 * gestStaff, 0, 0);
         // 静かに立てば、心はゆっくり澄む
         this.mind = Math.min(1, this.mind + dt * (speed > 0 ? 0.02 : 0.045));
         break;
@@ -436,6 +449,7 @@ export class Prologue {
     mk.pos.x = nx; mk.pos.z = nz;
   }
   protected lungeV = 0;
+  protected gestIn = 3; protected gestT = -1; protected gestKind: 'staff' | 'robe' = 'robe';
   protected smileT = -9; protected landT = 9; protected hurtKind: 'flinch' | 'heavy' | 'side' | 'trip' | 'block' = 'flinch';
   protected dodgeCam = 0; protected trunkXZ: number[] | null = null;
   protected ray = new THREE.Raycaster(); protected occluders: THREE.Object3D[] | null = null; protected occN = 0; protected occDist = 1e9;

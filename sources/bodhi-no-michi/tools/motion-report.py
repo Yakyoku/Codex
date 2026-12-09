@@ -50,7 +50,9 @@ hy = [x['head'][1] for x in I]; hx = [x['hips'][0] for x in I]
 import math
 hyw = [math.degrees(math.atan2(math.sin(x.get('headYaw', 0)), math.cos(x.get('headYaw', 0)))) for x in I]
 shifts = sum(1 for a, b in zip(hx, hx[1:]) if (a - hx[0]) * (b - hx[0]) < 0 or (abs(a - hx[0]) < 0.01 <= abs(b - hx[0])))
-R['idle'] = dict(headRangeCm=round((max(hy)-min(hy))*100, 2), hipsSwayCm=round((max(hx)-min(hx))*100, 2), headYawRangeDeg=round(max(hyw) - min(hyw), 1), weightShifts=shifts)
+hl = [x['hL'] for x in I]; hr2 = [x['hR'] for x in I]
+rng3 = lambda L: round(max(math.dist(a, L[0]) for a in L) * 100, 1)
+R['idle'] = dict(handLMoveCm=rng3(hl), handRMoveCm=rng3(hr2), headRangeCm=round((max(hy)-min(hy))*100, 2), hipsSwayCm=round((max(hx)-min(hx))*100, 2), headYawRangeDeg=round(max(hyw) - min(hyw), 1), weightShifts=shifts)
 D = d['dodge']; lift = [x['lift'] for x in D]
 R['dodge'] = dict(maxLift=round(max(lift), 2), anticipationFrames=next(i for i, x in enumerate(lift) if x > 0.001) - 10)
 hr = [x['hips'][1] - x['pos'][1] - x['lift'] for x in D]; base = hr[5]
