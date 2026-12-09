@@ -430,8 +430,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 17回目の採点：溝が深すぎて「ねじ・いも虫」に見え、端のふくらみも大きいと言われた。溝の深さを約 1/3 にして巻きを細かく（12 巻き）し、ばらばらの小じわを重ね、体を少し曲げる。長さの違う 3 つの細胞が寄り集まった姿にする（この菌は小さなかたまりで見つかる）
     // 31・32回目の採点（3人）：細いばね（金属や電話のコード）に見えると言われた。本物は太さ 0.3〜0.8 µm の細胞が、すき間の少ないらせんに巻く。管を約 1.3 倍に太くして、巻きのすき間を詰め、細胞の体に見えるようにする
     const m = physical(0xa9c6d2, { roughness: 0.85, sheen: 0.3, transmission: 0.15, thickness: 0.1 }), rz = makeRngZ(9), fM = new THREE.MeshStandardMaterial({ color: 0xd8e2e6, roughness: 0.5 });
+    // 33回目の採点（3人）：3 つの細胞が同じ型の、規則正しすぎるばねに見えると言われた。生きた細胞らしく、巻きの間隔を細胞ごとに少し変え、1 つの細胞の中でも半径と巻きのリズムをわずかにゆらす
     const cellGeo = (len: number, bend: number, seed: number) => { const pts: THREE.Vector3[] = [];
-      for (let i = 0; i <= 120; i++) { const t = i / 120, hr = 0.1 * Math.min(1, Math.min(t, 1 - t) * 10), q = t * (len / 0.17) * Math.PI * 2 + seed; pts.push(new THREE.Vector3(hr * Math.cos(q) + bend * Math.sin(t * Math.PI), hr * Math.sin(q), t * len - len / 2)); }
+      for (let i = 0; i <= 120; i++) { const t = i / 120, hr = 0.1 * Math.min(1, Math.min(t, 1 - t) * 10) * (1 + 0.14 * Math.sin(t * 5 + seed)), q = t * (len / (0.17 * (0.88 + 0.22 * (0.5 + 0.5 * Math.sin(seed * 1.7))))) * Math.PI * 2 + 0.35 * Math.sin(t * 7 + seed) + seed; pts.push(new THREE.Vector3(hr * Math.cos(q) + bend * Math.sin(t * Math.PI), hr * Math.sin(q), t * len - len / 2)); }
       const curve = new THREE.CatmullRomCurve3(pts), SEG = 400, RAD = 32, TR = 0.054, geo = new THREE.TubeGeometry(curve, SEG, TR, RAD, false);
       const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, P = new THREE.Vector3(), n = new THREE.Vector3(), L = curve.getLength();
       for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, Math.min(u, 1 - u) * L / TR), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
