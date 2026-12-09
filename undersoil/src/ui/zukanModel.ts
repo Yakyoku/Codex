@@ -525,13 +525,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 62回目の採点（3人）：氷のような青白い色で、金属のばねに見え、3 つがばらばらに浮いて見どころがないと言われた。色を、生きた細胞らしいうすい黄みの灰色にし、少し透かす。3 つを寄せて 1 つのかたまりにする
     const m = physical(0xcdc8b0, { roughness: 0.75, sheen: 0.5, transmission: 0.2, thickness: 0.1, emissive: 0x24221a }), rz = makeRngZ(9), fM = new THREE.MeshStandardMaterial({ color: 0xe2dcc8, roughness: 0.5 });
     // 33回目の採点（3人）：3 つの細胞が同じ型の、規則正しすぎるばねに見えると言われた。生きた細胞らしく、巻きの間隔を細胞ごとに少し変え、1 つの細胞の中でも半径と巻きのリズムをわずかにゆらす
+    // 69回目の採点（3人）：表面に何もない均一なばね・パスタに見えると言われた。前後比較で、表面の細かいしわを 2.5 倍に強めた形を採用した
     const cellGeo = (len: number, bend: number, seed: number) => { const pts: THREE.Vector3[] = [];
       for (let i = 0; i <= 120; i++) { const t = i / 120, hr = 0.1 * Math.min(1, Math.min(t, 1 - t) * 10) * (1 + 0.14 * Math.sin(t * 5 + seed)), q = t * (len / (0.17 * (0.88 + 0.22 * (0.5 + 0.5 * Math.sin(seed * 1.7))))) * Math.PI * 2 + 0.35 * Math.sin(t * 7 + seed) + seed; pts.push(new THREE.Vector3(hr * Math.cos(q) + bend * Math.sin(t * Math.PI), hr * Math.sin(q), t * len - len / 2)); }
       const curve = new THREE.CatmullRomCurve3(pts), SEG = 400, RAD = 32, TR = 0.037, geo = new THREE.TubeGeometry(curve, SEG, TR, RAD, false);
       const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, P = new THREE.Vector3(), n = new THREE.Vector3(), L = curve.getLength();
       for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, Math.min(u, 1 - u) * L / TR), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
         for (let j = 0; j <= RAD; j++) { const k = i * (RAD + 1) + j; n.fromBufferAttribute(na, k); const ang = (j / RAD) * Math.PI * 2;
-          const gr = 0.5 + 0.5 * Math.cos(ang - u * 12 * Math.PI * 2), wr = Math.sin(ang * 5 + u * 31 + seed) * Math.sin(ang * 3 - u * 47 + seed * 2), w = (0.003 * wr + 0 * gr) * e * e;
+          const gr = 0.5 + 0.5 * Math.cos(ang - u * 12 * Math.PI * 2), wr = Math.sin(ang * 5 + u * 31 + seed) * Math.sin(ang * 3 - u * 47 + seed * 2), w = (0.0075 * wr + 0 * gr) * e * e;
           pa.setXYZ(k, P.x + n.x * (TR + w) * prof, P.y + n.y * (TR + w) * prof, P.z + n.z * (TR + w) * prof); } }
       geo.computeVertexNormals(); return geo; };
     // 22回目の採点：太いロープをねじった「ねじりパスタ」に見えると言われた。細胞の太さを約半分にし、らせんの直径を太さの約 3 倍、巻きを 2〜3 回の短い細胞にして、向きもばらばらな 5 つを小さなかたまりにする
