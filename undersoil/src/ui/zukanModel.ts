@@ -152,7 +152,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 2026-12-08：つるつるのプラスチックに見えると言われたので、つやを落とし、透けを増やして、細胞らしいやわらかさに
     // 2026-12-08（7回目の採点）：一色の粘土のようで中が見えないと言われた。本物は体がすきとおり、中に丸い貯蔵細胞がたくさん浮いて見える（Hara et al. 2021 の写真）。体を半透明にし、中に貯蔵細胞の粒を入れる
     // 31回目の採点（3人）：一様な不透明の茶色で、ぬいぐるみやスポンジに見えると言われた。本種の生きた姿は、白っぽくすきとおった体に、黄色みのある貯蔵細胞が透けて見える（Stec et al. 2021 の写真）。体を白っぽいクリーム色にし、つやと透けを足す
-    const body = physical(0xf0e2c6, { roughness: 0.45, sheen: 0.5, clearcoat: 0.5, emissive: 0x3a3020, transparent: true, opacity: 0.62, depthWrite: true });
+    const body = physical(0xf6ecd8, { roughness: 0.4, sheen: 0.5, clearcoat: 0.5, emissive: 0x5e5240, transparent: true, opacity: 0.72, depthWrite: true });
     const inner = physical(0x7a5a2c, { roughness: 0.6 });
     const ms = await glb('models/creatures/tardigrade.glb', (n) => (n.startsWith('tardigrade_body_LOD0') ? body : n.startsWith('tardigrade_inner_LOD0') ? inner : null));
     // 2026-12-07：前後が分からないと言われたので、本物の写真（Hara et al. 2021）で頭の先に明るく見える「口の管」をつける。長さは体長の約 9%（記載値）。眼の黒い点は本種では見えないので、つけない
