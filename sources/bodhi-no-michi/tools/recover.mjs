@@ -57,6 +57,7 @@ const res = await page.evaluate(() => {
     for (let i = 0; i < 90; i++) { g.mode = 'explore'; g.update(1 / 60, inp()); }
     const a = mk.yaw + (side === 1 ? -Math.PI / 2 : 0);
     d0.h.pos.set(mk.pos.x + Math.sin(a) * 4, mk.pos.y, mk.pos.z + Math.cos(a) * 4); d0.move = move; d0.big = big;
+    mk.root.updateMatrixWorld(true); mk.boneWorld('hips', v); const hy0 = v.y - mk.pos.y; let sink = 0;
     const p0 = mk.pos.clone(); g.struckBy(d0);
     let first = -1, steps = 0, slide = 0, outMax = 0; const last = [null, null];
     for (let i = 0; i < 90; i++) {
@@ -65,10 +66,10 @@ const res = await page.evaluate(() => {
       mk.feet.forEach((f, k) => { if (f.stepping && !was[k]) { steps++; if (first < 0) first = i / 60; } });
       ['footL', 'footR'].forEach((n, k) => { mk.boneWorld(n, v); const f = mk.feet[k]; if (!f.stepping && last[k]) slide = Math.max(slide, Math.hypot(v.x - last[k][0], v.z - last[k][1])); last[k] = f.stepping ? null : [v.x, v.z]; });
       // 支えの外れ：腰（重心）の水平位置が、両足を結ぶ線分からどれだけ離れたか
-      mk.boneWorld('hips', v); const A = mk.feet[0].pos, B = mk.feet[1].pos, ax = B.x - A.x, az = B.z - A.z, L2 = ax * ax + az * az || 1;
+      mk.boneWorld('hips', v); sink = Math.max(sink, hy0 - (v.y - mk.pos.y)); const A = mk.feet[0].pos, B = mk.feet[1].pos, ax = B.x - A.x, az = B.z - A.z, L2 = ax * ax + az * az || 1;
       const t = Math.max(0, Math.min(1, ((v.x - A.x) * ax + (v.z - A.z) * az) / L2)); outMax = Math.max(outMax, Math.hypot(v.x - (A.x + ax * t), v.z - (A.z + az * t)));
     }
-    out[name] = { kind: g.hurtKind, pushedM: +Math.hypot(mk.pos.x - p0.x, mk.pos.z - p0.z).toFixed(2), firstStepS: +first.toFixed(3), steps, slideCm: +(slide * 100).toFixed(1), comOutCm: +(outMax * 100).toFixed(1) };
+    out[name] = { kind: g.hurtKind, pushedM: +Math.hypot(mk.pos.x - p0.x, mk.pos.z - p0.z).toFixed(2), firstStepS: +first.toFixed(3), steps, slideCm: +(slide * 100).toFixed(1), comOutCm: +(outMax * 100).toFixed(1), hipSinkCm: +(sink * 100).toFixed(1) };
   }
   return out;
 });

@@ -210,7 +210,7 @@ export class Humanoid {
     const hips = this.rig.bones.hips, rest = this.rig.rest.hips;
     const spread = Math.hypot(this.feet[0].pos.x - this.feet[1].pos.x, this.feet[0].pos.z - this.feet[1].pos.z) / sc;
     const legMax = this.thighLen + this.shinLen;
-    const drop = Math.max(0, spread - this.hipW * 2.6) * 0.22 + this.hipDrop;
+    const drop = Math.max(0, spread - this.hipW * 2.6) * 0.22 * this.spreadDrop + this.hipDrop;
     const fy = (this.feet[0].pos.y + this.feet[1].pos.y) / 2 - this.pos.y;
     // 脚が届かない（踏みしめた足が遠い）ぶんだけ腰を落とす：大きな歩幅でも足が地面をすべらない
     this.reach += (this.reachNext - this.reach) * (1 - Math.exp(-dt * (this.reachNext > this.reach ? 30 : 6)));
@@ -277,6 +277,8 @@ export class Humanoid {
   windCurve = 1;
   /** 歩き方の個性：一歩ごとの上下（造形の単位）・胸のひねり・腰の傾き・腕の振り（ラジアン） */
   gaitBob = 0; gaitTwist = 0; gaitRoll = 0; gaitArm = 0;
+  /** 歩幅が広いときの腰の沈みの効き（押されて大きく踏み出すときは抑える） */
+  spreadDrop = 1;
   /** つぶし：着地や受けの瞬間に、体を一瞬だけ縦につぶして横へふくらませ、すぐ戻す（アニメの誇張。体積はほぼ保つ） */
   private sqT = 9; private sqA = 0;
   squash(amp: number): void { if (this.sqT < 0.12 && this.sqA > amp) return; this.sqT = 0; this.sqA = amp; }

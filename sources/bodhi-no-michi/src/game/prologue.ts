@@ -459,6 +459,7 @@ export class Prologue {
         const k = (0.35 + 0.65 * sm(this.pt / 0.1)) * (1 - sm(this.pt / 0.5)); speed = 5.6 * k; wx = this.dodgeDir.x; wz = this.dodgeDir.z;
         mk.stepBoost = this.pt < 0.35 ? 1.5 : 1;   // 受け止める一歩は大きく（歩幅を伸ばす）
         mk.stepLift = 0.35;   // 足は高く上げず、すって受け止める
+        mk.spreadDrop = 0.35;   // 受け止める一歩は長いが、腰はそのぶん沈めず、ひざで受ける
         // やられ方は、受けた技と向きで変わる：押された向きへ体が流れ、大技はひざが折れ、波は足をすくわれ、受けた上から押されれば構えたまま下がる
         const fw = Math.sin(mk.yaw) * this.dodgeDir.x + Math.cos(mk.yaw) * this.dodgeDir.z, sd = Math.cos(mk.yaw) * this.dodgeDir.x - Math.sin(mk.yaw) * this.dodgeDir.z;
         const dur = (this.has('shojin') ? 0.45 : 0.62) + (this.hurtKind === 'heavy' ? 0.18 : this.hurtKind === 'trip' ? 0.1 : 0), u = Math.min(1, this.pt / dur);
@@ -469,10 +470,10 @@ export class Prologue {
           : hk === 'block' ? { ...P_GUARD, chest: [-0.2, 0, lean * 0.5 + wob], spine: [-0.1, 0, 0] }
           : { ...P_HURT, chest: [pitch, 0.25 * Math.sign(sd || 1), lean + wob], spine: [pitch * 0.5, 0, lean * 0.4] };
         mk.rate = 18;
-        mk.hipDrop = hk === 'heavy' ? 0.1 * (1 - sm((u - 0.6) / 0.4)) : hk === 'trip' ? (this.pt < 0.28 ? 0.02 : 0.2 * (1 - sm((u - 0.5) / 0.5))) : hk === 'block' ? 0.14 : 0.12;
+        mk.hipDrop = hk === 'heavy' ? 0.15 * (1 - sm((u - 0.6) / 0.4)) : hk === 'trip' ? (this.pt < 0.28 ? 0.02 : 0.2 * (1 - sm((u - 0.5) / 0.5))) : hk === 'block' ? 0.14 : 0.06 * (1 - sm((u - 0.5) / 0.5));   // 沈みは受けた強さの順（大技 > 足すくい > 受けの上から > ひるみ）。ひるみは浅く、すぐ戻る
         mk.lift = hk === 'trip' ? Math.sin(Math.PI * Math.min(1, this.pt / 0.28)) * 0.12 : 0;
         this.staffEuler.set(hk === 'block' ? 0.1 : 0.5, 0, hk === 'block' ? 1.5 : 0.3);
-        if (this.pt > dur) { this.ps = 'free'; mk.lift = 0; mk.stepBoost = 1; mk.stepLift = 1; }   // 徳「精進」：崩されても、すぐに構え直せる
+        if (this.pt > dur) { this.ps = 'free'; mk.lift = 0; mk.stepBoost = 1; mk.stepLift = 1; mk.spreadDrop = 1; }   // 徳「精進」：崩されても、すぐに構え直せる
         break;
       }
       case 'sit': mk.target = P_SIT; mk.hipDrop = 0.5; mk.rate = 4; this.staffEuler.set(0.2, 0, 0.2); break;
