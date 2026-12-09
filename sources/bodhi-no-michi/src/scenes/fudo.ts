@@ -40,10 +40,15 @@ export async function buildFudo(): Promise<FudoScene> {
     const a = -Math.PI / 2 + (i / 25 - 0.5) * Math.PI * 1.15;      // 奥（-z）を中心に左右へ
     if (Math.abs(a + Math.PI / 2) < 0.12) continue;                // 滝の落ち口は開ける
     const rad = FUDO_R + 10 + r() * 5, h = 18 + r() * 14 + (Math.abs(a + Math.PI / 2) < 0.6 ? 10 : 0), w = 5 + r() * 3;
-    const g = new THREE.CylinderGeometry(w * 0.55, w, h, 7, 6);
-    wobble(g, 1.2, 0.25);
+    const g = new THREE.CylinderGeometry(w * 0.55, w, h, 12, 14);
+    wobble(g, 1.6, 0.32);
+    // 岩の層（棚）：高さごとに少しずつ張り出しを変え、輪郭に段をつける
+    { const P = g.attributes.position as THREE.BufferAttribute, ph = r() * 6;
+      for (let k = 0; k < P.count; k++) { const y = P.getY(k) + h / 2, step = Math.floor(y / 2.8); const kx = 1 + 0.07 * Math.sin(step * 2.3 + ph) - (y % 2.8 < 0.35 ? 0.05 : 0); P.setX(k, P.getX(k) * kx); P.setZ(k, P.getZ(k) * kx); } }
     g.translate(Math.cos(a) * rad, h / 2 - 1, Math.sin(a) * rad);
-    colorize(g, (_x, y) => { const v = 0.5 - y * 0.004; return [v * 0.92, v * 0.96, v * 1.08, 0]; });
+    // 墨の濃淡：根もとは濡れて濃く、上へ淡く。層の上面にはうっすら苔の緑
+    colorize(g, (_x, y) => { const v = 0.36 + Math.min(0.2, Math.max(0, y) * 0.007), band = (Math.floor((y + 1) / 2.8) % 2) * 0.035, moss = ((y + 1) % 2.8) > 2.35 ? 0.06 : 0;
+      return [(v + band) * 0.9, (v + band) * 0.95 + moss, (v + band) * 1.08, 0]; });
     rock.push(g.toNonIndexed());
   }
   const rockG = mergeGeometries(rock, false)!; rockG.computeVertexNormals();
