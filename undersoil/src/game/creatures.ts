@@ -62,7 +62,7 @@ export async function buildCreatures(base: string, world: World, opts: { lod: 0 
   const cell = new THREE.MeshStandardNodeMaterial();
   { const g = saturate(mx_noise_float(positionLocal.mul(9.0)).mul(0.6).add(mx_worley_noise_float(positionLocal.mul(5.0)).mul(-0.5)).add(0.6));
     cell.colorNode = mix(vec3(0.10, 0.09, 0.07), vec3(0.24, 0.21, 0.15), g); cell.roughnessNode = float(0.85); }
-  const list: { root: THREE.Object3D; active: THREE.Object3D[]; cyst: THREE.Object3D[]; cvMesh: THREE.Object3D | null; cellIdx: number; home: THREE.Vector3; ph: number; a: number; axis: THREE.Vector3; s: number; rate: number; modeT: number; rollA: number }[] = [];
+  const list: { root: THREE.Object3D; active: THREE.Object3D[]; cyst: THREE.Object3D[]; cvMesh: THREE.Object3D | null; cellIdx: number; home: THREE.Vector3; ph: number; a: number; axis: THREE.Vector3; s: number; rate: number; v: number; exc: number; modeT: number; rollA: number }[] = [];
   for (let k = 0; k < opts.count; k++) {
     const root = gltf.scene.clone(true); const active: THREE.Object3D[] = [], cyst: THREE.Object3D[] = []; let cvMesh: THREE.Object3D | null = null;
     root.traverse((o) => {
@@ -83,7 +83,7 @@ export async function buildCreatures(base: string, world: World, opts: { lod: 0 
     const u = 0.42 + 0.16 * k + 0.03 * Math.sin(k * 7.1); const home = world.path.getPointAt(Math.min(0.92, u));
     home.x += Math.sin(k * 3.3) * 1.5; home.y += 0.6 + Math.cos(k * 2.1) * 1.2; home.z += Math.cos(k * 4.7) * 1.5;
     const tan = world.path.getTangentAt(Math.min(0.92, u));
-    list.push({ root, active, cyst, cvMesh, cellIdx: world.cellAt(home), home, ph: k * 2.4, a: 0, axis: tan, s: k * 2.4, rate: 1, modeT: 1 + k, rollA: 0 });
+    list.push({ root, active, cyst, cvMesh, cellIdx: world.cellAt(home), home, ph: k * 2.4, a: 0, axis: tan, s: k * 2.4, rate: 1, v: 1, exc: -1, modeT: 1 + k, rollA: 0 });
     group.add(root);
   }
   const p = new THREE.Vector3(), nxt = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), m = new THREE.Matrix4(), q = new THREE.Quaternion(), roll = new THREE.Quaternion(), fwd = new THREE.Vector3(0, 0, -1);
@@ -101,7 +101,9 @@ export async function buildCreatures(base: string, world: World, opts: { lod: 0 
     c.modeT -= dt;
     if (c.modeT <= 0) { const r = Math.random(); if (c.rate > 0.5) { c.rate = r < 0.35 ? -0.35 : 0.06; c.modeT = c.rate < 0 ? 0.7 + Math.random() * 0.5 : 0.8 + Math.random() * 1.2; } else { c.rate = 1; c.modeT = 2 + Math.random() * 3; } }
     // 経路の長さ約 20 単位を 1 周 2π として、毎秒 5 単位で進むよう、位相の進みを決める
-    const want = c.rate * 1.55; c.s += want * dt * 1.0; c.rollA += dt * (1.2 + 3.0 * Math.max(0, c.rate));
+    // 泳ぐ⇔止まる⇔後ろへの切り替えは約0.1秒かけて（繊毛の打ち方が変わる時間。低レイノルズ数なので惰性では進まない）
+    c.v += (c.rate - c.v) * (1 - Math.exp(-dt / 0.1));
+    const want = c.v * 1.55; c.s += want * dt * 1.0; c.rollA += dt * (1.2 + 3.0 * Math.max(0, c.v));
   };
   return {
     group,
@@ -114,10 +116,13 @@ export async function buildCreatures(base: string, world: World, opts: { lod: 0 
         const cellS = world.grid.cells[c.cellIdx]; const target = cellS.microbes > 0.45 && cellS.water > 0.4 ? 1 : 0;
         c.a += Math.sign(target - c.a) * Math.min(Math.abs(target - c.a), dt * 0.5);
         const act = c.a > 0.5; for (const o of c.active) o.visible = act && !o.name.endsWith(other); for (const o of c.cyst) o.visible = !act && !o.name.endsWith(other) && !o.name.startsWith('colpoda_cyst_granules');
-        if (!act) { c.root.position.copy(c.home); c.root.position.y -= 1.8; c.root.scale.setScalar(1); continue; }
-        step(c, dt); posAt(c, c.s, t, p); posAt(c, c.s + Math.sign(c.rate || 1) * 0.05 + 0.0001, t + 0.03, nxt); nxt.sub(p);
+        if (!act) { c.root.position.copy(c.home); c.root.position.y -= 1.8; c.root.scale.setScalar(1); c.exc = -1; continue; }
+        const born = c.exc < 0; if (born) { c.exc = 0; c.v = 0; c.rate = 1; c.modeT = 2; }
+        step(c, dt); posAt(c, c.s, t, p); posAt(c, c.s + Math.sign(c.v || 1) * 0.05 + 0.0001, t + 0.03, nxt); nxt.sub(p);
+        // 殻から出たあと約1.2秒は、殻の位置から泳ぐ道すじへ少しずつ移る（1コマで飛ばない）
+        if (c.exc < 1) { c.exc = Math.min(1, c.exc + dt / 1.2); const e = c.exc * c.exc * (3 - 2 * c.exc); const cy = c.home.clone(); cy.y -= 1.8; p.lerpVectors(cy, p, e); }
         const ud = c.root.userData as { head?: THREE.Quaternion }; ud.head ??= c.root.quaternion.clone();
-        if (nxt.lengthSq() > 1e-8) { nxt.normalize(); if (c.rate < 0) nxt.negate(); ud.head.slerp(new THREE.Quaternion().setFromUnitVectors(fwd, nxt), 1 - Math.exp(-dt * 4)); }   // 向きはなめらかに変える（後ろへ下がるときも頭は前のまま）
+        if (nxt.lengthSq() > 1e-8) { nxt.normalize(); if (c.v < 0) nxt.negate(); const tq = new THREE.Quaternion().setFromUnitVectors(fwd, nxt); ud.head.slerp(tq, 1 - Math.exp(-dt * 4)); }   // 向きはなめらかに変える（後ろへ下がるときも頭は前のまま）
         roll.setFromAxisAngle(fwd, c.rollA); q.copy(ud.head).multiply(roll);   // 体の長い軸のまわりに回りながら進む（止まると回りもゆっくり）
         if (presentCam) { let near = list[0], nd = 1e9; for (const o of list) { if (o.a < 0.6) continue; const dd = o.root.position.distanceToSquared(presentCam.position); if (dd < nd) { nd = dd; near = o; } }
           if (near === c) { // 体の平たい面（モデルの Y 軸）をカメラへ。長い軸（−Z）は画面の横向きに

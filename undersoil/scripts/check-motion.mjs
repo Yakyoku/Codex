@@ -31,7 +31,12 @@ const res = await page.evaluate(() => {
   const order = groups.map((g) => { const d = g.c.clone().sub(T.position); return { idx: g.idx, along: d.dot(head0), side: Math.sign(d.x * head0.z - d.z * head0.x) }; });
   const tp = [], feet = groups.map(() => []);
   for (let i = 0; i < 300; i++) { step(); T.updateMatrixWorld(true); tp.push(T.position.toArray()); groups.forEach((g, k) => feet[k].push(footAt(g.idx).toArray())); recCol(); }
-  return { len, order, tp, feet, colRec, wake: G.tardigrade.active() };
+  // 殻から出る場面：いったん乾かして殻にこもらせ、もう一度ぬらして、出る前後を記録する
+  G.setWetAll(0); for (let i = 0; i < 60; i++) step();
+  const exc = cols.map(() => ({ p: [], q: [], vis: [] }));
+  for (const c of G.world.grid.cells) { c.water = 1; c.microbes = 1; c.carbon = 1; }
+  for (let i = 0; i < 600; i++) { step(); cols.forEach((r, k) => { exc[k].p.push(r.position.toArray()); exc[k].q.push(r.quaternion.toArray()); let v = false; r.traverse((o) => { if (o.isMesh && o.visible && !/cyst/.test(o.name)) v = true; }); exc[k].vis.push(v); }); }
+  return { len, order, tp, feet, colRec, exc, wake: G.tardigrade.active() };
 });
 const hyp = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const U = 10;
@@ -48,12 +53,17 @@ const out = { at: new Date().toISOString() };
 }
 { out.colpoda = res.colRec.map((c) => {
     const n = c.p.length; let vmax = 0, vs = [], jumps = 0, popTurns = 0, maxTurn = 0, scaleJumps = 0;
-    for (let i = 1; i < n; i++) { const d = Math.hypot(c.p[i][0] - c.p[i - 1][0], c.p[i][1] - c.p[i - 1][1], c.p[i][2] - c.p[i - 1][2]) * 60; vs.push(d); vmax = Math.max(vmax, d);
+    // 1回目（240コマ）と2回目の記録のあいだは時間が飛んでいるので、つなぎ目の1コマは数えない
+    for (let i = 1; i < n; i++) { if (i === 240) continue; const d = Math.hypot(c.p[i][0] - c.p[i - 1][0], c.p[i][1] - c.p[i - 1][1], c.p[i][2] - c.p[i - 1][2]) * 60; vs.push(d); vmax = Math.max(vmax, d);
       const q0 = c.q[i - 1], q1 = c.q[i]; const dot = Math.abs(q0[0] * q1[0] + q0[1] * q1[1] + q0[2] * q1[2] + q0[3] * q1[3]); const ang = 2 * Math.acos(Math.min(1, dot)) * 180 / Math.PI; maxTurn = Math.max(maxTurn, ang); if (ang > 30) popTurns++;
       if (Math.abs(c.s[i] - c.s[i - 1]) > 0.05) scaleJumps++; }
-    for (let i = 1; i < vs.length; i++) if (Math.abs(vs[i] - vs[i - 1]) > 0.5 * Math.max(vs[i], vs[i - 1], 1e-6) && Math.max(vs[i], vs[i - 1]) > 1) jumps++;
+    for (let i = 1; i < vs.length; i++) if (i !== 239 && Math.abs(vs[i] - vs[i - 1]) > 0.5 * Math.max(vs[i], vs[i - 1], 1e-6) && Math.max(vs[i], vs[i - 1]) > 1) jumps++;
     vs.sort((a, b) => a - b); return { speedMedian_um_s: +(vs[Math.floor(vs.length / 2)] * U).toFixed(1), speedMax_um_s: +(vmax * U).toFixed(1), maxTurn_deg_per_frame: +maxTurn.toFixed(1), popTurns, speedJumps: jumps, scaleJumps, frames: n };
   }); }
+out.excyst = res.exc.map((c) => { let born = c.vis.indexOf(true), vmax = 0, tmax = 0; const enc = c.vis[0] === false;
+  for (let i = Math.max(1, born - 5); i < Math.min(c.p.length, born + 120); i++) { const d = Math.hypot(c.p[i][0] - c.p[i - 1][0], c.p[i][1] - c.p[i - 1][1], c.p[i][2] - c.p[i - 1][2]) * 60; vmax = Math.max(vmax, d);
+    const q0 = c.q[i - 1], q1 = c.q[i]; const dot = Math.abs(q0[0] * q1[0] + q0[1] * q1[1] + q0[2] * q1[2] + q0[3] * q1[3]); tmax = Math.max(tmax, 2 * Math.acos(Math.min(1, dot)) * 180 / Math.PI); }
+  return { encystedFirst: enc, bornFrame: born, speedMaxAroundBirth_um_s: +(vmax * U).toFixed(1), turnMaxAroundBirth_deg_per_frame: +tmax.toFixed(1) }; });
 out.errors = logs.errors.slice(0, 3);
 console.log(JSON.stringify(out, null, 1));
 writeFileSync(new URL('../Docs/motion-report.json', import.meta.url), JSON.stringify(out, null, 1) + '\n');
