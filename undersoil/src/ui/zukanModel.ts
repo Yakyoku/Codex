@@ -277,15 +277,16 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       const inCell = (v: THREE.Vector3) => v.x > end.x + 0.05 && v.x < end.x + 2.45 && Math.abs(v.y - end.y - 0.1) < 0.78 && Math.abs(v.z - end.z) < 0.66;
       const arb = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => { let e = o.clone().addScaledVector(d, len); if (!inCell(e)) { d = d.clone().lerp(new THREE.Vector3(end.x + 1.3, end.y + 0.1, end.z).sub(o).normalize(), 0.75).normalize(); len *= 0.7; e = o.clone().addScaledVector(d, len); if (!inCell(e)) { len *= 0.5; e = o.clone().addScaledVector(d, len); if (!inCell(e)) return; } }
         { const am = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(o, e), 2, rad, 6), arbM); am.renderOrder = 7; g.add(am); }
-        if (depth < 6) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.45 + r() * 0.3)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (r() - 0.5) * 1.4).normalize(); arb(e, nd, len * 0.8, rad * 0.74, depth + 1); } };
+        if (depth < 6) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.45 + r() * 0.3)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (r() - 0.5) * 1.4).normalize(); arb(e, nd, len * 0.8, rad * 0.78, depth + 1); } };
       // 18回目の採点：樹枝状体が小さく細胞を満たしていないと言われた。本物は 1 つの細胞の大部分を埋める密な房になる。枝分かれを 1 段ふやし（先は 128 本）、奥行きの向きにも広げて、細胞の 7〜8 割を埋める
-      arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 1.0, 0.1, 0);
+      // 32〜34回目の採点（3人）：樹枝状体が細い骨組みに見え、細胞を満たしていないと言われた。枝の太さの縮み方をゆるめ（0.74 → 0.78）、根元を太くして、ふさふさした房に見せる
+      arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 1.0, 0.13, 0);
       // 32回目の採点（3人）：樹枝状体が 1 つだけで小さいと言われた。本物では、細胞のすき間を走る菌糸から、となりの皮層の細胞にも次々に入って樹枝状体をつくる。すき間の菌糸から、内側の列のまん中の細胞へ、2 つ目の樹枝状体を出す（できて間もない、ひとまわり小さい房）
       { const gx2 = end.x + 2.625, cy2 = end.y + 0.1 - 0.28, ra = makeRngZ(66), in2 = (v: THREE.Vector3) => v.x > gx2 + 0.05 && v.x < gx2 + 2.5 && Math.abs(v.y - cy2) < 0.82 && Math.abs(v.z - end.z) < 0.66;
         const arb2 = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => { let e = o.clone().addScaledVector(d, len); if (!in2(e)) { d = d.clone().lerp(new THREE.Vector3(gx2 + 1.25, cy2, end.z).sub(o).normalize(), 0.75).normalize(); len *= 0.7; e = o.clone().addScaledVector(d, len); if (!in2(e)) { len *= 0.5; e = o.clone().addScaledVector(d, len); if (!in2(e)) return; } }
           { const am = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(o, e), 2, rad, 6), arbM); am.renderOrder = 7; g.add(am); }
-          if (depth < 5) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.45 + ra() * 0.3)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (ra() - 0.5) * 1.4).normalize(); arb2(e, nd, len * 0.8, rad * 0.74, depth + 1); } };
-        arb2(new THREE.Vector3(gx2, cy2, end.z), new THREE.Vector3(1, 0, 0), 0.85, 0.085, 0); } }
+          if (depth < 5) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.45 + ra() * 0.3)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (ra() - 0.5) * 1.4).normalize(); arb2(e, nd, len * 0.8, rad * 0.78, depth + 1); } };
+        arb2(new THREE.Vector3(gx2, cy2, end.z), new THREE.Vector3(1, 0, 0), 0.85, 0.11, 0); } }
     g.position.x = -2.2;
     // 27回目の採点（3人）：図鑑の縦長の枠に、横に長い場面が小さく映り、主役の樹枝状体が見えないと言われた。場面を縦に立て、上に胞子、下に根の細胞が来るようにして、枠いっぱいに大きく映す（胞子は土の中で根の上側にあり、菌糸が根へ伸びていく向き）
     g.rotation.z = -Math.PI / 2;
