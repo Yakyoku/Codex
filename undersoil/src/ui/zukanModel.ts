@@ -191,6 +191,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const P = new Float32Array(pa.count * 3); for (let i = 0; i < pa.count; i++) { P[i * 3] = pa.getX(i); P[i * 3 + 1] = pa.getY(i); P[i * 3 + 2] = pa.getZ(i); }
         for (let it = 0; it < 3; it++) { const Q = new Float32Array(P); for (let i = 0; i < pa.count; i++) { if (rep[i] !== i || nb[i].size === 0) continue; let x = 0, y = 0, z = 0; for (const j of nb[i]) { x += P[j * 3]; y += P[j * 3 + 1]; z += P[j * 3 + 2]; } const k = nb[i].size; Q[i * 3] = P[i * 3] * 0.5 + (x / k) * 0.5; Q[i * 3 + 1] = P[i * 3 + 1] * 0.5 + (y / k) * 0.5; Q[i * 3 + 2] = P[i * 3 + 2] * 0.5 + (z / k) * 0.5; } P.set(Q); }
         // 39〜41回目の採点（3人）：4 対の脚がどれも真下を向き、いちばん後ろ（第 4 脚）が体の後ろ端から後ろ向きに出ていないと言われた。本物の第 4 脚は体の後端につき、後ろへ向く。体の後ろ 2 割の下半分の頂点を、下ほど・後ろほど強く、後ろへずらす
+        // 44回目の採点（3人）：まだ第 4 脚が真下を向いて見えると言われた。後ろへのずらしを強めると（1.5 倍・2 倍）、腹の下に板のような形が出て体がくずれたので、強めずに残した
         { let mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < pa.count; i++) for (let c = 0; c < 3; c++) { mn[c] = Math.min(mn[c], P[i * 3 + c]); mx[c] = Math.max(mx[c], P[i * 3 + c]); }
           const ax = mx[2] - mn[2] > mx[0] - mn[0] ? 2 : 0, len = mx[ax] - mn[ax], h = mx[1] - mn[1], r0 = mx[ax] - len * 0.22;
           for (let i = 0; i < pa.count; i++) { const a = P[i * 3 + ax], y = P[i * 3 + 1]; if (a < r0 || y > mn[1] + h * 0.5) continue; const wa = (a - r0) / (len * 0.22), wy = 1 - (y - mn[1]) / (h * 0.5); P[i * 3 + ax] += len * 0.11 * wa * wa * wy; } }
@@ -341,7 +342,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           { const am = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(o, e), 2, rad, 6), arbM); am.renderOrder = 7; g.add(am); }
           if (depth < 5) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.45 + ra() * 0.3)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (ra() - 0.5) * 1.4).normalize(); arb2(e, nd, len * 0.8, rad * 0.78, depth + 1); } };
         // 41回目の採点（3人）：1つ目の樹枝状体の幹と2つ目の幹が一直線に並び、1本の菌糸が細胞を「串刺し」にしているように見えると言われた。2つ目は、細胞のすき間を走る菌糸の途中（横にずれた所）から、ななめに細胞へ入るようにする
-        arb2(new THREE.Vector3(gx2, cy2 + 0.55, end.z), new THREE.Vector3(1, -0.5, 0).normalize(), 0.85, 0.11, 0); } }
+        // 44回目の採点（3人）：まだ菌糸が細胞の壁をまっすぐ突き抜けて見えると言われた。2つ目の入口を 1 つ目の幹の延長から大きく横へ離し、反対側からななめに入れる
+        arb2(new THREE.Vector3(gx2, cy2 - 0.55, end.z), new THREE.Vector3(1, 0.5, 0).normalize(), 0.85, 0.11, 0); } }
     g.position.x = -2.2;
     // 27回目の採点（3人）：図鑑の縦長の枠に、横に長い場面が小さく映り、主役の樹枝状体が見えないと言われた。場面を縦に立て、上に胞子、下に根の細胞が来るようにして、枠いっぱいに大きく映す（胞子は土の中で根の上側にあり、菌糸が根へ伸びていく向き）
     g.rotation.z = -Math.PI / 2;
