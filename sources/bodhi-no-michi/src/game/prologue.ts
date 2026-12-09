@@ -360,15 +360,25 @@ export class Prologue {
           mk.target = { ...MONK_IDLE, chest: [0.05 - 0.22 * c, 0, 0], spine: [-0.08 * c, 0, 0], armL: [0.05 - (0.9 + 0.3 * tq) * c, -0.8 + 0.5 * c, -1.05 + 0.55 * c], foreL: [0, -1.75 + (0.9 - 0.5 * tq) * c, 0], handL: [0, 0, 0.55 - 0.3 * c] }; }
         // 待つあいだの手の仕草：ばらついた間隔で、錫杖を持ち直す（少し持ち上げて突き直す）／衣の襟を整える
         let gestStaff = 0;
+        // 長く立っている（25秒を過ぎる）と、仕草が変わる：静かに片手で合掌する、空を見上げる（戦いの間はしない）
         if (speed < 0.3 && this.landT > 1) {
-          this.gestIn -= dt;
-          if (this.gestIn <= 0 && this.gestT < 0) { this.gestT = 0; this.gestKind = this.gestKind === 'staff' ? 'robe' : 'staff'; this.gestIn = 4 + Math.random() * 7; }
-        } else { this.gestT = -1; this.gestIn = Math.max(this.gestIn, 2); }
+          this.gestIn -= dt; this.stillT += dt;
+          if (this.gestIn <= 0 && this.gestT < 0) {
+            this.gestT = 0;
+            this.gestKind = this.stillT > 25 && this.mode !== 'trial' ? (['gassho', 'staff', 'sky', 'robe'] as const)[this.gestN++ % 4] : this.gestKind === 'staff' ? 'robe' : 'staff';
+            this.gestIn = 4 + Math.random() * 7;
+          }
+        } else { this.gestT = -1; this.gestIn = Math.max(this.gestIn, 2); this.stillT = 0; this.gestN = 0; }
         if (this.gestT >= 0) {
           this.gestT += dt;
-          const D = this.gestKind === 'staff' ? 1.3 : 1.6, u = this.gestT / D, env = sm(u / 0.3) * (1 - sm((u - 0.7) / 0.3));
+          const D = this.gestKind === 'staff' ? 1.3 : this.gestKind === 'gassho' ? 4.2 : this.gestKind === 'sky' ? 3.4 : 1.6, u = this.gestT / D, env = sm(u / 0.3) * (1 - sm((u - 0.7) / 0.3));
           if (u >= 1) this.gestT = -1;
-          if (this.gestKind === 'staff') { mk.target = { ...MONK_IDLE, foreR: [0, 1.25 + 0.4 * env, 0], handR: [0, 0, 0.25 * env], chest: [0.05, -0.06 * env, 0] }; gestStaff = env; }
+          if (this.gestKind === 'gassho') {   // 片手合掌：左手を胸の前へ立て、頭を少し垂れて目を閉じる
+            const tg: Pose = {}; for (const k of new Set([...Object.keys(MONK_IDLE), ...Object.keys(P_PRAY)]) as Set<keyof Pose>) { const a = MONK_IDLE[k] ?? [0, 0, 0], b = P_PRAY[k] ?? [0, 0, 0]; tg[k] = [a[0] + (b[0] - a[0]) * env, a[1] + (b[1] - a[1]) * env, a[2] + (b[2] - a[2]) * env]; }
+            mk.target = tg; mk.hand = [env, 0, 0]; mk.eyesShut = env > 0.6;
+          } else if (this.gestKind === 'sky') {   // 空を見上げる：首だけでなく胸も少し反らせ、ゆっくり左右を見る
+            mk.target = { ...MONK_IDLE, head: [0.08 - 0.5 * env, 0.25 * Math.sin(this.gestT * 1.3) * env, 0], chest: [0.05 - 0.12 * env, 0, 0], spine: [-0.05 * env, 0, 0] };
+          } else if (this.gestKind === 'staff') { mk.target = { ...MONK_IDLE, foreR: [0, 1.25 + 0.4 * env, 0], handR: [0, 0, 0.25 * env], chest: [0.05, -0.06 * env, 0] }; gestStaff = env; }
           else mk.target = { ...MONK_IDLE, armL: [0.05 - 0.35 * env, -0.8 - 0.1 * env, -1.05 + 0.1 * env], foreL: [0, -1.75 - 0.35 * env, 0], handL: [0.3 * env, 0, 0.55 + 0.35 * env], head: [0.08 + 0.12 * env, 0.1 * env, 0] };   // 衣を整えるときは手元へ目を落とす
         }
         // 躱しの着地：ひざで受けて、0.22 秒でなめらかに立ち上がる
@@ -483,7 +493,7 @@ export class Prologue {
   }
   protected lungeV = 0;
   protected contact = 0; protected touchD: Deity | null = null;
-  protected gestIn = 3; protected gestT = -1; protected gestKind: 'staff' | 'robe' = 'robe';
+  protected gestIn = 3; protected gestT = -1; protected gestKind: 'staff' | 'robe' | 'gassho' | 'sky' = 'robe'; protected stillT = 0; protected gestN = 0;
   protected smileT = -9; protected landT = 9; protected braceT = 9; protected runSp = 0; protected hurtKind: 'flinch' | 'heavy' | 'side' | 'trip' | 'block' = 'flinch';
   protected dodgeCam = 0; protected lookIdle = 9; protected trunkXZ: number[] | null = null;
   protected ray = new THREE.Raycaster(); protected occluders: THREE.Object3D[] | null = null; protected occN = 0; protected occDist = 1e9;
