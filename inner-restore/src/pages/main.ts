@@ -687,7 +687,7 @@ async function main() {
     // 流れ（粘液の川など）に押される速さは、歩く速さの5割までにする。治るほど速くなる粘液の川（最大 毎秒5µm）では、歩き（3.1）・走り（4.2）でも上流へ戻れなくなっていた
     // 動き㉗（2026-12-09）：光の波に押されたとき、上半身はのけぞるのに足はその場のままで、腰が両足の間から外れていた。
     //   押された向きへ 0.5 秒で 0.45µm（約38cm）よろけ、潜行士は押された向きへ一歩踏み出して体を支える（下の diver.update に速さとして渡す）
-    let stagV = 0; if (stagT < 0.5 && !swimming) { stagT += dt; const u = Math.min(1, stagT / 0.5); stagV = 0.45 * (Math.PI / 2) * Math.sin(Math.PI * u) / 0.5; pos.x += stagD.x * stagV * dt; pos.z += stagD.z * stagV * dt; }
+    let stagV = 0; if (stagT < 0.5 && !swimming) { stagT += dt; const u = Math.min(1, stagT / 0.5); stagV = 0.45 * stagK * (Math.PI / 2) * Math.sin(Math.PI * u) / 0.5; pos.x += stagD.x * stagV * dt; pos.z += stagD.z * stagV * dt; }
     if (stage.drift && !swimming) { const dv = stage.drift(pos); const m = dv.length(), cap = P.walkSpeed * 0.5; if (m > cap) dv.multiplyScalar(cap / m); pos.addScaledVector(dv, dt); }
     stage.setDiver?.(pos);
     stage.collide?.(pos, 0.45);
@@ -753,7 +753,11 @@ async function main() {
       if (rg && rg.on.value > 0.25 && !finished && started && ringCool <= 0) {
         const gap = Math.hypot(pos.x - rg.c.x, pos.z - rg.c.z) - rg.r.value, air = pos.y - stage.floorHeight(pos.x, pos.z);
         if (Math.abs(gap) < 2) { ringCool = 1.5;
-          if (air < 1.2) { stunT = 0.8; shake = Math.max(shake, 1.1); diver.hit(pos.x - rg.c.x, pos.z - rg.c.z, 1); stagT = 0; stagD.set(pos.x - rg.c.x, 0, pos.z - rg.c.z).normalize(); rumble(0.8 * F.rumble, 0.4 * F.rumble, 300); buzz(40); ringHit++; }
+          if (air < 1.2) {
+            // 動き⑮（2026-12-09）：波の強さで、ひるむ大きさ・よろける距離・ゆれを変える。波は広がるほど弱まり（区域の on の値）、
+            //   残りの閉塞点が多いほど強い（区域の波が床を弱らせる量と同じ考え方）
+            const left = stage.plugs.filter((q) => !q.cleared).length, hk = Math.max(0.35, Math.min(1, rg.on.value * 1.25) * (0.55 + 0.45 * Math.min(1, left / 3)));
+            stunT = 0.8; shake = Math.max(shake, 0.5 + 0.6 * hk); diver.hit(pos.x - rg.c.x, pos.z - rg.c.z, hk); stagT = 0; stagK = hk; stagD.set(pos.x - rg.c.x, 0, pos.z - rg.c.z).normalize(); rumble(0.8 * F.rumble * hk, 0.4 * F.rumble * hk, 300); buzz(40); ringHit++; }
           else { ringDodge++; audio.hit(); if (ringDodge === 1) toast('よけた！ 波は床の上を走ります'); } } } }
     let firing = false;
     if (input.fire && !finished && stunT <= 0) {
@@ -874,7 +878,7 @@ async function main() {
   let recT0 = 0, recFire = 0, recSick = 0;
   let stillT = 0, hudQuiet = false; let goalKey = '';
   const weakKey = weak.mode === 'move' ? 'ir.weak' : `ir.weak.${weak.mode}`; let weakTold = store.get(weakKey) === '1';   // 弱いところの知らせは、初めての1回だけ
-  let stagT = 9; const stagD = new THREE.Vector3(); let ringCool = 0, stunT = 0, ringHit = 0, ringDodge = 0, ringTold = store.get('ir.ring') === '1';   // 光の波（よける遊び）
+  let stagT = 9, stagK = 1; const stagD = new THREE.Vector3(); let ringCool = 0, stunT = 0, ringHit = 0, ringDodge = 0, ringTold = store.get('ir.ring') === '1';   // 光の波（よける遊び）
   function showRecord(): void {
     const sec = Math.max(1, Math.round(t - recT0)), parMin = Math.ceil((60 + 50 * stage.plugs.length) / 60), prec = recFire > 0.5 ? Math.round((recSick / recFire) * 100) : 100;
     const stars = 1 + (sec <= parMin * 60 ? 1 : 0) + (prec >= 70 ? 1 : 0);
@@ -1054,7 +1058,7 @@ async function main() {
   // 読み上げの台本（AI の声を前もって録る道具が使う）
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }
   if (Q.has('tune')) tunePanel(tuning as unknown as Record<string, unknown>);
-  W.__residentAsk = residentAsk; W.__stagger = (dx: number, dz: number) => { stagT = 0; stagD.set(dx, 0, dz).normalize(); diver.hit(dx, dz, 1); }; W.__ring = () => ({ hit: ringHit, dodge: ringDodge, stun: stunT }); W.__renderer = renderer; W.__weak = weak; W.__healfx = healfx; W.__resident = resident; W.__parade = parade; W.__camera = camera; W.__sizeInfo = sizeInfo; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number, fdt = 1 / 30) => { for (let i = 0; i < n; i++) step(fdt); }; W.__tick = (n: number, fdt = 1 / 60) => { for (let i = 0; i < n; i++) tick(fdt); }; W.__hitStop = () => hitStop;
+  W.__residentAsk = residentAsk; W.__stagger = (dx: number, dz: number, k = 1) => { stagT = 0; stagK = k; stagD.set(dx, 0, dz).normalize(); diver.hit(dx, dz, k); }; W.__ring = () => ({ hit: ringHit, dodge: ringDodge, stun: stunT }); W.__renderer = renderer; W.__weak = weak; W.__healfx = healfx; W.__resident = resident; W.__parade = parade; W.__camera = camera; W.__sizeInfo = sizeInfo; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number, fdt = 1 / 30) => { for (let i = 0; i < n; i++) step(fdt); }; W.__tick = (n: number, fdt = 1 / 60) => { for (let i = 0; i < n; i++) tick(fdt); }; W.__hitStop = () => hitStop;
   // WebGPU で不具合が出て WebGL 2 に切り替えたときは、一度だけ知らせる（設定の「描画方式」で戻せる）
   try { if (sessionStorage.getItem('ir.fellback') === '1' && !sessionStorage.getItem('ir.fellbackShown')) { sessionStorage.setItem('ir.fellbackShown', '1'); setTimeout(() => toast('表示の不具合を避けるため、描画方式を WebGL 2 に切り替えました（設定で戻せます）'), 1500); } } catch { /* 保存領域が使えない */ }
   // WebGPU の見張り：WebGPU 関係のエラー（Instance dropped など）が続く、または画面が真っ黒のままでエラーも出ている → 確かめ済みの WebGL 2 に切り替えて読み込み直す（1回だけ）
