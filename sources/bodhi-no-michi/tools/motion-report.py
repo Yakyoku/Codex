@@ -43,5 +43,9 @@ hy = [x['head'][1] for x in I]; hx = [x['hips'][0] for x in I]
 R['idle'] = dict(headRangeCm=round((max(hy)-min(hy))*100, 2), hipsSwayCm=round((max(hx)-min(hx))*100, 2))
 D = d['dodge']; lift = [x['lift'] for x in D]
 R['dodge'] = dict(maxLift=round(max(lift), 2), anticipationFrames=next(i for i, x in enumerate(lift) if x > 0.001) - 10)
+hr = [x['hips'][1] - x['pos'][1] - x['lift'] for x in D]; base = hr[5]
+up = next(i for i, x in enumerate(lift) if x > 0.001); down = next(i for i in range(up, len(lift)) if lift[i] <= 0.001)
+R['dodge'].update(preDipCm=round((base - min(hr[10:up + 1])) * 100, 1), landDipCm=round((base - min(hr[down - 3:down + 20])) * 100, 1),
+  landRecoverFrames=next((i - down for i in range(down, len(hr)) if base - hr[i] < 0.01), None), airFrames=down - up)
 R['heights'] = d['heights']
 print(json.dumps(R, ensure_ascii=False, indent=1))

@@ -10,7 +10,7 @@
   "stopTo10": 0.32,
   "armVsOppFoot": 0.98,
   "armVsSameFoot": -0.96,
-  "headBobCm": 3.2
+  "headBobCm": 3.0
  },
  "run": {
   "speed": 4.4,
@@ -21,9 +21,9 @@
   "slideMeanCm": 0.122,
   "accel90": 0.42,
   "stopTo10": 0.32,
-  "armVsOppFoot": 0.9,
+  "armVsOppFoot": 0.89,
   "armVsSameFoot": -0.97,
-  "headBobCm": 4.8
+  "headBobCm": 4.7
  },
  "turn": {
   "maxDegPerFrame": 13.8,
@@ -34,11 +34,15 @@
   "hipsSwayCm": 0.0
  },
  "dodge": {
-  "maxLift": 0.2,
-  "anticipationFrames": 1
+  "maxLift": 0.22,
+  "anticipationFrames": 4,
+  "preDipCm": 10.4,
+  "landDipCm": 22.5,
+  "landRecoverFrames": 29,
+  "airFrames": 20
  },
  "heights": {
-  "monkHead": 1.2808800014799282,
+  "monkHead": 1.5000457768842999,
   "monkScale": 1,
   "stride": 0.5,
   "stepTime": 0.24

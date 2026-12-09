@@ -343,7 +343,9 @@ export class Prologue {
         speed = wl > 0.12 ? 4.4 * Math.min(1, wl) : 0;
         if (speed > 0) face(Math.atan2(wx, wz), 10); else if (tgt && this.mode === 'trial') face(Math.atan2(tgt.h.pos.x - mk.pos.x, tgt.h.pos.z - mk.pos.z), 3);
         this.runPh += dt * speed * 2.3;
-        mk.target = speed > 0.3 ? P_RUN(mk.gait + ARM_PH) : MONK_IDLE;   // 腕振りは足の踏み出しに合わせる（右足と左手が同じ向き） mk.hipDrop = 0; mk.rate = 12;
+        mk.target = speed > 0.3 ? P_RUN(mk.gait + ARM_PH) : MONK_IDLE;   // 腕振りは足の踏み出しに合わせる（右足と左手が同じ向き）
+        // 躱しの着地：ひざで受けて、0.22 秒でなめらかに立ち上がる
+        this.landT += dt; mk.hipDrop = 0.2 * (1 - sm(this.landT / 0.22)); mk.rate = 12;
         this.staffEuler.set(speed > 0.3 ? 0.25 : 0.06, 0, 0);
         // 静かに立てば、心はゆっくり澄む
         this.mind = Math.min(1, this.mind + dt * (speed > 0 ? 0.02 : 0.045));
@@ -379,8 +381,12 @@ export class Prologue {
       }
       case 'dodge': {
         const k = 1 - sm(this.pt / 0.42); speed = 9 * k; wx = this.dodgeDir.x; wz = this.dodgeDir.z;
-        mk.lift = Math.sin(Math.PI * Math.min(1, this.pt / 0.4)) * 0.2;
-        mk.target = { chest: [0.45, 0, 0], spine: [0.25, 0, 0], armL: [0.6, 0, -1.2], armR: [0.6, 0.2, 1.1], foreR: [0, 1.0, 0] }; mk.hipDrop = 0.22; mk.rate = 20;
+        // 予備動作：最初の 0.06 秒は沈んで踏み切り、そこから山なりに跳ぶ（受けの判定の時間は変えない）
+        const air = Math.max(0, Math.min(1, (this.pt - 0.06) / 0.34));
+        mk.lift = Math.sin(Math.PI * air) * 0.22;
+        mk.target = { chest: [0.45, 0, 0], spine: [0.25, 0, 0], armL: [0.6, 0, -1.2], armR: [0.6, 0.2, 1.1], foreR: [0, 1.0, 0] }; mk.rate = 20;
+        mk.hipDrop = this.pt < 0.06 ? 0.24 * sm(this.pt / 0.05) : this.pt < 0.4 ? 0.24 - 0.1 * Math.sin(Math.PI * air) : 0.2;   // 踏み切りで沈み、宙で脚を伸ばし、着地で沈む
+        this.landT = 0;
         this.staffEuler.set(0.9, 0, 0);
         // 着地：衣は跳んだ向きへ流れ、ふわりと沈む
         if (this.pt >= 0.4 && this.pt - dt < 0.4) mk.kick(this.dodgeDir.x * 2.4, -2.2, this.dodgeDir.z * 2.4);
@@ -411,6 +417,7 @@ export class Prologue {
     mk.pos.x = nx; mk.pos.z = nz;
   }
   protected lungeV = 0;
+  protected landT = 9;
   protected dodgeCam = 0; protected trunkXZ: number[] | null = null;
   protected ray = new THREE.Raycaster(); protected occluders: THREE.Object3D[] | null = null; protected occN = 0; protected occDist = 1e9;
   protected dodgeDir = new THREE.Vector3(); protected botDir: THREE.Vector3 | null = null;
