@@ -1328,3 +1328,39 @@ button.bd-tnode { font: inherit; background: none; border: 0; cursor: pointer; t
 @keyframes bd-mini-carry { 0%, 34% { transform: translateX(0); } 60%, 88% { transform: translateX(96px); } 100% { transform: translateX(0); } }
 .bd-mini-glow, .bd-mini-monk { transform-box: fill-box; transform-origin: center; }
 @media (prefers-reduced-motion: reduce) { .bd-mini * { animation-duration: 8s !important; } }
+
+.bd-mini-track { fill: rgba(var(--ink-rgb), 0.08); stroke: rgba(var(--ink-rgb), 0.3); }
+.bd-mini-anger { fill: var(--shu); transform-box: fill-box; transform-origin: left center; animation: bd-mini-anger 4s ease-in-out infinite; }
+.bd-mini-label { font-size: 15px; fill: var(--shu); }
+.bd-mini-key { text-anchor: middle; font-size: 18px; font-weight: 600; fill: rgba(var(--ink-rgb), 0.3); }
+.bd-mini-key.m1a { animation: bd-mini-on1 4s linear infinite; }
+.bd-mini-key.m1b, .bd-mini-key.m4k { animation: bd-mini-on2 4s linear infinite; }
+.bd-mini-small { text-anchor: middle; font-size: 14px; fill: rgba(var(--ink-rgb), 0.55); }
+.bd-mini-bell { fill: rgba(var(--ink-rgb), 0.08); stroke: rgba(var(--ink-rgb), 0.45); stroke-width: 2; }
+.bd-mini-bell.b0 { animation: bd-mini-b0 4s linear infinite; } .bd-mini-bell.b1 { animation: bd-mini-b1 4s linear infinite; }
+.bd-mini-bell.b2 { animation: bd-mini-b2 4s linear infinite; } .bd-mini-bell.b3 { animation: bd-mini-b3 4s linear infinite; }
+.bd-mini-word.m2w { animation: bd-mini-m2w 4s linear infinite; }
+.bd-mini-stand { fill: rgba(var(--ink-rgb), 0.5); }
+.bd-mini-flame { fill: rgba(222, 150, 70, 0.85); transform-box: fill-box; transform-origin: center bottom; animation: bd-mini-flame 4s ease-in-out infinite; }
+.bd-mini-word.m3w { animation: bd-mini-on1w 4s linear infinite; }
+.bd-mini-ghost.m3g { fill: rgba(var(--ink-rgb), 0.6); font-size: 20px; animation: bd-mini-on2w 4s linear infinite; }
+.bd-mini-petal { fill: rgba(232, 160, 170, 0.9); stroke: rgba(181, 67, 46, 0.4); }
+.bd-mini-petal.p0 { animation: bd-mini-p0 4s ease-in-out infinite; } .bd-mini-petal.p1 { animation: bd-mini-p1 4s ease-in-out infinite; } .bd-mini-petal.p2 { animation: bd-mini-p2 4s ease-in-out infinite; }
+.bd-mini-lantern { fill: rgba(var(--ink-rgb), 0.1); stroke: rgba(var(--ink-rgb), 0.5); stroke-width: 2; }
+.bd-mini-lfire { fill: rgba(232, 170, 70, 0.95); animation: bd-mini-lfire 4s linear infinite; }
+@keyframes bd-mini-anger { 0% { transform: scaleX(0.08); } 34% { transform: scaleX(0.9); } 46% { transform: scaleX(0.9); } 60%, 92% { transform: scaleX(0.12); } 100% { transform: scaleX(0.08); } }
+@keyframes bd-mini-on1 { 0%, 34% { fill: var(--shu); } 38%, 100% { fill: rgba(var(--ink-rgb), 0.3); } }
+@keyframes bd-mini-on2 { 0%, 40% { fill: rgba(var(--ink-rgb), 0.3); } 44%, 58% { fill: var(--shu); } 62%, 100% { fill: rgba(var(--ink-rgb), 0.3); } }
+@keyframes bd-mini-b0 { 0%, 8% { fill: rgba(var(--ink-rgb), 0.08); } 10%, 20% { fill: rgba(var(--ink-rgb), 0.55); } 24%, 100% { fill: rgba(var(--ink-rgb), 0.08); } }
+@keyframes bd-mini-b1 { 0%, 22% { fill: rgba(var(--ink-rgb), 0.08); } 24%, 34% { fill: rgba(var(--ink-rgb), 0.55); } 38%, 100% { fill: rgba(var(--ink-rgb), 0.08); } }
+@keyframes bd-mini-b2 { 0%, 38% { fill: rgba(var(--ink-rgb), 0.08); } 40%, 50% { fill: rgba(var(--ink-rgb), 0.55); } 54%, 100% { fill: rgba(var(--ink-rgb), 0.08); } }
+@keyframes bd-mini-b3 { 0%, 58% { fill: rgba(var(--ink-rgb), 0.08); stroke: rgba(var(--ink-rgb), 0.45); } 60%, 80% { fill: var(--shu); stroke: var(--shu); } 86%, 100% { fill: rgba(var(--ink-rgb), 0.08); stroke: rgba(var(--ink-rgb), 0.45); } }
+@keyframes bd-mini-m2w { 0%, 58% { opacity: 0; } 60%, 82% { opacity: 1; } 88%, 100% { opacity: 0; } }
+@keyframes bd-mini-flame { 0% { transform: scale(0.35); } 12%, 20% { transform: scale(0.6); } 26%, 34% { transform: scale(0.85); } 40%, 46% { transform: scale(0.85); } 52%, 58% { transform: scale(0.62); } 64%, 92% { transform: scale(1.1); } 100% { transform: scale(0.35); } }
+@keyframes bd-mini-on1w { 0%, 8% { opacity: 0; } 12%, 34% { opacity: 1; } 38%, 60% { opacity: 0; } 64%, 86% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes bd-mini-on2w { 0%, 42% { opacity: 0; } 46%, 58% { opacity: 1; } 62%, 100% { opacity: 0; } }
+@keyframes bd-mini-p0 { 0%, 6% { opacity: 0; transform: none; } 10%, 40% { opacity: 1; transform: none; } 56% { opacity: 1; transform: translate(150px, 32px) scale(0.4); } 60%, 100% { opacity: 0; transform: translate(150px, 32px) scale(0.4); } }
+@keyframes bd-mini-p1 { 0%, 16% { opacity: 0; transform: none; } 20%, 42% { opacity: 1; transform: none; } 58% { opacity: 1; transform: translate(128px, 32px) scale(0.4); } 62%, 100% { opacity: 0; transform: translate(128px, 32px) scale(0.4); } }
+@keyframes bd-mini-p2 { 0%, 26% { opacity: 0; transform: none; } 30%, 44% { opacity: 1; transform: none; } 60% { opacity: 1; transform: translate(106px, 32px) scale(0.4); } 64%, 100% { opacity: 0; transform: translate(106px, 32px) scale(0.4); } }
+@keyframes bd-mini-lfire { 0%, 60% { opacity: 0; } 64%, 92% { opacity: 1; } 100% { opacity: 0; } }
+.bd-mini-petal { transform-box: view-box; }

@@ -23,11 +23,13 @@ const HOWTO_HTML = `<div class="bd-howto-in">
   <div class="bd-howto-step"><div class="bd-howto-key">心</div><div><b>連打は戒められる</b>：むやみに「攻」を押すと、尊格が素早い一手で戒めてくる。</div></div>
 </div>
 <h3 class="bd-howto-sub">第一章　<ruby>阿修羅<rt>あしゅら</rt></ruby> ― <ruby>忍辱<rt>にんにく</rt></ruby></h3>
+<div class="bd-mini" aria-label="怒りの火の見本"><svg viewBox="-110 -60 220 120"><rect class="bd-mini-track" x="-90" y="-6" width="180" height="12" rx="6"/><rect class="bd-mini-anger" x="-90" y="-6" width="180" height="12" rx="6"/><text class="bd-mini-key m1a" x="-60" y="42">攻攻攻</text><text class="bd-mini-key m1b" x="50" y="42">息</text><text class="bd-mini-label" x="-90" y="-16">瞋</text></svg><ol class="bd-demo-cap"><li class="c1">① 打ち急ぐと、朱の火が伸びる</li><li class="c2">② 受ける・「息」で鎮まる</li><li class="c3">③ 火が低いときの返しが届く</li></ol></div>
 <div class="bd-howto-grid">
   <div class="bd-howto-step"><div class="bd-howto-key shu">瞋</div><div><b>怒りの火</b>：隙のない所を打つ・打ち急ぐと、左上の朱の線（<ruby>瞋<rt>しん</rt></ruby>）が伸びる。受ける・「息」・静かに立つと鎮まる。<b>火が高いときの返しは届かない</b>。満ちると数秒「我を失う」。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key">面</div><div><b><ruby>三面<rt>さんめん</rt></ruby></b>（第三段）：横の顔がこちらを向き、頭の後ろが白く光ったら払いが来る。<b>受けずに「躱」</b>。正面の顔のときは打ちおろしなので「受」。</div></div>
 </div>
 <h3 class="bd-howto-sub">第二章　<ruby>四天王<rt>してんのう</rt></ruby> ― <ruby>持戒<rt>じかい</rt></ruby></h3>
+<div class="bd-mini" aria-label="鈴の拍の見本"><svg viewBox="-110 -60 220 120"><circle class="bd-mini-bell b0" cx="-75" cy="0" r="12"/><circle class="bd-mini-bell b1" cx="-25" cy="0" r="12"/><circle class="bd-mini-bell b2" cx="25" cy="0" r="12"/><circle class="bd-mini-bell b3" cx="75" cy="0" r="18"/><text class="bd-mini-word m2w" x="75" y="-28">受</text><text class="bd-mini-small" x="-50" y="40">ち・ちん…</text></svg><ol class="bd-demo-cap"><li class="c1">① 鈴の数が、打ち込みの数</li><li class="c2">② 「ち・ちん」と拍を数える</li><li class="c3">③ 次の拍に「受」</li></ol></div>
 <div class="bd-howto-grid">
   <div class="bd-howto-step"><div class="bd-howto-key shu">戒</div><div><b><ruby>戒<rt>かい</rt></ruby>の<ruby>珠<rt>たま</rt></ruby></b>：四人の師が一つずつ戒を授ける。左上の札が今の戒。破るたびに珠が一つ欠け、三つ欠けるとその段をやり直す。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key">東</div><div><b><ruby>持国天<rt>じこくてん</rt></ruby>「みだりに打たず」</b>：打ってよいのは「返す！」のときだけ。</div></div>
@@ -36,12 +38,14 @@ const HOWTO_HTML = `<div class="bd-howto-in">
   <div class="bd-howto-step"><div class="bd-howto-key">北</div><div><b><ruby>多聞天<rt>たもんてん</rt></ruby>「よく聞く」</b>：輪は出ない。鈴の数が打ち込みの数。「ち・ちん」と鳴った次の拍に「受」（画面上部の点でも分かる）。</div></div>
 </div>
 <h3 class="bd-howto-sub">第三章　<ruby>不動明王<rt>ふどうみょうおう</rt></ruby> ― <ruby>精進<rt>しょうじん</rt></ruby></h3>
+<div class="bd-mini" aria-label="精進の灯の見本"><svg viewBox="-110 -60 220 120"><rect class="bd-mini-stand" x="-8" y="20" width="16" height="30" rx="3"/><ellipse class="bd-mini-flame" cx="0" cy="8" rx="12" ry="22"/><text class="bd-mini-word m3w" x="62" y="0">見事</text><text class="bd-mini-ghost m3g" x="-62" y="0">崩</text></svg><ol class="bd-demo-cap"><li class="c1">① 受ける・返すたびに、灯が育つ</li><li class="c2">② 崩されても、一段下がるだけ</li><li class="c3">③ 灯が高いほど、返しが深く届く</li></ol></div>
 <div class="bd-howto-grid">
   <div class="bd-howto-step"><div class="bd-howto-key shu">灯</div><div><b><ruby>精進<rt>しょうじん</rt></ruby>の<ruby>灯<rt>ともしび</rt></ruby></b>：受ける・躱す・返すたびに、左上の灯が育つ（五段）。崩されても一段下がるだけで、消えない。灯が高いほど、返しが深く届く。離れて立ち尽くすと少しずつ細る。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key">縄</div><div><b><ruby>羂索<rt>けんじゃく</rt></ruby></b>（第二段）：地を這う縄は「躱」。捕らわれたら、鈴の拍に合わせて「息」を三度。<b>連打ではなく、拍に合わせる</b>。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key">炎</div><div><b><ruby>火焔<rt>かえん</rt></ruby></b>（第三段）：背の炎が燃え上がると大技。灯が三段以上なら、大見事のあとの大返しが大きく届く。</div></div>
 </div>
 <h3 class="bd-howto-sub">第四章　<ruby>千手観音<rt>せんじゅかんのん</rt></ruby> ― <ruby>布施<rt>ふせ</rt></ruby></h3>
+<div class="bd-mini" aria-label="施しの花びらの見本"><svg viewBox="-110 -60 220 120"><ellipse class="bd-mini-petal p0" cx="-80" cy="-20" rx="8" ry="13"/><ellipse class="bd-mini-petal p1" cx="-58" cy="-20" rx="8" ry="13"/><ellipse class="bd-mini-petal p2" cx="-36" cy="-20" rx="8" ry="13"/><rect class="bd-mini-lantern" x="58" y="-4" width="26" height="34" rx="4"/><circle class="bd-mini-lfire" cx="71" cy="12" r="7"/><text class="bd-mini-key m4k" x="-58" y="42">息</text></svg><ol class="bd-demo-cap"><li class="c1">① 見事のたびに、花びらを一枚</li><li class="c2">② 間のあるときに「息」で渡す</li><li class="c3">③ 灯籠に火がともり、印可が進む</li></ol></div>
 <div class="bd-howto-grid">
   <div class="bd-howto-step"><div class="bd-howto-key shu">施</div><div><b>施しの花びら</b>：見事に受ける・見切るたびに花びらを一枚授かる（左上、三枚まで）。間のあるときに「息」を押すと、池の<ruby>灯籠<rt>とうろう</rt></ruby>へ渡して火がともり、印可が進む。<b>三枚を抱えたままだと、新しい花びらは萎れる</b>。ともした灯籠が多いほど返しが深く届く。</div></div>
   <div class="bd-howto-step"><div class="bd-howto-key">脇</div><div><b>千の手</b>：師が蓮の脇へ回り込んで打つことがある。輪の出る方へ向き直って「受」。</div></div>
