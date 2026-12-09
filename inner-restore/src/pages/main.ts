@@ -19,6 +19,7 @@ import { Diver } from '../game/diver';
 import { AKARI_SVG, AKARI_FACE_SVG } from '../game/portraits';
 import { PurifyBeam } from '../game/beam';
 import { HealFX } from '../game/healfx';
+import { Bubbles } from '../game/bubbles';
 import { WeakSpot, weakModeFor } from '../game/weakspot';
 import { creditsHTML } from '../game/credits';
 import { makeBadges, newBadges, achieveHTML } from '../game/achieve';
@@ -206,7 +207,7 @@ async function main() {
 
   // 浄化ビーム（治療の光）。原色を避け、淡い白にわずかな青緑
   const noiseTex = new THREE.TextureLoader().load('/static/img/noise.webp'); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
-  const purify = new PurifyBeam(noiseTex); stage.scene.add(purify.group); const healfx = new HealFX(1); stage.scene.add(healfx.group); const weak = new WeakSpot(1, weakModeFor(ZONES[zi].stage)); stage.scene.add(weak.group);   // 治った瞬間の光の帯と粒
+  const purify = new PurifyBeam(noiseTex); stage.scene.add(purify.group); const healfx = new HealFX(1); stage.scene.add(healfx.group); const bubbles = new Bubbles(1); stage.scene.add(bubbles.mesh); const weak = new WeakSpot(1, weakModeFor(ZONES[zi].stage)); stage.scene.add(weak.group);   // 治った瞬間の光の帯と粒
   const backlight = new BackLight(stage.scene);   // 輪郭を浮かせる逆光（カメラの向こう側から）
   const beamFrom = new THREE.Vector3(), beamTo = new THREE.Vector3();
 
@@ -645,7 +646,7 @@ async function main() {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     let turnRate = 0;
     // 床から上へ泳ぎ出す（上へボタン）。床に向かって泳いで着くと、歩きに戻る
-    if (!swimming && input.swimUp && !finished) { swimming = true; swimVel.set(vel.x, P.swimLift, vel.z); audio.swimOff(); diver.kick(); }
+    if (!swimming && input.swimUp && !finished) { swimming = true; swimVel.set(vel.x, P.swimLift, vel.z); audio.swimOff(); diver.kick(); bubbles.burst(pos); }
     if (swimming) {
       // 体液の中：視点の向き（上下も含む）へ進む。上へ／下へボタンで浮き沈み。水の抵抗で、ゆっくり加速しゆっくり止まる
       const S = P.swimSpeed * (input.dash ? P.swimDash : 1) * (input.fire ? 0.5 : 1) * (input.scan ? 0.5 : 1);
@@ -720,7 +721,9 @@ async function main() {
       else { let bd = 10; for (const pl of stage.plugs) { if (pl.cleared) continue; const d = Math.hypot(pl.p.x - pos.x, pl.p.z - pos.z); if (d < bd && d > 1.2) { bd = d; diver.gaze(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z) + 0.6, pl.p.z, 1); gw = 1; } } }
       if (!gw) diver.gaze(0, 0, 0, 0); }
     diver.update(dt, speed, input.fire, pitch, turnRate, input.scan, aimTwist);
-    diver.footIK(stage.floorHeight, dt);   // 坂で足が床にめり込まない・浮かない（動き④）
+    diver.footIK(stage.floorHeight, dt);
+    // 泳ぐときの泡（動き㉜）：頭の後ろ（背中の装置）から、かく速さに合わせて出る。一人称の画面では自分の泡は出さない
+    { const hp = firstPerson ? null : diver.boneWorld('head', bubFrom); bubBack.set(-Math.sin(facing), 0, -Math.cos(facing)); bubbles.update(dt, diver.swimW, speed, hp, bubBack); }   // 坂で足が床にめり込まない・浮かない（動き④）
     // 足音：足が床に着く瞬間（歩き・走りの1周期に2回）。泳いでいる間は、水をかく音
     // 足音（動き㉖、2026-12-09）：かかとが床に着く（足首が下がるのが止まる）のは、歩の位相の 0 と 0.5 ちょうどではなく、
     //   左足 0.01（歩き）〜0.03（走り）、右足 0.555（歩き）〜0.59（走り）。位相の 0／0.5 で鳴らすと、走りで音が 2〜3 コマ（60fps）早かった。
@@ -891,7 +894,7 @@ async function main() {
   let recT0 = 0, recFire = 0, recSick = 0;
   let stillT = 0, hudQuiet = false; let goalKey = '';
   const weakKey = weak.mode === 'move' ? 'ir.weak' : `ir.weak.${weak.mode}`; let weakTold = store.get(weakKey) === '1';   // 弱いところの知らせは、初めての1回だけ
-  let stagT = 9, stagK = 1; const stagD = new THREE.Vector3(); let ringCool = 0, stunT = 0, ringHit = 0, ringDodge = 0, ringTold = store.get('ir.ring') === '1';   // 光の波（よける遊び）
+  const bubFrom = new THREE.Vector3(), bubBack = new THREE.Vector3(); let stagT = 9, stagK = 1; const stagD = new THREE.Vector3(); let ringCool = 0, stunT = 0, ringHit = 0, ringDodge = 0, ringTold = store.get('ir.ring') === '1';   // 光の波（よける遊び）
   function showRecord(): void {
     const sec = Math.max(1, Math.round(t - recT0)), parMin = Math.ceil((60 + 50 * stage.plugs.length) / 60), prec = recFire > 0.5 ? Math.round((recSick / recFire) * 100) : 100;
     const stars = 1 + (sec <= parMin * 60 ? 1 : 0) + (prec >= 70 ? 1 : 0);
@@ -1071,7 +1074,7 @@ async function main() {
   // 読み上げの台本（AI の声を前もって録る道具が使う）
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }
   if (Q.has('tune')) tunePanel(tuning as unknown as Record<string, unknown>);
-  W.__residentAsk = residentAsk; W.__stagger = (dx: number, dz: number, k = 1) => { stagT = 0; stagK = k; stagD.set(dx, 0, dz).normalize(); diver.hit(dx, dz, k); }; W.__ring = () => ({ hit: ringHit, dodge: ringDodge, stun: stunT }); W.__renderer = renderer; W.__weak = weak; W.__healfx = healfx; W.__resident = resident; W.__parade = parade; W.__camera = camera; W.__sizeInfo = sizeInfo; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number, fdt = 1 / 30) => { for (let i = 0; i < n; i++) step(fdt); }; W.__tick = (n: number, fdt = 1 / 60) => { for (let i = 0; i < n; i++) tick(fdt); }; W.__hitStop = () => hitStop;
+  W.__residentAsk = residentAsk; W.__bubbles = () => bubbles; W.__stagger = (dx: number, dz: number, k = 1) => { stagT = 0; stagK = k; stagD.set(dx, 0, dz).normalize(); diver.hit(dx, dz, k); }; W.__ring = () => ({ hit: ringHit, dodge: ringDodge, stun: stunT }); W.__renderer = renderer; W.__weak = weak; W.__healfx = healfx; W.__resident = resident; W.__parade = parade; W.__camera = camera; W.__sizeInfo = sizeInfo; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number, fdt = 1 / 30) => { for (let i = 0; i < n; i++) step(fdt); }; W.__tick = (n: number, fdt = 1 / 60) => { for (let i = 0; i < n; i++) tick(fdt); }; W.__hitStop = () => hitStop;
   // WebGPU で不具合が出て WebGL 2 に切り替えたときは、一度だけ知らせる（設定の「描画方式」で戻せる）
   try { if (sessionStorage.getItem('ir.fellback') === '1' && !sessionStorage.getItem('ir.fellbackShown')) { sessionStorage.setItem('ir.fellbackShown', '1'); setTimeout(() => toast('表示の不具合を避けるため、描画方式を WebGL 2 に切り替えました（設定で戻せます）'), 1500); } } catch { /* 保存領域が使えない */ }
   // WebGPU の見張り：WebGPU 関係のエラー（Instance dropped など）が続く、または画面が真っ黒のままでエラーも出ている → 確かめ済みの WebGL 2 に切り替えて読み込み直す（1回だけ）

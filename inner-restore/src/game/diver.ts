@@ -26,6 +26,10 @@ export class Diver {
   private pivot = new THREE.Group(); private holder = new THREE.Group(); static HIP = 1.0;
   private swimOn = 0; private swimPitch = 0; private swimRoll = 0; private swimWant = 0; private pitchWant = 0; private rollWant = 0;
   private b: Record<string, BoneRig> = {};
+  /** 骨のワールドの位置（泡などの効果で使う） */
+  boneWorld(n: string, out: THREE.Vector3) { const r = this.b[n]; return r ? r.bone.getWorldPosition(out) : null; }
+  /** いま泳いでいる重み（0〜1） */
+  get swimW() { return this.swimOn; }
   private sp: Record<string, [Spring, Spring, Spring]> = {};
   private phase = 0; private t = 0; private speedS = new Spring(30, 1); private aimS = new Spring(120, 0.9); private leanS = new Spring(40, 0.9); private bankS = new Spring(35, 0.85);
   private lastSpeed = 0; private brakeArm = true; private brakeT = 9; private brakeK = 0; private brakeDrop = 0;
