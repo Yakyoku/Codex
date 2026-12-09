@@ -175,7 +175,14 @@ export class Humanoid {
     this.sway.addScaledVector(this.swayV, dt);
     this.sway.clampLength(0, 0.35 * sc);
     for (const m of this.mats) (m.uniforms.uSwayVec.value as THREE.Vector3).copy(this.sway);
+    this.face?.(dt);
   }
+  /** 顔の動き（まばたき・口・表情）。顔を描いた像だけが持つ */
+  face?: (dt: number) => void;
+  /** 顔の今の値（測定用） */
+  faceState?: { close: number; mouth: number; smile: number; stern: number };
+  /** 表情：calm 静か / smile ほほえみ / stern 厳しい */
+  mood: 'calm' | 'smile' | 'stern' = 'calm';
   /** 揺れに一押し（腕を振った時など） */
   kick(x: number, y: number, z: number): void { this.swayV.x += x; this.swayV.y += y; this.swayV.z += z; }
   boneWorld(n: BoneName, out: THREE.Vector3): THREE.Vector3 { return out.setFromMatrixPosition(this.rig.bones[n].matrixWorld); }

@@ -377,6 +377,7 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
     if (!done) return;
     subResolve = null;
     window.clearTimeout(subTimer);
+    delete document.body.dataset.speaker;
     if (immediate) { done(); return; }
     sub.classList.remove('is-on');
     window.setTimeout(done, 280);
@@ -388,6 +389,7 @@ export function createUI(root: HTMLElement, h: UIHandlers): UI & { setContext(c:
     endSubtitle(true);
     subSp.textContent = speaker;
     subSp.hidden = !speaker;
+    if (speaker) document.body.dataset.speaker = speaker;   // 話している像が口を動かす
     subTx.innerHTML = rich(text);
     sub.classList.add('is-on');
     subAt = performance.now();

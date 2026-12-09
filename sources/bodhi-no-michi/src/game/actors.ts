@@ -265,26 +265,65 @@ function bodhiProps(kind: BodhiKind): { r?: THREE.Object3D; l?: THREE.Object3D }
  * 仏の顔：墨の細い線で、眉・瞼・唇と、眉間の白毫（白い巻き毛）を描き入れる。造形の顔はどの像も同じ高さにある（数値で測った）。
  * 文殊は智慧の仏として目をひらき（上の瞼の弧と瞳）、ほかは伏せた半眼で静かに下を観る
  */
+const BODHI_NAME: Record<BodhiKind, string> = { monju: '文殊菩薩', fugen: '普賢菩薩', miroku: '弥勒菩薩', amida: '阿弥陀如来', dainichi: '大日如来' };
 function bodhiFace(h: Humanoid, kind: BodhiKind): void {
   const root = h.rig.root; root.updateMatrixWorld(true);
   const ink = wcMaterial({ tint: 0x4a3a2c, noiseScale: 3, dens: [1.6, 1.2, 0.8], mottle: 0.2, grain: 0.2, dry: 0.1, rim: 0, emph: 1 });
   const pearl = wcMaterial({ tint: 0xf4ecd8, noiseScale: 3, dens: [1.2, 0.9, 0.4], mottle: 0.2, grain: 0.2, dry: 0.1, rim: 0.8, emph: 1 });
   const vermil = wcMaterial({ tint: kind === 'fugen' ? 0xd06a62 : 0xc0503c, noiseScale: 3, dens: [1.4, 1.0, 0.5], mottle: 0.3, grain: 0.2, dry: 0.1, rim: 0.3, emph: 1 });
   const face = new THREE.Group();
-  const arc = (r: number, t: number, a: number, m: THREE.Material, x: number, y: number, z: number, down: boolean): void => {
+  /** 弧を、その位置を中心に動かせるよう一つの組にして返す */
+  const arc = (r: number, t: number, a: number, m: THREE.Material, x: number, y: number, z: number, down: boolean): THREE.Group => {
     const g = new THREE.TorusGeometry(r, t, 4, 16, a).rotateZ(down ? Math.PI + (Math.PI - a) / 2 : (Math.PI - a) / 2).scale(1, 0.45, 0.5);
-    const o = new THREE.Mesh(g, m); o.position.set(x, y, z); face.add(o);
+    const o = new THREE.Group(); o.position.set(x, y, z); o.add(new THREE.Mesh(g, m)); face.add(o); return o;
   };
   const open = kind === 'monju';
+  const lids: THREE.Group[] = [], brows: THREE.Group[] = [];
   for (const sx of [-1, 1]) {
     if (open) {
-      arc(0.02, 0.0035, Math.PI * 0.8, ink, sx * 0.04, 1.846, 0.158, false);   // ひらいた目：上の瞼の弧
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 8, 6).scale(1, 1, 0.4), ink); eye.position.set(sx * 0.04, 1.849, 0.158); face.add(eye);
-    } else arc(0.022, 0.0035, Math.PI * 0.8, ink, sx * 0.04, 1.85, 0.158, true);   // 伏せた瞼（下向きの弧）
-    arc(0.028, 0.0028, Math.PI * 0.7, ink, sx * 0.042, 1.863, 0.163, false);        // 眉
+      const lid = arc(0.02, 0.0035, Math.PI * 0.8, ink, sx * 0.04, 1.846, 0.158, false);   // ひらいた目：上の瞼の弧
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 8, 6).scale(1, 1, 0.4), ink); eye.position.set(0, 0.003, 0); lid.add(eye);
+      lids.push(lid);
+    } else lids.push(arc(0.022, 0.0035, Math.PI * 0.8, ink, sx * 0.04, 1.85, 0.158, true));   // 伏せた瞼（下向きの弧）
+    const b = arc(0.028, 0.0028, Math.PI * 0.7, ink, sx * 0.042, 1.863, 0.163, false); b.userData.sx = sx; brows.push(b);   // 眉
   }
   const urna = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), pearl); urna.position.set(0, 1.876, 0.168); face.add(urna);
-  arc(0.014, 0.0035, Math.PI * 0.6, vermil, 0, 1.797, 0.183, true);
+  const lip = arc(0.014, 0.0035, Math.PI * 0.6, vermil, 0, 1.797, 0.183, true);
+  // 口の中：話すときだけ、唇の下にのぞく暗い楕円
+  const mouthIn = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 6).scale(1, 0.5, 0.3), ink); mouthIn.position.set(0, 1.791, 0.181); mouthIn.scale.y = 0.01; face.add(mouthIn);
+  const name = BODHI_NAME[kind];
+  let LIP_Y = 1.797;
+  let blinkIn = 1.5 + Math.random() * 3, blinkT = -1, talkT = 0, mouth = 0, smile = 0, stern = 0;
+  h.face = (dt: number): void => {
+    if (dt > 0.5) return;
+    // まばたき：2〜6 秒ごと、0.16 秒で閉じて開く（ときどき二度続ける）
+    blinkIn -= dt;
+    if (blinkIn <= 0 && blinkT < 0) { blinkT = 0; blinkIn = Math.random() < 0.18 ? 0.35 : 2 + Math.random() * 4; }
+    let close = 0;
+    if (blinkT >= 0) { blinkT += dt; const u = blinkT / 0.16; close = u < 0.45 ? u / 0.45 : Math.max(0, 1 - (u - 0.45) / 0.55); if (u >= 1) blinkT = -1; }
+    for (const l of lids) { l.scale.y = open ? 1 - close * 0.9 : 1 - close * 0.55; l.position.y = (open ? 1.846 : 1.85) - close * (open ? 0.004 : 0.003); }
+    // 口：自分の名で字幕が出ている間、音節ほどの速さで開け閉め
+    const talking = document.body.dataset.speaker === name;
+    talkT += dt;
+    const want = talking ? Math.max(0, Math.sin(talkT * 13) * 0.6 + Math.sin(talkT * 7.3) * 0.4) : 0;
+    mouth += (want - mouth) * Math.min(1, dt * 22);
+    mouthIn.scale.y = 0.01 + mouth; lip.position.y = LIP_Y - mouth * 0.005;
+    // 表情：ほほえみ（眉が上がり唇の弧が広がる）／厳しい（眉が寄って下がる）
+    smile += ((h.mood === 'smile' ? 1 : 0) - smile) * Math.min(1, dt * 4);
+    stern += ((h.mood === 'stern' ? 1 : 0) - stern) * Math.min(1, dt * 6);
+    for (const b of brows) {
+      const sx = b.userData.sx as number;
+      b.position.set(sx * (0.042 - stern * 0.008), 1.863 + smile * 0.006 - stern * 0.006, 0.163);
+      b.rotation.z = sx * (smile * 0.06 - stern * 0.45);
+    }
+    lip.scale.set(1 + smile * 0.5 - stern * 0.25, 1 + smile * 0.9 - stern * 0.5, 1);
+    h.faceState = { close, mouth, smile, stern };
+  };
+  // 目・眉・白毫は造形の目の高さへ、唇は造形の口へ合わせる（顔に寄って撮った写真で合わせた）
+  const off = (globalThis as { __faceOff?: number[] }).__faceOff ?? [0.023, 0.006, -0.005];
+  const upper = new THREE.Group(); upper.position.set(0, off[0], off[1]); face.add(upper);
+  for (const o of [...lids, ...brows, urna]) upper.add(o);
+  lip.position.y += off[2]; mouthIn.position.y += off[2]; LIP_Y += off[2];
   root.add(face); face.updateMatrixWorld(true); h.rig.b('head').attach(face);
 }
 /**
