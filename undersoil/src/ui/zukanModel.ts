@@ -190,7 +190,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 2026-12-08：つるつるのプラスチックに見えると言われたので、つやを落とし、透けを増やして、細胞らしいやわらかさに
     // 2026-12-08（7回目の採点）：一色の粘土のようで中が見えないと言われた。本物は体がすきとおり、中に丸い貯蔵細胞がたくさん浮いて見える（Hara et al. 2021 の写真）。体を半透明にし、中に貯蔵細胞の粒を入れる
     // 31回目の採点（3人）：一様な不透明の茶色で、ぬいぐるみやスポンジに見えると言われた。本種の生きた姿は、白っぽくすきとおった体に、黄色みのある貯蔵細胞が透けて見える（Stec et al. 2021 の写真）。体を白っぽいクリーム色にし、つやと透けを足す
-    const body = physical(0xf6ecd8, { roughness: 0.4, sheen: 0.5, clearcoat: 0.5, emissive: 0x5e5240, transparent: true, opacity: 0.72, depthWrite: true });
+    // 59回目の採点（3人）：うすくすけた「おばけ」のようで、暗い背景から輪郭が浮かばないと言われた。見分け用の色を、最初に決めたこはく色寄りのクリームにし、すけ具合を少し下げて輪郭をはっきりさせる（中の粒とのどはまだ透けて見える程度）
+    const body = physical(0xf0d6a8, { roughness: 0.4, sheen: 0.5, clearcoat: 0.5, emissive: 0x5a4424, transparent: true, opacity: 0.82, depthWrite: true });
     const inner = physical(0x7a5a2c, { roughness: 0.6 });
     const ms = await glb('models/creatures/tardigrade.glb', (n) => (n.startsWith('tardigrade_body_LOD0') ? body : n.startsWith('tardigrade_inner_LOD0') ? inner : null));
     // 31〜35回目の採点（3人）：体が風船をつないだようなでこぼこで、粘土やおもちゃに見えると言われた。本物の体はなめらかな太い円筒で、体節の境目はうっすら分かる程度。体の皮の形を、となりの頂点との平均に 3 回近づけて（ならし）、でこぼこを弱める（脚の形は残る程度）
@@ -264,8 +265,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 30回目の採点（3人）：横から見ても爪が小さく、脚の先の点に見えると言われた。Paramacrobiotus の爪は脚の先で目立つ二重の鉤なので、1.5 倍に大きくする（34回目の採点でもまだ小さいと言われ、さらに 1.3 倍）
         // 42回目の採点（3人）：爪が一本の鉤に見え、この仲間の二またの爪（主枝と副枝）が読めないと言われた。左右の爪の間を広げて外へ少し開き、副枝を長く、主枝から大きく開く
         // 39回目の採点（3人）：爪が小さく、カードの大きさでは二またの爪が読めないと言われた。爪を約 1.25 倍にする
-        // 58回目の採点（3人）：図鑑全体を大きく映した代わりにクマムシの倍率を下げたので、爪が小さくカードで読めないと言われた。爪を約 1.2 倍にする
-        const clawM = physical(0xf6e2b0, { roughness: 0.35, clearcoat: 0.6, emissive: 0x3a2a10 }), sc = len * 0.085, fwd = bs.z >= bs.x ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(-1, 0, 0);
+        // 58回目の採点（3人）：図鑑全体を大きく映した代わりにクマムシの倍率を下げたので、爪が小さくカードで読めないと言われた。爪を約 1.2 倍にする（59回目のあと体をこはく色寄りにしたので、爪は体と分かれて見えるよう白に近い色にする）
+        const clawM = physical(0xfffaf0, { roughness: 0.3, clearcoat: 0.6, emissive: 0x4a4434 }), sc = len * 0.085, fwd = bs.z >= bs.x ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(-1, 0, 0);
         const hook = (L: number, r: number) => { const pts: THREE.Vector3[] = []; for (let k = 0; k <= 10; k++) { const a = (k / 10) * 1.9; pts.push(new THREE.Vector3(0, -Math.sin(a) * L * 0.6, (1 - Math.cos(a)) * L * 0.6)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, r, 6); };
         // 48回目の採点のあと、左右の爪の間を広げ後ろの爪をずらしたが、50回目の採点（3人）で「爪の房が脚の数をふやして見える（5〜6 組）」と言われ、3人とも下がったので元に戻した
         // 47回目の採点（3人）：爪が一本の鉤に見え、この仲間の Y 字の二重の爪が読めないと言われた。マクロビオトゥス科の爪は、根元の共通の柄から主枝と副枝に分かれる（Y 字）。短い柄を足し、その先から主枝と副枝を大きく開いて出す
