@@ -475,3 +475,7 @@ body { text-wrap: pretty; word-break: auto-phrase; }
 @media (max-height: 520px) { #subs.big .spk .av { width:2.6em; height:2.6em; } }
 @media (prefers-reduced-motion: reduce) { #subs.hop .spk .av { animation:none; } }
 body.calm #subs.hop .spk .av { animation:none; }
+/* その他（2026-12-09）：英語表示のノート画面（1280×657）で、左上の区域の名前が字間の広さで2行に折れ、表示の幅（20em）が上のボタン（英語は幅が広い）の下まで届いていた。
+   英語は字間を詰め、上のボタンが中央にある広い画面では、区域の名前の幅を画面の中央から 13em 手前までにする */
+html[lang="en"] #hud .lab { letter-spacing:.07em; }
+@media (min-width: 1101px) { #hud .lab { max-width:calc(50vw - 13em - 18px); } }   /* 上のボタンと同じ高さにあるのは区域の名前だけ。下の説明は広いまま */
