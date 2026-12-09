@@ -76,7 +76,7 @@ export class Prologue {
   mode: Mode = 'explore'; phase = 0;
   // 蓮
   ps: PState = 'free'; pt = 0; mind = 1; body = 1; inka = 0; lastAtkEnd = -9; hitDone = false; runPh = 0;
-  staffEuler = new THREE.Euler(0, 0, 0); staffQ = new THREE.Quaternion(); protected staffSlide = 0; protected staffTipY: number | null = null;
+  staffEuler = new THREE.Euler(0, 0, 0); staffQ = new THREE.Quaternion(); protected staffSlide = 0; protected staffTipY: number | null = null; protected staffTap = 0; protected staffDown = false;
   camYaw = 0; camPitch = 0.22; camPos = new THREE.Vector3(); camLook = new THREE.Vector3(); camInit = false; camOff = 0;
   cine: { from: THREE.Vector3; to: THREE.Vector3; lf: THREE.Vector3; lt: THREE.Vector3; t: number; dur: number } | null = null;
   time = 0; cycleT = 2.2; beatPhase = 0; cycleN = 0; lastPhase = 0;
@@ -399,7 +399,7 @@ export class Prologue {
           mk.hipDrop = Math.max(mk.hipDrop, 0.16 * b); mk.rate = 16;
         }
         mk.fidget = speed > 0.3 || this.landT < 1 ? 0 : 1;
-        this.staffEuler.set(speed > 0.3 ? 0.25 : 0.06 - 0.18 * gestStaff, 0, 0);
+        this.staffEuler.set(speed > 0.3 ? 0.22 + 0.12 * this.staffTap : 0.06 - 0.18 * gestStaff, 0, 0);   // 突くときは杖先を少し前へ
         // 静かに立てば、心はゆっくり澄む
         this.mind = Math.min(1, this.mind + dt * (speed > 0 ? 0.02 : 0.045));
         break;
@@ -528,7 +528,15 @@ export class Prologue {
       mk.root.updateMatrixWorld(true);   // 手の骨の位置をこのフレームのものにしてから測る
       const tip = _v.set(0, this.staffTipY, 0).applyMatrix4(mk.staff.matrixWorld), ax = _v2.set(0, 1, 0).applyQuaternion(mk.staff.getWorldQuaternion(_q));
       if (ax.y > 0.5) want = Math.max(-0.12, Math.min(0.4, this.staffSlide + (tip.y - mk.groundY(tip.x, tip.z)) / ax.y));
-      if (walk) want = Math.min(0, want);   // 歩くときは、石突きが地面にめり込む分だけ持ち上げる（浮かせるのはそのまま）
+      if (walk) {
+        // 歩くときは二歩に一度（左足が着くころ）石突きで地を突き、あいだは少し浮かせて前へ運ぶ
+        const ph = ((mk.gait % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), u = (ph - (Math.PI - 0.45)) / 1.5;
+        const p = u > 0 && u < 1 ? Math.sin(Math.PI * Math.min(1, u * 1.6)) ** 0.5 * (u < 0.625 ? 1 : Math.max(0, 1 - (u - 0.625) / 0.375)) : 0;
+        this.staffTap = p;
+        want = want - 0.09 * (1 - p);   // 突く間は地面に着け、あいだは 9cm ほど持ち上げる
+        if (p > 0.6 && !this.staffDown) { this.staffDown = true; this.audio.sfx('step', { pos: [tip.x, tip.y, tip.z], surface: 'stone', gain: 0.22, pitch: 1.7 }); this.audio.sfx('rin', { pos: [tip.x, tip.y + 1.4, tip.z], gain: 0.08, pitch: 1.5 }); }
+        if (p < 0.2) this.staffDown = false;
+      }
     }
     if (walk && want < this.staffSlide) this.staffSlide = want;   // めり込むときは遅れずに持ち上げる（段の角など）
     else this.staffSlide += (want - this.staffSlide) * (1 - Math.exp(-dt * (plant ? 8 : walk ? 25 : 12)));
