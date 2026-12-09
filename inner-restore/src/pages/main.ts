@@ -41,6 +41,7 @@ import { startLoadQuiz } from '../game/loadquiz';
 import { RESIDENTS } from '../data/residents';
 /** 遊びやすさ（2026-12-09）：句読点で区切った短いかたまり（9文字以下）は、途中で折り返さない（吹き出しで「ほぐ／して」と折れていた） */
 const nb = (t: string) => t.replace(/([^、。！？<>]{1,9}[、。！？])/g, '<span class="nb">$1</span>');
+import { startPadNav } from '../core/padnav';
 import { Parade, preloadParade, sizeInfo, motionOf, MOTION_JA } from '../game/parade';
 
 const W = window as unknown as Record<string, unknown>;
@@ -159,6 +160,7 @@ async function main() {
   document.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest?.('button, .btn')) audio.click(); }, true);
   const input = new Input(canvas);
   input.gameActive = () => { try { return started && !paused && !finished; } catch { return false; } };   // 読み込み中（まだ状態の変数ができる前）に押されても落ちないように
+  startPadNav({ active: () => { try { return started && !paused && !document.body.classList.contains('hubbing') && $('done').classList.contains('hide'); } catch { return false; } }, capturing: () => input.padCapturing });   // コントローラーでメニューを操作する
   input.sens = { mouse: tuning.camera.mouseSens, pad: tuning.camera.padSens, touch: tuning.camera.touchSens };
   input.lookMul = ctl.look; input.invertY = ctl.inv; input.fireToggle = ctl.tog;
   { const lk = $('o-look') as HTMLInputElement, iv = $('o-inv') as HTMLSelectElement, tg = $('o-tog') as HTMLSelectElement;
@@ -958,7 +960,7 @@ async function main() {
   addEventListener('offline', () => toast('ネットにつながっていません。読み込み済みの区域は、そのまま遊べます')); addEventListener('online', () => toast('ネットにつながりました'));
   addEventListener('gamepaddisconnected', () => { toast('コントローラーの接続が切れました。一時停止します'); setPause(true); });
   addEventListener('gamepadconnected', (e) => { if (!started) $('start').textContent += '（A ボタンでも始まります）'; toast(`コントローラーを認識しました（${(e as GamepadEvent).gamepad.id.slice(0, 28)}）`); input.kind = 'pad'; setKind('pad'); });
-  const padStart = () => { if (started) return; const pad = Array.from(navigator.getGamepads?.() ?? []).find((p) => p && p.connected); if (pad && pad.buttons.some((b) => b.pressed)) begin(); else requestAnimationFrame(padStart); };
+  const padStart = () => { if (started) return; const pad = Array.from(navigator.getGamepads?.() ?? []).find((p) => p && p.connected); if (pad && (pad.buttons[0]?.pressed || pad.buttons[9]?.pressed) && (document.activeElement === document.body || document.activeElement?.id === 'start') && $('settings').classList.contains('hide') && $('credits').classList.contains('hide')) begin(); else requestAnimationFrame(padStart); };   // A かスタートで開始（十字キーはタイトルのボタンを選ぶのに使う）
   requestAnimationFrame(padStart);
   if (device !== 'pc') input.kind = 'touch';
 

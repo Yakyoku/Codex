@@ -480,3 +480,5 @@ body.calm #subs.hop .spk .av { animation:none; }
 html[lang="en"] #hud .lab { letter-spacing:.07em; }
 @media (min-width: 1101px) { #hud .lab { max-width:calc(50vw - 13em - 18px); } }   /* 上のボタンと同じ高さにあるのは区域の名前だけ。下の説明は広いまま */
 #record .rg { color: #ffd59a; font-size: .9em; margin-top: .25em; font-variant-numeric: tabular-nums; }   /* 手ごたえ（2026-12-09）：星があといくつで増えるか */
+/* 操作（2026-12-09）：コントローラーでメニューを選んでいるときは、選んでいるボタンにはっきりした枠を付ける */
+body.padnav :is(button, select, input, a):focus { outline:3px solid #7fe0d2; outline-offset:3px; box-shadow:0 0 0 6px #7fe0d244; }
