@@ -544,7 +544,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       if (depth >= 1 && chains < 7 && p.length() > 1.6 && r() < 0.3 && !chainAt.some((q) => q.distanceTo(p) < 0.6)) { chains++; chainAt.push(p.clone()); const ph = r() * 6.28, lean = (r() - 0.5) * 0.5, spiral = r() < 2;
         // 17回目へ：らせんの鎖がはっきりしないと言われた。本物は、地をはう糸から「気中菌糸」がまっすぐ立ち上がり、その先が胞子の鎖になってらせんに巻く。先に白い気中菌糸を立て、その上に、すき間なく連なる胞子 20 個のらせん（2 巻き）を置く
         // 31〜34回目の採点（3人）：胞子の鎖が小さく、見どころにならないと言われた。鎖の胞子を 20 個から 30 個にし（らせんは約 3 巻き）、粒を少し大きくする
-        const up: THREE.Vector3[] = [p.clone()]; for (let k = 1; k <= 10; k++) { const f = k / 10; up.push(p.clone().add(new THREE.Vector3(Math.sin(f * 2 + ph) * 0.08 + lean * f * 0.3, f * 1.1, Math.cos(f * 2 + ph) * 0.06))); }
+        // 40回目の採点（3人）：立ち上がる気中菌糸がまっすぐな固い棒に見えると言われた。根もとから先へ、ゆるく大きくしなるようにする
+        const up: THREE.Vector3[] = [p.clone()]; for (let k = 1; k <= 10; k++) { const f = k / 10; up.push(p.clone().add(new THREE.Vector3(Math.sin(f * 3 + ph) * 0.15 * f + lean * f * 0.4, f * 1.1, Math.cos(f * 3 + ph) * 0.12 * f))); }
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(up), 24, 0.03, 8), hyA)); const top = up[10];
         // 36回目の採点（3人）：らせんの鎖が平たい「S の字」に見え、立体のらせんに読めないと言われた。胞子は先の方から順に熟す（先ほど古い）ので、根もとの淡い色から先の濃い灰紫へ色を変え、粒は少し長い楕円にして、らせんの向きにそろえる。これで手前と奥の粒の向きと濃さがちがって見え、巻きが立体に読める
         // らせんの軸を鎖ごとに少し（約 20°）ちがう向きへ傾け、どの向きから見ても、どれかの鎖の輪が楕円に開いて見えるようにする
