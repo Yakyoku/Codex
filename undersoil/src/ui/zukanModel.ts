@@ -373,17 +373,18 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const hyal = (a: number) => 1 + 0.3 * Math.pow(Math.max(0, Math.cos(a)), 1.4);
         { const hg = sm.geometry.clone(), hp = hg.attributes.position as THREE.BufferAttribute, w = new THREE.Vector3();
           for (let i = 0; i < hp.count; i++) { w.fromBufferAttribute(hp, i).sub(c); const pu = w.dot(U), pv = w.dot(V), pn = w.dot(N), k = hyal(Math.atan2(pv, pu)); w.copy(c).addScaledVector(U, pu * k).addScaledVector(V, pv * k).addScaledVector(N, pn * (0.55 + 0.45 / k)); hp.setXYZ(i, w.x, w.y, w.z); }
-          hg.computeVertexNormals(); const hm = new THREE.Mesh(hg, physical(0xeef6fb, { roughness: 0.12, clearcoat: 1, sheen: 0.6, emissive: 0x4a5866, transparent: true, opacity: 0.5, depthWrite: false })); hm.renderOrder = 2; g.add(hm); }
+          hg.computeVertexNormals(); const hm = new THREE.Mesh(hg, physical(0xdcedf8, { roughness: 0.12, clearcoat: 1, sheen: 0.6, emissive: 0x3c5062, transparent: true, opacity: 0.58, depthWrite: false })); hm.renderOrder = 2; g.add(hm); }
         // 19回目の採点：下側のとげが体の縁から離れて宙に浮くと言われた。体の頂点から、向きごとの本当の縁までの距離を測り、とげの根元を縁のすぐ内側に埋める
         const vp = sm.geometry.attributes.position as THREE.BufferAttribute, edgePts: [number, number][] = []; { const w = new THREE.Vector3(); for (let i = 0; i < vp.count; i++) { w.fromBufferAttribute(vp, i).applyMatrix4(sm.matrixWorld).sub(c); edgePts.push([Math.atan2(w.dot(V), w.dot(U)), Math.hypot(w.dot(U), w.dot(V))]); } }
         const edge = (a: number) => { let m = 0; for (const [t, d] of edgePts) { let da = Math.abs(t - a); if (da > Math.PI) da = 2 * Math.PI - da; if (da < 0.12 && d > m) m = d; } return m || Math.min(ru, rv); };
-        const spM = physical(0xfff8e4, { roughness: 0.25, clearcoat: 0.8, emissive: 0x3a3426 }), rr = makeRngZ(17), rf = makeRngZ(18);
+        // 37回目の採点（3人）：とげが「縁に刺した金色のピン」に見えると言われた。とげ状の突起は透明な縁の膜がのびたものなので、色を縁と同じうす青白い色にそろえ、根元を太く広げて、膜から盛り上がって細くなる形にする
+        const spM = physical(0xe8f4fc, { roughness: 0.2, clearcoat: 1, emissive: 0x3c4c5a }), rr = makeRngZ(17), rf = makeRngZ(18);
         // 31回目の採点（3人）：とげが下と横の縁だけに並ぶ硬い棘に見えると言われた。本物のとげ状の突起は、細く先細りで、体のまわりのあちこちから不ぞろいに出る（進む側にやや多く長い）。32 本を縁の約 280° に散らし、細くする。32回目の採点（3人）で「縁じゅうに刺した針」と言われたので、進む側のすきとおった縁（約 150°）だけから、少ない 16 本の細い先細りにする。36回目の採点（3人）で「小さく体の下に隠れる」と言われたので、20 本にして長さを体の 10〜26% にのばし、不透明な明るい色にして、縁からはっきり突き出す
         for (let i = 0; i < 20; i++) { const a = (-0.45 + 0.9 * Math.pow((i + rr() * 1.6) / 21.6, 0.9 + 0.2 * rr())) * Math.PI, L = ax[long] * (0.1 + rr() * rr() * 0.16), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.5) * 0.5).normalize();
           const eh = edge(a) * hyal(a), base = c.clone().addScaledVector(U, Math.cos(a) * eh * (0.94 + rr() * 0.03)).addScaledVector(V, Math.sin(a) * eh * (0.94 + rr() * 0.03));
           // 25回目の採点：とげが同じ太さの細い直線で、針に見えると言われた。本物のとげ状の突起は、根元が太く先へ細くなり、ときどき先が二またに分かれる（Khan 2006 の電顕写真）。根元を太くし、3 本に 1 本ほど、6 割の所から短い枝を出す
           // 30回目の採点（3人）：とげが体に「刺さった」ように見えると言われた。本物は縁の膜がそのまま細くのびたもの。根元を縁の内側へ深く埋め、すそが広がって膜から盛り上がり、先へ細くなる形（回転体）にする
-          const rb = ax[long] * 0.005, sink = L * 0.18, prof: THREE.Vector2[] = []; for (let k = 0; k <= 12; k++) { const t = k / 12; prof.push(new THREE.Vector2(Math.max(rb * 0.08, rb * (Math.pow(1 - t, 1.5) + 1.0 * Math.exp(-t * 11))), t * (L + sink) - sink)); }
+          const rb = ax[long] * 0.009, sink = L * 0.18, prof: THREE.Vector2[] = []; for (let k = 0; k <= 12; k++) { const t = k / 12; prof.push(new THREE.Vector2(Math.max(rb * 0.06, rb * (Math.pow(1 - t, 2) + 1.6 * Math.exp(-t * 8))), t * (L + sink) - sink)); }
           const cone = new THREE.Mesh(new THREE.LatheGeometry(prof, 10), spM); cone.position.copy(base); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone);
           if (rf() < 0.35) { const bl = L * (0.35 + rf() * 0.2), bd = dir.clone().applyAxisAngle(N, (rf() < 0.5 ? 1 : -1) * (0.45 + rf() * 0.25)), bo = base.clone().addScaledVector(dir, L * 0.6);
             const tw = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.0045, bl, 8), spM); tw.position.copy(bo).addScaledVector(bd, bl / 2); tw.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), bd); g.add(tw); } }
