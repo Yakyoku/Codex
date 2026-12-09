@@ -691,7 +691,9 @@ async function main() {
     // 知らせは、本当に端（押し返しの帯の外側）まで来て、なお自分で進もうとしているときだけ（始めたばかりや、流れで少し押されただけでは出さない。MacBook の確認で開始直後に出ていた）
     { const ex = SX / 2 - 14, ez = SZ / 2 - 12, atEdge = Math.abs(pos.x) > ex - 1.5 || Math.abs(pos.z) > ez - 1.5, moving = Math.hypot(input.moveX, input.moveY) > 0.3;
       edgeT -= dt; if ((px0 !== pos.x || pz0 !== pos.z) && atEdge && moving && edgeT <= 0 && started) { edgeT = 8; toast('区域の端です。向きを変えて、中ほどへ進んでください。'); } }
-    const speed = curSpeed;
+    // 泳ぐ間、潜行士の「かく」動きに渡す速さは、沈む分を4分の1に数える（足から沈むだけなら、腕を頭の上へ回さずただよう。
+    //   沈んだまま腕を回していると、着地で陸の動きへ戻るときに腕が大きく飛んでいた：動き⑨）
+    const speed = swimming ? Math.hypot(swimVel.x, swimVel.z, Math.max(0, swimVel.y)) + 0.25 * Math.max(0, -swimVel.y) : curSpeed;
     // 構えて動くとき：脚は進む方向、上半身は狙う方向へひねる
     let aimTwist = 0; if (input.fire) { aimTwist = Math.atan2(Math.sin(yaw - facing), Math.cos(yaw - facing)); aimTwist = Math.max(-1.4, Math.min(1.4, aimTwist)); }
     diver.root.position.copy(pos); diver.root.rotation.y = facing; diver.root.visible = !firstPerson;

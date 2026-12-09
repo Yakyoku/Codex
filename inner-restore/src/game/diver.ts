@@ -232,12 +232,13 @@ export class Diver {
   }
   // 動き⑱（2026-12-09）：指の骨が無く、手の仕草は「手を振る」「道具を構える」の2つだけだった。
   //   腕と胸・頭で見せる仕草を足す：閉塞点を左手で指さす（胸と頭もそちらへ向く、約1.6秒）、治しきったら両手を上げて喜ぶ（約1.6秒）
+  private gateS = 0;   // 泳ぎへのつなぎの切りかえ量（ならした値。着地の一瞬で飛ばないように）
   private ptT = 9; private ptYaw = 0; private chT = 9;
   /** その場所（ワールドの x・z）を左手で指さす */
   point(x: number, z: number) { this.ptYaw = Math.atan2(x - this.root.position.x, z - this.root.position.z); this.ptT = 0; }
   /** 両手を上げて喜ぶ */
   cheer() { this.chT = 0; }
-  static PT = [-1.2, 0, -1.4]; static PT_SIDE = [-1.4, 0, -0.6]; static PT_R = [-1.2, 0, 0.1]; static PT_RSIDE = [-1.2, 0, -0.75]; static CH_L = [-0.2, 0, -2.5]; static CH_R = [-0.2, 0, 2.5];   // 右腕は骨の向きが左と対称でないので、PT_R は実測で決めた値
+  static SWIM_GATE = 0.25; static PT = [-1.2, 0, -1.4]; static PT_SIDE = [-1.4, 0, -0.6]; static PT_R = [-1.2, 0, 0.1]; static PT_RSIDE = [-1.2, 0, -0.75]; static CH_L = [-0.2, 0, -2.5]; static CH_R = [-0.2, 0, 2.5];   // 右腕は骨の向きが左と対称でないので、PT_R は実測で決めた値
   private qa2 = new THREE.Quaternion(); private qt = new THREE.Quaternion();
   /** speed: 進む速さ（µm/s）, aiming: 道具を構えているか, pitch: 視点の上下, turn: 向きの変わる速さ（rad/s）, scanning: スキャン中か */
   update(dt: number, speed: number, aiming: boolean, pitch: number, turn = 0, scanning = false, aimTwist = 0) {
@@ -269,6 +270,15 @@ export class Diver {
     for (const n of Object.keys(target) as (keyof typeof target)[]) {
       this.w[n] += (target[n] - this.w[n]) * Math.min(1, dt * (n === 'crouch' || n === 'squat' ? 3.5 : n === 'swim' || n === 'float' ? 3 : 7));
       this.act[n]?.setEffectiveWeight(n === 'squat' ? Math.max(this.w[n], pu) : this.w[n] * (1 - pu));
+    }
+    // 泳ぎへのつなぎ（動き⑨）：かく動き（腕が頭の上）と陸の動き（腕が下）は向きがほぼ正反対で、直接混ぜると途中の1コマで腕が反対側へ
+    //   回りこむ（測ると手が1コマで69〜78cm飛んでいた）。陸の重みが十分減るまでは、かく分を「ただよう」で埋め、水の中の重みの合計を
+    //   「1 − 陸の重み」にそろえる（足りない分が骨の基本姿勢で埋まらないように）
+    if (this.w.swim + this.w.float > 0.001) {
+      const L = Math.min(1, (this.w.idle + this.w.walk + this.w.run + this.w.crouch) * (1 - pu) + Math.max(this.w.squat, pu)), water = 1 - L;
+      this.gateS += (Math.max(0, Math.min(1, 1 - L / Diver.SWIM_GATE)) - this.gateS) * Math.min(1, dt * 4); const g = this.gateS, tot = this.w.swim + this.w.float;
+      const swE = water * (this.w.swim / tot) * g;
+      this.act.swim?.setEffectiveWeight(swE); this.act.float?.setEffectiveWeight(water - swE);
     }
     // 歩きと走りの足運びをそろえる：進んだ距離から「歩の位相」を進め、両方の動きを同じ位相で再生する
     //（別々の速さで再生すると、混ざる間に足がもつれて見える）

@@ -99,7 +99,7 @@ const transTest = async () => {
   window.__force = { x: 0, y: 0, yaw: yawS, up: true }; const sw0 = spd.length; const hy = []; window.__swimTrace = []; for (let i = 0; i < 40; i++) { stepRec('swimUp', 1); hy.push(P.y); const w = D.w; window.__swimTrace.push([spd.length - 1, r2(pops[pops.length - 1], 0), popB[popB.length - 1], Object.entries(w).filter(([, v]) => v > 0.02).map(([k, v]) => k + r2(v, 2)).join(' '), r2(D.swimPitch ?? 0, 2), r2(D.lbS ?? 0, 2), r2(D.waveT ?? 0, 1)]); }
   window.__force = { x: 0, y: 1, yaw: yawS }; const sv0 = spd.length; stepRec('swimFwd', 90); const swim90 = spd.slice(sv0).findIndex((v) => v > 0.9 * Math.max(...spd.slice(sv0)));
   window.__force = { x: 0, y: 0, yaw: yawS }; const sd0 = spd.length; stepRec('swimStop', 90); const swimStop = spd.slice(sd0).findIndex((v) => v < 0.05 * Math.max(...spd.slice(sv0)));
-  window.__force = { x: 0, y: 0, yaw: yawS, down: true }; for (let i = 0; i < 150; i++) { stepRec('sink', 1); hy.push(P.y); }
+  window.__force = { x: 0, y: 0, yaw: yawS, down: true }; for (let i = 0; i < 150; i++) { stepRec('sink', 1); hy.push(P.y); const w = D.w; window.__swimTrace.push([spd.length - 1, r2(pops[pops.length - 1], 0), popB[popB.length - 1], Object.entries(w).filter(([, v]) => v > 0.02).map(([k, v]) => k + r2(v, 2)).join(' '), r2(D.swimPitch ?? 0, 2), r2(D.swimOn ?? 0, 2), r2(P.y, 2)]); }
   window.__force = { x: 0, y: 0, yaw: yawS }; stepRec('land', 40);
   const byPhase = {}; pops.forEach((m, i) => { const k = phase[i]; byPhase[k] = Math.max(byPhase[k] ?? 0, m); });
   const steady = Math.max(byPhase.walk ?? 0, byPhase.dash ?? 0);
