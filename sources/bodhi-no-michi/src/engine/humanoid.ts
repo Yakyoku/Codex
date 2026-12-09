@@ -32,7 +32,7 @@ export class Humanoid {
   stepHold = 0;
   /** 足を上げる高さの倍率（押されてよろめくときは低く、すり足で受け止める） */
   stepLift = 1;
-  hipDrop = 0; hipLean = 0; private gaitS = 0; private gaitUp = 0; private reach = 0; private reachNext = 0;  // 腰の沈みと前傾（姿勢から指定）
+  hipDrop = 0; hipLean = 0; private gaitS = 0; private gaitUp = 0; private reach = 0; private reachNext = 0; private overLast = 0;  // 腰の沈みと前傾（姿勢から指定）
   /** 腰かける姿：脚の骨の向きを直接与え（足の IK を止める）、腰の高さを seatY（造形の座標）にする。null で歩く脚に戻る */
   seat: { seatY: number; legs: Partial<Record<'thighL' | 'thighR' | 'shinL' | 'shinR' | 'footL' | 'footR', [number, number, number]>> } | null = null;
   lift = 0;                  // 体全体の浮き（跳ぶとき）
@@ -115,7 +115,7 @@ export class Humanoid {
           if (jump && e0 > 0.02 && e0 < 0.9) { const k = e0 / (1 - e0); f.from.set(f.from.x + (f.to.x - _v.x) * k, f.from.y, f.from.z + (f.to.z - _v.z) * k); }
           if (Math.abs(_v.y - f.to.y) > 0.01 * sc) f.yo += this.swingY(f, f.to.y) - this.swingY(f, _v.y);   // 高さも、今の足の高さから続ける（差は0.1秒ほどでならす）
           f.yo *= Math.exp(-fdt * 12); }
-        f.t = Math.min(1, f.t + fdt / stT);
+        f.t = Math.min(1, f.t + fdt / stT * (1 + Math.min(1.5, this.overLast * 25)));   // 着いた脚が伸びきりそうなら、宙の足を急いで下ろす（引きずらせない）
         f.to.copy(_v);
         const e = f.t * f.t * (3 - 2 * f.t);
         f.pos.lerpVectors(f.from, f.to, e);
@@ -253,7 +253,7 @@ export class Humanoid {
       foot.quaternion.copy(_q).multiply(_q2);
       void legMax;
     }
-    this.reachNext = this.seat ? 0 : Math.min(0.12, Math.max(0, this.reach + over));
+    this.reachNext = this.seat ? 0 : Math.min(0.12, Math.max(0, this.reach + over)); this.overLast = Math.max(0, over);
     // 揺れもの：根の動きに遅れて付いてくるばね
     _v.copy(this.pos).sub(this.lastPos); this.lastPos.copy(this.pos);
     this.swayV.addScaledVector(_v, -9);                      // 動いた分だけ後ろへ引かれる
