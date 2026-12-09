@@ -89,12 +89,13 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         if (bac) { const ga = f * 2.39996 + k, rad = new THREE.Vector3(0, Math.cos(ga), Math.sin(ga)), P = new THREE.Vector3(c.position.x + ((f + 0.5) / flags - 0.5) * (L - 2 * R) * 0.95, 0, 0).addScaledVector(rad, R * 0.97), X = new THREE.Vector3(-1, 0, 0), stepL = len / 90;
           for (let i = 0; i <= 90; i++) { const sv = i / 90, d = rad.clone().multiplyScalar(1 - 0.6 * sv).addScaledVector(X, 0.15 + 0.85 * sv).normalize(), p1 = new THREE.Vector3().crossVectors(d, X).normalize(), p2 = new THREE.Vector3().crossVectors(d, p1).normalize(), am = 0.16 * Math.min(1, sv * 4), q = sv * len * 2.7 + ph;
             pts.push(P.clone().addScaledVector(p1, Math.cos(q) * am).addScaledVector(p2, Math.sin(q) * am)); P.addScaledVector(d, stepL); } }
-        // 36回目の採点（3人）：べん毛がゆるい波で、本物の規則正しいらせんに見えないと言われた。シュードモナスのべん毛は、どれも同じ巻きのらせん（ピッチ 約 1.5 µm）なので、巻きを細かく、本数ごとのばらつきをなくす
+        // 39回目の採点（3人）：シュードモナスのべん毛が太い縄や触手に見えると言われた。太さを 6 割にする
+      // 36回目の採点（3人）：べん毛がゆるい波で、本物の規則正しいらせんに見えないと言われた。シュードモナスのべん毛は、どれも同じ巻きのらせん（ピッチ 約 1.5 µm）なので、巻きを細かく、本数ごとのばらつきをなくす
         else for (let i = 0; i <= 90; i++) { const s = i / 90; const d = bac ? new THREE.Vector3(lean, Math.cos(a), Math.sin(a)).normalize() : new THREE.Vector3(-1, Math.cos(a) * 0.22, Math.sin(a) * 0.22).normalize();
           const wl = bac ? 2.6 : 4.0, am = bac ? 0.2 : 0.14; pts.push(o.clone().addScaledVector(d, s * len).add(new THREE.Vector3(0, Math.sin(s * len * wl + ph) * am * Math.min(1, s * 3), Math.cos(s * len * wl + ph) * am * Math.min(1, s * 3)))); }
         // べん毛はなめらかなバネ形に（2026-12-08：9回目の採点で「曲がった棒」に見えると言われたので、波の長さを長さによらず一定（約 2.4）にし、どの毛にも 1 波以上入るようにした。その前は、折れ線に見えると言われたので、点を倍にし、巻きをゆるく大きくした。太さも上げて、小さな画面でも見えるように。2026-12-08：細すぎると言われ 0.035 → 0.05）
         // 32・33回目の採点（3人）：べん毛が太さの一様なロープに見えると言われた。根元から先へ 3 割の太さまで細くし、先細りの糸に見せる
-        { const cv = new THREE.CatmullRomCurve3(pts), tg = new THREE.TubeGeometry(cv, 220, bac ? 0.024 : 0.03, 8), tp = tg.attributes.position as THREE.BufferAttribute, cc = new THREE.Vector3(), w = new THREE.Vector3();
+        { const cv = new THREE.CatmullRomCurve3(pts), tg = new THREE.TubeGeometry(cv, 220, bac ? 0.024 : 0.018, 8), tp = tg.attributes.position as THREE.BufferAttribute, cc = new THREE.Vector3(), w = new THREE.Vector3();
           for (let i = 0; i <= 220; i++) { cv.getPointAt(i / 220, cc); const k = 1 - 0.7 * (i / 220); for (let j = 0; j <= 8; j++) { const id = i * 9 + j; w.fromBufferAttribute(tp, id).sub(cc).multiplyScalar(k).add(cc); tp.setXYZ(id, w.x, w.y, w.z); } }
           tg.computeVertexNormals(); g.add(new THREE.Mesh(tg, flagM)); }
       }
@@ -286,10 +287,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       for (let k = 0; k < 4; k++) { const eg = new RoundedBoxGeometry(0.62, 1.42, 1.6, 2, 0.18), ep = new THREE.Mesh(eg, wallM); ep.position.set(end.x - 0.4, end.y + 0.1 - 2.2 + k * 1.47, end.z); g.add(ep);
         const ee = new THREE.LineSegments(new THREE.EdgesGeometry(eg, 30), new THREE.LineBasicMaterial({ color: 0xb8cf98, transparent: true, opacity: 0.6 })); ee.position.copy(ep.position); g.add(ee); }
       { const skin = new THREE.Mesh(new RoundedBoxGeometry(6.4, 6.4, 1.9, 4, 0.45), new THREE.MeshStandardMaterial({ color: 0xd2dcb4, roughness: 0.6, transparent: true, opacity: 0.14, depthWrite: false })); skin.position.set(end.x + 2.45, end.y + 0.1, end.z); g.add(skin); }
-      // 37回目の採点（3人）：細胞が宙に浮いた箱で、根の中だと分からないと言われた。表皮の細胞から外へ伸びる根毛（表皮の細胞が細長くのびたもの）を 2 本つけ、ここが根の表面だと分かるようにする
-      { const rhM = new THREE.MeshStandardMaterial({ color: 0xdfe8c8, roughness: 0.5, transparent: true, opacity: 0.55, depthWrite: false });
-        for (const [k, bend, L] of [[0, -0.5, 2.6], [3, 0.45, 2.2]] as const) { const y0 = end.y + 0.1 - 2.2 + k * 1.47, rp: THREE.Vector3[] = []; for (let i = 0; i <= 12; i++) { const t = i / 12; rp.push(new THREE.Vector3(end.x - 0.66 - t * L, y0 + bend * t * t, end.z + Math.sin(t * 3) * 0.08)); }
-          g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rp), 30, 0.075, 8), rhM)); const tip = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), rhM); tip.position.copy(rp[12]); g.add(tip); } }
+      // 37回目に根毛を 2 本つけたが、39回目の採点（3人）で「何か分からない棒」と言われたのでやめた
       // 23回目の採点：「引き出しのある棚」に見えると言われた。外側の列の細胞を半分ずらして互い違いに積み、細胞ごとに大きさを少し変える
       for (const [dx, dy, cw, ch] of [[0, -1.95, 2.6, 1.85], [0, 0, 2.6, 1.85], [0, 1.95, 2.6, 1.85], [2.62, -2.2, 2.5, 1.8], [2.62, -0.28, 2.55, 1.9], [2.62, 1.66, 2.45, 1.82]] as const) { const cg = new RoundedBoxGeometry(cw, ch, 1.6, 4, 0.55); const cell = new THREE.Mesh(cg, wallM); cell.position.set(end.x + 1.3 + dx, end.y + 0.1 + dy, end.z); g.add(cell);
         const edge = new THREE.LineSegments(new THREE.EdgesGeometry(cg, 30), new THREE.LineBasicMaterial({ color: 0xb8cf98, transparent: true, opacity: 0.8 })); edge.position.copy(cell.position); g.add(edge);
@@ -396,7 +394,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
             im.count = k; g.add(im); } }
         // 37回目の採点（3人）：とげが「縁に刺した金色のピン」に見えると言われた。とげ状の突起は透明な縁の膜がのびたものなので、色を縁と同じうす青白い色にそろえ、根元を太く広げて、膜から盛り上がって細くなる形にする
         // 38回目の採点（3人）：とげが下の縁だけの太い氷のかけらに見えると言われた。進む側の縁の約 215° に、細いとげ 30 本を不ぞろいに出す
-        const spM = physical(0xe8f4fc, { roughness: 0.2, clearcoat: 1, emissive: 0x3c4c5a }), rr = makeRngZ(17), rf = makeRngZ(18);
+        // 39回目の採点（3人）：とげが固い「ガラスの針」に見えると言われた。つやを消し、細胞質らしいやわらかな色にする
+        const spM = physical(0xeef0e8, { roughness: 0.55, sheen: 0.4, emissive: 0x34383a }), rr = makeRngZ(17), rf = makeRngZ(18);
         // 31回目の採点（3人）：とげが下と横の縁だけに並ぶ硬い棘に見えると言われた。本物のとげ状の突起は、細く先細りで、体のまわりのあちこちから不ぞろいに出る（進む側にやや多く長い）。32 本を縁の約 280° に散らし、細くする。32回目の採点（3人）で「縁じゅうに刺した針」と言われたので、進む側のすきとおった縁（約 150°）だけから、少ない 16 本の細い先細りにする。36回目の採点（3人）で「小さく体の下に隠れる」と言われたので、20 本にして長さを体の 10〜26% にのばし、不透明な明るい色にして、縁からはっきり突き出す
         for (let i = 0; i < 30; i++) { const a = (-0.6 + 1.2 * Math.pow((i + rr() * 1.6) / 31.6, 0.9 + 0.2 * rr())) * Math.PI, L = ax[long] * (0.1 + rr() * rr() * 0.16), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, (rr() - 0.5) * 0.5).normalize();
           const eh = edge(a) * hyal(a), base = c.clone().addScaledVector(U, Math.cos(a) * eh * (0.94 + rr() * 0.03)).addScaledVector(V, Math.sin(a) * eh * (0.94 + rr() * 0.03));
@@ -455,10 +454,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       if (lipM && bodyM) { g.updateMatrixWorld(true); const lb = new THREE.Box3().setFromBufferAttribute(lipM.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(lipM.matrixWorld), lc = lb.getCenter(new THREE.Vector3()), bb = new THREE.Box3().setFromBufferAttribute(bodyM.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(bodyM.matrixWorld);
         const sg = Math.abs(lc.z - bb.max.z) < Math.abs(lc.z - bb.min.z) ? 1 : -1, R = (bb.max.x - bb.min.x) * 0.5, parts: THREE.BufferGeometry[] = [];
         const prong = (o: THREE.Vector3, d: THREE.Vector3, L: number, r0: number) => { const c = new THREE.ConeGeometry(r0, L, 8); c.translate(0, L / 2, 0); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)); c.translate(o.x, o.y, o.z); parts.push(c.toNonIndexed()); };
-        for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2 + 0.5, rad = new THREE.Vector3(Math.cos(a), Math.sin(a), 0), o = lc.clone().addScaledVector(rad, R * 0.4), d = new THREE.Vector3(0, 0, sg).addScaledVector(rad, 0.45).normalize(), L = R * 0.55;
-          // 37回目の採点（3人）：頭の突起がカードの大きさでは小さすぎて読めないと言われた。長さを約 1.3 倍、太さを少し増す（形は二またのまま）
-          prong(o, d, L, R * 0.24); const tip = o.clone().addScaledVector(d, L * 0.7), side = new THREE.Vector3().crossVectors(d, rad).normalize();
-          for (const sd of [1, -1]) prong(tip, d.clone().addScaledVector(side, sd * 0.6).normalize(), L * 0.5, R * 0.17); }
+        for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2 + 0.5, rad = new THREE.Vector3(Math.cos(a), Math.sin(a), 0), o = lc.clone().addScaledVector(rad, R * 0.4), d = new THREE.Vector3(0, 0, sg).addScaledVector(rad, 0.45).normalize(), L = R * 0.4;
+          // 37回目に突起を約 1.3 倍にしたが、39回目の採点で「アクロベレスのような飾り。アクロベロイデスの唇は低く丸い」と言われたので、元より少し低い形に戻す
+          prong(o, d, L, R * 0.2); const tip = o.clone().addScaledVector(d, L * 0.7), side = new THREE.Vector3().crossVectors(d, rad).normalize();
+          for (const sd of [1, -1]) prong(tip, d.clone().addScaledVector(side, sd * 0.6).normalize(), L * 0.5, R * 0.14); }
         const mg = new THREE.BufferGeometry(); const all = parts.map((p0) => (p0.attributes.position as THREE.BufferAttribute).array as Float32Array), tot = all.reduce((n, a) => n + a.length, 0), arr = new Float32Array(tot); let off = 0; for (const a of all) { arr.set(a, off); off += a.length; }
         mg.setAttribute('position', new THREE.BufferAttribute(arr, 3)); mg.computeVertexNormals();
         mg.applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert()); const pm = new THREE.Mesh(mg, lipM.material); pm.name = 'acrobeloides_probolae'; g.add(pm); wm.push(pm); } }
