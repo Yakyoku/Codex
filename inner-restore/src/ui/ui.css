@@ -479,3 +479,4 @@ body.calm #subs.hop .spk .av { animation:none; }
    英語は字間を詰め、上のボタンが中央にある広い画面では、区域の名前の幅を画面の中央から 13em 手前までにする */
 html[lang="en"] #hud .lab { letter-spacing:.07em; }
 @media (min-width: 1101px) { #hud .lab { max-width:calc(50vw - 13em - 18px); } }   /* 上のボタンと同じ高さにあるのは区域の名前だけ。下の説明は広いまま */
+#record .rg { color: #ffd59a; font-size: .9em; margin-top: .25em; font-variant-numeric: tabular-nums; }   /* 手ごたえ（2026-12-09）：星があといくつで増えるか */

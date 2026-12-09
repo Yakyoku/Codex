@@ -1505,6 +1505,18 @@
 "{1} $2 ($3 left)"
 ],
 [
+"あと(\\d+)秒はやく治すと、★がもう1つ",
+"Heal it $1 seconds faster to earn one more ★"
+],
+[
+"あと約(\\d+)分はやく治すと、★がもう1つ",
+"Heal it about $1 minutes faster to earn one more ★"
+],
+[
+"ていねいさをあと(\\d+)%上げると、★がもう1つ",
+"Raise your precision by $1% to earn one more ★"
+],
+[
 "光の波が来ます。(.+?) で上へ泳ぐと、よけられます",
 "A wave of light is coming. Press {1} to swim up and dodge it."
 ],

@@ -267,6 +267,9 @@ P = [
  [r"いちばんの記録 (.+)", "Best record $1"],
  # 終わりの目印（HUD）
  [r"(.+) ([●○]+)（あと(\d+)つ）", "{1} $2 ($3 left)"],
+[r"あと(\d+)秒はやく治すと、★がもう1つ", "Heal it $1 seconds faster to earn one more ★"],
+ [r"あと約(\d+)分はやく治すと、★がもう1つ", "Heal it about $1 minutes faster to earn one more ★"],
+ [r"ていねいさをあと(\d+)%上げると、★がもう1つ", "Raise your precision by $1% to earn one more ★"],
 [r"光の波が来ます。(.+?) で上へ泳ぐと、よけられます", "A wave of light is coming. Press {1} to swim up and dodge it."],
  [r"この(.+?)のせいで、仕事ができなくて困っているんだ。ほぐしてくれる？", "This {1} is stopping us from doing our job. Can you clear it for us?"],
  [r"(.+) (●+)　あとは まわりを治しきろう", "{1} $2   Now heal everything around them"],

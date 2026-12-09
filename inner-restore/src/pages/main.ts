@@ -849,7 +849,10 @@ async function main() {
     const star = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
     el.innerHTML = `<div class="rt">治療の記録</div><div class="rs">${star(stars)}</div><div>時間 ${Math.floor(sec / 60)}分${sec % 60}秒（めやす ${parMin}分）</div><div>ていねいさ ${prec}%（光が病んだ所に当たった割合）</div>`
       + (stars > before && before > 0 ? '<div class="rb">自己ベスト更新！</div>' : before > 0 ? `<div class="rp">いちばんの記録 ${star(Math.max(before, stars))}</div>` : '')
-      + (stars < 3 ? `<div class="rh">${sec > parMin * 60 ? 'スキャンで閉塞点を先に見つけると、速く治せます' : '照準の輪が暖かい色の所を狙うと、ていねいさが上がります'}</div>` : '');
+      + (stars < 3 ? `<div class="rh">${sec > parMin * 60 ? 'スキャンで閉塞点を先に見つけると、速く治せます' : '照準の輪が暖かい色の所を狙うと、ていねいさが上がります'}</div>` : '')
+      // 手ごたえ（2026-12-09）：星があといくつで増えるかを数字で出す（「もう一回」の目標がはっきりする）
+      + (sec > parMin * 60 ? `<div class="rg">${sec - parMin * 60 < 60 ? `あと${sec - parMin * 60}秒` : `あと約${Math.ceil((sec - parMin * 60) / 60)}分`}はやく治すと、★がもう1つ</div>` : '')
+      + (prec < 70 ? `<div class="rg">ていねいさをあと${70 - prec}%上げると、★がもう1つ</div>` : '');
   }
   function finish() {
     finished = true; glow = 1.5; audio.resolve(); audio.finale(); stage.health.setAll(1); hideCard(); queue.length = 0;
