@@ -219,6 +219,7 @@ export class Diver {
   /** 泳ぎの状態。on: 体液の中か、pitch: 体の前への倒れ（0＝立ち、1.4＝ほぼ水平）、roll: 曲がるときの体の傾き */
   // 動き⑤⑨（2026-12-09）：泳いで床へ降りるとき、床に着くまで泳ぐ姿（腕は頭の上・ひざを曲げる）のままで、着いた瞬間に陸の姿へ移っていた。
   //   床が近づくと（main.ts が 0〜1 で渡す）、先に脚を下へのばし、腕を下ろして迎えにいく
+  static LAND_HOLD = 0.3; static LAND_REL = 6;
   private lpWant = 0; private lpS = 0;
   /** 泳いで降りるとき、床の近さ（0：遠い〜1：もう着く）。着地の前から陸の姿へ寄せる */
   landPrep(v: number) { this.lpWant = Math.max(0, Math.min(1, v)); }
@@ -307,7 +308,10 @@ export class Diver {
     const move = Math.max(k(sp, 0.08, 0.5), this.turnStepS * 0.45), run = k(sp, Diver.WALK_SPEED * 1.15, Diver.RUN_SPEED * 0.8);
     // 泳ぎ：地上の動きから、体液の中の動き（かき進む／ただよう）へ移る
     this.lpS += (this.lpWant - this.lpS) * Math.min(1, dt * 8);
-    this.swimOn += (this.swimWant * (1 - 0.85 * this.lpS) - this.swimOn) * Math.min(1, dt * 4);
+    // 着地でしゃがむ間（landHit の山）は、泳ぐ姿の残りを速く消す（動き⑨㉘、2026-12-09）。しゃがむ重みが泳ぐ姿の残りを一時的に押しのけ、
+    //   しゃがみ終わると「ただよう」の腕（頭の上）が戻ってきて、着地の0.4秒後に手が一度はね上がっていた
+    const landing = this.swimWant === 0 && this.pulseT < this.pulseLen ? 9 : 0;
+    this.swimOn += (this.swimWant * (1 - 0.85 * this.lpS) - this.swimOn) * Math.min(1, dt * (4 + landing));
     const sw = this.swimOn, land = 1 - sw, stroke = k(sp, 0.25, 1.3) * (1 - Math.min(1, this.lpS * 2.5));   // 着地を迎えにいくときは、かく動きを先にやめてただよう姿へ（かく姿と陸の姿を直接混ぜると腕が反対側へ回りこむ）
     const target = { idle: land * (1 - move) * (1 - crouch) * (1 - squat), walk: land * move * (1 - run) * (1 - crouch), run: land * move * run * (1 - crouch), squat: land * squat * (1 - crouch), crouch: land * crouch,
       swim: sw * stroke, float: sw * (1 - stroke) };
@@ -460,8 +464,10 @@ export class Diver {
         this.qa.setFromAxisAngle(S === 'L' ? Diver.FG_AX_L : Diver.FG_AX_R, c); r.bone.quaternion.copy(r.rest).multiply(this.qa); } }
     // 動き㉘（2026-12-09）：けり出しと着地の間だけ、腕は前のコマの形から ARM_FOLLOW/秒 の速さで追う（タメと余韻）。
     //   陸と泳ぎの動きが急に入れかわる瞬間に、前腕が1コマで走りより大きく飛んでいた（⑨の残り）。追従を少し遅らせ、腕があとから付いてくる
-    const tw = this.kickT < 0.55 || this.pulseT < this.pulseLen + 0.2 ? 1 : 0;
-    this.armF = tw ? 1 : this.armF * Math.max(0, 1 - dt * 4);   // 入るときはすぐ（前のコマの形を保つだけなので飛ばない）、抜けるときはゆっくり
+    // 着地は、ぶつかる最初の 0.3 秒だけ追わせ、少し速めに離す（しゃがんだ姿の腕が残ったまま体が起き上がり、着地の0.4秒後に手が25cm
+    //   はね上がっていた：動き⑨、2026-12-09）。けり出しは今までどおり
+    const tw = this.kickT < 0.55 || this.pulseT < Diver.LAND_HOLD ? 1 : 0;
+    this.armF = tw ? 1 : this.armF * Math.max(0, 1 - dt * (this.kickT < 0.9 ? 4 : Diver.LAND_REL));   // 入るときはすぐ（前のコマの形を保つだけなので飛ばない）、抜けるときはゆっくり
     const fk = 1 - this.armF * Math.exp(-dt * Diver.ARM_FOLLOW);   // 1：そのまま、小さいほど前のコマに近い
     for (const n of Diver.ARM_BONES) { const r = this.b[n]; if (!r) continue; const pq = (this.armPrev[n] ??= r.bone.quaternion.clone());
       if (this.armF > 0.001) r.bone.quaternion.copy(pq.slerp(r.bone.quaternion, fk)); pq.copy(r.bone.quaternion); }
