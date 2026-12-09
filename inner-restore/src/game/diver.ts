@@ -28,7 +28,8 @@ export class Diver {
   private b: Record<string, BoneRig> = {};
   private sp: Record<string, [Spring, Spring, Spring]> = {};
   private phase = 0; private t = 0; private speedS = new Spring(30, 1); private aimS = new Spring(120, 0.9); private leanS = new Spring(40, 0.9); private bankS = new Spring(35, 0.85);
-  private lastSpeed = 0;
+  private lastSpeed = 0; private brakeArm = true; private brakeT = 9; private brakeK = 0; private brakeDrop = 0;
+  static BRAKE_DROP = 0.09; static BRAKE_T = 0.45; static BRAKE_LEAN = 0.2;
   /** オペレーターが話している間 1（ヘルメットの耳の通信の灯りがやわらかく脈打つ。キャラクター②） */
   static comm = uniform(0); get comm() { return Diver.comm; }
   /** 1 でにっこり（バイザーの目の光が弧になる）。区切りよく治したときに少しの間（キャラクター⑤） */
@@ -369,8 +370,16 @@ export class Diver {
     this.breathY = 0.007 * br * idleW; this.swayX = 0.035 * Math.sin(this.swPh * Math.PI * 2) * idleW;
     this.addRot('chest', -0.04 * br * idleW, 0, -this.swayX * 1.2); this.addRot('head', 0.025 * br * idleW, 0, this.swayX * 0.8);
     // 上乗せ：加速で前に傾き、曲がるときは内側へ傾く
-    const accel = (sp - this.lastSpeed) / dt; this.lastSpeed = sp;
-    const lean = this.leanS.step(Math.max(-0.1, Math.min(0.14, accel * 0.02)), dt);
+    const accel = (sp - this.lastSpeed) / dt;
+    // 止まり際の踏ん張り（動き②、2026-12-09）：走っていて急に止まると、体が少し後ろへ反って、最後の一歩でひざを深く曲げて勢いを受け止める。
+    //   止まりはじめ（速さが走りの 6 割より上から、毎秒 4 より強く減る）で一度だけ、0.45 秒の山なりで腰を下げる（足は footIK で床に残すので、ひざが曲がる）。
+    //   しゃがむ動き（着地の山）は上半身が前へ倒れるので使わない。速さに応じて深さを変える
+    if (!this.swimming && this.brakeArm && this.lastSpeed > Diver.RUN_SPEED * 0.6 && accel < -4) { this.brakeArm = false; this.brakeK = Math.min(1, this.lastSpeed / Diver.RUN_SPEED); this.brakeT = 0; }
+    if (sp < 0.3 || accel > 1) this.brakeArm = true;
+    this.brakeT += dt; this.lastSpeed = sp;
+    const brakeLean = this.brakeT < 0.6 ? -Diver.BRAKE_LEAN * this.brakeK * Math.sin(Math.PI * this.brakeT / 0.6) : 0;
+    this.brakeDrop = this.brakeT < Diver.BRAKE_T ? Diver.BRAKE_DROP * this.brakeK * Math.sin(Math.PI * this.brakeT / Diver.BRAKE_T) : 0;
+    const lean = this.leanS.step(Math.max(-0.1, Math.min(0.14, accel * 0.02)) + brakeLean, dt);
     const bank = this.bankS.step(Math.max(-0.22, Math.min(0.22, -turn * 0.07 * Math.min(1, sp / 2))), dt);
     // 傾きは胸から上だけに掛ける（骨盤に掛けると脚ごと傾き、足が地面から浮く・横へずれる）
     // 振り向き：曲がる方へ、頭が先に向き、胸が少し遅れてついていく（人は目で先を見てから体を回す）
@@ -509,7 +518,7 @@ export class Diver {
       this.ikD[i] += (d - this.ikD[i]) * Math.min(1, dt * 14); });
     const want = Math.min(0, this.ikD[0], this.ikD[1]) * this.ikW;
     this.ikOff += (want - this.ikOff) * Math.min(1, dt * 10);
-    this.holder.position.set(this.swayX * this.ikW, -Diver.HIP + this.ikOff + this.breathY * this.ikW + kOff, 0); this.root.updateMatrixWorld(true);   // 待機の重心移動・呼吸（足は下の IK で元の場所に残す）
+    this.holder.position.set(this.swayX * this.ikW, -Diver.HIP + this.ikOff + (this.breathY - this.brakeDrop) * this.ikW + kOff, 0); this.root.updateMatrixWorld(true);   // 待機の重心移動・呼吸（足は下の IK で元の場所に残す）
     sides.forEach((s, i) => {
       const th = this.b['thigh' + s].bone, sh = this.b['shin' + s].bone, ft = this.b['foot' + s].bone;
       const ty = ankY[i] + this.ikD[i] * this.ikW;   // 足首の目標の高さ（腰を下げる前のアニメーションの高さ＋床の差）
