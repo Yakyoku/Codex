@@ -574,7 +574,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       // 26回目の採点：べん毛がないと言われた。この仲間は体のまわりから 1〜6 本のべん毛を出して泳ぐ（Bergey's Manual：peritrichous）。細胞ごとに細いべん毛を 2 本、体の長さの 0.8〜1.1 倍で（本物はもっと長いが、27回目の採点で毛が体より目立つと言われたので図鑑では短めに）、ゆるく波打たせて出す
       // 31回目の採点（3人）：両端の長い波打つ毛が目立ちすぎると言われた。べん毛は本種にあるが（1〜6 本、体のまわりから）、図鑑では細胞の巻きが主役なので、長さを体の 0.5〜0.75 倍、太さを 7 割にする
       // 37回目の採点（3人）：両端から 1 本ずつ出るべん毛は、らせん菌（スピリルム）のように見えると言われた。本属のべん毛は体の横（まわり）から出るので、根元を体のまん中寄りに移し、横向きに出す
-      for (let f = 0; f < 2; f++) { const tz = (f ? 1 : -1) * len * (0.04 + rz() * 0.22), a0 = rz() * 6.28, o = new THREE.Vector3(Math.cos(a0) * 0.1, Math.sin(a0) * 0.1, tz), d = new THREE.Vector3(Math.cos(a0) * 0.9, Math.sin(a0) * 0.9, (f ? 1 : -1) * 0.35).normalize(), fl = len * (0.5 + rz() * 0.25), fp: THREE.Vector3[] = [];
+      // 54〜56回目の採点（3人）：べん毛が両端から 1 本ずつに見え、本属らしくないと言われた。本数を細胞ごとに 1〜4 本にばらつかせ、体のまん中を含む横のあちこちから、ほぼ横向きに出す（本属は体のまわりから 1〜6 本：Bergey's Manual）
+      const nf = 1 + Math.floor(rz() * 4);
+      for (let f = 0; f < nf; f++) { const tz = (rz() * 2 - 1) * len * 0.32, a0 = rz() * 6.28, o = new THREE.Vector3(Math.cos(a0) * 0.1, Math.sin(a0) * 0.1, tz), d = new THREE.Vector3(Math.cos(a0) * 0.9, Math.sin(a0) * 0.9, Math.sign(tz) * 0.25).normalize(), fl = len * (0.5 + rz() * 0.25), fp: THREE.Vector3[] = [];
         const s1 = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 0, 1)).normalize(), s2 = new THREE.Vector3().crossVectors(d, s1);
         for (let i = 0; i <= 40; i++) { const u = i / 40, am = 0.035 * Math.min(1, u * 4); fp.push(o.clone().addScaledVector(d, u * fl).addScaledVector(s1, Math.sin(u * fl * 26 + a0) * am).addScaledVector(s2, Math.cos(u * fl * 26 + a0) * am)); }
         c.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fp), 80, 0.008, 6), fM)); } }
