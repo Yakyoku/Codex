@@ -427,14 +427,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 53回目の採点（3人）：2人が体の下の灰色の板を描きまちがいと見て、とげは体のまわりの固いとげではなく、すきとおった前の縁から出る細いとげにと言われた。前の縁を体と同じ白っぽい色でうすく透かし（灰色の板に見せない）、とげは前の縁（約 140°）だけから 16 本出す
         // 56回目の採点（3人）：とげが等間隔に「くし」のように並ぶと言われた。本物のとげ状の突起は、前の縁のあちこちから、2〜4 本ずつ寄り集まったり 1 本だけだったりと不ぞろいに出て、長さもまちまち。房の中心を 9 か所えらび（全部で 22 本まで）、そこから本数と長さをばらばらに出す
         // 57回目の採点（3人）：房にしたとげが「ガラスの破片」に見え、点が下がった。3人そろって求めたのは「透明な前の縁から、細く先細りのとげがたくさん」。房をやめ、30 本を前の縁（約 180°、前ほど多い）に散らし、太さを 3 分の 2 に、つやと透けを落として細い糸のようにする
-        // 69回目の採点（3人）：とげが太い円すいで、下の縁だけに刺さって見えると言われた。前後比較で、46 本に増やし、根元を 3 分の 2 に細くして、縁の約 280° に広げた形を採用した
-        const spA: number[] = [], rq = makeRngZ(19); for (let k = 0; k < 46; k++) spA.push((rq() + rq() - 1) * 0.78 * Math.PI);
+        // 69回目の採点（3人）：とげが太い円すいで、下の縁だけに刺さって見えると言われた。前後比較で 46 本・縁の約 280° に広げたが、70回目の採点で「縁じゅうの剛毛」と言われて点が下がったので、元の 30 本・前の縁だけにもどした
+        const spA: number[] = [], rq = makeRngZ(19); for (let k = 0; k < 30; k++) spA.push((rq() + rq() - 1) * 0.5 * Math.PI);
         for (let i = 0; i < spA.length; i++) { const a = spA[i] + (rr() + rr() - 1) * 0.0, L = ax[long] * (0.04 + Math.pow(rr(), 0.7) * 0.13), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, 0.05 + rr() * 0.8).normalize();
           // 横向きのとげは、見下ろす角度のせいで縁の外に根元が見えるので、根元を縁の少し内側（0.82 倍）へ寄せる
           const eh = edge(a) * (Math.abs(Math.sin(a)) > 0.5 ? 0.82 : 1), base = c.clone().addScaledVector(U, Math.cos(a) * eh * (0.94 + rr() * 0.03)).addScaledVector(V, Math.sin(a) * eh * (0.94 + rr() * 0.03));
           // 25回目の採点：とげが同じ太さの細い直線で、針に見えると言われた。本物のとげ状の突起は、根元が太く先へ細くなり、ときどき先が二またに分かれる（Khan 2006 の電顕写真）。根元を太くし、3 本に 1 本ほど、6 割の所から短い枝を出す
           // 30回目の採点（3人）：とげが体に「刺さった」ように見えると言われた。本物は縁の膜がそのまま細くのびたもの。根元を縁の内側へ深く埋め、すそが広がって膜から盛り上がり、先へ細くなる形（回転体）にする
-          const rb = ax[long] * 0.005, sink = L * 0.18, prof: THREE.Vector2[] = []; for (let k = 0; k <= 12; k++) { const t = k / 12; prof.push(new THREE.Vector2(Math.max(rb * 0.06, rb * (Math.pow(1 - t, 1.3) + 0.3 * Math.exp(-t * 8))), t * (L + sink) - sink)); }
+          const rb = ax[long] * 0.0075, sink = L * 0.18, prof: THREE.Vector2[] = []; for (let k = 0; k <= 12; k++) { const t = k / 12; prof.push(new THREE.Vector2(Math.max(rb * 0.06, rb * (Math.pow(1 - t, 1.3) + 0.3 * Math.exp(-t * 8))), t * (L + sink) - sink)); }
           const cone = new THREE.Mesh(new THREE.LatheGeometry(prof, 10), spM); cone.position.copy(base); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone);
           if (rf() < 0.35) { const bl = L * (0.35 + rf() * 0.2), bd = dir.clone().applyAxisAngle(N, (rf() < 0.5 ? 1 : -1) * (0.45 + rf() * 0.25)), bo = base.clone().addScaledVector(dir, L * 0.6);
             const tw = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.0045, bl, 8), spM); tw.position.copy(bo).addScaledVector(bd, bl / 2); tw.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), bd); g.add(tw); } }
@@ -526,14 +526,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 62回目の採点（3人）：氷のような青白い色で、金属のばねに見え、3 つがばらばらに浮いて見どころがないと言われた。色を、生きた細胞らしいうすい黄みの灰色にし、少し透かす。3 つを寄せて 1 つのかたまりにする
     const m = physical(0xcdc8b0, { roughness: 0.75, sheen: 0.5, transmission: 0.2, thickness: 0.1, emissive: 0x24221a }), rz = makeRngZ(9), fM = new THREE.MeshStandardMaterial({ color: 0xe2dcc8, roughness: 0.5 });
     // 33回目の採点（3人）：3 つの細胞が同じ型の、規則正しすぎるばねに見えると言われた。生きた細胞らしく、巻きの間隔を細胞ごとに少し変え、1 つの細胞の中でも半径と巻きのリズムをわずかにゆらす
-    // 69回目の採点（3人）：表面に何もない均一なばね・パスタに見えると言われた。前後比較で、表面の細かいしわを 2.5 倍に強めた形を採用した
+    // 70回目の採点（3人）：69回目のあと前後比較で表面のしわを 2.5 倍に強めたが、3人とも「帯を巻いたリボン・パスタ」と見て点が下がったので、元の弱いしわにもどした
     const cellGeo = (len: number, bend: number, seed: number) => { const pts: THREE.Vector3[] = [];
       for (let i = 0; i <= 120; i++) { const t = i / 120, hr = 0.1 * Math.min(1, Math.min(t, 1 - t) * 10) * (1 + 0.14 * Math.sin(t * 5 + seed)), q = t * (len / (0.17 * (0.88 + 0.22 * (0.5 + 0.5 * Math.sin(seed * 1.7))))) * Math.PI * 2 + 0.35 * Math.sin(t * 7 + seed) + seed; pts.push(new THREE.Vector3(hr * Math.cos(q) + bend * Math.sin(t * Math.PI), hr * Math.sin(q), t * len - len / 2)); }
       const curve = new THREE.CatmullRomCurve3(pts), SEG = 400, RAD = 32, TR = 0.037, geo = new THREE.TubeGeometry(curve, SEG, TR, RAD, false);
       const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, P = new THREE.Vector3(), n = new THREE.Vector3(), L = curve.getLength();
       for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, Math.min(u, 1 - u) * L / TR), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
         for (let j = 0; j <= RAD; j++) { const k = i * (RAD + 1) + j; n.fromBufferAttribute(na, k); const ang = (j / RAD) * Math.PI * 2;
-          const gr = 0.5 + 0.5 * Math.cos(ang - u * 12 * Math.PI * 2), wr = Math.sin(ang * 5 + u * 31 + seed) * Math.sin(ang * 3 - u * 47 + seed * 2), w = (0.0075 * wr + 0 * gr) * e * e;
+          const gr = 0.5 + 0.5 * Math.cos(ang - u * 12 * Math.PI * 2), wr = Math.sin(ang * 5 + u * 31 + seed) * Math.sin(ang * 3 - u * 47 + seed * 2), w = (0.003 * wr + 0 * gr) * e * e;
           pa.setXYZ(k, P.x + n.x * (TR + w) * prof, P.y + n.y * (TR + w) * prof, P.z + n.z * (TR + w) * prof); } }
       geo.computeVertexNormals(); return geo; };
     // 22回目の採点：太いロープをねじった「ねじりパスタ」に見えると言われた。細胞の太さを約半分にし、らせんの直径を太さの約 3 倍、巻きを 2〜3 回の短い細胞にして、向きもばらばらな 5 つを小さなかたまりにする
