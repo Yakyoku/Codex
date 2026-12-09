@@ -217,7 +217,12 @@ export class Diver {
       a.setEffectiveWeight(c.name === 'idle' ? 1 : 0); this.act[c.name] = a; }
   }
   /** 泳ぎの状態。on: 体液の中か、pitch: 体の前への倒れ（0＝立ち、1.4＝ほぼ水平）、roll: 曲がるときの体の傾き */
-  setSwim(on: boolean, pitch: number, roll: number) { this.swimWant = on ? 1 : 0; this.pitchWant = on ? pitch : 0; this.rollWant = on ? roll : 0; }
+  // 動き⑤⑨（2026-12-09）：泳いで床へ降りるとき、床に着くまで泳ぐ姿（腕は頭の上・ひざを曲げる）のままで、着いた瞬間に陸の姿へ移っていた。
+  //   床が近づくと（main.ts が 0〜1 で渡す）、先に脚を下へのばし、腕を下ろして迎えにいく
+  private lpWant = 0; private lpS = 0;
+  /** 泳いで降りるとき、床の近さ（0：遠い〜1：もう着く）。着地の前から陸の姿へ寄せる */
+  landPrep(v: number) { this.lpWant = Math.max(0, Math.min(1, v)); }
+  setSwim(on: boolean, pitch: number, roll: number) { this.swimWant = on ? 1 : 0; if (!on) this.lpWant = 0; this.pitchWant = on ? pitch : 0; this.rollWant = on ? roll : 0; }
   get swimming() { return this.swimOn > 0.5; }
   // 泳ぎ始めのけり出しと、着地のひざの曲げ（操作の第2ラウンド㉘）。しゃがむ動きを短く重ねて、床をけって離れる・床に降りて受け止める感じを出す
   private pulseT = 1; private pulseLen = 0.3; private pulseAmp = 0;
@@ -301,12 +306,13 @@ export class Diver {
     this.turnStepS += (turnStep - this.turnStepS) * Math.min(1, dt * 8);
     const move = Math.max(k(sp, 0.08, 0.5), this.turnStepS * 0.45), run = k(sp, Diver.WALK_SPEED * 1.15, Diver.RUN_SPEED * 0.8);
     // 泳ぎ：地上の動きから、体液の中の動き（かき進む／ただよう）へ移る
-    this.swimOn += (this.swimWant - this.swimOn) * Math.min(1, dt * 4);
-    const sw = this.swimOn, land = 1 - sw, stroke = k(sp, 0.25, 1.3);
+    this.lpS += (this.lpWant - this.lpS) * Math.min(1, dt * 8);
+    this.swimOn += (this.swimWant * (1 - 0.85 * this.lpS) - this.swimOn) * Math.min(1, dt * 4);
+    const sw = this.swimOn, land = 1 - sw, stroke = k(sp, 0.25, 1.3) * (1 - Math.min(1, this.lpS * 2.5));   // 着地を迎えにいくときは、かく動きを先にやめてただよう姿へ（かく姿と陸の姿を直接混ぜると腕が反対側へ回りこむ）
     const target = { idle: land * (1 - move) * (1 - crouch) * (1 - squat), walk: land * move * (1 - run) * (1 - crouch), run: land * move * run * (1 - crouch), squat: land * squat * (1 - crouch), crouch: land * crouch,
       swim: sw * stroke, float: sw * (1 - stroke) };
     // 体の倒れと傾き（水の抵抗で、ゆっくり追いつく）
-    this.swimPitch += (this.pitchWant - this.swimPitch) * Math.min(1, dt * 2.6);
+    this.swimPitch += (this.pitchWant * (1 - this.lpS) - this.swimPitch) * Math.min(1, dt * (2.6 + 5 * this.lpS));
     this.swimRoll += (this.rollWant - this.swimRoll) * Math.min(1, dt * 3);
     this.pivot.rotation.set(this.swimPitch, 0, this.swimRoll);
     // かく速さは進む速さに合わせる（速いほど、こまめにかく）

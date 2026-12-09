@@ -650,6 +650,8 @@ async function main() {
       if (pos.y > fy + (M.swimCeil ?? P.swimCeil)) { pos.y = fy + (M.swimCeil ?? P.swimCeil); swimVel.y = Math.min(0, swimVel.y); }
       if (pos.y <= fy + 0.02 && swimVel.y <= 0.05 && !input.swimUp) { pos.y = fy; swimming = false; audio.land(Math.min(1, 0.4 + Math.abs(swimVel.y))); diver.landHit(Math.abs(swimVel.y) / 2); curSpeed = Math.hypot(swimVel.x, swimVel.z); if (!arrived) { arrived = true; writeSave({ arrived: true }); if (started) say(M.arrive, 10); } }
       else pos.y = Math.max(pos.y, fy);
+      // 床が近づいたら、潜行士は脚を下へのばし腕を下ろして着地を迎えにいく（動き⑤⑨。沈んでいるとき、床から約1.3m 以内）
+      if (swimming) { const air = pos.y - fy; diver.landPrep(swimVel.y < -0.15 && !input.swimUp ? 1 - (air - 0.1) / 1.5 : 0); }
       const hs = Math.hypot(swimVel.x, swimVel.z), vs = swimVel.length();
       const wantFace = hs > 0.35 ? Math.atan2(swimVel.x, swimVel.z) : input.fire ? yaw : facing;
       let df = wantFace - facing; df = Math.atan2(Math.sin(df), Math.cos(df));
