@@ -424,7 +424,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 38回目の採点（3人）：粒が核のまわりに輪のように整列して不自然と言われた。模型の食胞と粒は隠し、体の中（すきとおった縁は除く）に、大きさのばらばらな食胞 18 個と細かい粒 220 個を不規則に散らす。核のまわりは少しあける
         { const old = ms.filter((m) => m.name === 'acanthamoeba_vacuoles' || m.name === 'acanthamoeba_granules'); for (const m of old) m.visible = false;
           const nm = ms.find((m) => m.name === 'acanthamoeba_nucleus'), nc = nm ? new THREE.Box3().setFromBufferAttribute(nm.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(nm.matrixWorld).getCenter(new THREE.Vector3()) : c.clone(), nr = Math.min(ru, rv) * 0.3, rs = makeRngZ(73), mt = new THREE.Matrix4();
-          for (const [n, r0, r1] of [[18, 0.05, 0.09], [220, 0.014, 0.028]] as const) { const im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), inner, n); let k = 0;
+          for (const [n, r0, r1] of [[12, 0.05, 0.09], [110, 0.014, 0.028]] as const) { const im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), inner, n); let k = 0;
             for (let tries = 0; tries < 6000 && k < n; tries++) { const u = rs() * 2 - 1, v = rs() * 2 - 1; if (u * u + v * v > 1) continue; const a = Math.atan2(v, u), e = edge(a) * 0.72, p = c.clone().addScaledVector(U, u * e).addScaledVector(V, v * e).addScaledVector(N, (rs() - 0.5) * ax[thin] * 0.15);
               if (p.distanceTo(nc) < nr) continue; const rad = Math.min(ru, rv) * (r0 + rs() * (r1 - r0)); mt.compose(p, new THREE.Quaternion(), new THREE.Vector3(rad, rad, rad)); im.setMatrixAt(k++, mt); }
             im.count = k; g.add(im); } }
@@ -438,11 +438,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 31回目の採点（3人）：とげが下と横の縁だけに並ぶ硬い棘に見えると言われた。本物のとげ状の突起は、細く先細りで、体のまわりのあちこちから不ぞろいに出る（進む側にやや多く長い）。32 本を縁の約 280° に散らし、細くする。32回目の採点（3人）で「縁じゅうに刺した針」と言われたので、進む側のすきとおった縁（約 150°）だけから、少ない 16 本の細い先細りにする。36回目の採点（3人）で「小さく体の下に隠れる」と言われたので、20 本にして長さを体の 10〜26% にのばし、不透明な明るい色にして、縁からはっきり突き出す
         // 45回目の採点（3人）：とげが縁のまわりに均等に並ぶ毛（繊毛）に見えると言われた。本数を 20 本にへらし、進む側のすきとおった縁を中心に、不規則な間隔（中心ほど多い）で出す
         // 47回目の採点（3人）：3人そろって、とげが下の縁だけから出て貼りつけたように見えると言われた。とげ状の突起は進む側の縁に多いが、体の表面のあちこちからも立ち上がる（Khan 2006）。26 本のうち 16 本は進む側に、10 本は輪郭のまわり全体に散らし、上向き（体の厚みの方向）の成分を強めて立体に出す
-        for (let i = 0; i < 26; i++) { const a = i < 16 ? (rr() + rr() - 1) * 0.5 * Math.PI : ((i - 16) / 10 + rr() * 0.08) * Math.PI * 2, L = ax[long] * (0.1 + rr() * rr() * 0.18) * (i < 16 ? 1 : 0.8), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, 0.05 + rr() * 0.8).normalize();
+        // 48回目の採点（3人）：とげがまだ少なく短く、粒が多くて斑点の皿に見えると言われた。粒を半分にへらし、とげを 34 本（進む側 20・まわり 14）にして長さを 1.35 倍にする
+        for (let i = 0; i < 34; i++) { const a = i < 20 ? (rr() + rr() - 1) * 0.5 * Math.PI : ((i - 20) / 14 + rr() * 0.06) * Math.PI * 2, L = ax[long] * (0.1 + rr() * rr() * 0.18) * (i < 20 ? 1.35 : 1.1), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, 0.05 + rr() * 0.8).normalize();
           // 横向きのとげは、見下ろす角度のせいで縁の外に根元が見えるので、根元を縁の少し内側（0.82 倍）へ寄せる
           const eh = edge(a) * hyal(a) * (Math.abs(Math.sin(a)) > 0.5 ? 0.82 : 1), base = c.clone().addScaledVector(U, Math.cos(a) * eh * (0.94 + rr() * 0.03)).addScaledVector(V, Math.sin(a) * eh * (0.94 + rr() * 0.03));
           // 進む側でないとげは、縁ではなく体の上の面（ふちの内側）から立ち上がらせる（宙に浮かないよう、根元は体の中に置き、上の面をつき抜けて出す）
-          if (i >= 16) { const fr = 0.5 + rr() * 0.25; base.copy(c).addScaledVector(U, Math.cos(a) * edge(a) * fr).addScaledVector(V, Math.sin(a) * edge(a) * fr); dir.addScaledVector(N, 1.2).normalize(); }
+          if (i >= 20) { const fr = 0.5 + rr() * 0.25; base.copy(c).addScaledVector(U, Math.cos(a) * edge(a) * fr).addScaledVector(V, Math.sin(a) * edge(a) * fr); dir.addScaledVector(N, 1.2).normalize(); }
           // 25回目の採点：とげが同じ太さの細い直線で、針に見えると言われた。本物のとげ状の突起は、根元が太く先へ細くなり、ときどき先が二またに分かれる（Khan 2006 の電顕写真）。根元を太くし、3 本に 1 本ほど、6 割の所から短い枝を出す
           // 30回目の採点（3人）：とげが体に「刺さった」ように見えると言われた。本物は縁の膜がそのまま細くのびたもの。根元を縁の内側へ深く埋め、すそが広がって膜から盛り上がり、先へ細くなる形（回転体）にする
           const rb = ax[long] * 0.0045, sink = L * 0.18, prof: THREE.Vector2[] = []; for (let k = 0; k <= 12; k++) { const t = k / 12; prof.push(new THREE.Vector2(Math.max(rb * 0.06, rb * (Math.pow(1 - t, 2) + 1.6 * Math.exp(-t * 8))), t * (L + sink) - sink)); }
