@@ -130,8 +130,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           n.addScaledVector(ax3, -tilt).normalize(); seg.push(v.x, v.y, v.z, v.x + n.x * l, v.y + n.y * l, v.z + n.z * l); }
         const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
         const hairs = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xf6eee4, transparent: true, opacity: 0.24, depthWrite: false })); hairs.renderOrder = 10; bm.add(hairs);
+        // 33回目の採点（3人）：繊毛が列（キネティ）でなく、まばらなとげに見えると言われた。根元の点を少し大きく明るくして、体を縦に走る点の列を強める
         // 26回目の採点：繊毛がふちに並ぶ待ち針に見え、縦の列（キネティ）が読めないと言われた。正面を向いた面では毛が見えないので、毛の根元（基底小体）に小さな明るい点を置き、体の表面を縦に走る点の列として見せる
-        { const nb = seg.length / 6, dots = new THREE.InstancedMesh(new THREE.SphereGeometry(L * 0.13, 6, 4), new THREE.MeshBasicMaterial({ color: 0xfff2e6, transparent: true, opacity: 0.55, depthWrite: false }), nb), mt = new THREE.Matrix4();
+        { const nb = seg.length / 6, dots = new THREE.InstancedMesh(new THREE.SphereGeometry(L * 0.16, 6, 4), new THREE.MeshBasicMaterial({ color: 0xfff6ee, transparent: true, opacity: 0.75, depthWrite: false }), nb), mt = new THREE.Matrix4();
           for (let k = 0; k < nb; k++) { mt.makeTranslation(seg[k * 6], seg[k * 6 + 1], seg[k * 6 + 2]); dots.setMatrixAt(k, mt); } dots.renderOrder = 10; bm.add(dots); } } }
     // そら豆（腎臓）の形と口のくぼみが分かる向き（平たい面をカメラへ）
     faceUp(0.15);
