@@ -18,6 +18,7 @@ await page.route('http://game.local/**', route => {
 await page.goto('http://game.local/?auto=jizo&ui=0');
 await page.waitForTimeout(1500);
 const out = [];
+if (process.env.LAND) await page.evaluate(n => { window.__land = n; }, +process.env.LAND);   // LAND=コマ数：躱しの何コマ目を撮るか（着地のつぶしを見るとき 26）
 for (const [name, f, s, view] of [['forward', 1, 0, 'side'], ['back', -1, 0, 'side'], ['right', 0, 1, 'behind']]) {
   out.push(await page.evaluate(([f, s, view]) => {
     const g = window.__game.game, mk = g.monk, keys = ['light', 'heavy', 'guard', 'dodge', 'breathe', 'pause', 'interact'];
@@ -28,13 +29,13 @@ for (const [name, f, s, view] of [['forward', 1, 0, 'side'], ['back', -1, 0, 'si
     for (let i = 0; i < 90; i++) { g.mode = 'explore'; up(1 / 60, inp); }
     const sy = Math.sin(mk.yaw), cy = Math.cos(mk.yaw);
     g.dodgeDir.set(sy * f + cy * s, 0, cy * f - sy * s); g.ps = 'dodge'; g.pt = 0;
-    for (let i = 0; i < 13; i++) { g.mode = 'explore'; up(1 / 60, inp); }
+    for (let i = 0; i < (window.__land ?? 13); i++) { g.mode = 'explore'; up(1 / 60, inp); }
     mk.root.updateMatrixWorld(true);
     const b = mk.pos, cam = g.stage.camera;
     if (view === 'side') cam.position.set(b.x + cy * 4, b.y + 1.1, b.z - sy * 4); else cam.position.set(b.x - sy * 4, b.y + 1.3, b.z - cy * 4);
     cam.lookAt(b.x, b.y + 0.9, b.z); cam.fov = 40; cam.updateProjectionMatrix();
     const c = mk.rig.b('chest'), h = mk.rig.b('hips'), P = mk.pos.constructor, pc = new P(), ph = new P(); c.getWorldPosition(pc); h.getWorldPosition(ph);
-    const d = pc.sub(ph); return { fwdLeanDeg: +(Math.atan2(d.x * sy + d.z * cy, d.y) * 57.3).toFixed(1), sideLeanDeg: +(Math.atan2(d.x * cy - d.z * sy, d.y) * 57.3).toFixed(1) };
+    const d = pc.sub(ph); return { sy: +mk.root.scale.y.toFixed(3), fwdLeanDeg: +(Math.atan2(d.x * sy + d.z * cy, d.y) * 57.3).toFixed(1), sideLeanDeg: +(Math.atan2(d.x * cy - d.z * sy, d.y) * 57.3).toFixed(1) };
   }, [f, s, view]));
   await page.waitForTimeout(400); writeFileSync(`.shots/_d${out.length - 1}.png`, await page.screenshot());
 }

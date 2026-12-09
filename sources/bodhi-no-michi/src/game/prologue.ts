@@ -445,7 +445,7 @@ export class Prologue {
         this.landT = 0;
         this.staffEuler.set(0.9, 0, 0);
         // 着地：衣は跳んだ向きへ流れ、ふわりと沈む
-        if (this.pt >= 0.4 && this.pt - dt < 0.4) { mk.kick(this.dodgeDir.x * 2.4, -2.2, this.dodgeDir.z * 2.4); mk.onStep?.(1); this.audio.sfx('step', { pos: this.p3(mk.pos), gain: 0.5, pitch: 0.8 }); }   // 着地は両足がそろって鳴る（いつもの足音に、低い音を重ねる）
+        if (this.pt >= 0.4 && this.pt - dt < 0.4) { mk.squash(0.07); mk.kick(this.dodgeDir.x * 2.4, -2.2, this.dodgeDir.z * 2.4); mk.onStep?.(1); this.audio.sfx('step', { pos: this.p3(mk.pos), gain: 0.5, pitch: 0.8 }); }   // 着地は両足がそろって鳴る（いつもの足音に、低い音を重ねる）
         if (this.pt > 0.45) this.ps = 'free';
         break;
       }
@@ -840,13 +840,13 @@ export class Prologue {
       // 薙ぎ払い：躱して見切れば、払い抜けた尊格に隙が生まれる。受けでは止めきれない
       if (this.ps === 'dodge' && this.pt < 0.45) {
         this.stats.evade++; this.chain++; this.mind = Math.min(1, this.mind + 0.1); this.inka = Math.min(1, this.inka + 0.06 * df.inka);
-        this.audio.sfx('perfectGuard', { pos: this.p3(mk.pos), gain: 0.8, pitch: 1.15 }); this.slow = 0.35; this.hitstop = 0.08;
+        mk.squash(0.04); this.audio.sfx('perfectGuard', { pos: this.p3(mk.pos), gain: 0.8, pitch: 1.15 }); this.slow = 0.35; this.hitstop = 0.08;
         _v.copy(mk.pos).setY(mk.pos.y + 1.2); this.splash(2, _v, 10, 3);
         this.judge('見切り', '払い抜けた ― 隙あり「攻」', 'great');
         d.st = 'open'; d.t = 0.4; return;
       }
       if (this.ps === 'guard') {
-        this.audio.sfx('guard', { pos: this.p3(mk.pos) }); this.chain = 0;
+        mk.squash(0.06); this.audio.sfx('guard', { pos: this.p3(mk.pos) }); this.chain = 0;
         this.body = Math.max(0, this.body - 0.1 * df.dmg); this.mind = Math.max(0, this.mind - 0.1); this.shake = 0.35;
         this.ps = 'hurt'; this.pt = 0.25; this.hurtKind = 'block';
         const kx = mk.pos.x - d.h.pos.x, kz = mk.pos.z - d.h.pos.z, kl = Math.hypot(kx, kz) || 1; this.dodgeDir.set(kx / kl, 0, kz / kl);
@@ -883,7 +883,7 @@ export class Prologue {
       if (d.big) { d.t = -1.0; this.slow = 0.6; this.judge('大見事', '大きな隙 ―「重」で大返し', 'great'); }
     } else if (d.big) {
       // 大技を遅れて受けた：受けきれずに崩れる
-      this.chain = 0; this.audio.sfx('guard', { pos: this.p3(mk.pos), pitch: 0.7 });
+      this.chain = 0; mk.squash(0.08); this.audio.sfx('guard', { pos: this.p3(mk.pos), pitch: 0.7 });
       this.body = Math.max(0, this.body - 0.12 * df.dmg * (this.has('jikai') ? 0.7 : 1)); this.mind = Math.max(0, this.mind - 0.12); this.shake = 0.45;
       this.ps = 'hurt'; this.pt = 0.2; this.hurtKind = 'heavy';
       const kx = mk.pos.x - d.h.pos.x, kz = mk.pos.z - d.h.pos.z, kl = Math.hypot(kx, kz) || 1; this.dodgeDir.set(kx / kl, 0, kz / kl);

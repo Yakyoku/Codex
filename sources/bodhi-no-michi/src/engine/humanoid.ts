@@ -142,6 +142,8 @@ export class Humanoid {
     this.root.position.copy(this.pos); this.root.position.y += this.lift;
     this.shadow.position.set(this.pos.x + 0.25 * sc, this.pos.y + 0.03, this.pos.z - 0.2 * sc); this.shadow.scale.set(0.62 * sc, 1, 0.5 * sc);
     this.root.rotation.y = this.yaw;
+    { this.sqT += dt; const e = this.sqT < 0.035 ? sm01(this.sqT / 0.035) : Math.exp(-(this.sqT - 0.035) * 11) * Math.cos((this.sqT - 0.035) * 9), a = this.sqA * e;
+      this.root.scale.set(this.scale * (1 + a * 0.5), this.scale * (1 - a), this.scale * (1 + a * 0.5)); }
     // 姿勢を目標へ寄せる（動き出しと止めに緩急）
     // 姿勢はばねで追う：溜めから振り抜くと少し行き過ぎて戻り、末端（前腕・手・頭）は胴より遅れて付いてくる
     this.breathT += dt * this.breathRate;
@@ -272,6 +274,9 @@ export class Humanoid {
   windCurve = 1;
   /** 歩き方の個性：一歩ごとの上下（造形の単位）・胸のひねり・腰の傾き・腕の振り（ラジアン） */
   gaitBob = 0; gaitTwist = 0; gaitRoll = 0; gaitArm = 0;
+  /** つぶし：着地や受けの瞬間に、体を一瞬だけ縦につぶして横へふくらませ、すぐ戻す（アニメの誇張。体積はほぼ保つ） */
+  private sqT = 9; private sqA = 0;
+  squash(amp: number): void { if (this.sqT < 0.12 && this.sqA > amp) return; this.sqT = 0; this.sqA = amp; }
   walkStyle(bob: number, twist: number, roll: number, arm: number): this { this.gaitBob = bob; this.gaitTwist = twist; this.gaitRoll = roll; this.gaitArm = arm; return this; }
   persona(rate: number, amp: number, fid: number, every: number, wind = 1): this { this.windCurve = wind; this.breathRate = rate * (0.95 + Math.random() * 0.1); this.breathAmp = amp; this.fidAmp = fid; this.fidEvery = every; return this; }
   /** 待つ仕草の強さ（0〜1）。止まって待つ状態のときに 1 を入れる */
