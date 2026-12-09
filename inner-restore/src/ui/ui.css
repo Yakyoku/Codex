@@ -452,7 +452,16 @@ body:has(#card.on) #dx, body:has(#card.on) #tags { opacity: 0 !important; }
 /* キャラクター②：助けを求める住人の吹き出しは、暖かい色の縁と、心配そうに小さくふるえる顔 */
 #rbub.ask { border-color:#ffb27a99; } #rbub.ask .av { box-shadow:0 0 0 2px #ffb27aaa; animation:rbWorry 1.1s ease-in-out infinite; } #rbub.ask .tx b { color:#ffd0a8; }
 @keyframes rbWorry { 0%,100% { transform:rotate(0) } 25% { transform:rotate(-6deg) } 75% { transform:rotate(6deg) } }
-@media (prefers-reduced-motion: reduce) { #rbub.ask .av { animation:none; } }
+@media (prefers-reduced-motion: reduce) { #rbub.ask .av, #rbub .rf { animation:none; } }
+/* 動き⑳：住人の表情のしるし（絵の右下に重ねる小さな顔）。困るは小さくしょんぼり揺れ、喜ぶは弾む、大喜びは大きく弾む */
+#rbub .avw { position:relative; flex:none; }
+#rbub .rf { position:absolute; right:-.55em; bottom:-.4em; width:1.6em; height:1.6em; filter:drop-shadow(0 1px 2px #0008); }
+#rbub .rf svg { width:100%; height:100%; display:block; }
+#rbub .rf-sad { animation:rfSad 1.6s ease-in-out infinite; }
+#rbub .rf-joy { animation:rfJoy .9s ease-in-out infinite; }
+#rbub .rf-big { width:1.9em; height:1.9em; animation:rfJoy .6s ease-in-out infinite; }
+@keyframes rfSad { 0%,100% { transform:translateY(0) rotate(-4deg) } 50% { transform:translateY(.08em) rotate(4deg) } }
+@keyframes rfJoy { 0%,100% { transform:translateY(0) scale(1) } 40% { transform:translateY(-.22em) scale(1.08) } }
 /* その他（2026-12-08）：高さの低い横向きの画面（640×360 など）で、上の列の字幕が左上の区域の名前・閉塞点の残りに重なっていた。
    字幕は幅 40vw まで、左上の表示は幅 30vw までにして（長い名前は折り返す）、間をあける */
 @media (max-height: 520px) {

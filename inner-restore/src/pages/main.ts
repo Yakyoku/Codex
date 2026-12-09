@@ -241,9 +241,19 @@ async function main() {
   // 体の住人のひとこと（キャラクター⑧）：閉塞点がほぐれると、その場所から住人の吹き出しがふわっと浮かび、元に戻った自分の仕事を話す（声は付けない＝オペレーターの声と重ねない）
   const rbub = document.createElement('div'); rbub.id = 'rbub'; rbub.setAttribute('aria-live', 'polite'); $('subs').parentElement!.appendChild(rbub);
   let rbT = 0, rbDelay = 0; const rbAt = new THREE.Vector3(), rbV = new THREE.Vector3();
+  // 動き⑳（2026-12-09）：住人の絵（図鑑の3Dの絵）には顔が無く、助けを求めるときも、お祝いのときも同じ表情だった。
+  //   絵の右下に小さな顔のしるしを重ねる：困る（八の字のまゆ・波の口・汗）／喜ぶ（にっこり目・笑う口）／大喜び（最後の閉塞点：大きな口・ほお・きらきら）
+  const resFace = (k: 'sad' | 'joy' | 'big') => {
+    const eyes = k === 'sad' ? '<path d="M6.8 10.8l3.4-1.8M17.2 10.8l-3.4-1.8" stroke="#5a3a1a" stroke-width="1.3" stroke-linecap="round"/><circle cx="9.2" cy="12.6" r="1.1" fill="#3a2614"/><circle cx="14.8" cy="12.6" r="1.1" fill="#3a2614"/>'
+      : '<path d="M7.4 12.6q1.8-2.2 3.6 0M13 12.6q1.8-2.2 3.6 0" stroke="#3a2614" stroke-width="1.4" fill="none" stroke-linecap="round"/>';
+    const mouth = k === 'sad' ? '<path d="M8.6 17.6q1.1-1 2.2 0t2.2 0t2.2 0" stroke="#3a2614" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M19.2 6.2q1.6 2.4 0 3.4q-1.6-1 0-3.4z" fill="#8fd8ff"/>'
+      : k === 'joy' ? '<path d="M8.4 15.6q3.6 3.8 7.2 0z" fill="#7a2f22"/>'
+        : '<path d="M7.6 15q4.4 5.6 8.8 0z" fill="#7a2f22"/><circle cx="6.6" cy="15" r="1.4" fill="#ff9c8a" opacity=".7"/><circle cx="17.4" cy="15" r="1.4" fill="#ff9c8a" opacity=".7"/><path d="M20 3.6l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z" fill="#fff4a8"/>';
+    return `<i class="rf rf-${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12.5" r="9.5" fill="${k === 'sad' ? '#ffd9b8' : '#ffe7a8'}" stroke="#fff" stroke-width="1.2"/>${eyes}${mouth}</svg></i>`;
+  };
   const resident = (i: number, n: number) => {
     const r = RESIDENTS[M.id]?.[Math.min(n, 2)], e = r && ATLAS.find((x) => x.id === r[0]); const pl = stage.plugs[i]; if (!r || !e || !pl) return;
-    rbub.innerHTML = `<span class="av"><img src="/static/img/atlas/${e.id}.webp" alt=""></span><span class="tx"><b>${tr(e.ja)}</b><span>${nb(tr(r[1]))}</span></span>`;
+    rbub.innerHTML = `<span class="avw"><span class="av"><img src="/static/img/atlas/${e.id}.webp" alt=""></span>${resFace(stage.plugs.every((q) => q.cleared) ? 'big' : 'joy')}</span><span class="tx"><b>${tr(e.ja)}</b><span>${nb(tr(r[1]))}</span></span>`;
     rbAt.set(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z) + 1.6, pl.p.z); rbDelay = 0.9; rbT = 7.5; rbub.className = ''; rbub.dataset.ask = '';
     // 大きさくらべ（2026-12-05）：潜行士とならべた小さな図と倍率。大きすぎて仲間が来られない住人も、どれくらい大きいかがわかる
     void sizeInfo(e.id).then((si) => { if (!si || rbub.dataset.id !== e.id) return; rbub.querySelector('.tx')!.insertAdjacentHTML('beforeend', `<span class="sz">${si.svg}<i>${tr(si.word)}</i></span>`); });
@@ -258,7 +268,7 @@ async function main() {
   const residentAsk = (i: number) => {
     const r = RESIDENTS[M.id]?.[0], e = r && ATLAS.find((x) => x.id === r[0]); const pl = stage.plugs[i]; if (!r || !e || !pl || askDone) return false;
     askDone = true;
-    rbub.innerHTML = `<span class="av"><img src="/static/img/atlas/${e.id}.webp" alt=""></span><span class="tx"><b>${tr(e.ja)}</b><span>${nb(tr(`この${M.plugName}のせいで、仕事ができなくて困っているんだ。ほぐしてくれる？`))}</span></span>`;
+    rbub.innerHTML = `<span class="avw"><span class="av"><img src="/static/img/atlas/${e.id}.webp" alt=""></span>${resFace('sad')}</span><span class="tx"><b>${tr(e.ja)}</b><span>${nb(tr(`この${M.plugName}のせいで、仕事ができなくて困っているんだ。ほぐしてくれる？`))}</span></span>`;
     rbAt.set(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z) + 1.6, pl.p.z); rbDelay = 0.3; rbT = 6.5; rbub.className = ''; rbub.dataset.id = e.id; rbub.dataset.ask = '1'; diver.point(pl.p.x, pl.p.z);
     return true;
   };
