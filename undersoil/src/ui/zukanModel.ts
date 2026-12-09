@@ -1,6 +1,7 @@
 // 図鑑の 3D モデル（画面版の図鑑と、VR の図鑑の両方で使う）。2026-12-03 に zukan.ts から分けた
 import * as THREE from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loadGLB } from '../core/assets';
 import { buildSeed } from '../game/seed';
 import { ciliaMaterial } from '../game/creatures';
@@ -335,22 +336,26 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       // 25回目の採点：主役の樹枝状体が、うすい緑の上の小さな白い線で目立たないと言われた。樹枝状体だけを明るいクリーム色にしてかすかに光らせ、細胞の壁より手前に描く。細胞の中の濃い色もうすくする
       // 28回目の採点（3人）：樹枝状体がまだ小さいと言われた。枝の縮み方をゆるめ（0.76 → 0.8）、最初の枝を長くして、細胞いっぱいに広げる
       const arbM = physical(0xffe49a, { roughness: 0.35, emissive: 0x7a5a18, emissiveIntensity: 0.9 });
+      // 47回目の採点（3人）：樹枝状体がまばらで太く、小枝に見えると言われた。本物は二又の枝分かれを何度もくり返し、先ほど細かくなって細胞を満たす密な茂みになる（Bonfante & Genre 2010）。枝分かれを 2 段ふやし、先へ行くほど短く細くする。枝はまとめて 1 つの形にする
+      const arbG: THREE.BufferGeometry[] = [];
+      const twig = (o: THREE.Vector3, e: THREE.Vector3, rad: number) => arbG.push(new THREE.TubeGeometry(new THREE.LineCurve3(o, e), 1, Math.max(0.01, rad), 5));
       const inCell = (v: THREE.Vector3) => v.x > end.x + 0.05 && v.x < end.x + 2.45 && Math.abs(v.y - end.y - 0.1) < 0.78 && Math.abs(v.z - end.z) < 0.66;
       const arb = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => { let e = o.clone().addScaledVector(d, len); if (!inCell(e)) { d = d.clone().lerp(new THREE.Vector3(end.x + 1.3, end.y + 0.1, end.z).sub(o).normalize(), 0.75).normalize(); len *= 0.7; e = o.clone().addScaledVector(d, len); if (!inCell(e)) { len *= 0.5; e = o.clone().addScaledVector(d, len); if (!inCell(e)) return; } }
-        { const am = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(o, e), 2, rad, 6), arbM); am.renderOrder = 7; g.add(am); }
-        if (depth < 6) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.45 + r() * 0.3)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (r() - 0.5) * 1.4).normalize(); arb(e, nd, len * 0.8, rad * 0.78, depth + 1); } };
+        twig(o, e, rad);
+        if (depth < 8) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.45 + r() * 0.3)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (r() - 0.5) * 1.4).normalize(); arb(e, nd, len * (depth < 5 ? 0.8 : 0.66), rad * (depth < 5 ? 0.78 : 0.62), depth + 1); } };
       // 18回目の採点：樹枝状体が小さく細胞を満たしていないと言われた。本物は 1 つの細胞の大部分を埋める密な房になる。枝分かれを 1 段ふやし（先は 128 本）、奥行きの向きにも広げて、細胞の 7〜8 割を埋める
       // 32〜34回目の採点（3人）：樹枝状体が細い骨組みに見え、細胞を満たしていないと言われた。枝の太さの縮み方をゆるめ（0.74 → 0.78）、根元を太くして、ふさふさした房に見せる
       arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 1.0, 0.13, 0);
       // 32回目の採点（3人）：樹枝状体が 1 つだけで小さいと言われた。本物では、細胞のすき間を走る菌糸から、となりの皮層の細胞にも次々に入って樹枝状体をつくる。すき間の菌糸から、内側の列のまん中の細胞へ、2 つ目の樹枝状体を出す（できて間もない、ひとまわり小さい房）
       { const gx2 = end.x + 2.625, cy2 = end.y + 0.1 + 1.66, ra = makeRngZ(66), in2 = (v: THREE.Vector3) => v.x > gx2 + 0.05 && v.x < gx2 + 2.5 && Math.abs(v.y - cy2) < 0.82 && Math.abs(v.z - end.z) < 0.66;
         const arb2 = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => { let e = o.clone().addScaledVector(d, len); if (!in2(e)) { d = d.clone().lerp(new THREE.Vector3(gx2 + 1.25, cy2, end.z).sub(o).normalize(), 0.75).normalize(); len *= 0.7; e = o.clone().addScaledVector(d, len); if (!in2(e)) { len *= 0.5; e = o.clone().addScaledVector(d, len); if (!in2(e)) return; } }
-          { const am = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(o, e), 2, rad, 6), arbM); am.renderOrder = 7; g.add(am); }
-          if (depth < 5) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.45 + ra() * 0.3)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (ra() - 0.5) * 1.4).normalize(); arb2(e, nd, len * 0.8, rad * 0.78, depth + 1); } };
+          twig(o, e, rad);
+          if (depth < 7) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.45 + ra() * 0.3)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (ra() - 0.5) * 1.4).normalize(); arb2(e, nd, len * (depth < 4 ? 0.8 : 0.66), rad * (depth < 4 ? 0.78 : 0.62), depth + 1); } };
         // 41回目の採点（3人）：1つ目の樹枝状体の幹と2つ目の幹が一直線に並び、1本の菌糸が細胞を「串刺し」にしているように見えると言われた。2つ目は、細胞のすき間を走る菌糸の途中（横にずれた所）から、ななめに細胞へ入るようにする
         // 45回目の採点（3人）：1つ目と2つ目の樹枝状体が縦一列に並び、1本の菌糸が積んだ細胞を突き抜けて見えると言われた。2つ目を、すき間の菌糸ぞいに横へずれた内側の列の細胞（となりの段）へ移し、嚢状体を反対の端へ移す
         // 44回目の採点（3人）：まだ菌糸が細胞の壁をまっすぐ突き抜けて見えると言われた。2つ目の入口を 1 つ目の幹の延長から大きく横へ離し、反対側からななめに入れる
-        arb2(new THREE.Vector3(gx2, cy2 - 0.55, end.z), new THREE.Vector3(1, 0.5, 0).normalize(), 0.85, 0.11, 0); } }
+        arb2(new THREE.Vector3(gx2, cy2 - 0.55, end.z), new THREE.Vector3(1, 0.5, 0).normalize(), 0.85, 0.11, 0); }
+      { const merged = mergeGeometries(arbG); if (merged) { const am = new THREE.Mesh(merged, arbM); am.renderOrder = 7; g.add(am); } } }
     g.position.x = -2.2;
     // 27回目の採点（3人）：図鑑の縦長の枠に、横に長い場面が小さく映り、主役の樹枝状体が見えないと言われた。場面を縦に立て、上に胞子、下に根の細胞が来るようにして、枠いっぱいに大きく映す（胞子は土の中で根の上側にあり、菌糸が根へ伸びていく向き）
     g.rotation.z = -Math.PI / 2;
