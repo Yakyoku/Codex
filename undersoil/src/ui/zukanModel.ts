@@ -213,9 +213,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 2026-12-08：白い棒が上に貼りついたように見えると言われたので、体の中に透けて見えるよう、色を体に近づけ、半透明にし、細くする
         // 27回目の採点（3人）：口の管がストローのように頭から突き出て見えると言われた。管を頭の中へ下げ（体長の 3〜12% の所）、うすくして、皮ごしに透けて見えるだけにする
         // 40回目の採点（3人）：皮ごしの口の管が「顔を横切る筋」に見え、貯蔵細胞の粒が「できもの」に見えると言われた。どちらもうすくする
-        const tubeM = physical(0xffe9c4, { roughness: 0.3, emissive: 0x4a3418, transparent: true, opacity: 0.22, depthTest: false });
+        const tubeM = physical(0xffe9c4, { roughness: 0.3, emissive: 0x4a3418, transparent: true, opacity: 0.32, depthTest: false });
         const tube = new THREE.Mesh(new THREE.CylinderGeometry(len * 0.007, len * 0.009, len * 0.09, 16), tubeM); tube.renderOrder = 6; tube.position.copy(head);
         if (alongZ) tube.rotation.x = Math.PI / 2; else tube.rotation.z = Math.PI / 2; g.add(tube);
+        // 54回目の採点（3人）：頭の中に口の管とのどの球（咽頭球）が見えないと言われた。16回目に丸い咽頭球を「目」と見まちがえられたので、本物どおりの細長い楕円の球にし、中に本属の見分けどころの硬い板（大板 3 枚と小板 1 枚が縦に並ぶ。Sugiura et al. 2022）を 2 列、皮ごしにうすく透かす
+        { const fw = alongZ ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0), bc = head.clone().addScaledVector(fw, len * 0.09), bq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), fw);
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), physical(0xf0d8a8, { roughness: 0.4, emissive: 0x3a2810, transparent: true, opacity: 0.2, depthTest: false, depthWrite: false })); bulb.scale.set(len * 0.026, len * 0.042, len * 0.024); bulb.quaternion.copy(bq); bulb.position.copy(bc); bulb.renderOrder = 6; g.add(bulb);
+          const plM = physical(0xfff0cc, { roughness: 0.3, emissive: 0x5a4020, transparent: true, opacity: 0.55, depthTest: false });
+          for (const side of [-1, 1]) for (const [t, l] of [[-0.022, 0.011], [-0.008, 0.009], [0.005, 0.008], [0.019, 0.004]] as const) { const pl = new THREE.Mesh(new THREE.CapsuleGeometry(len * 0.0035, len * l, 3, 6), plM); pl.quaternion.copy(bq); pl.position.copy(bc).addScaledVector(fw, len * t).add(new THREE.Vector3(0, side * len * 0.009, 0)); pl.renderOrder = 7; g.add(pl); } }
         // 25回目の採点：頭に口がなく、いも虫に見えると言われた。オニクマムシの仲間（Macrobiotidae）の口は頭の先のやや腹側に開き、まわりを 10 枚の小さなひだ（口周板）が囲む（Stec et al. 2020）。頭の先に暗い口の穴と、10 枚のひだの輪をつける
         { const ax = alongZ ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(-1, 0, 0), mp = head.clone(); { const bpa = bod.geometry.attributes.position as THREE.BufferAttribute, w = new THREE.Vector3(), lc = alongZ ? bb.getCenter(new THREE.Vector3()).x : bb.getCenter(new THREE.Vector3()).z; let bestA = Infinity;
             for (let i = 0; i < bpa.count; i++) { w.fromBufferAttribute(bpa, i).applyMatrix4(bod.matrixWorld); const hy = (w.y - bb.min.y) / bs.y, lat = Math.abs((alongZ ? w.x : w.z) - lc) / len, a = alongZ ? w.z : w.x; if (hy > 0.4 && hy < 0.7 && lat < 0.03 && a < bestA) { bestA = a; mp.copy(w); } } }
