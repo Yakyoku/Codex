@@ -240,6 +240,11 @@ export class Diver {
   }
   // 動き⑱（2026-12-09）：指の骨が無く、手の仕草は「手を振る」「道具を構える」の2つだけだった。
   //   腕と胸・頭で見せる仕草を足す：閉塞点を左手で指さす（胸と頭もそちらへ向く、約1.6秒）、治しきったら両手を上げて喜ぶ（約1.6秒）
+  // 反動（動き㉕）：浄化の光が閉塞点に当たり始めた瞬間（弱く）と、治しきった瞬間（強く）、道具を持つ右腕がはね上がり、胸が少し後ろへ引く。
+  //   いちばん強い形から始まり、REC_LEN 秒で戻る（ヒットストップの間は時間がゆっくりなので、強い形のまま一瞬止まって見える）
+  static REC_LEN = 0.35; static REC_ARM = -0.5; static REC_FORE = 0.4; static REC_X = -0.12;
+  private recT = 9; private recK = 0;
+  recoil(k: number) { this.recT = 0; this.recK = Math.max(0, Math.min(1, k)); }
   private gateS = 0;   // 泳ぎへのつなぎの切りかえ量（ならした値。着地の一瞬で飛ばないように）
   private ptT = 9; private ptYaw = 0; private chT = 9;
   /** その場所（ワールドの x・z）を左手で指さす */
@@ -340,7 +345,7 @@ export class Diver {
       this.addRot('chest', Diver.HIT_X * this.hitF * e, 0, Diver.HIT_Z * this.hitS * e); this.addRot('head', Diver.HIT_X * 0.6 * this.hitF * e, 0, Diver.HIT_Z * 0.5 * this.hitS * e);
       this.blendTo('upperArmL', -0.3, 0, Diver.HIT_ARM, 0.85 * e); this.blendTo('upperArmR', Diver.HIT_ARM_RX, 0, Diver.HIT_ARM_R, 0.85 * e); }
     // 指さす・喜ぶ（動き⑱）
-    this.ptT += dt; this.chT += dt;
+    this.ptT += dt; this.chT += dt; this.recT += dt;
     if (this.ptT < 1.6 && !aiming) { const e = Math.min(1, this.ptT / 0.25, (1.6 - this.ptT) / 0.35);
       let rel = this.ptYaw - this.root.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel)); const tw = Math.max(-0.9, Math.min(0.9, rel));
       this.addRot('chest', 0, tw * 0.55 * e * Diver.YAW, 0); this.addRot('head', 0, tw * 0.45 * e * Diver.YAW, 0);
@@ -354,8 +359,10 @@ export class Diver {
     // 上乗せ：構えると右腕を前へ伸ばし、胴と頭を道具の方へ向ける（アニメーションの上に重ねる）
     const A = this.aimS.step(aiming ? 1 : 0, dt);
     if (A > 0.001) {
-      this.blendTo('upperArmR', -1.42 + pitch * 0.85, 0, Diver.ARM_DOWN + 0.05, A);
-      this.blendTo('foreArmR', 0.3, 0, 0, A); this.blendTo('handR', 0, 0, 0, A);
+      const re = this.recT < Diver.REC_LEN ? this.recK * Math.pow(1 - this.recT / Diver.REC_LEN, 2) : 0;   // 反動（動き㉕）
+      this.blendTo('upperArmR', -1.42 + pitch * 0.85 + Diver.REC_ARM * re, 0, Diver.ARM_DOWN + 0.05, A);
+      this.blendTo('foreArmR', 0.3 + Diver.REC_FORE * re, 0, 0, A); if (re > 0.001) this.addRot('chest', Diver.REC_X * re * A, 0, 0);
+      this.blendTo('handR', 0, 0, 0, A);
       this.twistS = this.twistS + (aimTwist - this.twistS) * Math.min(1, dt * 10);
       this.addRot('chest', 0, (0.2 + this.twistS * 0.7) * A, 0); this.addRot('head', -pitch * 0.35 * A, (-0.15 + this.twistS * 0.3) * A, 0);
     }

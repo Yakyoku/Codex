@@ -757,7 +757,7 @@ async function main() {
       const hBefore = stage.health.sample(hit.x, hit.z);
       stage.heal(hit.x, hit.z, dt); firing = true; recFire += dt; if (hBefore < 0.8) recSick += dt;
       // 手応え：病んだ組織に光が触れた瞬間に一瞬の間・小さな揺れ・振動・音。照射中は弱い振動を続ける
-      if (!wasHitting && hBefore < 0.6) { hitStop = F.hitStop; shake = 1; rumble(0.35 * F.rumble, 0.8 * F.rumble, 110); buzz(18); audio.hit(hit); }
+      if (!wasHitting && hBefore < 0.6) { hitStop = F.hitStop; shake = 1; rumble(0.35 * F.rumble, 0.8 * F.rumble, 110); buzz(18); audio.hit(hit); diver.recoil(0.35); }
       audio.beamHealth(hBefore);
       if ((rumbleT -= dt) <= 0) { rumbleT = 0.22; if (hBefore < 0.8) rumble(0.05 * F.rumble, 0.22 * F.rumble, 200); }
       // 光の当たる点は、床の凹凸でぴくぴく跳ねないよう、少しだけならす（狙いの遅れは 0.05秒ほど）
@@ -997,12 +997,14 @@ async function main() {
   const report = (where: string, e: unknown) => { const m = `${where}: ${String((e as Error)?.message ?? e)}`.slice(0, 160); if (errSeen.has(m)) return; errSeen.add(m); errors.push(m); console.error(m, e);
     const el = $('errline'); el.textContent = `内部エラー（${errSeen.size}）${m}　— 設定で「描画方式：WebGL 2」「映像の仕上げ：切る」にすると直る場合があります`; el.classList.remove('hide'); };
   let last = performance.now();
+  // 1コマの更新（ヒットストップの間は、時間を F.hitStopScale 倍にゆっくり進める）。確認用の __tick からも同じ処理を通す
+  const tick = (dt: number) => { if (hitStop > 0) { hitStop -= dt; step(dt * F.hitStopScale); } else step(dt); };
   renderer.setAnimationLoop(() => {
     const now = performance.now(); if (view.saver && now - last < 30) return;   // 省電力：1秒に30コマまで
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (ending) return;
     // 1コマの更新で思わぬ失敗が起きても、止まらずに続ける（失敗は画面の右下と __irErrors に残す）
-    try { if (!debugCam && sim === null && !paused) { if (started) { if (hitStop > 0) { hitStop -= dt; step(dt * F.hitStopScale); } else step(dt); } else { t += dt; stage.update(dt, t, camera); } if (!view.saver) dyn?.tick(dt); } }
+    try { if (!debugCam && sim === null && !paused) { if (started) tick(dt); else { t += dt; stage.update(dt, t, camera); } if (!view.saver) dyn?.tick(dt); } }
     catch (e) { report('update', e); }
     try { real?.update(paused ? 0 : dt, now / 1000, diver.root.position, camera.position); } catch (e) { report('real', e); }
     // 顕微鏡の映像らしさ：手持ちでない機材でもわずかに揺れ、ピントがかすかに前後し、明るさが心拍に合わせて息づく（確認用の固定撮影では止める）
@@ -1035,13 +1037,13 @@ async function main() {
       if (!ringTold && started) { ringTold = true; store.set('ir.ring', '1'); toast(input.kind === 'touch' ? '光の波が来ます。「上へ」で泳ぐと、よけられます' : `光の波が来ます。${input.kind === 'pad' ? padLabels(input.padBinds.up) : keyLabel(input.binds.up)} で上へ泳ぐと、よけられます`); }   // 操作（2026-12-09）：キーやボタンを入れ替えていても、いまの割り当てを出す
       return; }
     const left = stage.plugs.filter((p) => !p.cleared).length;
-    hitStop = 0.16; shake = 1; glow = 1.2; rumble(0.9 * F.rumble, 0.9 * F.rumble, 320); buzz(60); audio.resolve(); purify.burst(); healAt(i);
+    hitStop = 0.16; shake = 1; glow = 1.2; rumble(0.9 * F.rumble, 0.9 * F.rumble, 320); buzz(60); audio.resolve(); purify.burst(); healAt(i); diver.recoil(1);   // 道具がはね上がる反動（動き㉕）
     say(M.plugCleared(left), 7, true, 'joy'); resident(i, stage.plugs.length - left - 1); diver.wave();
   });
   // 読み上げの台本（AI の声を前もって録る道具が使う）
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }
   if (Q.has('tune')) tunePanel(tuning as unknown as Record<string, unknown>);
-  W.__residentAsk = residentAsk; W.__ring = () => ({ hit: ringHit, dodge: ringDodge, stun: stunT }); W.__renderer = renderer; W.__weak = weak; W.__healfx = healfx; W.__resident = resident; W.__parade = parade; W.__camera = camera; W.__sizeInfo = sizeInfo; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number, fdt = 1 / 30) => { for (let i = 0; i < n; i++) step(fdt); };
+  W.__residentAsk = residentAsk; W.__ring = () => ({ hit: ringHit, dodge: ringDodge, stun: stunT }); W.__renderer = renderer; W.__weak = weak; W.__healfx = healfx; W.__resident = resident; W.__parade = parade; W.__camera = camera; W.__sizeInfo = sizeInfo; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number, fdt = 1 / 30) => { for (let i = 0; i < n; i++) step(fdt); }; W.__tick = (n: number, fdt = 1 / 60) => { for (let i = 0; i < n; i++) tick(fdt); }; W.__hitStop = () => hitStop;
   // WebGPU で不具合が出て WebGL 2 に切り替えたときは、一度だけ知らせる（設定の「描画方式」で戻せる）
   try { if (sessionStorage.getItem('ir.fellback') === '1' && !sessionStorage.getItem('ir.fellbackShown')) { sessionStorage.setItem('ir.fellbackShown', '1'); setTimeout(() => toast('表示の不具合を避けるため、描画方式を WebGL 2 に切り替えました（設定で戻せます）'), 1500); } } catch { /* 保存領域が使えない */ }
   // WebGPU の見張り：WebGPU 関係のエラー（Instance dropped など）が続く、または画面が真っ黒のままでエラーも出ている → 確かめ済みの WebGL 2 に切り替えて読み込み直す（1回だけ）
