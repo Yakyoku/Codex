@@ -213,7 +213,15 @@ export class Diver {
   // 泳ぎ始めのけり出しと、着地のひざの曲げ（操作の第2ラウンド㉘）。しゃがむ動きを短く重ねて、床をけって離れる・床に降りて受け止める感じを出す
   private pulseT = 1; private pulseLen = 0.3; private pulseAmp = 0;
   /** 床をけって泳ぎ始めた瞬間に呼ぶ（入力は遅らせない。体が浮き始めるのと同時に、ひざを曲げてのばす） */
-  kick() { this.pulseT = 0; this.pulseLen = 0.32; this.pulseAmp = 0.65; }
+  // けり出し（動き⑤）：体の位置は入力と同時に上がり始める（遅らせない）が、見た目の体は最初の KICK_T1 秒だけ足を床に残してしゃがみ（予備動作）、
+  //   そのあと脚をのばしながら KICK_T2 秒までに本来の位置へ追いつく
+  static KICK_T1 = 0.13; static KICK_T2 = 0.45; static FOOT_H = 0.083;   // 立っているときの足首の骨の床からの高さ（7cm 相当）
+  private kickT = 9; private kickY0 = 0;
+  kick() { this.pulseT = 0; this.pulseLen = 0.26; this.pulseAmp = 0.75; this.kickT = 0; this.kickY0 = this.root.position.y; }
+  /** けり出しの見た目の遅れ（体の位置から見た高さ）。足を床に残す分だけ下げ、のびる間に 0 へ戻す */
+  private kickOff() { const t = this.kickT, T1 = Diver.KICK_T1, T2 = Diver.KICK_T2; if (t >= T2) return 0;
+    const rise = Math.max(0, this.root.position.y - this.kickY0); if (t < T1) return -rise;
+    const u = (t - T1) / (T2 - T1); return -rise * (1 - u * u * (3 - 2 * u)); }
   /** 泳ぎから床に降りた瞬間に呼ぶ。v：降りる速さ（速いほど深く受け止める） */
   landHit(v: number) { this.pulseT = 0; this.pulseLen = 0.28 + 0.12 * Math.min(1, v); this.pulseAmp = Math.min(0.9, 0.3 + 0.45 * v); }
   // キャラクター①：ふだんは後ろ姿しか見えないので、少し立ち止まると肩ごしにこちら（カメラ）を振り返る。閉塞点をほぐすと手を振る
@@ -266,6 +274,7 @@ export class Diver {
     // かく速さは進む速さに合わせる（速いほど、こまめにかく）
     if (this.act.swim) this.act.swim.timeScale = 0.55 + 0.45 * Math.min(1.6, sp / 1.6);
     // けり出し・着地：しゃがむ重みを山なりに一瞬だけ重ね、ほかの動きをその分だけ弱める
+    this.kickT += dt;
     this.pulseT += dt; const pu = this.pulseT < this.pulseLen ? this.pulseAmp * Math.sin(Math.PI * this.pulseT / this.pulseLen) : 0;
     for (const n of Object.keys(target) as (keyof typeof target)[]) {
       this.w[n] += (target[n] - this.w[n]) * Math.min(1, dt * (n === 'crouch' || n === 'squat' ? 3.5 : n === 'swim' || n === 'float' ? 3 : 7));
@@ -364,7 +373,11 @@ export class Diver {
     const L = this.b.thighL, R = this.b.thighR; if (!L || !R || !this.b.shinL || !this.b.footL) return;
     const rootY = this.root.position.y, air = rootY - floor(this.root.position.x, this.root.position.z);
     this.ikW += ((this.swimOn < 0.2 && air < 0.25 ? 1 : 0) - this.ikW) * Math.min(1, dt * 6);
-    this.holder.position.set(0, -Diver.HIP, 0); this.root.updateMatrixWorld(true);
+    if (this.kickT < Diver.KICK_T2) this.ikW = 0;   // けり出しの間は使わない（体の位置が先に上がるので、床が下にあると取りちがえて足を下げてしまう）
+    let kOff = this.kickOff(); this.holder.position.set(0, -Diver.HIP + kOff, 0); this.root.updateMatrixWorld(true);
+    if (this.kickT < Diver.KICK_T2) {   // しゃがむ間に足が床より下へ行かないよう、見た目の体を持ち上げる
+      const fv = this.iv[0], fy = Math.min(this.b.footL.bone.getWorldPosition(fv).y, this.b.footR.bone.getWorldPosition(fv).y);
+      kOff += Math.max(0, this.kickY0 + Diver.FOOT_H - fy); this.holder.position.y = -Diver.HIP + kOff; this.root.updateMatrixWorld(true); }
     if (this.ikW < 0.01) { this.ikOff = 0; this.ikD[0] = this.ikD[1] = 0; return; }
     const [hip, knee, ank, tgt, tmp] = this.iv; const [qa, qb, qc, qf] = this.iq;
     const sides = ['L', 'R'] as const; const ankY = [0, 0], ankP: THREE.Vector3[] = [new THREE.Vector3(), new THREE.Vector3()];
@@ -373,7 +386,7 @@ export class Diver {
       this.ikD[i] += (d - this.ikD[i]) * Math.min(1, dt * 14); });
     const want = Math.min(0, this.ikD[0], this.ikD[1]) * this.ikW;
     this.ikOff += (want - this.ikOff) * Math.min(1, dt * 10);
-    this.holder.position.set(this.swayX * this.ikW, -Diver.HIP + this.ikOff + this.breathY * this.ikW, 0); this.root.updateMatrixWorld(true);   // 待機の重心移動・呼吸（足は下の IK で元の場所に残す）
+    this.holder.position.set(this.swayX * this.ikW, -Diver.HIP + this.ikOff + this.breathY * this.ikW + kOff, 0); this.root.updateMatrixWorld(true);   // 待機の重心移動・呼吸（足は下の IK で元の場所に残す）
     sides.forEach((s, i) => {
       const th = this.b['thigh' + s].bone, sh = this.b['shin' + s].bone, ft = this.b['foot' + s].bone;
       const ty = ankY[i] + this.ikD[i] * this.ikW;   // 足首の目標の高さ（腰を下げる前のアニメーションの高さ＋床の差）
