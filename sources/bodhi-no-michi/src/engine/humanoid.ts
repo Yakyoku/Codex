@@ -34,6 +34,7 @@ export class Humanoid {
   shadow: THREE.Mesh;
   groundY: (x: number, z: number) => number = () => 0;
   stride = 0.42; stepTime = 0.26;
+  leadMax = 0.4;            // 踏み出す先の前寄せの上限（造形の座標）
 
   constructor(J: Joints, scale = 1) {
     this.rig = new Rig(J); this.root = this.rig.root; this.scale = scale;
@@ -52,7 +53,10 @@ export class Humanoid {
   private home(f: Foot, out: THREE.Vector3): THREE.Vector3 {
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw), w = this.hipW * this.scale * 1.25 * f.side * (1 + this.wide);
     out.set(this.pos.x + c * w, 0, this.pos.z - s * w);
-    out.x += this.vel.x * this.stepTime * 0.9; out.z += this.vel.z * this.stepTime * 0.9;
+    // 踏み出す先は速さの分だけ前へ。ただし脚が届く範囲まで（届かない先に置くと、着地後に足が引きずられる）
+    let lx = this.vel.x * this.stepTime * 0.9, lz = this.vel.z * this.stepTime * 0.9; const ll = Math.hypot(lx, lz), lmax = this.leadMax * this.scale;
+    if (ll > lmax) { lx *= lmax / ll; lz *= lmax / ll; }
+    out.x += lx; out.z += lz;
     out.y = this.groundY(out.x, out.z);
     return out;
   }

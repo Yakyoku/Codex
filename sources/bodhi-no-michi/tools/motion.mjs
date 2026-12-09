@@ -32,7 +32,7 @@ const res = await page.evaluate(() => {
     const L = [];
     for (let i = 0; i < frames; i++) {
       const steps = []; const prev = mk.onStep; mk.onStep = s => { steps.push(s); prev?.(s); };
-      g.mode = 'explore'; g.update(dt, fn(i));
+      g.mode = 'explore'; g.update(dt, fn(i)); mk.root.updateMatrixWorld(true);
       mk.onStep = prev;
       L.push({ i, t: i * dt, pos: [mk.pos.x, mk.pos.y, mk.pos.z], vel: [mk.vel.x, mk.vel.z], yaw: mk.yaw, fL: W('footL'), fR: W('footR'), stepL: mk.feet[0].stepping, stepR: mk.feet[1].stepping, hL: W('handL'), hR: W('handR'), head: W('head'), hips: W('hips'), steps, lift: mk.lift });
     }

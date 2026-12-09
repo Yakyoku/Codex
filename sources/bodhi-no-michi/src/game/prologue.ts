@@ -398,7 +398,9 @@ export class Prologue {
     // 移動と場の境界
     const l = Math.hypot(wx, wz) || 1;
     const vx = (wx / l) * speed, vz = (wz / l) * speed;
-    mk.vel.set(damp(mk.vel.x, vx, 14, dt), 0, damp(mk.vel.z, vz, 14, dt));
+    // 走り出しと止まりは数歩かけて（歩く・走るときだけ。躱し・崩れ・打ちは鋭いまま）
+    const kv = this.ps === 'free' ? (Math.hypot(vx, vz) > Math.hypot(mk.vel.x, mk.vel.z) ? 5.5 : 7) : 14;
+    mk.vel.set(damp(mk.vel.x, vx, kv, dt), 0, damp(mk.vel.z, vz, kv, dt));
     let nx = mk.pos.x + mk.vel.x * dt, nz = mk.pos.z + mk.vel.z * dt;
     if (this.mode === 'trial' || (nz < STEP_Z0 && this.mode !== 'explore')) { const r = Math.hypot(nx, nz), R = COURT_R - 0.8; if (r > R) { nx *= R / r; nz *= R / r; } }
     else if (nz > STEP_Z0 - 1) { const px = pathX(nz); nx = Math.min(px + 2.1, Math.max(px - 2.1, nx)); nz = Math.min(STEP_Z1 - 1.5, nz); }
