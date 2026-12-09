@@ -317,7 +317,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const inner = new THREE.Mesh(new RoundedBoxGeometry(2.42, 1.67, 1.42, 3, 0.2), new THREE.MeshStandardMaterial({ color: 0x6f8a5a, roughness: 0.7, transparent: true, opacity: 0.2, side: THREE.BackSide, depthWrite: false })); inner.position.copy(cell.position); g.add(inner);
         const nucl = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshStandardMaterial({ color: 0x9c8f6a, roughness: 0.6, transparent: true, opacity: 0.6 })); nucl.position.copy(cell.position).add(new THREE.Vector3(dx ? -0.6 : 0.75, dy === 0 && !dx ? 0.55 : 0.1, -0.3)); g.add(nucl);
         // 29回目の採点（3人）：根の細胞が灰色の箱のタイルに見えると言われた。角を大きく丸め、植物の細胞らしく、中の大部分を占める大きな液胞（うすく明るい袋）を入れる。樹枝状体の入った細胞は、液胞が小さく分かれるので入れない
-        if ((dx || dy) && !(dx && Math.abs(dy + 0.28) < 0.01)) { const vac = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshStandardMaterial({ color: 0xe6f0d8, roughness: 0.3, transparent: true, opacity: 0.16, depthWrite: false })); vac.scale.set(cw * 0.36, ch * 0.34, 0.55); vac.position.copy(cell.position).add(new THREE.Vector3(dx ? 0.15 : -0.15, -0.05, 0)); g.add(vac); } }
+        if ((dx || dy) && !(dx && Math.abs(dy - 1.66) < 0.01)) { const vac = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshStandardMaterial({ color: 0xe6f0d8, roughness: 0.3, transparent: true, opacity: 0.16, depthWrite: false })); vac.scale.set(cw * 0.36, ch * 0.34, 0.55); vac.position.copy(cell.position).add(new THREE.Vector3(dx ? 0.15 : -0.15, -0.05, 0)); g.add(vac); } }
       // 菌糸が細胞の壁を通る入口：壁のところで菌糸がくびれ、まわりの壁が少し盛り上がる（本物では、ここから細胞の中に入って枝分かれする）
       { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.04, 10, 24), new THREE.MeshStandardMaterial({ color: 0xb8cf98, roughness: 0.6 })); ring.rotation.y = Math.PI / 2; ring.position.set(end.x - 0.72, end.y + 0.0, end.z); g.add(ring); }
       // 21回目の採点：根に入る入口（付着器）・細胞のすき間を走る菌糸・袋（嚢状体）がないと言われた。入口に平たいふくらみ（付着器）を置き、皮層の 2 列の細胞のすき間を縦に走る菌糸と、その先の楕円の嚢状体（養分をためる袋。Rhizophagus はつくる）を加える
@@ -325,7 +325,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const gx = end.x + 2.625, ip: THREE.Vector3[] = []; for (let k = 0; k <= 16; k++) { const t = k / 16; ip.push(new THREE.Vector3(gx + Math.sin(t * 7) * 0.025, end.y + 0.1 - 2.6 + t * 5.2, end.z + Math.cos(t * 5) * 0.12)); }
         const feed: THREE.Vector3[] = []; for (let k = 0; k <= 8; k++) { const t = k / 8; feed.push(new THREE.Vector3(end.x + 2.1 + t * 0.525, end.y - 0.55 + t * 0.15, end.z + 0.4 * (1 - t))); }
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ip), 48, 0.055, 8), hy)); g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(feed), 16, 0.05, 8), hy));
-        const ves = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), physical(0xe8d9a0, { roughness: 0.4, transparent: true, opacity: 0.85 })); ves.scale.set(0.24, 0.42, 0.24); ves.position.set(gx, end.y + 0.1 + 1.45, end.z + 0.05); g.add(ves); }
+        const ves = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), physical(0xe8d9a0, { roughness: 0.4, transparent: true, opacity: 0.85 })); ves.scale.set(0.24, 0.42, 0.24); ves.position.set(gx, end.y + 0.1 - 1.5, end.z + 0.05); g.add(ves); }
       // 25回目の採点：主役の樹枝状体が、うすい緑の上の小さな白い線で目立たないと言われた。樹枝状体だけを明るいクリーム色にしてかすかに光らせ、細胞の壁より手前に描く。細胞の中の濃い色もうすくする
       // 28回目の採点（3人）：樹枝状体がまだ小さいと言われた。枝の縮み方をゆるめ（0.76 → 0.8）、最初の枝を長くして、細胞いっぱいに広げる
       const arbM = physical(0xffe49a, { roughness: 0.35, emissive: 0x7a5a18, emissiveIntensity: 0.9 });
@@ -337,11 +337,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       // 32〜34回目の採点（3人）：樹枝状体が細い骨組みに見え、細胞を満たしていないと言われた。枝の太さの縮み方をゆるめ（0.74 → 0.78）、根元を太くして、ふさふさした房に見せる
       arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 1.0, 0.13, 0);
       // 32回目の採点（3人）：樹枝状体が 1 つだけで小さいと言われた。本物では、細胞のすき間を走る菌糸から、となりの皮層の細胞にも次々に入って樹枝状体をつくる。すき間の菌糸から、内側の列のまん中の細胞へ、2 つ目の樹枝状体を出す（できて間もない、ひとまわり小さい房）
-      { const gx2 = end.x + 2.625, cy2 = end.y + 0.1 - 0.28, ra = makeRngZ(66), in2 = (v: THREE.Vector3) => v.x > gx2 + 0.05 && v.x < gx2 + 2.5 && Math.abs(v.y - cy2) < 0.82 && Math.abs(v.z - end.z) < 0.66;
+      { const gx2 = end.x + 2.625, cy2 = end.y + 0.1 + 1.66, ra = makeRngZ(66), in2 = (v: THREE.Vector3) => v.x > gx2 + 0.05 && v.x < gx2 + 2.5 && Math.abs(v.y - cy2) < 0.82 && Math.abs(v.z - end.z) < 0.66;
         const arb2 = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => { let e = o.clone().addScaledVector(d, len); if (!in2(e)) { d = d.clone().lerp(new THREE.Vector3(gx2 + 1.25, cy2, end.z).sub(o).normalize(), 0.75).normalize(); len *= 0.7; e = o.clone().addScaledVector(d, len); if (!in2(e)) { len *= 0.5; e = o.clone().addScaledVector(d, len); if (!in2(e)) return; } }
           { const am = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(o, e), 2, rad, 6), arbM); am.renderOrder = 7; g.add(am); }
           if (depth < 5) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.45 + ra() * 0.3)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (ra() - 0.5) * 1.4).normalize(); arb2(e, nd, len * 0.8, rad * 0.78, depth + 1); } };
         // 41回目の採点（3人）：1つ目の樹枝状体の幹と2つ目の幹が一直線に並び、1本の菌糸が細胞を「串刺し」にしているように見えると言われた。2つ目は、細胞のすき間を走る菌糸の途中（横にずれた所）から、ななめに細胞へ入るようにする
+        // 45回目の採点（3人）：1つ目と2つ目の樹枝状体が縦一列に並び、1本の菌糸が積んだ細胞を突き抜けて見えると言われた。2つ目を、すき間の菌糸ぞいに横へずれた内側の列の細胞（となりの段）へ移し、嚢状体を反対の端へ移す
         // 44回目の採点（3人）：まだ菌糸が細胞の壁をまっすぐ突き抜けて見えると言われた。2つ目の入口を 1 つ目の幹の延長から大きく横へ離し、反対側からななめに入れる
         arb2(new THREE.Vector3(gx2, cy2 - 0.55, end.z), new THREE.Vector3(1, 0.5, 0).normalize(), 0.85, 0.11, 0); } }
     g.position.x = -2.2;
