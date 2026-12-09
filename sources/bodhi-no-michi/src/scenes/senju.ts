@@ -89,7 +89,17 @@ export async function buildSenju(): Promise<SenjuScene> {
   // 遠景：柳の岸と、霧に溶ける低い山
   const hills: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2 + r() * 0.2, d = 105 + r() * 30, h = 5 + r() * 9; const g = new THREE.SphereGeometry(1, 16, 5, 0, Math.PI * 2, 0, Math.PI / 2); g.scale(40 + r() * 20, h, 8); wobble(g, 3.5, 0.12); g.rotateY(Math.PI / 2 - a); g.translate(Math.cos(a) * d, WATER_Y - 1.2, Math.sin(a) * d); colorize(g, (_x, y) => { const v = 0.62 + y * 0.008; return [v * 0.96, v * 1.04, v * 1.06, 0]; }); hills.push(g.toNonIndexed()); }
-  for (let i = 0; i < 40; i++) { const a = r() * Math.PI * 2, d = 52 + r() * 12, w = 3 + r() * 3; const g = new THREE.SphereGeometry(1, 9, 6); g.scale(w, 1.6 + r() * 1.6, w * 0.8); wobble(g, 0.6, 0.5); g.translate(Math.cos(a) * d, WATER_Y + 0.8, Math.sin(a) * d); const v = 0.42 + r() * 0.1; colorize(g, () => [v * 0.95, v * 1.12, v * 0.9, 0]); hills.push(g.toNonIndexed()); }
+  // 岸の柳：幹から枝垂れる葉の房（縦に長い房を傘のように垂らす）。並びの乱数は前と同じ数だけ使う
+  const rw = rng(404);
+  for (let i = 0; i < 40; i++) { const a = r() * Math.PI * 2, d = 52 + r() * 12, w = 3 + r() * 3, hh = 1.6 + r() * 1.6, v = 0.42 + r() * 0.1; if (i % 2) continue;  // 半分に間引いて一本ずつ立たせる
+    const cx = Math.cos(a) * d, cz = Math.sin(a) * d, H = 4.5 + hh * 1.4;
+    const tr = new THREE.CylinderGeometry(0.22, 0.4, H, 6, 3); wobble(tr, 0.15, 0.6); tr.translate(cx, WATER_Y + H / 2, cz); colorize(tr, () => [0.3, 0.27, 0.24, 0]); hills.push(tr.toNonIndexed());
+    const N = 18 + Math.floor(rw() * 6);
+    for (let k = 0; k < N; k++) { const ang = (k / N) * 6.28 + rw() * 0.5, rr = w * (0.2 + rw() * 0.5), L = H * (0.45 + rw() * 0.45);
+      const f = new THREE.SphereGeometry(1, 6, 6); f.scale(0.28 + rw() * 0.3, L / 2, 0.25 + rw() * 0.2); wobble(f, 0.08, 1.4);
+      f.translate(cx + Math.cos(ang) * rr, WATER_Y + H + 0.6 - L / 2 - rr * 0.25, cz + Math.sin(ang) * rr);
+      colorize(f, (_x, y) => { const t = Math.max(0, Math.min(1, (y - WATER_Y - H + L) / L)); const vv = v * (0.82 + 0.35 * t); return [vv * 0.92, vv * 1.15, vv * 0.82, 0]; }); hills.push(f.toNonIndexed()); }
+    const top = new THREE.SphereGeometry(w * 0.55, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2); top.scale(1, 0.5, 1); wobble(top, 0.3, 0.6); top.translate(cx, WATER_Y + H - 0.2, cz); colorize(top, () => [v * 1.0, v * 1.22, v * 0.88, 0]); hills.push(top.toNonIndexed()); }
   { const hg = mergeGeometries(hills, false)!; hg.computeVertexNormals(); group.add(new THREE.Mesh(hg, wcMaterial({ vertexColors: true, worldAnchor: true, noiseScale: 0.25, bands: [0.45, 0.78], dens: [1.3, 0.95, 0.55], mottle: 1.0, grain: 0.2, dry: 0.2, line: 0.3, aerial: 0.7 }))); }
 
   // 迷いの灯籠：池に浮かぶ小さな紙の灯籠。施しの花びらで火がともる
