@@ -35,6 +35,7 @@ const angDiff = (a: number, b: number) => { let d = (b - a) % (Math.PI * 2); if 
 const sm = (t: number) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 
 // ── 蓮の姿勢 ──
+const ARM_PH = 0;
 const P_RUN = (ph: number): Pose => ({ chest: [0.16, Math.sin(ph) * 0.12, 0], head: [-0.08, 0, 0], armL: [Math.sin(ph) * 0.5, 0, -1.25], foreL: [0, -0.5, 0], armR: [0.1, 0.3, 1.05], foreR: [0, 1.2, 0] });
 // 受け：両手で錫杖を胸の前に横たえる
 const P_GUARD: Pose = { chest: [0.12, 0, 0], spine: [0.08, 0, 0], head: [-0.05, 0, 0], armL: [-0.55, -1.0, -0.55], foreL: [0, -1.35, 0], armR: [-0.55, 1.0, 0.55], foreR: [0, 1.35, 0] };
@@ -342,7 +343,7 @@ export class Prologue {
         speed = wl > 0.12 ? 4.4 * Math.min(1, wl) : 0;
         if (speed > 0) face(Math.atan2(wx, wz), 10); else if (tgt && this.mode === 'trial') face(Math.atan2(tgt.h.pos.x - mk.pos.x, tgt.h.pos.z - mk.pos.z), 3);
         this.runPh += dt * speed * 2.3;
-        mk.target = speed > 0.3 ? P_RUN(this.runPh) : MONK_IDLE; mk.hipDrop = 0; mk.rate = 12;
+        mk.target = speed > 0.3 ? P_RUN(mk.gait + ARM_PH) : MONK_IDLE;   // 腕振りは足の踏み出しに合わせる（右足と左手が同じ向き） mk.hipDrop = 0; mk.rate = 12;
         this.staffEuler.set(speed > 0.3 ? 0.25 : 0.06, 0, 0);
         // 静かに立てば、心はゆっくり澄む
         this.mind = Math.min(1, this.mind + dt * (speed > 0 ? 0.02 : 0.045));

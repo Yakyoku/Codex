@@ -34,7 +34,9 @@ export class Humanoid {
   shadow: THREE.Mesh;
   groundY: (x: number, z: number) => number = () => 0;
   stride = 0.42; stepTime = 0.26;
-  leadMax = 0.4;            // 踏み出す先の前寄せの上限（造形の座標）
+  leadMax = 0.4; 
+  /** 歩みの位相（0〜2π）：左足を踏み出す間に 0→π、右足で π→2π。腕振りをこれに合わせる */
+  gait = 0;           // 踏み出す先の前寄せの上限（造形の座標）
 
   constructor(J: Joints, scale = 1) {
     this.rig = new Rig(J); this.root = this.rig.root; this.scale = scale;
@@ -88,6 +90,9 @@ export class Humanoid {
       }
       maxSpread = Math.max(maxSpread, d);
     }
+    // 歩みの位相：踏み出している足の進み具合から（両足が着いている間は保つ）
+    { const L = this.feet[0], R = this.feet[1];
+      if (L.stepping) this.gait = Math.PI * L.t; else if (R.stepping) this.gait = Math.PI + Math.PI * R.t; }
     // 根の位置と向き
     this.root.position.copy(this.pos); this.root.position.y += this.lift;
     this.shadow.position.set(this.pos.x + 0.25 * sc, this.pos.y + 0.03, this.pos.z - 0.2 * sc); this.shadow.scale.set(0.62 * sc, 1, 0.5 * sc);
