@@ -299,7 +299,12 @@ export class Prologue {
   /** 目で追う：試練の間、修行者はいちばん近い師の顔を、師は修行者を見る */
   protected updateGaze(): void {
     const mk = this.monk, t = this.mode === 'trial' ? this.nearestActive() : null;
-    if (t) { t.h.boneWorld('head', this.lookD); mk.look = this.lookD; }
+    // 技の溜め・打ち込みの間は、技に応じて見る所を変える：振り下ろしは金剛杵の手、掌打は打ってくる左手、地を踏む波と薙ぎ払いは足もと
+    if (t && (t.st === 'windup' || t.st === 'strike' || t.st === 'wave')) {
+      if (t.move === 'smash') t.h.boneWorld('handR', this.lookD); else if (t.move === 'palm') t.h.boneWorld('handL', this.lookD);
+      else this.lookD.set(t.h.pos.x * 0.6 + mk.pos.x * 0.4, t.h.pos.y + 0.2, t.h.pos.z * 0.6 + mk.pos.z * 0.4);
+      mk.look = this.lookD;
+    } else if (t) { t.h.boneWorld('head', this.lookD); mk.look = this.lookD; }
     else if (this.touchD && this.contact > 0.3) { this.touchD.h.boneWorld('head', this.lookD); mk.look = this.lookD; }   // 尊格に行き当たったら、その顔を見上げる
     else mk.look = null;
     mk.boneWorld('head', this.lookM);

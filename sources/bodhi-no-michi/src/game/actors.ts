@@ -43,6 +43,7 @@ export function paintedFace(h: Humanoid, mat: THREE.ShaderMaterial, eye: [number
   h.face = (dt: number): void => {
     if (dt > 0.5) return;
     blinkIn -= dt;
+    if (h.blinkReq) { h.blinkReq = false; if (blinkT < 0 && blinkIn < 1.6 + Math.random() * 2) blinkIn = 0; }   // 目を移すときのまばたき（直前に瞬いていなければ）
     if (blinkIn <= 0 && blinkT < 0) { blinkT = 0; blinkIn = Math.random() < 0.18 ? 0.35 : 2 + Math.random() * 4; }
     let close = 0;
     if (blinkT >= 0) { blinkT += dt; const u = blinkT / 0.16; close = u < 0.45 ? u / 0.45 : Math.max(0, 1 - (u - 0.45) / 0.55); if (u >= 1) blinkT = -1; }

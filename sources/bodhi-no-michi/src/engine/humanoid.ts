@@ -89,7 +89,7 @@ export class Humanoid {
   wide = 0; // 足幅の広げ（構え）
   /** 目で追う先（世界座標）。null なら正面。首と胸が分けて向き、ばねで遅れて付く */
   look: THREE.Vector3 | null = null;
-  private lookY = 0; private lookP = 0;
+  private lookY = 0; private lookP = 0; private lookWY = 0; private lookWP = 0; blinkReq = false;
 
   update(dt: number): void {
     const sc = this.scale;
@@ -176,6 +176,9 @@ export class Humanoid {
           if (Math.abs(a) < 1.9) { wy = Math.max(-0.95, Math.min(0.95, a)); wp = Math.max(-0.35, Math.min(0.4, Math.atan2(this.look.y - (this.pos.y + 1.6 * this.scale), dist))); }
         }
       }
+      // 見る先が大きく移るときは、まばたきを一つ挟む（目を移すときに瞬きする人の癖）
+      if (Math.hypot(wy - this.lookWY, wp - this.lookWP) > 0.3) this.blinkReq = true;
+      this.lookWY = wy; this.lookWP = wp;
       const k = 1 - Math.exp(-5 * dt); this.lookY += (wy - this.lookY) * k; this.lookP += (wp - this.lookP) * k;
     }
     // 歩き方：踏み出している足の進み具合 t から、上下・ひねり・傾き・腕の振りを作る（片足で立つ中ほどがいちばん大きい）
