@@ -439,18 +439,19 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 39回目の採点（3人）：とげが固い「ガラスの針」に見えると言われた。つやを消し、細胞質らしいやわらかな色にする
         // 43回目の採点（3人）：平たいクラッカーのようで厚みがなく、とげが縁の下からだけ出ると言われた。体の厚みを 1.3 倍にし、見下ろす角度を深くして厚みを見せ、とげを上向き寄りにも出す
         // 47回目：体の上を通るとげが、体と同じクリーム色で見えず、縁の外の先だけが宙に浮いて見えた。とげを体より一段濃い黄土色にして、体の上でも根元から先まで読めるようにする
+        // 51回目の採点（3人）：とげが細く均一なひげ・繊毛に見えると言われた。本数を 15 本にへらし、根元を約 2.4 倍に太くして、長さに幅をもたせ、すきとおった縁から立ち上がる先細りの円すいにする
         // 49回目の採点（3人）：全周と体の上から出したとげが「針山・ウニ」「刺した金色の毛」に見えると言われた。とげは進む側のすきとおった縁だけから出す形にもどし（26 本、長さはそのまま 1.35 倍）、色を縁と同じすきとおった青白い色にして、細胞そのものがのびた突起に見せる
         const spM = physical(0xdfe9f0, { roughness: 0.25, clearcoat: 0.8, sheen: 0.6, emissive: 0x24303a, transparent: true, opacity: 0.8 }), rr = makeRngZ(17), rf = makeRngZ(18);
         // 31回目の採点（3人）：とげが下と横の縁だけに並ぶ硬い棘に見えると言われた。本物のとげ状の突起は、細く先細りで、体のまわりのあちこちから不ぞろいに出る（進む側にやや多く長い）。32 本を縁の約 280° に散らし、細くする。32回目の採点（3人）で「縁じゅうに刺した針」と言われたので、進む側のすきとおった縁（約 150°）だけから、少ない 16 本の細い先細りにする。36回目の採点（3人）で「小さく体の下に隠れる」と言われたので、20 本にして長さを体の 10〜26% にのばし、不透明な明るい色にして、縁からはっきり突き出す
         // 45回目の採点（3人）：とげが縁のまわりに均等に並ぶ毛（繊毛）に見えると言われた。本数を 20 本にへらし、進む側のすきとおった縁を中心に、不規則な間隔（中心ほど多い）で出す
         // 47回目の採点（3人）：3人そろって、とげが下の縁だけから出て貼りつけたように見えると言われた。とげ状の突起は進む側の縁に多いが、体の表面のあちこちからも立ち上がる（Khan 2006）。26 本のうち 16 本は進む側に、10 本は輪郭のまわり全体に散らし、上向き（体の厚みの方向）の成分を強めて立体に出す
         // 48回目の採点（3人）：とげがまだ少なく短く、粒が多くて斑点の皿に見えると言われた。粒を半分にへらし、とげを 34 本（進む側 20・まわり 14）にして長さを 1.35 倍にする
-        for (let i = 0; i < 26; i++) { const a = (rr() + rr() - 1) * 0.55 * Math.PI, L = ax[long] * (0.1 + rr() * rr() * 0.18) * 1.35, dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, 0.05 + rr() * 0.8).normalize();
+        for (let i = 0; i < 15; i++) { const a = (rr() + rr() - 1) * 0.6 * Math.PI, L = ax[long] * (0.09 + rr() * 0.12), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, 0.05 + rr() * 0.8).normalize();
           // 横向きのとげは、見下ろす角度のせいで縁の外に根元が見えるので、根元を縁の少し内側（0.82 倍）へ寄せる
           const eh = edge(a) * hyal(a) * (Math.abs(Math.sin(a)) > 0.5 ? 0.82 : 1), base = c.clone().addScaledVector(U, Math.cos(a) * eh * (0.94 + rr() * 0.03)).addScaledVector(V, Math.sin(a) * eh * (0.94 + rr() * 0.03));
           // 25回目の採点：とげが同じ太さの細い直線で、針に見えると言われた。本物のとげ状の突起は、根元が太く先へ細くなり、ときどき先が二またに分かれる（Khan 2006 の電顕写真）。根元を太くし、3 本に 1 本ほど、6 割の所から短い枝を出す
           // 30回目の採点（3人）：とげが体に「刺さった」ように見えると言われた。本物は縁の膜がそのまま細くのびたもの。根元を縁の内側へ深く埋め、すそが広がって膜から盛り上がり、先へ細くなる形（回転体）にする
-          const rb = ax[long] * 0.0045, sink = L * 0.18, prof: THREE.Vector2[] = []; for (let k = 0; k <= 12; k++) { const t = k / 12; prof.push(new THREE.Vector2(Math.max(rb * 0.06, rb * (Math.pow(1 - t, 2) + 1.6 * Math.exp(-t * 8))), t * (L + sink) - sink)); }
+          const rb = ax[long] * 0.011, sink = L * 0.18, prof: THREE.Vector2[] = []; for (let k = 0; k <= 12; k++) { const t = k / 12; prof.push(new THREE.Vector2(Math.max(rb * 0.06, rb * (Math.pow(1 - t, 1.6) + 0.45 * Math.exp(-t * 8))), t * (L + sink) - sink)); }
           const cone = new THREE.Mesh(new THREE.LatheGeometry(prof, 10), spM); cone.position.copy(base); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone);
           if (rf() < 0.35) { const bl = L * (0.35 + rf() * 0.2), bd = dir.clone().applyAxisAngle(N, (rf() < 0.5 ? 1 : -1) * (0.45 + rf() * 0.25)), bo = base.clone().addScaledVector(dir, L * 0.6);
             const tw = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.0045, bl, 8), spM); tw.position.copy(bo).addScaledVector(bd, bl / 2); tw.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), bd); g.add(tw); } }
