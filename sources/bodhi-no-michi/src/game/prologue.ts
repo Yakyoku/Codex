@@ -931,7 +931,11 @@ export class Prologue {
       dist = 7.6 + sep * 0.3 + (act.length > 1 ? 2.0 : 0); fov = 52;
       _v.lerp(f, 0.4); _v.y = 2.3 + Math.min(1.2, 6 / Math.max(sep, 3));
       // 蓮を画面の左下三分の一に置く（中央下の呼吸の輪と重ねない）
-      _v.x += Math.cos(this.camYaw) * 1.6; _v.z -= Math.sin(this.camYaw) * 1.6;
+      // 縦持ち（横幅が狭い）では、左右へのずらしを弱めて中央に寄せる
+      const asp = (this.stage.camera as THREE.PerspectiveCamera).aspect || 1.6, shift = 1.6 * Math.min(1, Math.max(0, (asp - 0.6) / 0.8));
+      _v.x += Math.cos(this.camYaw) * shift; _v.z -= Math.sin(this.camYaw) * shift;
+      // 縦持ちでは横の画角が狭いので、横の広さが保てるところまで縦の画角を広げ、師と自分が両方入るようにする
+      if (asp < 1) fov = 2 * Math.atan(Math.tan(fov * Math.PI / 360) * Math.min(1.7, 0.8 / asp)) * 180 / Math.PI;
       this.camPitch = damp(this.camPitch, 0.3, 1.5, dt);
     } else this.camYaw -= inp.lookX;
     const cp = Math.cos(this.camPitch), sp = Math.sin(this.camPitch);

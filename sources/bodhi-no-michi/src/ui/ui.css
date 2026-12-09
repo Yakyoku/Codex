@@ -985,7 +985,7 @@ button.bd-tnode { font: inherit; background: none; border: 0; cursor: pointer; t
 }
 .bd-rotate span { padding: 6px 30px; background: radial-gradient(ellipse closest-side, rgba(var(--paper-rgb), 0.95), rgba(var(--paper-rgb), 0.8) 62%, rgba(var(--paper-rgb), 0)); display: inline-flex; align-items: center; gap: 10px; }
 .bd-rotate svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
-@keyframes bd-rotate-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0.5; } }
+@keyframes bd-rotate-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }   /* 縦持ちでも遊べるので、案内は数秒で消す（手がかりの文と重ねない） */
 @media (orientation: portrait) and (max-width: 700px) {
   .bd-rotate { display: flex; }
   .bd-title { flex-direction: column; justify-content: space-around; align-items: center; }
