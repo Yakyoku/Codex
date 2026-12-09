@@ -194,6 +194,9 @@ export class Diver {
   private w: Record<string, number> = { idle: 1, walk: 0, run: 0, squat: 0, crouch: 0, swim: 0, float: 0 };
   static WALK_SPEED = 0.82; static RUN_SPEED = 3.17;   // それぞれの動きが、足が滑らずに見える速さ（µm/s）
   private animQ: Record<string, THREE.Quaternion> = {};
+  private idAct = 0; private idAt = 9; private idEnd = 0; private idT0 = 0; private idPrev: number[] = [0, 0]; private lookS = 0;
+  /** 待機の動きの記録（[1＝しゃがむ・2＝見回す, 始まった時の立ち止まり秒]）。測定用 */
+  idLog: number[][] = [];
   private still = 0; gait = 0; private twistS = 0; private turnStepS = 0; private settle = true; private headLeadS = 0;
   initAnimations(clips: THREE.AnimationClip[], model: THREE.Object3D) {
     this.mixer = new THREE.AnimationMixer(model);
@@ -280,7 +283,14 @@ export class Diver {
     // 目標の重み：止まっていれば立ち、ゆっくりなら歩き、速ければ走り。止まってスキャンすると片ひざ
     const k = (x: number, a: number, b: number) => Math.min(1, Math.max(0, (x - a) / (b - a)));
     const crouch = scanning && sp < 0.6 ? 1 : 0;
-    const squat = !crouch && this.still > 9 && (this.still % 14) < 4 && this.ptT > 1.6 && this.chT > 1.6 && this.waveT > 1.8 ? 1 : 0;   // 仕草の間はしゃがまない   // 長く立ち止まると、ときどきしゃがむ
+    // 長く立ち止まると、ときどき「しゃがむ」か「あたりを見回す」（動き⑦ 2026-12-09）。前は 14 秒ごとに 4 秒しゃがむ決まった周期だった。
+    //   最初は 8〜14 秒後、そのあとは 6〜14 秒あけて、しゃがむ（55%・3〜5 秒）か見回す（45%・3.5〜5 秒）を選ぶ。同じものが3回続かない
+    if (this.still < 0.2) { this.idAct = 0; this.idAt = 8 + Math.random() * 6; }
+    else if (this.idAct === 0 && this.still > this.idAt) {
+      this.idAct = this.idPrev[0] === this.idPrev[1] && this.idPrev[0] ? 3 - this.idPrev[0] : Math.random() < 0.55 ? 1 : 2;
+      this.idPrev = [this.idPrev[1], this.idAct]; this.idEnd = this.still + (this.idAct === 1 ? 3 : 3.5) + Math.random() * (this.idAct === 1 ? 2 : 1.5); this.idT0 = this.still; this.idLog.push([this.idAct, +this.still.toFixed(2)]); if (this.idLog.length > 40) this.idLog.shift(); }
+    else if (this.idAct && this.still > this.idEnd) { this.idAct = 0; this.idAt = this.still + 6 + Math.random() * 8; }
+    const squat = !crouch && this.idAct === 1 && this.ptT > 1.6 && this.chT > 1.6 && this.waveT > 1.8 ? 1 : 0;   // 仕草の間はしゃがまない
     // その場で向きを変えるとき：足を小さく踏みかえる（体だけが回って、足が床の上を滑って見えるのを防ぐ。操作の第2ラウンド⑪）
     const turnStep = sp < 0.4 && !this.swimming ? k(Math.abs(turn), 1.2, 4.5) : 0;
     this.turnStepS += (turnStep - this.turnStepS) * Math.min(1, dt * 8);
@@ -349,7 +359,7 @@ export class Diver {
     this.addRot('chest', lean * 0.6, this.headLeadS * 0.35 * Diver.YAW, bank * 0.8); this.addRot('head', -lean * 0.3, this.headLeadS * Diver.YAW, -bank * 0.3);
     // 振り返り：止まって 2.2 秒たつと、頭が大きく・胸が少し、肩ごしに後ろへ回る（止まるたびに左右を入れかえる）
     if (this.still < dt * 1.5 && this.lbS < 0.05) this.lbSide = -this.lbSide;
-    const wantLB = this.faceCam || this.clT < Diver.CL_LEN || this.gzA > 0.3 ? 0 : this.still > 2.2 && !this.swimming && !scanning ? 1 : this.waveT < 1.8 ? 0.6 : 0;
+    const wantLB = this.faceCam || this.clT < Diver.CL_LEN || this.gzA > 0.3 || this.idAct === 2 ? 0 : this.still > 2.2 && !this.swimming && !scanning ? 1 : this.waveT < 1.8 ? 0.6 : 0;
     this.lbS += (wantLB - this.lbS) * Math.min(1, dt * (wantLB > this.lbS ? 2.2 : 5));
     const LB = this.lbS * this.lbS * (3 - 2 * this.lbS);
     if (LB > 0.001) { this.addRot('chest', 0, 0.62 * LB * this.lbSide * Diver.YAW, 0); this.addRot('head', -0.12 * LB, 1.25 * LB * this.lbSide * Diver.YAW, 0.12 * LB * this.lbSide); }
@@ -366,6 +376,10 @@ export class Diver {
     if (this.hitT < 0.9) { const e = Math.min(1, this.hitT / 0.08) * Math.pow(1 - (this.hitT - Math.min(this.hitT, 0.08)) / 0.82, 2) * this.hitK;
       this.addRot('chest', Diver.HIT_X * this.hitF * e, 0, Diver.HIT_Z * this.hitS * e); this.addRot('head', Diver.HIT_X * 0.6 * this.hitF * e, 0, Diver.HIT_Z * 0.5 * this.hitS * e);
       this.blendTo('upperArmL', -0.3, 0, Diver.HIT_ARM, 0.85 * e); this.blendTo('upperArmR', Diver.HIT_ARM_RX, 0, Diver.HIT_ARM_R, 0.85 * e); }
+    // 見回す（動き⑦）：頭と胸をゆっくり左→右→正面へ（最大 頭 50°・胸 15°）、少し上も見る
+    { const on = this.idAct === 2 && !aiming && this.gzA < 0.3 && !this.swimming && !this.faceCam; this.lookS += ((on ? 1 : 0) - this.lookS) * Math.min(1, dt * 2.5);
+      if (this.lookS > 0.001) { const u = Math.max(0, this.still - this.idT0), yw = Math.sin(u * 1.6) * 0.85 * Math.min(1, u / 0.8), E = this.lookS * this.lookS * (3 - 2 * this.lookS);
+        this.addRot('head', -0.12 * E, yw * 0.75 * E * Diver.YAW, 0); this.addRot('chest', 0, yw * 0.25 * E * Diver.YAW, 0); } }
     // 視線（動き⑭）
     { const on = this.gzW > 0 && !aiming && this.ptT > 1.6 && !this.swimming && !this.faceCam;
       if (on) { const r = this.root.position, dx = this.gzP.x - r.x, dz = this.gzP.z - r.z;
