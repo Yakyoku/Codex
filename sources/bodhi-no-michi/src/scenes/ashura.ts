@@ -32,27 +32,33 @@ export async function buildAshura(): Promise<AshuraScene> {
   group.add(new THREE.Mesh(gg, wcMaterial({ vertexColors: true, worldAnchor: true, noiseScale: 0.5, bands: [0.45, 0.82], dens: [1.5, 1.0, 0.65], mottle: 1.2, grain: 0.6, dry: 0.4, line: 0.0, rim: 0 })));
 
   // 崩れた土壁（築地塀）：上端が欠け、ところどころ崩れ落ちる。円を描いて闘いの場を囲む
-  const wallParts: THREE.BufferGeometry[] = [];
+  const wallParts: THREE.BufferGeometry[] = [], r2 = rng(4711);  // 土くれは別の乱数（塀の並びを変えない）
   const segs = 22;
   for (let i = 0; i < segs; i++) {
     const a0 = (i / segs) * Math.PI * 2 + 0.1, len = (Math.PI * 2 * (ARENA_R + 3)) / segs;
     if (r() < 0.22) continue;                                   // 崩れて途切れた所
     const h = 3.6 + r() * 2.4, w = len * (0.75 + r() * 0.2);
-    const g = new THREE.BoxGeometry(w, h, 1.3, 12, 8, 1);
+    const g = new THREE.BoxGeometry(w, h, 1.3, 12, 26, 1);
     const p = g.getAttribute('position') as THREE.BufferAttribute;
     for (let k = 0; k < p.count; k++) {
       const x = p.getX(k), y = p.getY(k);
       if (y > 0) p.setY(k, y - (vnoise(x * 0.9 + i * 7, 3) ** 2) * h * 0.75);   // 上端が欠ける
+      const t = (p.getY(k) + h / 2) / h; p.setZ(k, p.getZ(k) * (1.25 - 0.45 * t));  // 裾ひろがり（版築の土塀）
     }
     wobble(g, 0.12, 0.9);
     const rad = ARENA_R + 3 + (r() - 0.5) * 1.2;
     g.rotateY(-a0 + Math.PI / 2); g.translate(Math.cos(a0) * rad, h / 2 - 0.2, Math.sin(a0) * rad);
-    colorize(g, (_x, y) => [0.82 - y * 0.02, 0.68 - y * 0.03, 0.56 - y * 0.02, 0]);
+    // 版築の層（0.45m ごとの筋）・上の漆喰が剥げて土が出る所・湿った裾
+    colorize(g, (x, y, z) => { const lay = Math.sin(y * 11 + vnoise(x * 0.5, i) * 2) > 0.8 ? -0.2 : 0, plaster = vnoise(x * 0.35 + i * 3.1, y * 0.6 + z * 0.35) > 0.55 && y > 1.2 ? 0.1 : 0, foot = y < 0.6 ? -0.16 * (1 - y / 0.6) : 0;
+      return [0.8 - y * 0.02 + lay + plaster + foot, 0.65 - y * 0.03 + lay + plaster * 1.05 + foot * 1.1, 0.53 - y * 0.02 + lay * 0.8 + plaster * 1.1 + foot * 0.9, 0]; });
     wallParts.push(g);
+    // 崩れ落ちた土くれ（塀の足もと）
+    for (let n = 0, N = 2 + Math.floor(r2() * 3); n < N; n++) { const s0 = 0.3 + r2() * 0.5, lump = wobble(new THREE.IcosahedronGeometry(s0, 1), s0 * 0.3, 2.2); lump.scale(1.4, 0.55, 1); const off = (r2() - 0.5) * w, side = (r2() < 0.5 ? -1 : 1) * (0.9 + r2() * 0.5);
+      const ax = Math.cos(a0) * rad - Math.sin(a0) * off + Math.cos(a0) * side, az = Math.sin(a0) * rad + Math.cos(a0) * off + Math.sin(a0) * side; lump.translate(ax, s0 * 0.15, az); colorize(lump, () => [0.68, 0.53, 0.43, 0]); wallParts.push(lump); }
     // 瓦の笠が残る所
     if (r() < 0.5) { const cap = wobble(new THREE.BoxGeometry(w * 0.6, 0.25, 1.3, 6, 1, 1), 0.05, 1.5); cap.rotateY(-a0 + Math.PI / 2); cap.translate(Math.cos(a0) * rad, h - 0.2, Math.sin(a0) * rad); colorize(cap, () => [0.5, 0.46, 0.52, 0]); wallParts.push(cap); }
   }
-  const wallMat = wcMaterial({ vertexColors: true, worldAnchor: true, noiseScale: 0.7, bands: [0.42, 0.74], dens: [1.7, 1.05, 0.55], mottle: 1.2, grain: 0.7, dry: 0.5, rim: 0.5, line: 0.9 });
+  const wallMat = wcMaterial({ vertexColors: true, worldAnchor: true, noiseScale: 0.7, bands: [0.42, 0.74], dens: [1.7, 1.05, 0.55], mottle: 1.2, grain: 0.45, dry: 0.5, rim: 0.5, line: 0.9 });
   const walls = mergeGeometries(wallParts.map(g => (g.index ? g.toNonIndexed() : g)), false);
   if (walls) group.add(new THREE.Mesh(walls, wallMat));
 
