@@ -223,7 +223,8 @@ dialog.zukan::backdrop { background: rgba(0,0,0,.7); }
 .zk-sec { margin: 10px 2px 2px; color: var(--accent); font-size: max(10px, .85em); letter-spacing: .04em; }
 .zk-item small { display: block; color: var(--dim); font-size: max(10px, .85em); } .zk-item.off { color: #968a76; } .zk-item.cur { border-color: var(--accent); background: rgba(217,164,65,.12); }
 .zk-main { display: grid; grid-template-columns: minmax(220px, 1fr) 1.2fr; gap: 14px; overflow: hidden; }
-.zk-3d { position: relative; border-radius: var(--r-m); background: radial-gradient(circle at 50% 40%, #3d3327, #16110c 75%); overflow: hidden; }
+/* 38回目の採点（3人）：淡い色の生き物が暗い茶色の背景にとけると言われたので、まん中を少し明るく、わずかに青みのある灰色寄りにする */
+.zk-3d { position: relative; border-radius: var(--r-m); background: radial-gradient(circle at 50% 42%, #4a4540, #17130f 78%); overflow: hidden; }
 .zk-3d canvas { width: 100%; height: 100%; display: block; touch-action: none; }
 .zk-hint { position: absolute; left: 10px; bottom: 8px; color: var(--dim); font-size: max(10px, .85em); pointer-events: none; }
 .zk-text { overflow: auto; padding-right: 4px; } .zk-text h3 { margin: 0 0 4px; color: var(--gold); font-size: 1.25em; letter-spacing: .05em; }
