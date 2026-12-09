@@ -126,7 +126,13 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
     game.start(from);
     input.setEnabled(true); input.setTouchVisible(true);
     await ui.wash(false, 1200);
-    if (from === 'begin' && !game.bot) {
+    const chB = +(q.get('ch') ?? 0) || 0;
+    if (from === 'begin' && !game.bot && chB >= 1) {
+      // 第1章以降：その章の名前と、授かる徳だけを示す（序章の導入は繰り返さない）
+      const CARDS: [string, string][] = [['', ''], ['第一章　阿修羅', '― 忍辱 ―'], ['第二章　四天王', '― 持戒 ―'], ['第三章　不動明王', '― 精進 ―'], ['第四章　千手観音', '― 布施 ―'],
+        ['第五章　文殊・普賢', '― 智慧 ―'], ['第六章　弥勒', '― 禅定 ―'], ['第七章　阿弥陀', '― 委ねる ―'], ['第八章　大日', '― 一如 ―']];
+      if (CARDS[chB]) await ui.chapterCard(CARDS[chB][0], CARDS[chB][1], 3400);
+    } else if (from === 'begin' && !game.bot) {
       // 導入：坐禅の中で、時と土地を越える旅が始まる
       input.setEnabled(false);
       await ui.subtitle('<ruby>得度<rt>とくど</rt></ruby>して、まだ<ruby>三月<rt>みつき</rt></ruby>。', '蓮', 3200);

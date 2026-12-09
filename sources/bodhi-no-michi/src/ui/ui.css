@@ -1173,7 +1173,7 @@ button.bd-tnode { font: inherit; background: none; border: 0; cursor: pointer; t
   .bd-judge { top: 36%; }
   .bd-sub, .bd-hud-on .bd-sub { bottom: calc(var(--sb) + 84px); }   /* 手がかりの文の上に */
   /* 低い横長画面：章ごとの HUD（瞋・戒・灯・花びら・珠）は体の目盛りの下の段へ折り返し、段の名前と重ねない */
-  .bd-hud-tl { flex-wrap: wrap; max-width: min(36vw, 300px); row-gap: 4px; }
+  .bd-hud-tl { flex-wrap: wrap; max-width: min(30vw, 230px); row-gap: 4px; }
 }
 /* 試練の最初に HUD の説明が出ている間は、合図をその下へずらす */
 #ui:has(.bd-hud.is-intro) .bd-cue { top: calc(var(--st) + 124px); }
