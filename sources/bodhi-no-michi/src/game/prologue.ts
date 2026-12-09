@@ -649,7 +649,7 @@ export class Prologue {
           if (d.move === 'sweep' && !this.tutDodgeSw) { this.tutDodgeSw = true; this.tutWhy = '薙ぎ払いは受けでは止まらない'; this.tut = 'dodge'; this.ps = 'free'; }
           else if (d.big && !this.tutBigP) { this.tutBigP = true; this.tut = 'bigparry'; this.ps = 'free'; }
         }
-        if (this.phase === 1 && !this.tutParry && !this.bot && this.hooks.difficulty() !== 'ascetic' && d.move !== 'stomp' && d.impactIn <= 0.13 && dist < 8) { this.tut = 'parry'; this.ps = 'free'; }
+        if (this.phase === 1 && !this.tutParry && !this.bot && this.hooks.difficulty() !== 'ascetic' && d.move !== 'stomp' && d.impactIn <= 0.13 && dist < 8) { this.tutWhy = ''; this.tut = 'parry'; this.ps = 'free'; }
         if (d.impactIn <= 0.11) { d.st = 'strike'; d.t = 0; h.kick(Math.sin(h.yaw) * 4, -1, Math.cos(h.yaw) * 4); }
         break;
       }
@@ -1019,7 +1019,7 @@ export class Prologue {
 
   /** 画面上部の「次の一手」。修行（難）では、教える一時停止のとき以外は出さない */
   cue(): import('../ui/howto').Cue | null {
-    if (this.tut === 'parry') return { text: '今！', sub: '輪が重なった ―「受」を押す', action: 'guard', urgent: true };
+    if (this.tut === 'parry') return { text: '今！', sub: (this.tutWhy ? this.tutWhy + ' ― ' : '輪が重なった ―') + '「受」を押す', action: 'guard', urgent: true };
     if (this.tut === 'counter') return { text: '返す！', sub: '隙ができた ―「攻」を押す', action: 'light', urgent: true };
     if (this.tut === 'dodge') return { text: '躱す！', sub: this.tutWhy + ' ―「躱」を押す', action: 'dodge', urgent: true };
     if (this.tut === 'bigparry') return { text: '今！', sub: '溜めの大技 ― 輪が朱になった。「受」を押す', action: 'guard', urgent: true };

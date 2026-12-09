@@ -16,6 +16,7 @@ const GOAL = 4;
 export class MonjuChapter extends Prologue {
   private started = false;
   /** 幻：同時の構えのうち、影を落とさない方 */
+  private tutIllusion = false;
   private fake: Deity | null = null; private real: Deity | null = null; private lock = false;
   discern = 0; private discern0 = 0; wisdomLog = { illusions: 0, seen: 0, missed: 0 };
   private mark: THREE.Mesh | null = null;
@@ -31,6 +32,13 @@ export class MonjuChapter extends Prologue {
     // 幻が終わったら影を戻す
     if (this.fake && !(this.fake.st === 'windup' || this.fake.st === 'strike')) this.endIllusion();
     this.updateMark();
+    // 最初の幻は、真の一手が届く直前で時間を止め、影を見て選ぶことを教える
+    const r = this.real;
+    if (r && this.fake && !this.tutIllusion && this.canTeach() && r.st === 'windup' && r.impactIn <= 0.22) {
+      this.tutIllusion = true; this.ps = 'free';
+      if (r.move === 'sweep') { this.tutWhy = '影のある普賢が真 ― 払いは「受」で止まらない。影のない文殊は幻'; this.tut = 'dodge'; }
+      else { this.tutWhy = '影のある文殊が真 ― 剣を受け止める。影のない普賢の払いは幻'; this.tut = 'parry'; }
+    }
   }
 
   private endIllusion(): void {
@@ -125,7 +133,7 @@ export class MonjuChapter extends Prologue {
   }
 
   /** 幻のあいだは輪で答えを見せない（影を観て選ぶ） */
-  override telegraph(): ReturnType<Prologue['telegraph']> { return this.fake ? null : super.telegraph(); }
+  override telegraph(): ReturnType<Prologue['telegraph']> { return this.fake && !this.tut ? null : super.telegraph(); }
 
   override takeJudges(): ReturnType<Prologue['takeJudges']> { const j = super.takeJudges(); return this.mode === 'cutscene' || this.mode === 'done' ? [] : j; }
 
@@ -186,7 +194,7 @@ export class MonjuChapter extends Prologue {
 
   override start(): void {
     this.mode = 'explore'; this.phase = 0; this.mind = 1; this.body = 1; this.inka = 0; this.ps = 'free'; this.camInit = false; this.started = false; this.virtue = false;
-    this.discern = 0; this.endIllusion(); this.tutSweep = true;   // 払いの言葉は幻の手引きで出す
+    this.discern = 0; this.endIllusion(); this.tutSweep = this.tutDodgeSw = true; this.tutIllusion = false;   // 払いの言葉は幻の手引きで出す
     this.monk.place(0, 10.5, Math.PI); this.camYaw = 0; this.camPitch = 0.16; this.checkpointDone = true;
     this.audio.playChapter('monju'); this.audio.setPhase(0);
     this.setHint('月夜の庭。二人の師が待つ');
