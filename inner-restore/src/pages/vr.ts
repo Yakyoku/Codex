@@ -334,12 +334,14 @@ async function main() {
     const fx0 = rig.position.x, fz0 = rig.position.z, fh = stage.floorHeight(fx0, fz0), R = 2.2 * K; let fs = fh * 2, fw = 2;
     // VR 酔い⑥（2026-12-08）：絨毛はまわりをならさず足もとの高さだけを、ばねで穏やかに追う（下がってよい量は 0.9）。
     //   scripts/measure-vr-bob.mjs と同じ式で測ると、上下の加速度は 0.58 → 0.39（約3分の1減る）
-    const villi = M.id === 'villi', LIM = 0.6 * K;
+    // VR 酔い⑧（2026-12-09）：全21区域を同じ式で測ると、プラークだけ上下の加速度が 0.70 と飛び抜けて高かった（ほかは 0.26 以下。山の高さ 7m 相当）。
+    //   プラークは下がってよい量を 0.9、ばねを 2.0 にゆるめると 0.70 → 0.24（約3分の1）、上下の速さも最大 1.67 → 1.05 に下がる
+    const villi = M.id === 'villi', plaque = M.id === 'plaque', LIM = (plaque ? 0.9 : 0.6) * K;
     {
       if (!villi) for (const [ox, oz, ww] of FLOOR_TAPS) { fs += stage.floorHeight(fx0 + ox * R, fz0 + oz * R) * ww; fw += ww; }
       const wantF = Math.max(fs / fw, fh - LIM);   // 泳いだ高さ（alt）はならさず、床の分だけをならす（上下に泳ぐ速さは変えない）
       if (rigF === null || Math.abs(wantF - rigF) > 6 * K) { rigF = wantF; rigVY = 0; }   // 区域の始めや大きな飛びは、すぐ合わせる
-      else { const k = 3.0, lag = Math.max(0, fh - rigF) / LIM, cap = 0.4 * K * (1 + 6 * Math.max(0, lag - 0.4));
+      else { const k = plaque ? 2.0 : 3.0, lag = Math.max(0, fh - rigF) / LIM, cap = 0.4 * K * (1 + 6 * Math.max(0, lag - 0.4));
         rigVY = Math.max(-cap, Math.min(cap, rigVY + (k * k * (wantF - rigF) - 2 * k * rigVY) * dt)); rigF = Math.max(rigF + rigVY * dt, fh - 2 * LIM); }
     }
     rig.position.y = rigF + alt + eyeLift() * K;
