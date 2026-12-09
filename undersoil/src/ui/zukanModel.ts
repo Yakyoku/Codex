@@ -264,7 +264,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 30回目の採点（3人）：横から見ても爪が小さく、脚の先の点に見えると言われた。Paramacrobiotus の爪は脚の先で目立つ二重の鉤なので、1.5 倍に大きくする（34回目の採点でもまだ小さいと言われ、さらに 1.3 倍）
         // 42回目の採点（3人）：爪が一本の鉤に見え、この仲間の二またの爪（主枝と副枝）が読めないと言われた。左右の爪の間を広げて外へ少し開き、副枝を長く、主枝から大きく開く
         // 39回目の採点（3人）：爪が小さく、カードの大きさでは二またの爪が読めないと言われた。爪を約 1.25 倍にする
-        const clawM = physical(0xf6e2b0, { roughness: 0.35, clearcoat: 0.6, emissive: 0x3a2a10 }), sc = len * 0.072, fwd = bs.z >= bs.x ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(-1, 0, 0);
+        // 58回目の採点（3人）：図鑑全体を大きく映した代わりにクマムシの倍率を下げたので、爪が小さくカードで読めないと言われた。爪を約 1.2 倍にする
+        const clawM = physical(0xf6e2b0, { roughness: 0.35, clearcoat: 0.6, emissive: 0x3a2a10 }), sc = len * 0.085, fwd = bs.z >= bs.x ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(-1, 0, 0);
         const hook = (L: number, r: number) => { const pts: THREE.Vector3[] = []; for (let k = 0; k <= 10; k++) { const a = (k / 10) * 1.9; pts.push(new THREE.Vector3(0, -Math.sin(a) * L * 0.6, (1 - Math.cos(a)) * L * 0.6)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, r, 6); };
         // 48回目の採点のあと、左右の爪の間を広げ後ろの爪をずらしたが、50回目の採点（3人）で「爪の房が脚の数をふやして見える（5〜6 組）」と言われ、3人とも下がったので元に戻した
         // 47回目の採点（3人）：爪が一本の鉤に見え、この仲間の Y 字の二重の爪が読めないと言われた。マクロビオトゥス科の爪は、根元の共通の柄から主枝と副枝に分かれる（Y 字）。短い柄を足し、その先から主枝と副枝を大きく開いて出す
