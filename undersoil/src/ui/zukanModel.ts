@@ -421,10 +421,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 28回目の採点（3人）：透明な前の縁（仮足・ラメリポディア）がなく、とげがそこから出ていないと言われた。本物は、進む側に粒のないすきとおった薄い縁が広がり、とげ状の突起はそこから出る（Khan 2006）。体の外側に、進む側（とげの出る側）ほど広がる、うすく透明な縁を重ね、とげの根元をその縁に置く
         // 29回目の採点（3人）：透明な縁がうすすぎて、とげが宙に浮いて見えると言われた。縁を少し濃く明るくし、とげは縁のある進む側（約 165°）だけから出す
         // 31〜33回目の採点（3人）：とげが体の下から出る針に見え、透明な前の縁が読めないと言われた。前の縁を広げ（体の 1.3 倍まで）、粒のある体と色を分けて、うす青白くすきとおった帯にする
-        const hyal = (a: number) => 1 + 0.3 * Math.pow(Math.max(0, Math.cos(a)), 1.4);
+        const hyal = (a: number) => 1 + 0.2 * Math.pow(Math.max(0, Math.cos(a)), 1.4);
         { const hg = sm.geometry.clone(), hp = hg.attributes.position as THREE.BufferAttribute, w = new THREE.Vector3();
           for (let i = 0; i < hp.count; i++) { w.fromBufferAttribute(hp, i).sub(c); const pu = w.dot(U), pv = w.dot(V), pn = w.dot(N), k = hyal(Math.atan2(pv, pu)); w.copy(c).addScaledVector(U, pu * k).addScaledVector(V, pv * k).addScaledVector(N, pn * (0.55 + 0.45 / k)); hp.setXYZ(i, w.x, w.y, w.z); }
-          hg.computeVertexNormals(); const hm = new THREE.Mesh(hg, physical(0xdcedf8, { roughness: 0.12, clearcoat: 1, sheen: 0.6, emissive: 0x1a2630, transparent: true, opacity: 0.5, depthWrite: false })); hm.renderOrder = 2; g.add(hm); }
+          hg.computeVertexNormals(); const hm = new THREE.Mesh(hg, physical(0x6c7276, { roughness: 0.1, clearcoat: 1, sheen: 0.4, emissive: 0x101418, transparent: true, opacity: 0.6, depthWrite: false })); hm.material.blending = THREE.AdditiveBlending; hm.renderOrder = 2; g.add(hm); }
         // 19回目の採点：下側のとげが体の縁から離れて宙に浮くと言われた。体の頂点から、向きごとの本当の縁までの距離を測り、とげの根元を縁のすぐ内側に埋める
         const vp = sm.geometry.attributes.position as THREE.BufferAttribute, edgePts: [number, number][] = []; { const w = new THREE.Vector3(); for (let i = 0; i < vp.count; i++) { w.fromBufferAttribute(vp, i).applyMatrix4(sm.matrixWorld).sub(c); edgePts.push([Math.atan2(w.dot(V), w.dot(U)), Math.hypot(w.dot(U), w.dot(V))]); } }
         const edge = (a: number) => { let m = 0; for (const [t, d] of edgePts) { let da = Math.abs(t - a); if (da > Math.PI) da = 2 * Math.PI - da; if (da < 0.12 && d > m) m = d; } return m || Math.min(ru, rv); };
@@ -448,12 +448,13 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 45回目の採点（3人）：とげが縁のまわりに均等に並ぶ毛（繊毛）に見えると言われた。本数を 20 本にへらし、進む側のすきとおった縁を中心に、不規則な間隔（中心ほど多い）で出す
         // 47回目の採点（3人）：3人そろって、とげが下の縁だけから出て貼りつけたように見えると言われた。とげ状の突起は進む側の縁に多いが、体の表面のあちこちからも立ち上がる（Khan 2006）。26 本のうち 16 本は進む側に、10 本は輪郭のまわり全体に散らし、上向き（体の厚みの方向）の成分を強めて立体に出す
         // 48回目の採点（3人）：とげがまだ少なく短く、粒が多くて斑点の皿に見えると言われた。粒を半分にへらし、とげを 34 本（進む側 20・まわり 14）にして長さを 1.35 倍にする
-        for (let i = 0; i < 15; i++) { const a = (rr() + rr() - 1) * 0.6 * Math.PI, L = ax[long] * (0.09 + rr() * 0.12), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, 0.05 + rr() * 0.8).normalize();
+        // 53回目の採点（3人）：2人が体の下の灰色の板を描きまちがいと見て、とげは体のまわりの固いとげではなく、すきとおった前の縁から出る細いとげにと言われた。前の縁を体と同じ白っぽい色でうすく透かし（灰色の板に見せない）、とげは前の縁（約 140°）だけから 16 本出す
+        for (let i = 0; i < 16; i++) { const a = (rr() + rr() - 1) * 0.4 * Math.PI, L = ax[long] * (0.09 + rr() * 0.12), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, 0.05 + rr() * 0.8).normalize();
           // 横向きのとげは、見下ろす角度のせいで縁の外に根元が見えるので、根元を縁の少し内側（0.82 倍）へ寄せる
           const eh = edge(a) * hyal(a) * (Math.abs(Math.sin(a)) > 0.5 ? 0.82 : 1), base = c.clone().addScaledVector(U, Math.cos(a) * eh * (0.94 + rr() * 0.03)).addScaledVector(V, Math.sin(a) * eh * (0.94 + rr() * 0.03));
           // 25回目の採点：とげが同じ太さの細い直線で、針に見えると言われた。本物のとげ状の突起は、根元が太く先へ細くなり、ときどき先が二またに分かれる（Khan 2006 の電顕写真）。根元を太くし、3 本に 1 本ほど、6 割の所から短い枝を出す
           // 30回目の採点（3人）：とげが体に「刺さった」ように見えると言われた。本物は縁の膜がそのまま細くのびたもの。根元を縁の内側へ深く埋め、すそが広がって膜から盛り上がり、先へ細くなる形（回転体）にする
-          const rb = ax[long] * 0.011, sink = L * 0.18, prof: THREE.Vector2[] = []; for (let k = 0; k <= 12; k++) { const t = k / 12; prof.push(new THREE.Vector2(Math.max(rb * 0.06, rb * (Math.pow(1 - t, 1.6) + 0.45 * Math.exp(-t * 8))), t * (L + sink) - sink)); }
+          const rb = ax[long] * 0.0085, sink = L * 0.18, prof: THREE.Vector2[] = []; for (let k = 0; k <= 12; k++) { const t = k / 12; prof.push(new THREE.Vector2(Math.max(rb * 0.06, rb * (Math.pow(1 - t, 1.6) + 0.45 * Math.exp(-t * 8))), t * (L + sink) - sink)); }
           const cone = new THREE.Mesh(new THREE.LatheGeometry(prof, 10), spM); cone.position.copy(base); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone);
           if (rf() < 0.35) { const bl = L * (0.35 + rf() * 0.2), bd = dir.clone().applyAxisAngle(N, (rf() < 0.5 ? 1 : -1) * (0.45 + rf() * 0.25)), bo = base.clone().addScaledVector(dir, L * 0.6);
             const tw = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.0045, bl, 8), spM); tw.position.copy(bo).addScaledVector(bd, bl / 2); tw.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), bd); g.add(tw); } }
