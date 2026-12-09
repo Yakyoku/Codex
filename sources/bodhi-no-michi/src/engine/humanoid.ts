@@ -11,7 +11,7 @@ const LAG: Partial<Record<BoneName, number>> = { hips: 1.1, spine: 1.05, chest: 
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q2 = new THREE.Quaternion();
 const DOWN = new THREE.Vector3(0, -1, 0);
 
-interface Foot { pos: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; t: number; stepping: boolean; side: 1 | -1; planted: number; pitch: number; yo: number }
+interface Foot { pos: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; t: number; stepping: boolean; side: 1 | -1; planted: number; pitch: number; yo: number; yw: number; yw0: number }
 
 const _fp = new THREE.Vector3();
 const TURN_SIGN = +((globalThis as { __turnSign?: number }).__turnSign ?? -1);   // 骨の z 回転の向きと、内側の向きの対応（測って決めた）
@@ -56,11 +56,11 @@ export class Humanoid {
     shadowMat ??= blotMaterial({ color: 0x55647e, opacity: 0.42, soft: 0.75, edge: 0.5 });
     this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), shadowMat);
     this.shadow.renderOrder = 2;
-    this.feet = [1, -1].map(s => ({ pos: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3(), t: 1, stepping: false, side: s as 1 | -1, planted: 9, pitch: 0, yo: 0 }));
+    this.feet = [1, -1].map(s => ({ pos: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3(), t: 1, stepping: false, side: s as 1 | -1, planted: 9, pitch: 0, yo: 0, yw: 0, yw0: 0 }));
   }
   add(geo: THREE.BufferGeometry, mat: THREE.ShaderMaterial): THREE.SkinnedMesh { this.mats.push(mat); return this.rig.add(geo, mat); }
   place(x: number, z: number, yaw: number): void {
-    this.pos.set(x, this.groundY(x, z), z); this.yaw = yaw; this.lastPos.copy(this.pos); this.lastYaw = yaw; this.sway.set(0, 0, 0); this.swayV.set(0, 0, 0);
+    this.pos.set(x, this.groundY(x, z), z); this.yaw = yaw; this.lastPos.copy(this.pos); this.lastYaw = yaw; for (const f of this.feet ?? []) f.yw = yaw; this.sway.set(0, 0, 0); this.swayV.set(0, 0, 0);
     for (const f of this.feet) { this.home(f, _v); f.pos.copy(_v); f.stepping = false; f.t = 1; }
   }
   private home(f: Foot, out: THREE.Vector3, prev?: THREE.Vector3): THREE.Vector3 {
@@ -126,9 +126,10 @@ export class Humanoid {
           const need = Math.max(this.groundY(f.pos.x + fs * 0.14 * sc, f.pos.z + fc * 0.14 * sc), this.groundY(f.pos.x - fs * 0.08 * sc, f.pos.z - fc * 0.08 * sc)) + 0.02 * sc;
           if (f.t < 0.92) f.pos.y = Math.max(f.pos.y, need);
         }
-        if (f.t >= 1) { f.stepping = false; f.pos.copy(f.to); f.planted = 0; this.onStep?.(f.side); }
-      } else if (d > this.stride * sc * (speed > 0.2 ? 0.55 : 0.3) * this.stepBoost && (!o.stepping || (speed > 3.4 * sc && o.t > 0.72)) && this.stepHold <= 0 || d > this.stride * sc * 1.6 * this.stepBoost) {
-        f.stepping = true; f.t = 0; f.from.copy(f.pos); f.yo = 0;
+        { let dy = this.yaw - f.yw0; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); f.yw = f.yw0 + dy * e; }   // 宙にある足は、体の向きへ回りながら下ろす
+        if (f.t >= 1) { f.stepping = false; f.pos.copy(f.to); f.planted = 0; f.yw = this.yaw; this.onStep?.(f.side); }
+      } else if ((() => { let dy = this.yaw - f.yw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); return Math.abs(dy) > 0.6; })() && !o.stepping && this.stepHold <= 0 || d > this.stride * sc * (speed > 0.2 ? 0.55 : 0.3) * this.stepBoost && (!o.stepping || (speed > 3.4 * sc && o.t > 0.72)) && this.stepHold <= 0 || d > this.stride * sc * 1.6 * this.stepBoost) {
+        f.stepping = true; f.t = 0; f.from.copy(f.pos); f.yo = 0; f.yw0 = f.yw;
       }
       maxSpread = Math.max(maxSpread, d);
     }
@@ -242,7 +243,8 @@ export class Humanoid {
       shin.quaternion.setFromEuler(_e.set(bend, 0, 0));
       // 足裏は地面に平らに（踏み出し中はつま先を少し下げる）
       _q.copy(hips.quaternion).multiply(thigh.quaternion).multiply(shin.quaternion).invert();
-      _q2.setFromEuler(_e.set(f.pitch, 0, 0));
+      // 着いている足は地面の上で回さない：体が向きを変えても、足は着いたときの向きのまま（ねじれが大きくなると踏み替える）
+      { let dy = f.yw - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); _q2.setFromEuler(_e.set(f.pitch, dy, 0, 'YXZ')); }
       foot.quaternion.copy(_q).multiply(_q2);
       void legMax;
     }
