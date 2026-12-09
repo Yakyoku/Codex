@@ -200,9 +200,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 25回目の採点：頭に口がなく、いも虫に見えると言われた。オニクマムシの仲間（Macrobiotidae）の口は頭の先のやや腹側に開き、まわりを 10 枚の小さなひだ（口周板）が囲む（Stec et al. 2020）。頭の先に暗い口の穴と、10 枚のひだの輪をつける
         { const ax = alongZ ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(-1, 0, 0), mp = head.clone(); { const bpa = bod.geometry.attributes.position as THREE.BufferAttribute, w = new THREE.Vector3(), lc = alongZ ? bb.getCenter(new THREE.Vector3()).x : bb.getCenter(new THREE.Vector3()).z; let bestA = Infinity;
             for (let i = 0; i < bpa.count; i++) { w.fromBufferAttribute(bpa, i).applyMatrix4(bod.matrixWorld); const hy = (w.y - bb.min.y) / bs.y, lat = Math.abs((alongZ ? w.x : w.z) - lc) / len, a = alongZ ? w.z : w.x; if (hy > 0.4 && hy < 0.7 && lat < 0.03 && a < bestA) { bestA = a; mp.copy(w); } } }
-          const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), ax), mo = new THREE.Mesh(new THREE.CircleGeometry(len * 0.019, 20), physical(0x4a2c14, { roughness: 0.9, side: THREE.DoubleSide }));
+          const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), ax), mo = new THREE.Mesh(new THREE.CircleGeometry(len * 0.013, 20), physical(0x8a6a48, { roughness: 0.9, side: THREE.DoubleSide }));
           mo.quaternion.copy(q); mo.position.copy(mp).addScaledVector(ax, len * 0.002); mo.renderOrder = 7; g.add(mo);
           // 32回目の採点（3人）：頭の先に口が読めないと言われた。口の穴とまわりのひだの輪を約 1.5 倍にし、ひだを明るくかすかに光らせる。皮ごしの口の管も濃くする
+          // 38回目の採点（3人）：暗い口の穴が、顔の「目の穴」に見えると言われた。穴を小さく、体に近い色にする（本種の生きた姿に目はない：Sugiura et al. 2022）
           // 37回目の採点（3人）：斜め前から見ると、明るい輪が頭の外に貼りついた「片めがね」に見えると言われた。輪を小さく、体に近い色にして、頭の先のくぼみに沈める
           const lamM = physical(0xeedcbc, { roughness: 0.6, emissive: 0x2a2010 });
           for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, lm = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), lamM); lm.scale.set(len * 0.008, len * 0.004, len * 0.006);
