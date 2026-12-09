@@ -14,6 +14,7 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 interface Foot { pos: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; t: number; stepping: boolean; side: 1 | -1; planted: number; pitch: number; yo: number; yw: number; yw0: number }
 
 const _fp = new THREE.Vector3();
+const _sw = new THREE.Vector3();
 const TURN_SIGN = +((globalThis as { __turnSign?: number }).__turnSign ?? -1);   // 骨の z 回転の向きと、内側の向きの対応（測って決めた）
 const sm01 = (t: number): number => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 export class Humanoid {
@@ -127,7 +128,9 @@ export class Humanoid {
           if (f.t < 0.92) f.pos.y = Math.max(f.pos.y, need);
         }
         { let dy = this.yaw - f.yw0; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); f.yw = f.yw0 + dy * e; }   // 宙にある足は、体の向きへ回りながら下ろす
-        if (f.t >= 1) { f.stepping = false; f.pos.copy(f.to); f.planted = 0; f.yw = this.yaw; this.onStep?.(f.side); }
+        if (f.t >= 1) { f.stepping = false; f.pos.copy(f.to); f.planted = 0; f.yw = this.yaw; this.onStep?.(f.side);
+          // 足が着くたびに、裾は着いた足の逆側へ小さく振られる（一歩ごとの揺れ）
+          { const mv = Math.min(1, speed / (1.5 * sc)), c = Math.cos(this.yaw), sn = Math.sin(this.yaw); this.swayV.x -= c * f.side * 1.0 * sc * mv; this.swayV.z += sn * f.side * 1.0 * sc * mv; this.swayV.y -= 0.25 * sc * mv; } }
       } else if ((() => { let dy = this.yaw - f.yw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); return Math.abs(dy) > 0.6; })() && !o.stepping && this.stepHold <= 0 || d > this.stride * sc * (speed > 0.2 ? 0.55 : 0.3) * this.stepBoost && (!o.stepping || (speed > 3.4 * sc && o.t > 0.72)) && this.stepHold <= 0 || d > this.stride * sc * 1.6 * this.stepBoost) {
         f.stepping = true; f.t = 0; f.from.copy(f.pos); f.yo = 0; f.yw0 = f.yw;
       }
@@ -256,7 +259,7 @@ export class Humanoid {
     this.reachNext = this.seat ? 0 : Math.min(0.12, Math.max(0, this.reach + over)); this.overLast = Math.max(0, over);
     // 揺れもの：根の動きに遅れて付いてくるばね
     _v.copy(this.pos).sub(this.lastPos); this.lastPos.copy(this.pos);
-    this.swayV.addScaledVector(_v, -9);                      // 動いた分だけ後ろへ引かれる
+    this.swayV.addScaledVector(_v, -6);                      // 動いた分だけ後ろへ引かれる
     // 向きを変えると、裾は回った向きと逆へ振り出される（遠心）
     let dy = this.yaw - this.lastYaw; this.lastYaw = this.yaw;
     dy = Math.atan2(Math.sin(dy), Math.cos(dy));
@@ -267,8 +270,10 @@ export class Humanoid {
     this.swayV.addScaledVector(this.sway, -60 * dt);         // ばね
     this.swayV.multiplyScalar(Math.exp(-7 * dt));            // 減衰
     this.sway.addScaledVector(this.swayV, dt);
-    this.sway.clampLength(0, 0.35 * sc);
-    for (const m of this.mats) (m.uniforms.uSwayVec.value as THREE.Vector3).copy(this.sway);
+    this.sway.clampLength(0, 0.7 * sc);
+    // 見せる振れは上限へなめらかに寄せる（硬く切ると、走る間ずっと上限に張り付いて裾が止まって見える）
+    { const L = this.sway.length(), M = 0.35 * sc, k = L > 1e-6 ? M * Math.tanh(L / M) / L : 1; _sw.copy(this.sway).multiplyScalar(k); }
+    for (const m of this.mats) (m.uniforms.uSwayVec.value as THREE.Vector3).copy(_sw);
     this.face?.(dt);
   }
   /** 個性：呼吸の速さと深さ、待つ仕草の大きさと間隔（1 がふつう） */
