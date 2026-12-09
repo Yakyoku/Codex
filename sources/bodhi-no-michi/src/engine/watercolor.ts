@@ -82,6 +82,7 @@ export interface WcOpts {
   opacity?: number;
   depthWrite?: boolean;
   flat?: number;            // 1 で陰影なし（遠景の色面）
+  lightLow?: number;        // 0〜1：光を真横寄りに倒す（尊格の肌に陰の面を広げる。正面の顔に半分の陰）
   emph?: number;            // 主役の強調 0..1
 }
 
@@ -141,6 +142,7 @@ precision highp float;
 layout(location = 0) out highp vec4 oCol;
 layout(location = 1) out highp vec4 gBuf;
 uniform vec3 uLightDir, uShadowTint, uWarm, uPaper, uAerial, uTint;
+uniform float uLightLow;
 uniform float uAerialK, uClarity, uAerialAmt, uSoft, uMottle, uGrain, uRim, uDry, uLine, uFlat, uOpacity, uEmph;
 uniform vec4 uArt, uArt2, uFocus;
 uniform vec2 uBands, uFadeY; uniform vec3 uDens; uniform vec4 uFlag;
@@ -158,7 +160,7 @@ void main(){
   float unclear = 1.0 - uClarity;
 
   // 2〜3段の柔らかい陰影。境目はノイズで揺らし、筆で置いた色面にする
-  float l = dot(N, uLightDir) * 0.5 + 0.5;
+  float l = dot(N, normalize(mix(uLightDir, vec3(uLightDir.x < 0.0 ? -0.92 : 0.92, 0.5, -0.15), uLightLow))) * 0.5 + 0.5;   // 尊格は光を低く斜めにして陰の面を広げる
   l = mix(l, 0.62, uFlat);
   l += ((n1.r - 0.5) * 0.16 + (n2.g - 0.5) * 0.08) * bleed * (1.0 + unclear);
   float s = uSoft * (1.0 + bleed * 0.6);
@@ -260,6 +262,7 @@ export function wcMaterial(o: WcOpts = {}): THREE.ShaderMaterial {
       uDry: { value: o.dry ?? 0.35 },
       uLine: { value: o.line ?? 1 },
       uFlat: { value: o.flat ?? 0 },
+      uLightLow: { value: o.lightLow ?? 0 },
       uEmph: { value: o.emph ?? 0 },
       uOpacity: { value: o.opacity ?? 1 },
       uAerialAmt: { value: o.aerial ?? 1 },
