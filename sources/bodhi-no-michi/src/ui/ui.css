@@ -497,7 +497,7 @@ html, body {
 }
 /* 試練の最中は操作の邪魔をしない（自動で消える。Enter でも送れる） */
 .bd-hud-on .bd-sub-in { pointer-events: none; }
-.bd-touch.bd-hud-on .bd-sub-in { max-width: min(58vw, 640px); padding-left: 24px; padding-right: 24px; transform: translateX(-8vw); }
+.bd-touch .bd-sub-in, .bd-touch.bd-hud-on .bd-sub-in { max-width: min(58vw, 640px); padding-left: 24px; padding-right: 24px; transform: translateX(-8vw); }
 .bd-touch .bd-hint { max-width: min(38vw, 420px); }
 .bd-sub-sp { display: block; font-size: 0.72em; line-height: 1.5; letter-spacing: 0.4em; text-indent: 0.4em; color: var(--shu); }
 .bd-sub-tx { font-size: 1.2em; line-height: 1.75; letter-spacing: 0.1em; }
@@ -1171,7 +1171,7 @@ button.bd-tnode { font: inherit; background: none; border: 0; cursor: pointer; t
   .bd-cue-sub { font-size: 15px; }
   .bd-cue-main { font-size: clamp(30px, 9vmin, 48px); }
   .bd-judge { top: 36%; }
-  .bd-hud-on .bd-sub { bottom: calc(var(--sb) + 84px); }
+  .bd-sub, .bd-hud-on .bd-sub { bottom: calc(var(--sb) + 84px); }   /* 手がかりの文の上に */
   /* 低い横長画面：章ごとの HUD（瞋・戒・灯・花びら・珠）は体の目盛りの下の段へ折り返し、段の名前と重ねない */
   .bd-hud-tl { flex-wrap: wrap; max-width: min(36vw, 300px); row-gap: 4px; }
 }
@@ -1269,7 +1269,7 @@ button.bd-tnode { font: inherit; background: none; border: 0; cursor: pointer; t
   .bd-hint, .bd-touch .bd-hint { max-width: 92vw; transform: none; font-size: 16px; letter-spacing: 0.06em; }
   .bd-touch .bd-hud-bc { bottom: calc(var(--sb) + 268px); }
   .bd-hud-on .bd-sub { bottom: calc(var(--sb) + 344px); }
-  .bd-sub-in, .bd-touch.bd-hud-on .bd-sub-in { max-width: 94vw; padding: 8px 18px 10px; transform: none; }
+  .bd-sub-in, .bd-touch .bd-sub-in, .bd-touch.bd-hud-on .bd-sub-in { max-width: 94vw; padding: 8px 18px 10px; transform: none; }
   .bd-sub-tx { font-size: 1.05em; letter-spacing: 0.04em; }
   .bd-cue { top: calc(var(--st) + 150px); }
   #ui:has(.bd-hud.is-intro) .bd-cue { top: calc(var(--st) + 190px); }
