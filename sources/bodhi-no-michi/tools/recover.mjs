@@ -20,6 +20,7 @@ await page.waitForFunction(() => window.__game && window.__game.game.monk && win
 await page.waitForTimeout(2000);
 // 押されたときの立て直し：技ごとに、押されてから最初の一歩までの時間・歩数・接地した足のすべり・重心（腰）が足の間から外れた最大量
 if (process.env.STOP) await page.evaluate(() => { window.__stop = 1; });
+if (process.env.ATK) await page.evaluate(a => { window.__atk = a; }, process.env.ATK);   // ATK=light|heavy：一撃を横からコマ送りで撮る
 if (process.env.SHOT) {
   // 大技で押されたときを横から 0.07 秒ごとに撮って並べる
   await page.evaluate(() => {
@@ -37,10 +38,11 @@ if (process.env.SHOT) {
     const up = g.update.bind(g); window.__step = n => { for (let i = 0; i < n; i++) { g.mode = 'explore'; up(1 / 60, window.__inp); } };
     g.update = () => {}; g.updateCamera = () => {};
     const cam = g.stage.camera, a = mk.yaw + Math.PI / 2, b = window.__base; cam.position.set(b.x + Math.sin(a) * 4.2 - Math.sin(mk.yaw) * 0.6, b.y + 1.0, b.z + Math.cos(a) * 4.2 - Math.cos(mk.yaw) * 0.6); cam.lookAt(b.x - Math.sin(mk.yaw) * 0.6, b.y + 0.8, b.z - Math.cos(mk.yaw) * 0.6); cam.fov = 40; cam.updateProjectionMatrix();
-    if (!window.__stop) g.struckBy(d0);
+    if (window.__atk) { g.ps = window.__atk; g.pt = 0; g.hitDone = false; d0.h.root.visible = true; } else if (!window.__stop) g.struckBy(d0);
   });
   const { writeFileSync: wf } = await import('node:fs'); const frames = [];
-  for (let k = 0; k < 7; k++) { await page.waitForTimeout(400); frames.push(await page.screenshot()); await page.evaluate(() => window.__step(4)); }
+  const every = +(process.env.EVERY ?? 4);
+  for (let k = 0; k < 7; k++) { await page.waitForTimeout(400); frames.push(await page.screenshot()); await page.evaluate(n => window.__step(n), every); }
   frames.forEach((b, i) => wf(`.shots/_r${i}.png`, b)); console.log('flat', JSON.stringify(await page.evaluate(() => window.__flat)));
   await browser.close(); process.exit(0);
 }

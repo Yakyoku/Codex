@@ -407,11 +407,15 @@ export class Prologue {
       }
       case 'light': case 'heavy': {
         const heavy = this.ps === 'heavy', dur = heavy ? 1.05 : 0.52, hitAt = heavy ? 0.58 : 0.22;
-        faceTgt(); mk.target = atkPose(this.pt, heavy); mk.rate = 26;
+        // 残心のあと、終わりまでに構え（立ち姿）へなめらかに戻す：技が終わってから杖が跳ね戻らないように
+        const back = sm((this.pt - hitAt - 0.12) / (dur - hitAt - 0.12)), ap = atkPose(this.pt, heavy), tg: Pose = {};
+        for (const k of new Set([...Object.keys(ap), ...Object.keys(MONK_IDLE)]) as Set<keyof Pose>) { const a = ap[k] ?? [0, 0, 0], b = MONK_IDLE[k] ?? [0, 0, 0]; tg[k] = [a[0] + (b[0] - a[0]) * back, a[1] + (b[1] - a[1]) * back, a[2] + (b[2] - a[2]) * back]; }
+        faceTgt(); mk.target = tg; mk.rate = 26;
         const w = heavy ? sm(this.pt / 0.5) : sm(this.pt / 0.16), s = heavy ? sm((this.pt - 0.5) / 0.14) : sm((this.pt - 0.16) / 0.1);
         const settle = 1 - sm((this.pt - hitAt - 0.08) / 0.35);
-        mk.hipDrop = 0.04 + 0.03 * w + (heavy ? 0.16 : 0.1) * s * settle; mk.hipLean = (heavy ? 0.09 : 0.06) * s * settle - 0.03 * w * (1 - s);
-        this.staffEuler.set(-0.9 * w * (heavy ? 1.3 : 0.8) + 2.2 * s, 0, -0.5 * w + 0.5 * s);
+        mk.hipDrop = (0.04 + 0.03 * w + (heavy ? 0.16 : 0.1) * s * settle) * (1 - back); mk.hipLean = ((heavy ? 0.09 : 0.06) * s * settle - 0.03 * w * (1 - s)) * (1 - back);
+        const sx = -0.9 * w * (heavy ? 1.3 : 0.8) + 2.2 * s, sz = -0.5 * w + 0.5 * s;
+        this.staffEuler.set(sx + (0.06 - sx) * back, 0, sz * (1 - back));
         speed = this.pt < hitAt + 0.04 ? Math.max(this.lungeV, this.pt > hitAt - 0.1 ? 3 : 0) : 0; wx = Math.sin(mk.yaw); wz = Math.cos(mk.yaw);
         if (!this.hitDone && this.pt >= hitAt) { this.hitDone = true; this.tryHit(heavy); }
         if (this.pt >= dur) { this.ps = 'free'; this.lastAtkEnd = this.time; }
