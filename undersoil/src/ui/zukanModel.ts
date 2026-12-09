@@ -191,7 +191,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 2026-12-08（7回目の採点）：一色の粘土のようで中が見えないと言われた。本物は体がすきとおり、中に丸い貯蔵細胞がたくさん浮いて見える（Hara et al. 2021 の写真）。体を半透明にし、中に貯蔵細胞の粒を入れる
     // 31回目の採点（3人）：一様な不透明の茶色で、ぬいぐるみやスポンジに見えると言われた。本種の生きた姿は、白っぽくすきとおった体に、黄色みのある貯蔵細胞が透けて見える（Stec et al. 2021 の写真）。体を白っぽいクリーム色にし、つやと透けを足す
     // 59回目の採点（3人）：うすくすけた「おばけ」のようで、暗い背景から輪郭が浮かばないと言われた。見分け用の色を、最初に決めたこはく色寄りのクリームにし、すけ具合を少し下げて輪郭をはっきりさせる（中の粒とのどはまだ透けて見える程度）
-    const body = physical(0xf0d6a8, { roughness: 0.4, sheen: 0.5, clearcoat: 0.5, emissive: 0x5a4424, transparent: true, opacity: 0.82, depthWrite: true });
+    // 60回目の採点（3人）：こはく色寄りにしたら「本種は白っぽくすける。黄ベージュはちがう」と言われ点も上がらなかったので、色は元の白っぽいクリームに戻し、すけ具合だけ少し下げたままにする
+    const body = physical(0xf6ecd8, { roughness: 0.4, sheen: 0.5, clearcoat: 0.5, emissive: 0x5e5240, transparent: true, opacity: 0.8, depthWrite: true });
     const inner = physical(0x7a5a2c, { roughness: 0.6 });
     const ms = await glb('models/creatures/tardigrade.glb', (n) => (n.startsWith('tardigrade_body_LOD0') ? body : n.startsWith('tardigrade_inner_LOD0') ? inner : null));
     // 31〜35回目の採点（3人）：体が風船をつないだようなでこぼこで、粘土やおもちゃに見えると言われた。本物の体はなめらかな太い円筒で、体節の境目はうっすら分かる程度。体の皮の形を、となりの頂点との平均に 3 回近づけて（ならし）、でこぼこを弱める（脚の形は残る程度）
