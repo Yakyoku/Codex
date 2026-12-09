@@ -503,7 +503,7 @@ export async function createBodhi(kind: BodhiKind): Promise<Bodhi> {
   const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
   const h = new Humanoid(J, BODHI_SCALE) as Bodhi;
   h.kind = kind;
-  const bodyMat = wcMaterial({ vertexColors: true, noiseScale: 0.7, bands: [0.36, 0.66], soft: 0.08, dens: [1.4, 1.0, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.14, emph: 1 });
+  const bodyMat = wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.08, dens: [1.4, 1.0, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.14, emph: 1 });
   const bodyMesh = h.add(body, bodyMat);
   if (kind === 'miroku') {
     const sat = h.rig.add(hankaGeo(body, MIROKU_SEAT.seatY), bodyMat); sat.visible = false;
