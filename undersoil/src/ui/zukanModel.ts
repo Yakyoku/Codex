@@ -53,7 +53,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
   } else if (id === 'bacillus-subtilis' || id === 'pseudomonas-fluorescens') {
     const bac = id === 'bacillus-subtilis', R = bac ? 0.4 : 0.36, L = bac ? 3.2 : 2.2;
     // 2026-12-07：灰色で背景にとけていたので、明るい色に。シュードモナスは、出す色素（ピオベルジン）が紫外線で黄緑に光るのにちなみ、かすかに光らせる
-    const cellM = physical(bac ? 0xc9b98e : 0xb4c49a, { roughness: 0.6, transmission: 0.3, thickness: 0.6, transparent: true, opacity: 0.85, emissive: bac ? 0x000000 : 0x6fd38a, emissiveIntensity: bac ? 0 : 0.18 });
+    // 32回目の採点（3人）：細胞そのものが緑に見えるが、本物の細胞は無色に近く、黄緑に光るのは外へ出す色素（ピオベルジン）だと言われた。細胞はうすいクリーム色にし、光は体のまわりの黄緑のふち（外へ出た色素の見立て）だけにする
+    const cellM = physical(bac ? 0xc9b98e : 0xdcdcc4, { roughness: 0.5, transmission: 0.3, thickness: 0.6, transparent: true, opacity: 0.88, clearcoat: bac ? 0 : 0.4 });
     const flagM = new THREE.MeshStandardMaterial({ color: 0xd6cfbb, roughness: 0.5 });
     // 2026-12-08（10回目の採点）：枯草菌の鞭毛が短く少ないと言われた。本物は体のまわりから 1 細胞に 10 本前後、体の 2〜3 倍の長さ（5〜10 µm）。毛が多いと 3 つの細胞では絡まって見えるので、2 つつながった姿にして、1 細胞 7 本・体の約 1.5 倍の長さにする。泳ぐときは毛が後ろへなびいて束になるので、どの毛も後ろ向きに傾ける（図鑑の枠に細胞が小さくならないように）
     const n = bac ? 2 : 1;
@@ -66,15 +67,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const gr = makeRngZ(61 + k), gm = physical(bac ? 0x8a7650 : 0x6a8a5e, { roughness: 0.7, transparent: true, opacity: 0.5, depthWrite: false }), gg = new THREE.SphereGeometry(R * 0.045, 6, 4);
         for (let q = 0; q < 70; q++) { const x = (gr() - 0.5) * (L - 2 * R) * 1.05, a = gr() * Math.PI * 2, rr = R * 0.78 * Math.sqrt(gr()), d = new THREE.Mesh(gg, gm); d.position.set(c.position.x + x, Math.cos(a) * rr, Math.sin(a) * rr); d.renderOrder = 2; g.add(d); } }
       // 26回目の採点：細胞が中身のないのっぺりしたカプセルに見えると言われた。細菌の細胞の中には、DNA が集まったすこし濃い領域（核様体）が見える（位相差顕微鏡でうすく暗い部分）。芽胞のない細胞の中に、ふちのぼやけたやや濃い核様体を透かして置く
-      if (!(bac && k === 1)) { const nd = new THREE.Mesh(new THREE.CapsuleGeometry(R * 0.45, (L - 2 * R) * 0.7, 6, 14), physical(bac ? 0x6e5e3a : 0x4e6a46, { roughness: 0.8, transparent: true, opacity: 0.45, depthWrite: false })); nd.rotation.z = Math.PI / 2; nd.position.copy(c.position); nd.renderOrder = 2; g.add(nd); c.renderOrder = 4; }
+      { const nd = new THREE.Mesh(new THREE.CapsuleGeometry(R * 0.45, (L - 2 * R) * 0.7, 6, 14), physical(bac ? 0x6e5e3a : 0x4e6a46, { roughness: 0.8, transparent: true, opacity: 0.45, depthWrite: false })); nd.rotation.z = Math.PI / 2; nd.position.copy(c.position); nd.renderOrder = 2; g.add(nd); c.renderOrder = 4; }
       // 25回目の採点：芽胞が表面に描いた平たい楕円に見えると言われた。本物の芽胞は、細胞の中のやや端寄り（亜端在）にある、光を強くはね返す明るい楕円（位相差顕微鏡で白く光って見える）。細胞の中に、明るくかすかに光る芽胞と、それを包むうすい殻（芽胞殻）を置き、細胞を透かして見せる
-      if (bac && k === 1) { const sp = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0xfbfff2, { roughness: 0.1, clearcoat: 1, emissive: 0xc8d0b0, emissiveIntensity: 1.4 })); sp.scale.set(0.5, 0.27, 0.27); sp.position.copy(c.position).add(new THREE.Vector3(L * 0.17, 0, 0)); sp.renderOrder = 2; g.add(sp);
-        const coat = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0x8a7a52, { roughness: 0.5, transparent: true, opacity: 0.35, depthWrite: false })); coat.scale.set(0.56, 0.32, 0.32); coat.position.copy(sp.position); coat.renderOrder = 3; g.add(coat); c.renderOrder = 4; }
       // 20回目の採点：芽胞をつくっている細胞にもべん毛があるのはおかしいと言われた（芽胞をつくり始めた細胞は泳ぐのをやめ、べん毛をつくらなくなる）。芽胞のある 2 つ目の細胞にはべん毛をつけない
       // 23回目の採点：べん毛が片側からだけ出て「周毛性」に見えないと言われた。後ろへのなびきを弱め、体のまわり全体から生えているのが分かるようにする
       // 24回目の採点：シュードモナスのべん毛が長すぎ、波が機械的にそろいすぎていると言われた。長さを体の 1.2〜1.8 倍にし、毛ごとに波の長さと振れ幅を変える
       // 27回目の採点（3人）：枯草菌のべん毛が片側に固まって 1 つの房に見え、細胞より毛が目立つと言われた。本数を 12 本にして体のまわり全体から出し、後ろへのなびきを弱め、長さを体の 1〜1.3 倍にして細胞が先に目に入るようにする
-      const flags = bac ? (k === 1 ? 0 : 12) : 4;
+      // 31・32回目の採点（3人）：芽胞をつくる細胞にべん毛がないため、2 つの細胞が別の生き物に見えると言われた。2 つとも泳ぐ細胞（べん毛 9 本ずつ）にし、芽胞は、細胞から出た後の 1 粒として横に置く
+      const flags = bac ? 9 : 4;
       for (let f = 0; f < flags; f++) {
         // 枯草菌：体のまわりから数本。シュードモナス・フルオレッセンス：片方の端から 1 本より多い毛が束で出る（Bergey's Manual：polar tuft、>1 本）。17回目の採点で「2 本がねじれているだけ」と言われたので、端の丸みの中のすこしずつずれた点から 4 本、すこし開き、長さもばらばらに
         // 2026-12-08：枯草菌の毛は、等間隔だとムカデの脚に見えると言われたので、生える位置・向き・長さをばらばらにする
@@ -89,9 +89,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         else for (let i = 0; i <= 90; i++) { const s = i / 90; const d = bac ? new THREE.Vector3(lean, Math.cos(a), Math.sin(a)).normalize() : new THREE.Vector3(-1, Math.cos(a) * 0.22, Math.sin(a) * 0.22).normalize();
           const wl = bac ? 2.6 : 2.3 + (f % 3) * 0.35, am = bac ? 0.2 : 0.16 + (f % 2) * 0.06; pts.push(o.clone().addScaledVector(d, s * len).add(new THREE.Vector3(0, Math.sin(s * len * wl + ph) * am * Math.min(1, s * 3), Math.cos(s * len * wl + ph) * am * Math.min(1, s * 3)))); }
         // べん毛はなめらかなバネ形に（2026-12-08：9回目の採点で「曲がった棒」に見えると言われたので、波の長さを長さによらず一定（約 2.4）にし、どの毛にも 1 波以上入るようにした。その前は、折れ線に見えると言われたので、点を倍にし、巻きをゆるく大きくした。太さも上げて、小さな画面でも見えるように。2026-12-08：細すぎると言われ 0.035 → 0.05）
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 220, bac ? 0.03 : 0.036, 8), flagM));
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 220, bac ? 0.021 : 0.025, 8), flagM));
       }
     }
+    // 芽胞（細胞の外に出た、つやのある明るい楕円の粒。まわりに芽胞殻）
+    if (bac) { const sp = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0xfbfff2, { roughness: 0.1, clearcoat: 1, emissive: 0xc8d0b0, emissiveIntensity: 0.9 })); sp.scale.set(0.5, 0.29, 0.29); sp.position.set(L * 0.55, -2.1, 0.5); g.add(sp);
+      const coat = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0x8a7a52, { roughness: 0.5, transparent: true, opacity: 0.4, depthWrite: false })); coat.scale.set(0.57, 0.35, 0.35); coat.position.copy(sp.position); coat.renderOrder = 3; g.add(coat); }
     // 31回目の採点（3人）：細菌が縦長の図鑑の枠で横向きに置かれ、小さく見えると言われた。体の長い軸を枠の縦に近い向き（少しななめ）に立て、枠いっぱいに大きく見せる
     g.rotation.z = Math.PI / 2 - 0.25;
   } else if (id === 'colpoda') {
