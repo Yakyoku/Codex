@@ -289,6 +289,51 @@ export class Diver {
       this.addRot('chest', 0, (0.2 + this.twistS * 0.7) * A, 0); this.addRot('head', -pitch * 0.35 * A, (-0.15 + this.twistS * 0.3) * A, 0);
     }
   }
+  // ---- 動き④（2026-12-09）：坂の足のIK ----
+  //   アニメーションは平らな床で作ってあるので、プラークの山のような坂では、上り側の足が床にめり込み（最大 15.6cm 相当）、下り側の足が浮いていた（17.5cm）。
+  //   片足ずつ、足の真下の床の高さと体の位置の床の高さの差だけ足首を上げ下げし（ひざを曲げのばす 2 本の骨の IK）、届かない分は腰を下げる。
+  //   足首は元の向きを保ち、着いている足は床の傾きに合わせる。泳いでいるときは使わない
+  private ikOff = 0; private ikD = [0, 0]; private ikW = 0;
+  private iv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  private iq = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
+  /** 足もとを床に合わせる。update のあとに呼ぶ。floor：その場所の床の高さ */
+  footIK(floor: (x: number, z: number) => number, dt: number) {
+    const L = this.b.thighL, R = this.b.thighR; if (!L || !R || !this.b.shinL || !this.b.footL) return;
+    const rootY = this.root.position.y, air = rootY - floor(this.root.position.x, this.root.position.z);
+    this.ikW += ((this.swimOn < 0.2 && air < 0.25 ? 1 : 0) - this.ikW) * Math.min(1, dt * 6);
+    this.holder.position.y = -Diver.HIP; this.root.updateMatrixWorld(true);
+    if (this.ikW < 0.01) { this.ikOff = 0; this.ikD[0] = this.ikD[1] = 0; return; }
+    const [hip, knee, ank, tgt, tmp] = this.iv; const [qa, qb, qc, qf] = this.iq;
+    const sides = ['L', 'R'] as const; const ankY = [0, 0], ankP: THREE.Vector3[] = [new THREE.Vector3(), new THREE.Vector3()];
+    sides.forEach((s, i) => { this.b['foot' + s].bone.getWorldPosition(ankP[i]); ankY[i] = ankP[i].y;
+      const d = Math.max(-0.7, Math.min(0.7, floor(ankP[i].x, ankP[i].z) - rootY));
+      this.ikD[i] += (d - this.ikD[i]) * Math.min(1, dt * 14); });
+    const want = Math.min(0, this.ikD[0], this.ikD[1]) * this.ikW;
+    this.ikOff += (want - this.ikOff) * Math.min(1, dt * 10);
+    this.holder.position.y = -Diver.HIP + this.ikOff; this.root.updateMatrixWorld(true);
+    sides.forEach((s, i) => {
+      const th = this.b['thigh' + s].bone, sh = this.b['shin' + s].bone, ft = this.b['foot' + s].bone;
+      const ty = ankY[i] + this.ikD[i] * this.ikW;   // 足首の目標の高さ（腰を下げる前のアニメーションの高さ＋床の差）
+      ft.getWorldQuaternion(qf);   // 足首の向きは IK の前のまま保つ
+      th.getWorldPosition(hip); sh.getWorldPosition(knee); ft.getWorldPosition(ank);
+      tgt.set(ank.x, ty, ank.z);
+      const a = hip.distanceTo(knee), bl = knee.distanceTo(ank), c = Math.max(0.05, Math.min(a + bl - 0.01, hip.distanceTo(tgt)));
+      // ひざ：曲げる軸（太もも→すね と すね→足首 の外積）のまわりに、3 辺の長さに合う角度まで回す
+      const u = tmp.copy(knee).sub(hip), v = new THREE.Vector3().copy(ank).sub(knee); const axis = new THREE.Vector3().crossVectors(u, v);
+      if (axis.lengthSq() < 1e-8) { axis.set(1, 0, 0).applyQuaternion(this.root.quaternion); } axis.normalize();
+      const cur = Math.acos(Math.max(-1, Math.min(1, -u.dot(v) / (a * bl)))), des = Math.acos(Math.max(-1, Math.min(1, (a * a + bl * bl - c * c) / (2 * a * bl))));
+      sh.getWorldQuaternion(qa); qb.setFromAxisAngle(axis, cur - des); qa.premultiply(qb);
+      th.getWorldQuaternion(qc); sh.quaternion.copy(qc.invert().multiply(qa)); sh.updateMatrixWorld(true);
+      // 太もも：腰から足首への向きを、腰から目標への向きに合わせる
+      ft.getWorldPosition(ank); const from = new THREE.Vector3().copy(ank).sub(hip).normalize(), to = new THREE.Vector3().copy(tgt).sub(hip).normalize();
+      qb.setFromUnitVectors(from, to); th.getWorldQuaternion(qa); qa.premultiply(qb); th.parent!.getWorldQuaternion(qc); th.quaternion.copy(qc.invert().multiply(qa)); th.updateMatrixWorld(true);
+      // 足首：元の向きに戻し、床に近い（着いている）ほど床の傾きに合わせる
+      ft.getWorldPosition(ank); const e = 0.25, nx = floor(ank.x - e, ank.z) - floor(ank.x + e, ank.z), nz = floor(ank.x, ank.z - e) - floor(ank.x, ank.z + e);
+      const n = new THREE.Vector3(nx, 2 * e, nz).normalize(); const near = Math.max(0, 1 - (ank.y - floor(ank.x, ank.z)) / 0.25) * this.ikW;
+      qb.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n); qa.identity().slerp(qb, near); qf.premultiply(qa);
+      sh.getWorldQuaternion(qc); ft.quaternion.copy(qc.invert().multiply(qf)); ft.updateMatrixWorld(true);
+    });
+  }
   /** アニメーションの姿勢に、体の向きを基準にした回転を上乗せする */
   private addRot(n: string, x: number, y: number, z: number) {
     const r = this.b[n]; if (!r) return;

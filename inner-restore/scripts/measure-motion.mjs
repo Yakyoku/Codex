@@ -58,7 +58,7 @@ const gaitTest = async ({ dash, dt, frames }) => {
   const dist = Math.hypot(P.x - p0.x, P.z - p0.z), T = frames * dt, speed = dist / T;
   const sl = [...slip(rec, 'footL'), ...slip(rec, 'footR')].map((x) => x * (dt / (1 / 60)));   // 60fps の1コマあたりに直す
   // 歩の着地（接地の始まり）
-  const onsets = (foot) => { const c = contact(rec, foot), o = []; for (let i = 1; i < c.length; i++) if (c[i] && !c[i - 1]) o.push(i); return o; };
+  const onsets = (foot) => { const c = contact(rec, foot), o = []; for (let i = 1; i < c.length; i++) if (c[i] && !c[i - 1] && (!o.length || i - o[o.length - 1] > 4)) o.push(i); return o; };
   const oL = onsets('footL'), oR = onsets('footR'); const all = [...oL, ...oR].sort((a, b) => a - b);
   const stepT = all.length > 2 ? (all[all.length - 1] - all[0]) / (all.length - 1) * dt : 0;
   const strideCM = stepT * speed * CM;   // 1歩で進む距離

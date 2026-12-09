@@ -668,7 +668,10 @@ async function main() {
     const dFace = Math.max(-maxTurn, Math.min(maxTurn, df * Math.min(1, dt * P.turnLerp * 1.4))); facing += dFace; turnRate = dt > 0 ? dFace / dt : 0;
     // 進む：体の向いている方向へだけ進む（足が地面を横に滑らないように）。向きが大きくずれている間は、まず向きを変えてから加速する
     const align = Math.cos(df);
-    const targetSpeed = moving ? Math.hypot(tmp.x, tmp.z) * Math.min(1, Math.max(0.0, (align + 0.15) / 1.15)) : 0;
+    // 動き④（2026-12-09）：上り坂では速さを落とす（本物は上りで2〜3割遅くなる。傾き 20° で 25% 減。下りは変えない）
+    const upG = (stage.floorHeight(pos.x + Math.sin(facing) * 0.5, pos.z + Math.cos(facing) * 0.5) - stage.floorHeight(pos.x - Math.sin(facing) * 0.5, pos.z - Math.cos(facing) * 0.5)) / 1.0;
+    const slopeK = swimming ? 1 : 1 - 0.25 * Math.min(1, Math.max(0, Math.atan(upG) / 0.35));
+    const targetSpeed = moving ? Math.hypot(tmp.x, tmp.z) * Math.min(1, Math.max(0.0, (align + 0.15) / 1.15)) * slopeK : 0;
     curSpeed += (targetSpeed - curSpeed) * Math.min(1, dt * (targetSpeed > curSpeed ? P.accel : P.decel));
     vel.set(Math.sin(facing) * curSpeed, 0, Math.cos(facing) * curSpeed);
     pos.addScaledVector(vel, dt); walked += curSpeed * dt; if (Math.hypot(input.moveX, input.moveY) > 0.2) moved += curSpeed * dt;
@@ -693,6 +696,7 @@ async function main() {
     let aimTwist = 0; if (input.fire) { aimTwist = Math.atan2(Math.sin(yaw - facing), Math.cos(yaw - facing)); aimTwist = Math.max(-1.4, Math.min(1.4, aimTwist)); }
     diver.root.position.copy(pos); diver.root.rotation.y = facing; diver.root.visible = !firstPerson;
     diver.update(dt, speed, input.fire, pitch, turnRate, input.scan, aimTwist);
+    diver.footIK(stage.floorHeight, dt);   // 坂で足が床にめり込まない・浮かない（動き④）
     // 足音：足が床に着く瞬間（歩き・走りの1周期に2回）。泳いでいる間は、水をかく音
     if (!swimming && speed > 0.3) { const g = diver.gait; if (Math.floor(g * 2) !== lastFoot) { lastFoot = Math.floor(g * 2); audio.step(Math.min(1, 0.45 + speed / 4)); } }
     audio.swim(swimming ? swimVel.length() : 0);
