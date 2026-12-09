@@ -201,9 +201,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 体を先に描いて奥行きを書きこみ、脚はそのあとに描く（体の中に入った脚の付け根が、皮ごしに丸い筒として透けて見えないように）
     // 体の向き：頭は -x、背は +y、腹は -y、横は ±z
     const surf = (u: number, side: number, down: number) => { const r = rad(u); return new THREE.Vector3(u * L - L / 2, -r * 0.82 * down, side * r * 1.08 * Math.sqrt(Math.max(0, 1 - down * down))); };
+    // 64回目の採点（3人）：爪が丸まった「指」に見えると言われた。爪は体と同じ白では区別がつかないので、かたいクチクラの爪らしい琥珀色にし、丸まりを弱めて、根元から 2 本に分かれる Y 字のかぎ（主枝が長く副枝が短い）に読めるようにする
     // 62回目の採点（3人）：爪が細い糸の房（指）に見え、体の節も読めないと言われた。爪を太く大きくし、付け根に半月形の台（ルヌラ）を置き、体節のくびれを深くする。口と口の管も少し大きく濃くする
-    const clawM = physical(0xfffaf0, { roughness: 0.3, clearcoat: 0.6, emissive: 0x4a4434 }), sc = 0.075;
-    const hook = (len: number, r: number) => { const pts: THREE.Vector3[] = []; for (let k = 0; k <= 10; k++) { const a = (k / 10) * 1.9; pts.push(new THREE.Vector3(0, -Math.sin(a) * len * 0.6, (1 - Math.cos(a)) * len * 0.6)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, r, 6); };
+    const clawM = physical(0xb89462, { roughness: 0.3, clearcoat: 0.8, emissive: 0x2a1c0c }), sc = 0.075;
+    const hook = (len: number, r: number) => { const pts: THREE.Vector3[] = []; for (let k = 0; k <= 10; k++) { const a = (k / 10) * 1.25; pts.push(new THREE.Vector3(0, -Math.sin(a) * len * 0.75, (1 - Math.cos(a)) * len * 0.75)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, r, 6); };
     const legs: { piv: THREE.Group; ph: number; base: THREE.Euler }[] = [];
     const leg = (u: number, side: number, rear: boolean, ph: number) => {
       const piv = new THREE.Group(), base = rear ? surf(u, side * 0.45, 0.55) : surf(u, side, 0.62); piv.position.copy(base); g.add(piv);
