@@ -33,6 +33,11 @@ if (data.scores) {
   const sc = data.scores;
   html += `<section class="ov"><h2>${esc(sc.title)}</h2><table><tr><th>項目</th><th>点</th><th>足りないもの</th></tr>${sc.rows.map((r) => `<tr><td>${esc(r.name)}</td><td class="st"><span class="mini"><i style="width:${r.score * 10}%"></i></span><span class="${r.score >= 10 ? 'ok' : 'wip'}">${r.score}</span></td><td class="desc">${esc(r.gaps)}</td></tr>`).join('')}</table><p class="note" style="margin-top:10px">${esc(sc.note)}</p></section>`;
 }
+// 動きの表（32観点。対象外は点を出さない）
+if (data.motion) {
+  const mo = data.motion;
+  html += `<section class="ov"><h2>${esc(mo.title)}</h2><table><tr><th>番号</th><th>観点</th><th>点</th><th>根拠</th><th>次の一手</th></tr>${mo.rows.map((r) => `<tr><td>${r.no}</td><td>${esc(r.name)}</td><td class="st">${r.score == null ? '<span class="no">対象外</span>' : `<span class="mini"><i style="width:${r.score * 10}%"></i></span><span class="${r.score >= 10 ? 'ok' : 'wip'}">${r.score}</span>`}</td><td class="desc">${esc(r.basis)}</td><td class="desc">${esc(r.plan)}</td></tr>`).join('')}</table><p class="note" style="margin-top:10px">${esc(mo.note)}</p></section>`;
+}
 for (const s of data.sections) {
   html += `<h2>${esc(s.title)}</h2>${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}<div class="grid">`;
   for (const it of s.items) {
