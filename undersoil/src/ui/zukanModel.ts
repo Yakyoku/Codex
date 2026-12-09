@@ -89,7 +89,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         else for (let i = 0; i <= 90; i++) { const s = i / 90; const d = bac ? new THREE.Vector3(lean, Math.cos(a), Math.sin(a)).normalize() : new THREE.Vector3(-1, Math.cos(a) * 0.22, Math.sin(a) * 0.22).normalize();
           const wl = bac ? 2.6 : 2.3 + (f % 3) * 0.35, am = bac ? 0.2 : 0.16 + (f % 2) * 0.06; pts.push(o.clone().addScaledVector(d, s * len).add(new THREE.Vector3(0, Math.sin(s * len * wl + ph) * am * Math.min(1, s * 3), Math.cos(s * len * wl + ph) * am * Math.min(1, s * 3)))); }
         // べん毛はなめらかなバネ形に（2026-12-08：9回目の採点で「曲がった棒」に見えると言われたので、波の長さを長さによらず一定（約 2.4）にし、どの毛にも 1 波以上入るようにした。その前は、折れ線に見えると言われたので、点を倍にし、巻きをゆるく大きくした。太さも上げて、小さな画面でも見えるように。2026-12-08：細すぎると言われ 0.035 → 0.05）
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 220, bac ? 0.021 : 0.025, 8), flagM));
+        // 32・33回目の採点（3人）：べん毛が太さの一様なロープに見えると言われた。根元から先へ 3 割の太さまで細くし、先細りの糸に見せる
+        { const cv = new THREE.CatmullRomCurve3(pts), tg = new THREE.TubeGeometry(cv, 220, bac ? 0.024 : 0.03, 8), tp = tg.attributes.position as THREE.BufferAttribute, cc = new THREE.Vector3(), w = new THREE.Vector3();
+          for (let i = 0; i <= 220; i++) { cv.getPointAt(i / 220, cc); const k = 1 - 0.7 * (i / 220); for (let j = 0; j <= 8; j++) { const id = i * 9 + j; w.fromBufferAttribute(tp, id).sub(cc).multiplyScalar(k).add(cc); tp.setXYZ(id, w.x, w.y, w.z); } }
+          tg.computeVertexNormals(); g.add(new THREE.Mesh(tg, flagM)); }
       }
     }
     // 芽胞（細胞の外に出た、つやのある明るい楕円の粒。まわりに芽胞殻）。33回目の採点で、べん毛が重なって「毛のついた粒」に見えると言われたので、べん毛のない前の端の先に離して置く
