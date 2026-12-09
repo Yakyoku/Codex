@@ -13,7 +13,7 @@ export const PCL = 6.5;          // 線毛の層の厚み（µm）
 export const GEL = 5;            // 粘液のゲルの層の厚み（見せる分）
 export const CILIUM = 6;         // 線毛の長さ
 
-export interface CiliaOpts { W: number; D: number; density: number; Hat: (xz: N) => N; time: N; wave: N; diver: N; beatHz: number; goblet?: (x: number, z: number) => boolean; seed?: number }
+export interface CiliaOpts { W: number; D: number; density: number; Hat: (xz: N) => N; time: N; wave: N; diver: N; beatHz: number; goblet?: (x: number, z: number) => boolean; seed?: number; sickHex?: number }
 /** 線毛の森：1本を細い帯2枚（十字）で描き、曲げ方は頂点の計算で決める（1枚の形にまとめて描く） */
 export function ciliaField(o: CiliaOpts) {
   const n = Math.round(o.W * o.D * o.density), SEG = 6, SIDES = 5;
@@ -68,7 +68,7 @@ export function ciliaField(o: CiliaOpts) {
   const rad = float(0.13).mul(float(1).sub(smoothstep(0.82, 1.0, s).mul(0.75)));   // 太さ 約0.25µm、先は丸く
   m.positionNode = b.add(off).add(radial.mul(rad));
   m.normalNode = tsl.transformNormalToView(radial);
-  m.colorNode = mix(color(0xbfb2a2), color(0xf2ebe4), Hc).mul(mix(float(0.75), float(1.05), s));
+  m.colorNode = mix(color(o.sickHex ?? 0xbfb2a2), color(0xf2ebe4), Hc).mul(mix(float(0.75), float(1.05), s));
   m.roughnessNode = float(0.45); m.metalnessNode = float(0);
   m.opacityNode = mix(float(0.55), float(0.85), Hc).mul(smoothstep(1.2, 3.5, length(positionWorld.sub(cameraPosition))));
   m.emissiveNode = color(0xfff4e6).mul(Hc.mul(0.06).mul(s));
@@ -92,14 +92,14 @@ export function epithelium(W: number, D: number, H: N, noise: THREE.Texture) {
 }
 
 /** 粘液のゲルの層：透ける上面（潜行士が立つ面）。流れの向き（+x）へ模様が動く。健康：澄んで流れる／病：濁って黄みを帯び、止まる */
-export function mucusLayer(W: number, D: number, H: N, noise: THREE.Texture, flowX: N, rich: boolean) {
+export function mucusLayer(W: number, D: number, H: N, noise: THREE.Texture, flowX: N, rich: boolean, sickHex = 0xd8cc9a) {
   const g = new THREE.PlaneGeometry(W * 1.2, D * 1.2, 64, 48); g.rotateX(-Math.PI / 2);
   const m = new THREE.MeshPhysicalNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const p = positionWorld.xz.add(vec2(flowX.negate(), 0));
   const swirl = texture(noise, p.mul(1 / 22)).b, fine = texture(noise, p.mul(1 / 5)).a;
   const sick = float(1).sub(H);
   const fres = pow(float(1).sub(saturate(dot(normalView, positionViewDirection).abs())), float(3));
-  m.colorNode = mix(color(0xe8eef0), color(0xd8cc9a), sick.mul(0.8)).mul(swirl.mul(0.15).add(0.9));
+  m.colorNode = mix(color(0xe8eef0), color(sickHex), sick.mul(0.8)).mul(swirl.mul(0.15).add(0.9));
   m.roughnessNode = float(0.12); m.metalnessNode = float(0);
   // 濡れた粘膜のつや：ゆるいうねりの面に、光がなめらかに映る
   m.clearcoatNode = float(rich ? 0.9 : 0.6); m.clearcoatRoughnessNode = float(0.08);

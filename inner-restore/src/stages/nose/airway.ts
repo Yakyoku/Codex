@@ -70,7 +70,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
   const goblet = (x: number, z: number) => { if (lung) { const gx2 = Math.round(x / 7), gz2 = Math.round(z / 7); return (gx2 * 5 + gz2 * 3) % 3 === 0 && Math.hypot(x - gx2 * 7, z - gz2 * 7) < 3.2; } const gx = Math.round(x / 9), gz = Math.round(z / 9); return (gx * 7 + gz * 3) % 6 === 0 && Math.hypot(x - gx * 9, z - gz * 9) < 2.6; };
   const dens = vr ? 0.5 : rich ? 2.6 : tier === 'mobile-high' ? 2.0 : 1.05;   // 予算表の三角形の上限に合わせる（1本 60枚）   // 1µm² あたり（実物 6〜8本）
   const diverLocal = vec3(diverU.x, diverU.y.sub(floorY), diverU.z);
-  const cil = ciliaField({ W, D, density: lung ? dens * 0.7 : dens, Hat, time: u.time, wave: float(WAVE), diver: diverLocal, beatHz: lung ? 11 / 2 / 6 : BEAT, goblet });
+  const cil = ciliaField({ W, D, density: lung ? dens * 0.7 : dens, Hat, time: u.time, wave: float(WAVE), diver: diverLocal, beatHz: lung ? 11 / 2 / 6 : BEAT, goblet, sickHex: lung ? 0xc4a6a8 : undefined });   // 肺の線毛は少し桃色寄り
   cil.mesh.position.y = floorY; scene.add(cil.mesh);
   // 杯細胞の口：線毛のない丸いところから、粘液のしずくがのぞく
   {
@@ -91,7 +91,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
       cl.forEach((p, i) => im.setMatrixAt(i, m4.compose(p, new THREE.Quaternion(), new THREE.Vector3(0.8, 0.8, 0.8)))); scene.add(im);
     }
   }
-  const muc = mucusLayer(W, D, H, noiseTex, flowX, rich); scene.add(muc);
+  const muc = mucusLayer(W, D, H, noiseTex, flowX, rich, lung ? 0xa8a0a6 : 0xd8cc9a);   // 映像（2026-12-09）：肺の粘液の濁りは、黄ばみではなく吸いこんだ粒子の灰色 scene.add(muc);
 
   // ---- 粘液栓（3か所）と、粘液にとらえられたほこり・細菌 ----
   const cores = variant === 'A' ? [[-0.25, -0.2], [0.05, 0.22], [0.3, -0.05]] : lung ? [[-0.22, 0.2], [0.04, -0.18], [0.32, 0.14]] : [[-0.2, 0.0], [0.08, 0.05], [0.33, -0.02]];
