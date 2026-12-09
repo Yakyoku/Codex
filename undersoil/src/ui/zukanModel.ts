@@ -190,6 +190,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         for (let t = 0; t < gi.count; t += 3) { const a = rep[gi.getX(t)], b = rep[gi.getX(t + 1)], c = rep[gi.getX(t + 2)]; nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b); }
         const P = new Float32Array(pa.count * 3); for (let i = 0; i < pa.count; i++) { P[i * 3] = pa.getX(i); P[i * 3 + 1] = pa.getY(i); P[i * 3 + 2] = pa.getZ(i); }
         for (let it = 0; it < 3; it++) { const Q = new Float32Array(P); for (let i = 0; i < pa.count; i++) { if (rep[i] !== i || nb[i].size === 0) continue; let x = 0, y = 0, z = 0; for (const j of nb[i]) { x += P[j * 3]; y += P[j * 3 + 1]; z += P[j * 3 + 2]; } const k = nb[i].size; Q[i * 3] = P[i * 3] * 0.5 + (x / k) * 0.5; Q[i * 3 + 1] = P[i * 3 + 1] * 0.5 + (y / k) * 0.5; Q[i * 3 + 2] = P[i * 3 + 2] * 0.5 + (z / k) * 0.5; } P.set(Q); }
+        // 39〜41回目の採点（3人）：4 対の脚がどれも真下を向き、いちばん後ろ（第 4 脚）が体の後ろ端から後ろ向きに出ていないと言われた。本物の第 4 脚は体の後端につき、後ろへ向く。体の後ろ 2 割の下半分の頂点を、下ほど・後ろほど強く、後ろへずらす
+        { let mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < pa.count; i++) for (let c = 0; c < 3; c++) { mn[c] = Math.min(mn[c], P[i * 3 + c]); mx[c] = Math.max(mx[c], P[i * 3 + c]); }
+          const ax = mx[2] - mn[2] > mx[0] - mn[0] ? 2 : 0, len = mx[ax] - mn[ax], h = mx[1] - mn[1], r0 = mx[ax] - len * 0.22;
+          for (let i = 0; i < pa.count; i++) { const a = P[i * 3 + ax], y = P[i * 3 + 1]; if (a < r0 || y > mn[1] + h * 0.5) continue; const wa = (a - r0) / (len * 0.22), wy = 1 - (y - mn[1]) / (h * 0.5); P[i * 3 + ax] += len * 0.11 * wa * wa * wy; } }
         for (let i = 0; i < pa.count; i++) { const r = rep[i]; pa.setXYZ(i, P[r * 3], P[r * 3 + 1], P[r * 3 + 2]); } pa.needsUpdate = true; bm.geometry.computeVertexNormals(); } }
     // 2026-12-07：前後が分からないと言われたので、本物の写真（Hara et al. 2021）で頭の先に明るく見える「口の管」をつける。長さは体長の約 9%（記載値）。眼の黒い点は本種では見えないので、つけない
     { const inn = ms.find((m) => m.name.startsWith('tardigrade_inner_LOD0')), bod = ms.find((m) => m.name.startsWith('tardigrade_body_LOD0'));
