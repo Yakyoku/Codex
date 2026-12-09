@@ -187,6 +187,8 @@ export class Diver {
   static WAVE_X = -0.3; static WAVE_Z = -2.4; static WAVE_F = -0.6;
   /** 頭・胸を『体の向きが増える側』へ回すときの、骨の y 軸の回転の符号（確かめて決める） */
   static YAW = 1;
+  /** ひるむときの、胸の前後・左右の倒れ（押された向きの成分に掛ける）と腕の跳ね上がり（確かめて決める） */
+  static HIT_X = 0.55; static HIT_Z = -0.55; static HIT_ARM = 1.1; static HIT_ARM_R = -2.0; static HIT_ARM_RX = -0.3;
   // ---- Blender で作ったアニメーション（idle・walk・run・squat・crouch）を、重みで滑らかに混ぜる ----
   mixer?: THREE.AnimationMixer; private act: Record<string, THREE.AnimationAction> = {};
   private w: Record<string, number> = { idle: 1, walk: 0, run: 0, squat: 0, crouch: 0, swim: 0, float: 0 };
@@ -211,6 +213,14 @@ export class Diver {
   private lbS = 0; private lbSide = 1; private waveT = 9; private waveWait = -1;
   /** 閉塞点をほぐしたときなどに呼ぶ：左手を上げて、こちらへ手を振る（約1.8秒） */
   wave() { this.waveWait = 0; }   // 光を当てている間は、離してから振る（4秒まで待つ）
+  // 動き⑮（2026-12-09）：光の波に当たっても、画面がゆれるだけで体はひるまなかった。
+  //   当たると、押された向きへ上半身がのけぞり（0.08 秒で最大、0.9 秒で戻る）、両腕が跳ね上がり、ひざが沈む。強さで大きさが変わる
+  private hitT = 9; private hitF = 0; private hitS = 0; private hitK = 1;
+  /** 押された向き（ワールドの x・z、長さは問わない）と強さ（0〜1）で、ひるむ動きを始める */
+  hit(dx: number, dz: number, k = 1) {
+    const l = Math.hypot(dx, dz) || 1, f = this.root.rotation.y, fx = Math.sin(f), fz = Math.cos(f);
+    this.hitF = (dx * fx + dz * fz) / l; this.hitS = (dx * fz - dz * fx) / l; this.hitK = Math.max(0.2, Math.min(1, k)); this.hitT = 0; this.landHit(0.6 * this.hitK);
+  }
   private qa2 = new THREE.Quaternion(); private qt = new THREE.Quaternion();
   /** speed: 進む速さ（µm/s）, aiming: 道具を構えているか, pitch: 視点の上下, turn: 向きの変わる速さ（rad/s）, scanning: スキャン中か */
   update(dt: number, speed: number, aiming: boolean, pitch: number, turn = 0, scanning = false, aimTwist = 0) {
@@ -280,6 +290,11 @@ export class Diver {
       this.blendTo('upperArmL', Diver.WAVE_X, 0, Diver.WAVE_Z, Wv);
       this.blendTo('foreArmL', 0, 0, Diver.WAVE_F + Math.sin(this.waveT * 13) * 0.45, Wv);
     }
+    // ひるむ：押された向きへ胸と頭が倒れ、両腕が跳ねる（のけぞり）
+    this.hitT += dt;
+    if (this.hitT < 0.9) { const e = Math.min(1, this.hitT / 0.08) * Math.pow(1 - (this.hitT - Math.min(this.hitT, 0.08)) / 0.82, 2) * this.hitK;
+      this.addRot('chest', Diver.HIT_X * this.hitF * e, 0, Diver.HIT_Z * this.hitS * e); this.addRot('head', Diver.HIT_X * 0.6 * this.hitF * e, 0, Diver.HIT_Z * 0.5 * this.hitS * e);
+      this.blendTo('upperArmL', -0.3, 0, Diver.HIT_ARM, 0.85 * e); this.blendTo('upperArmR', Diver.HIT_ARM_RX, 0, Diver.HIT_ARM_R, 0.85 * e); }
     // 上乗せ：構えると右腕を前へ伸ばし、胴と頭を道具の方へ向ける（アニメーションの上に重ねる）
     const A = this.aimS.step(aiming ? 1 : 0, dt);
     if (A > 0.001) {

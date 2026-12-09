@@ -739,7 +739,7 @@ async function main() {
       if (rg && rg.on.value > 0.25 && !finished && started && ringCool <= 0) {
         const gap = Math.hypot(pos.x - rg.c.x, pos.z - rg.c.z) - rg.r.value, air = pos.y - stage.floorHeight(pos.x, pos.z);
         if (Math.abs(gap) < 2) { ringCool = 1.5;
-          if (air < 1.2) { stunT = 0.8; shake = Math.max(shake, 1.1); rumble(0.8 * F.rumble, 0.4 * F.rumble, 300); buzz(40); ringHit++; }
+          if (air < 1.2) { stunT = 0.8; shake = Math.max(shake, 1.1); diver.hit(pos.x - rg.c.x, pos.z - rg.c.z, 1); rumble(0.8 * F.rumble, 0.4 * F.rumble, 300); buzz(40); ringHit++; }
           else { ringDodge++; audio.hit(); if (ringDodge === 1) toast('よけた！ 波は床の上を走ります'); } } } }
     let firing = false;
     if (input.fire && !finished && stunT <= 0) {
