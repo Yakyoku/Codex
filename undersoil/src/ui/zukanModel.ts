@@ -193,14 +193,15 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 本種の生きた姿には目がない（Sugiura et al. 2022）ので、目はつけない
     const body = physical(0xf6ecd8, { roughness: 0.4, sheen: 0.5, clearcoat: 0.5, emissive: 0x5e5240, transparent: true, opacity: 0.8, depthWrite: true });
     const L = 1, R = 0.17, prof: THREE.Vector2[] = [];
-    const rad = (u: number) => { const e = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u * 2 - 1), 3.2)), 0.42), band = 1 - 0.045 * [0.22, 0.42, 0.62, 0.8].reduce((a, c) => a + Math.exp(-(((u - c) / 0.035) ** 2)), 0), head = u < 0.2 ? 0.86 + 0.14 * (u / 0.2) : 1; return R * e * band * head; };
+    const rad = (u: number) => { const e = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u * 2 - 1), 3.2)), 0.42), band = 1 - 0.075 * [0.22, 0.42, 0.62, 0.8].reduce((a, c) => a + Math.exp(-(((u - c) / 0.035) ** 2)), 0), head = u < 0.2 ? 0.86 + 0.14 * (u / 0.2) : 1; return R * e * band * head; };
     for (let i = 0; i <= 80; i++) { const u = i / 80; prof.push(new THREE.Vector2(Math.max(0.0005, rad(u)), u * L - L / 2)); }
     const bg = new THREE.LatheGeometry(prof, 48); { const pa = bg.attributes.position as THREE.BufferAttribute; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i); pa.setXYZ(i, y, x < 0 ? x * 0.82 : x, z * 1.08); } const ix = bg.index!; for (let t = 0; t < ix.count; t += 3) { const a = ix.getX(t + 1); ix.setX(t + 1, ix.getX(t + 2)); ix.setX(t + 2, a); } bg.computeVertexNormals(); }
     const bm = new THREE.Mesh(bg, body); bm.renderOrder = 3; g.add(bm);
     // 体を先に描いて奥行きを書きこみ、脚はそのあとに描く（体の中に入った脚の付け根が、皮ごしに丸い筒として透けて見えないように）
     // 体の向き：頭は -x、背は +y、腹は -y、横は ±z
     const surf = (u: number, side: number, down: number) => { const r = rad(u); return new THREE.Vector3(u * L - L / 2, -r * 0.82 * down, side * r * 1.08 * Math.sqrt(Math.max(0, 1 - down * down))); };
-    const clawM = physical(0xfffaf0, { roughness: 0.3, clearcoat: 0.6, emissive: 0x4a4434 }), sc = 0.06;
+    // 62回目の採点（3人）：爪が細い糸の房（指）に見え、体の節も読めないと言われた。爪を太く大きくし、付け根に半月形の台（ルヌラ）を置き、体節のくびれを深くする。口と口の管も少し大きく濃くする
+    const clawM = physical(0xfffaf0, { roughness: 0.3, clearcoat: 0.6, emissive: 0x4a4434 }), sc = 0.075;
     const hook = (len: number, r: number) => { const pts: THREE.Vector3[] = []; for (let k = 0; k <= 10; k++) { const a = (k / 10) * 1.9; pts.push(new THREE.Vector3(0, -Math.sin(a) * len * 0.6, (1 - Math.cos(a)) * len * 0.6)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, r, 6); };
     const legs: { piv: THREE.Group; ph: number; base: THREE.Euler }[] = [];
     const leg = (u: number, side: number, rear: boolean, ph: number) => {
@@ -209,22 +210,23 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       const lp: THREE.Vector2[] = []; for (let k = 0; k <= 16; k++) { const t = k / 16, r = 0.072 * (1 - 0.32 * t) * (t > 0.82 ? Math.sqrt(Math.max(0, 1 - ((t - 0.82) / 0.18) ** 2)) * 0.95 + 0.05 : 1) * Math.min(1, 0.2 + t * 6); lp.push(new THREE.Vector2(Math.max(0.001, r), t * (len + 0.06) - 0.1)); }
       const lm = new THREE.Mesh(new THREE.LatheGeometry(lp, 24), body); lm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); lm.renderOrder = 5; piv.add(lm);
       const tip = dir.clone().multiplyScalar(len - 0.05), fw = rear ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(-1, 0, 0);
-      for (const dx of [-1, 1]) { const cl = new THREE.Group(); cl.position.copy(tip).add(new THREE.Vector3(0, 0, dx * 0.022));
-        const st = new THREE.Mesh(new THREE.CylinderGeometry(sc * 0.08, sc * 0.11, sc * 0.3, 6), clawM); st.position.y = -sc * 0.15; cl.add(st);
-        const mn = new THREE.Mesh(hook(sc * (dx > 0 ? 1 : 0.8), sc * 0.09), clawM); mn.position.y = -sc * 0.28; mn.rotation.set(-0.2, 0, 0); cl.add(mn);
-        const sb = new THREE.Mesh(hook(sc * 0.6, sc * 0.075), clawM); sb.position.y = -sc * 0.28; sb.rotation.set(1.05, 0, 0); cl.add(sb);
+      for (const dx of [-1, 1]) { const cl = new THREE.Group(); cl.position.copy(tip).add(new THREE.Vector3(0, 0, dx * 0.028));
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(sc * 0.11, sc * 0.15, sc * 0.3, 8), clawM); st.position.y = -sc * 0.15; cl.add(st);
+        const mn = new THREE.Mesh(hook(sc * (dx > 0 ? 1 : 0.8), sc * 0.13), clawM); mn.position.y = -sc * 0.28; mn.rotation.set(-0.2, 0, 0); cl.add(mn);
+        const sb = new THREE.Mesh(hook(sc * 0.6, sc * 0.1), clawM); sb.position.y = -sc * 0.28; sb.rotation.set(1.05, 0, 0); cl.add(sb);
+        const lu = new THREE.Mesh(new THREE.SphereGeometry(sc * 0.2, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), clawM); lu.position.y = -sc * 0.02; lu.rotation.x = Math.PI; cl.add(lu);
         const wrap = new THREE.Group(); wrap.add(cl); wrap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), fw); cl.position.applyQuaternion(wrap.quaternion.clone().invert()); piv.add(wrap); }
       legs.push({ piv, ph, base: piv.rotation.clone() }); };
     [[0.3, 0], [0.47, 1], [0.64, 0]].forEach(([u, p]) => { leg(u, 1, false, p * Math.PI); leg(u, -1, false, p * Math.PI + Math.PI); });
     leg(0.93, 1, true, Math.PI); leg(0.93, -1, true, 0);
     // 口：頭の先のやや腹側に、まわりを 10 枚の小さなひだ（口周板）が囲む口（Stec et al. 2020）
     { const mp = surf(0.012, 0, 0.25), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, -0.25, 0).normalize());
-      const mo = new THREE.Mesh(new THREE.CircleGeometry(0.018, 20), physical(0x8a6a48, { roughness: 0.9, side: THREE.DoubleSide })); mo.quaternion.copy(q); mo.position.copy(mp).add(new THREE.Vector3(-0.004, 0, 0)); g.add(mo);
+      const mo = new THREE.Mesh(new THREE.CircleGeometry(0.024, 20), physical(0x5a4028, { roughness: 0.9, side: THREE.DoubleSide })); mo.quaternion.copy(q); mo.position.copy(mp).add(new THREE.Vector3(-0.004, 0, 0)); g.add(mo);
       const lamM = physical(0xeedcbc, { roughness: 0.6, emissive: 0x2a2010 });
       for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, lm = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), lamM); lm.scale.set(0.011, 0.006, 0.008); lm.position.copy(mp).add(new THREE.Vector3(Math.cos(a), Math.sin(a), 0).multiplyScalar(0.03).applyQuaternion(q)); lm.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), a + Math.PI / 2)); g.add(lm); } }
     // 口の管と、細長いのどの球（咽頭球）。中に大板 3 枚と小板 1 枚が縦に並ぶ（Sugiura et al. 2022）。皮ごしにうすく透かす
-    { const tubeM = physical(0xffe9c4, { roughness: 0.3, emissive: 0x4a3418, transparent: true, opacity: 0.4, depthTest: false });
-      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.009, 0.1, 12), tubeM); tube.rotation.z = Math.PI / 2; tube.position.set(-L / 2 + 0.08, -0.02, 0); tube.renderOrder = 6; g.add(tube);
+    { const tubeM = physical(0xffe9c4, { roughness: 0.3, emissive: 0x4a3418, transparent: true, opacity: 0.6, depthTest: false });
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 0.1, 12), tubeM); tube.rotation.z = Math.PI / 2; tube.position.set(-L / 2 + 0.08, -0.02, 0); tube.renderOrder = 6; g.add(tube);
       const bc = new THREE.Vector3(-L / 2 + 0.17, -0.015, 0), bulb = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), physical(0xf0d8a8, { roughness: 0.4, emissive: 0x3a2810, transparent: true, opacity: 0.25, depthTest: false, depthWrite: false })); bulb.scale.set(0.045, 0.027, 0.026); bulb.position.copy(bc); bulb.renderOrder = 6; g.add(bulb);
       const plM = physical(0xfff0cc, { roughness: 0.3, emissive: 0x5a4020, transparent: true, opacity: 0.6, depthTest: false });
       for (const s of [-1, 1]) for (const [t, l] of [[-0.024, 0.011], [-0.009, 0.009], [0.005, 0.008], [0.02, 0.004]] as const) { const pl = new THREE.Mesh(new THREE.CapsuleGeometry(0.0037, l, 3, 6), plM); pl.rotation.z = Math.PI / 2; pl.position.copy(bc).add(new THREE.Vector3(t, s * 0.009, 0)); pl.renderOrder = 7; g.add(pl); } }
