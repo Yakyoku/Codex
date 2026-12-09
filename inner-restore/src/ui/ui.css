@@ -482,3 +482,13 @@ html[lang="en"] #hud .lab { letter-spacing:.07em; }
 #record .rg { color: #ffd59a; font-size: .9em; margin-top: .25em; font-variant-numeric: tabular-nums; }   /* 手ごたえ（2026-12-09）：星があといくつで増えるか */
 /* 操作（2026-12-09）：コントローラーでメニューを選んでいるときは、選んでいるボタンにはっきりした枠を付ける */
 body.padnav :is(button, select, input, a):focus { outline:3px solid #7fe0d2; outline-offset:3px; box-shadow:0 0 0 6px #7fe0d244; }
+/* その他（2026-12-09）：区域を治しきった画面の大きな題名が、左上の表示（「あとは まわりを治しきろう」など）にかかっていた。
+   治しきった画面を出している間は、左上の表示を消す（同じことは治療の記録に書いてある） */
+body:has(#done:not(.hide)) :is(#hud, #touch, #stick, #topbtns, #reticle, #guide, #tut) { visibility:hidden; }
+/* スマホ縦では、遊ぶためのボタン（上へ・浄化…）が「全身マップへ」に、題名が右上のボタンに、字幕が治療の記録に重なっていた。
+   治しきった画面の間は、遊ぶためのボタンを隠し、題名を小さくして画面の幅いっぱいに、字幕は画面の下へ */
+@media (orientation: portrait) and (max-width: 600px) {
+  #done { width:calc(100vw - 24px); }
+  #done h2 { font-size:1.25em; letter-spacing:.12em; }
+  body.tch:has(#done:not(.hide)) #subs { top:auto; bottom:max(12px, env(safe-area-inset-bottom)); }
+}
