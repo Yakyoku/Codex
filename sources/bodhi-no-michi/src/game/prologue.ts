@@ -488,14 +488,17 @@ export class Prologue {
     _v.set(0, (this.ps === 'guard' ? 0.1 : 0.25) - this.staffSlide, 0).applyQuaternion(mk.staff.quaternion); mk.staff.position.copy(_v).add(GRIP);   // 手首ではなく、曲げた指が巻く手のひらの中を通す
     // 立ち止まって杖を立てているときは、握りを杖に沿ってすべらせ、石突きを地面に着ける（浮かせない）
     if (this.staffTipY === null) { const g = mk.staff.geometry; g.computeBoundingBox(); this.staffTipY = g.boundingBox!.min.y; }
-    const sp = Math.hypot(mk.vel.x, mk.vel.z), plant = (this.ps === 'free' && sp < 0.3) || this.ps === 'pray' || this.ps === 'breathe';
+    const sp = Math.hypot(mk.vel.x, mk.vel.z), plant = (this.ps === 'free' && sp < 0.3) || this.ps === 'pray' || this.ps === 'breathe', walk = this.ps === 'free' && !plant;
     let want = 0;
-    if (plant) {
+    if (plant || walk) {
       mk.root.updateMatrixWorld(true);   // 手の骨の位置をこのフレームのものにしてから測る
       const tip = _v.set(0, this.staffTipY, 0).applyMatrix4(mk.staff.matrixWorld), ax = _v2.set(0, 1, 0).applyQuaternion(mk.staff.getWorldQuaternion(_q));
       if (ax.y > 0.5) want = Math.max(-0.12, Math.min(0.4, this.staffSlide + (tip.y - mk.groundY(tip.x, tip.z)) / ax.y));
+      if (walk) want = Math.min(0, want);   // 歩くときは、石突きが地面にめり込む分だけ持ち上げる（浮かせるのはそのまま）
     }
-    this.staffSlide += (want - this.staffSlide) * (1 - Math.exp(-dt * (plant ? 8 : 12)));
+    if (walk && want < this.staffSlide) this.staffSlide = want;   // めり込むときは遅れずに持ち上げる（段の角など）
+    else this.staffSlide += (want - this.staffSlide) * (1 - Math.exp(-dt * (plant ? 8 : walk ? 25 : 12)));
+    _v.set(0, (this.ps === 'guard' ? 0.1 : 0.25) - this.staffSlide, 0).applyQuaternion(mk.staff.quaternion); mk.staff.position.copy(_v).add(GRIP);
   }
 
   /** 蓮の一手が届いたか。尊格は傷つかず、金剛杵や腕で受け止める（印可が進む） */
