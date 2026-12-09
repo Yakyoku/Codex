@@ -443,3 +443,19 @@ body:has(#card.on) #dx, body:has(#card.on) #tags { opacity: 0 !important; }
   #hud { max-width:calc(30vw - max(18px, env(safe-area-inset-left)) - 8px); }
   #hud .lab { letter-spacing:.08em; }
 }
+/* 遊びやすさ（2026-12-09）：タイトル・縦向きの案内・設定・図鑑など画面全体で、日本語を文節で折り返し、最後の1〜2文字だけが次の行に落ちないようにする
+   （これまでは字幕・案内・カードだけ。縦向きのスマホで「ます」「す）」「ん。」が1行に取り残されていた） */
+body { text-wrap: pretty; word-break: auto-phrase; }
+#rotate b, #rotate span, .note { text-wrap: balance; }
+/* 遊びやすさ（2026-12-09）：スマホ縦（タッチ）で、字幕と操作の説明が「左の速く〜右のボタン」のあいだ（幅 約140px）に押しこまれ、
+   2〜5文字ずつ折り返して主人公に重なっていた。最初の操作の案内も右上の患者の窓にかぶっていた。
+   右上のボタンの列の下（空が見えている所）に、画面の幅いっぱいで置く。案内は字幕があればその下へ（main.ts が置く） */
+@media (orientation: portrait) and (max-width: 600px) and (min-height: 521px) {
+  /* 右上のボタンの列の下、かつ立ち止まったときに伸びる左上の表示（物差しなど 約300px）の下 */
+  body.tch { --pTop: max(calc(max(14px, env(safe-area-inset-top)) + min(30vw, 300px) * .5625 + 8px + 132px + 1.3em), calc(max(14px, env(safe-area-inset-top)) + 312px)); }
+  body.tch #subs { top:var(--pTop); bottom:auto; left:max(12px, env(safe-area-inset-left)); right:max(12px, env(safe-area-inset-right)); width:auto; max-width:none; transform:none; font-size:.98em; }
+  body.tch #hint { top:var(--pTop); bottom:auto; left:max(12px, env(safe-area-inset-left)); right:max(12px, env(safe-area-inset-right)); width:auto; transform:none; }
+  body.tch #tut { top:var(--pTop); max-width:calc(100vw - 24px); }
+  body.tch #touch .tb { white-space:nowrap; letter-spacing:0; }
+  body.tch:has(#tut.on) #hint { opacity:0; }   /* 同じ場所なので、最初の操作の案内が出ている間は操作の説明を隠す（案内が同じことを教える） */
+}

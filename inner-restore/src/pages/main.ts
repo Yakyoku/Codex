@@ -777,7 +777,9 @@ async function main() {
       const done = [() => moved > 6, () => lookMoved > 0.6, () => scanWas, () => firedT > 1.2][tut]();
       const el = $('tut'); if (done) { tut++; store.set('ir.tut', String(tut)); el.classList.remove('on'); tutT = 0; }
       else if ((tutT += dt) > 2.5) { el.textContent = TUT[tut][input.kind as 'kbm' | 'pad' | 'touch'] ?? TUT[tut].kbm; el.classList.add('on');
-        const sb = subs.classList.contains('on') ? subs.getBoundingClientRect() : null; el.style.top = sb && sb.height > 0 && sb.top < innerHeight * 0.5 ? `${Math.round(sb.bottom + 8)}px` : ''; }
+        const sb = subs.classList.contains('on') ? subs.getBoundingClientRect() : null; el.style.top = sb && sb.height > 0 && sb.top < innerHeight * 0.5 ? `${Math.round(sb.bottom + 8)}px` : '';
+        // 遊びやすさ（2026-12-09）：住人の吹き出しに重なるときは、その下へずらす（スマホ縦で、住人の頼みが案内に隠れていた）
+        const rb = $('rbub'); if (rb.classList.contains('on')) { const r = rb.getBoundingClientRect(), e = el.getBoundingClientRect(); if (r.height > 0 && e.bottom > r.top && e.top < r.bottom && e.right > r.left && e.left < r.right && r.bottom + 8 + e.height < innerHeight * 0.7) el.style.top = `${Math.round(r.bottom + 8)}px`; } }
     } else $('tut').classList.remove('on');
     if (firing) firedT += dt; lookMoved += Math.abs(look.dx) + Math.abs(look.dy);
     // 左上の小さな説明（知覚加速・実際の時間・大きさの比べ）は、最初の操作の案内の間と、動いている・光を当てている間は薄く隠す。
