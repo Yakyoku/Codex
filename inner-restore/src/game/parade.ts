@@ -77,6 +77,15 @@ export class Parade {
     this.at.copy(at); this.ctr.copy(at); this.t = -delay; this.life = this.tier === 'giant' ? 8 : 7; this.hold = false; this.off = null;
     return { n, kind: this.kind, quiz: n >= 2 };   // 1体だけのあいさつは、数あてにしない
   }
+  // 動き⑬（2026-12-09）：住人は潜行士が何をしても同じ動きのままだった。潜行士が床をけって跳ぶ・着地する・拍手すると、
+  //   集まった住人もいっしょに跳ねる。1体ずつ少し遅れて、輪（列）を波のように伝わる（隣を見てまねするように見える）
+  private reactT = 9; private reactK = 1;
+  /** 潜行士の動きに合わせて跳ねる（k：大きさ 0〜1）。集まりきる前（出てくる途中）は跳ねない */
+  react(k = 1) { if (this.items.length && this.t > 0.8 && this.reactT > 0.25) { this.reactT = 0; this.reactK = k; this.reacts++; } }
+  /** 試験用：跳ねた回数 */
+  reacts = 0;
+  private bump(i: number, amp: number) { const rt = this.reactT - i * Parade.WAVE; return rt >= 0 && rt < Parade.JUMP ? amp * this.reactK * Math.sin(Math.PI * rt / Parade.JUMP) : 0; }
+  static WAVE = 0.07; static JUMP = 0.42;
   /** クイズが終わったら、少しして消える */
   release(after = 1.6) { this.hold = false; this.life = Math.min(this.life, this.t + after); }
   get active() { return this.items.length > 0; }
@@ -90,6 +99,7 @@ export class Parade {
   update(dt: number, diver: THREE.Vector3, fwd?: THREE.Vector3, cam?: THREE.Camera) {
     if (!this.items.length) return;
     this.t += dt; const t = this.t;
+    this.reactT += dt;
     if (this.hold && t > this.life - 1.2 && t < 25) this.life = t + 1.2;
     if (t < 0) { for (const it of this.items) it.m.visible = false; return; }
     if (t > this.life) { this.clear(); return; }
@@ -146,13 +156,14 @@ export class Parade {
         it.m.position.set(x, THREE.MathUtils.lerp(fy - h * 1.1, fy - h * (this.tier === 'giant' ? 0.5 : 0.3), rise) + bob, z);   // 大きな細胞は組織に埋まった姿で、上の部分だけが床から顔を出す（画面に収まるように）
         it.m.scale.set(st, 1 / Math.sqrt(st), 1 / Math.sqrt(st));
         it.m.rotation.set(Math.sin(u * 0.9 + it.ph) * 0.1, face + Math.sin(u * 0.6 + it.ph) * 0.25, Math.sin(u * (moving ? 5 : 1.1) + it.ph) * (moving ? 0.12 : 0.08), 'YXZ');
+        it.m.position.y += this.bump(i, this.tier === 'giant' ? 0.4 : Math.min(1.0, h * 0.22));   // いっしょに跳ねる（動き⑬）。大きな住人は少しだけ
       }
       this.mat!.opacity = Math.min(1, t / 0.6) * Math.min(1, (this.life - t) / (this.tier === 'giant' ? 1.2 : 0.5));
       this.mat!.emissiveIntensity = 0.7 + 0.25 * (0.5 + 0.5 * Math.sin(t * 2));   // 遠くても仲間とわかるよう、輪より強く光る
       return;
     }
     const spin = K === 'crawl' ? 0.45 : K === 'roll' ? 0.7 : 0.9;   // 輪を回る速さ（はう細胞はゆっくり）
-    for (const it of this.items) {
+    for (const [i, it] of this.items.entries()) {
       it.m.visible = true; const u = t * this.tempo * it.sp;   // 輪を回る位置は全員そろえ（等間隔のまま）、体の動きだけテンポを変える
       let a = it.a + t * spin, rr = R;
       if (K === 'swim') rr = R * (1 + 0.16 * Math.sin(u * 5 + it.ph * 2));   // くねくねと、輪の内と外をゆれながら泳ぐ
@@ -180,6 +191,7 @@ export class Parade {
         it.m.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash)).multiplyScalar(0.35 + 0.65 * rise);
         it.m.rotation.set(Math.sin(u * 1.3 + it.ph) * 0.4, Math.atan2(diver.x - x, diver.z - z) + Math.sin(u * 1.3 + it.ph * 2) * 0.6, 0);   // 跳ねながら、潜行士の方を見る（左右に少しゆれる）
       }
+      it.m.position.y += this.bump(i, Math.max(0.35, Math.min(1.2, s * 0.4)));   // いっしょに跳ねる（動き⑬）
     }
     this.mat!.opacity = Math.min(1, t / 0.4) * Math.min(1, (this.life - t) / 0.9);
     this.mat!.emissiveIntensity = 0.22 + 0.16 * (0.5 + 0.5 * Math.sin(t * 3));   // ゆっくり明滅

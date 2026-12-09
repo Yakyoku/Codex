@@ -646,7 +646,7 @@ async function main() {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     let turnRate = 0;
     // 床から上へ泳ぎ出す（上へボタン）。床に向かって泳いで着くと、歩きに戻る
-    if (!swimming && input.swimUp && !finished) { swimming = true; swimVel.set(vel.x, P.swimLift, vel.z); audio.swimOff(); diver.kick(); bubbles.burst(pos); }
+    if (!swimming && input.swimUp && !finished) { swimming = true; swimVel.set(vel.x, P.swimLift, vel.z); audio.swimOff(); diver.kick(); bubbles.burst(pos); parade.react(1); }
     if (swimming) {
       // 体液の中：視点の向き（上下も含む）へ進む。上へ／下へボタンで浮き沈み。水の抵抗で、ゆっくり加速しゆっくり止まる
       const S = P.swimSpeed * (input.dash ? P.swimDash : 1) * (input.fire ? 0.5 : 1) * (input.scan ? 0.5 : 1);
@@ -659,7 +659,7 @@ async function main() {
       pos.addScaledVector(swimVel, dt);
       const fy = stage.floorHeight(pos.x, pos.z);
       if (pos.y > fy + (M.swimCeil ?? P.swimCeil)) { pos.y = fy + (M.swimCeil ?? P.swimCeil); swimVel.y = Math.min(0, swimVel.y); }
-      if (pos.y <= fy + 0.02 && swimVel.y <= 0.05 && !input.swimUp) { pos.y = fy; swimming = false; audio.land(Math.min(1, 0.4 + Math.abs(swimVel.y))); diver.landHit(Math.abs(swimVel.y) / 2); curSpeed = Math.hypot(swimVel.x, swimVel.z); if (!arrived) { arrived = true; writeSave({ arrived: true }); if (started) say(M.arrive, 10); } }
+      if (pos.y <= fy + 0.02 && swimVel.y <= 0.05 && !input.swimUp) { pos.y = fy; swimming = false; audio.land(Math.min(1, 0.4 + Math.abs(swimVel.y))); diver.landHit(Math.abs(swimVel.y) / 2); parade.react(Math.min(1, 0.5 + Math.abs(swimVel.y) / 2)); curSpeed = Math.hypot(swimVel.x, swimVel.z); if (!arrived) { arrived = true; writeSave({ arrived: true }); if (started) say(M.arrive, 10); } }
       else pos.y = Math.max(pos.y, fy);
       // 床が近づいたら、潜行士は脚を下へのばし腕を下ろして着地を迎えにいく（動き⑤⑨。沈んでいるとき、床から約1.3m 以内）
       if (swimming) { const air = pos.y - fy; diver.landPrep(swimVel.y < -0.15 && !input.swimUp ? 1 - (air - 0.1) / 1.5 : 0); }
@@ -722,6 +722,8 @@ async function main() {
       if (!gw) diver.gaze(0, 0, 0, 0); }
     diver.update(dt, speed, input.fire, pitch, turnRate, input.scan, aimTwist);
     diver.footIK(stage.floorHeight, dt);
+    // 拍手が合わさるたびに、集まった住人もいっしょに跳ねる（動き⑬）
+    { const o = diver.clapOpen(); if (o >= 0 && o < 0.08 && clapPrev >= 0.08) parade.react(0.7); clapPrev = o < 0 ? 1 : o; }
     // 泳ぐときの泡（動き㉜）：頭の後ろ（背中の装置）から、かく速さに合わせて出る。一人称の画面では自分の泡は出さない
     { const hp = firstPerson ? null : diver.boneWorld('head', bubFrom); bubBack.set(-Math.sin(facing), 0, -Math.cos(facing)); bubbles.update(dt, diver.swimW, speed, hp, bubBack); }   // 坂で足が床にめり込まない・浮かない（動き④）
     // 足音：足が床に着く瞬間（歩き・走りの1周期に2回）。泳いでいる間は、水をかく音
@@ -894,7 +896,7 @@ async function main() {
   let recT0 = 0, recFire = 0, recSick = 0;
   let stillT = 0, hudQuiet = false; let goalKey = '';
   const weakKey = weak.mode === 'move' ? 'ir.weak' : `ir.weak.${weak.mode}`; let weakTold = store.get(weakKey) === '1';   // 弱いところの知らせは、初めての1回だけ
-  const bubFrom = new THREE.Vector3(), bubBack = new THREE.Vector3(); let stagT = 9, stagK = 1; const stagD = new THREE.Vector3(); let ringCool = 0, stunT = 0, ringHit = 0, ringDodge = 0, ringTold = store.get('ir.ring') === '1';   // 光の波（よける遊び）
+  let clapPrev = 1; const bubFrom = new THREE.Vector3(), bubBack = new THREE.Vector3(); let stagT = 9, stagK = 1; const stagD = new THREE.Vector3(); let ringCool = 0, stunT = 0, ringHit = 0, ringDodge = 0, ringTold = store.get('ir.ring') === '1';   // 光の波（よける遊び）
   function showRecord(): void {
     const sec = Math.max(1, Math.round(t - recT0)), parMin = Math.ceil((60 + 50 * stage.plugs.length) / 60), prec = recFire > 0.5 ? Math.round((recSick / recFire) * 100) : 100;
     const stars = 1 + (sec <= parMin * 60 ? 1 : 0) + (prec >= 70 ? 1 : 0);
