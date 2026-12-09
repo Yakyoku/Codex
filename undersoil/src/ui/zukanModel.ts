@@ -206,11 +206,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 62回目の採点（3人）：爪が細い糸の房（指）に見え、体の節も読めないと言われた。爪を太く大きくし、付け根に半月形の台（ルヌラ）を置き、体節のくびれを深くする。口と口の管も少し大きく濃くする
     const clawM = physical(0xb89462, { roughness: 0.3, clearcoat: 0.8, emissive: 0x2a1c0c }), sc = 0.075;
     const hook = (len: number, r: number) => { const pts: THREE.Vector3[] = []; for (let k = 0; k <= 10; k++) { const a = (k / 10) * 1.25; pts.push(new THREE.Vector3(0, -Math.sin(a) * len * 0.75, (1 - Math.cos(a)) * len * 0.75)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, r, 6); };
+    // 69回目の採点（3人）：脚が胴から離れた円すい（風船）に見えると言われた。脚の付け根を体の横の高い位置へ上げ、太く短くして、胴から生えたずんぐりした脚（葉状肢）に見せる
     const legs: { piv: THREE.Group; ph: number; base: THREE.Euler }[] = [];
     const leg = (u: number, side: number, rear: boolean, ph: number) => {
-      const piv = new THREE.Group(), base = rear ? surf(u, side * 0.45, 0.55) : surf(u, side, 0.62); piv.position.copy(base); g.add(piv);
-      const dir = rear ? new THREE.Vector3(0.9, -0.45, side * 0.25).normalize() : new THREE.Vector3(0.05, -1, side * 0.42).normalize(), len = rear ? 0.16 : 0.14;
-      const lp: THREE.Vector2[] = []; for (let k = 0; k <= 16; k++) { const t = k / 16, r = 0.072 * (1 - 0.32 * t) * (t > 0.82 ? Math.sqrt(Math.max(0, 1 - ((t - 0.82) / 0.18) ** 2)) * 0.95 + 0.05 : 1) * Math.min(1, 0.2 + t * 6); lp.push(new THREE.Vector2(Math.max(0.001, r), t * (len + 0.06) - 0.1)); }
+      const piv = new THREE.Group(), base = rear ? surf(u, side * 0.45, 0.5) : surf(u, side, 0.5); piv.position.copy(base); g.add(piv);
+      const dir = rear ? new THREE.Vector3(0.9, -0.45, side * 0.25).normalize() : new THREE.Vector3(0.05, -1, side * 0.42).normalize(), len = rear ? 0.15 : 0.13;
+      const lp: THREE.Vector2[] = []; for (let k = 0; k <= 16; k++) { const t = k / 16, r = 0.09 * (1 - 0.42 * t) * (t > 0.82 ? Math.sqrt(Math.max(0, 1 - ((t - 0.82) / 0.18) ** 2)) * 0.95 + 0.05 : 1) * Math.min(1, 0.2 + t * 6); lp.push(new THREE.Vector2(Math.max(0.001, r), t * (len + 0.06) - 0.1)); }
       const lm = new THREE.Mesh(new THREE.LatheGeometry(lp, 24), body); lm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); lm.renderOrder = 5; piv.add(lm);
       const tip = dir.clone().multiplyScalar(len - 0.05), fw = rear ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(-1, 0, 0);
       for (const dx of [-1, 1]) { const cl = new THREE.Group(); cl.position.copy(tip).add(new THREE.Vector3(0, 0, dx * 0.028));
