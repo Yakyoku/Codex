@@ -230,9 +230,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       const lamM = physical(0xeedcbc, { roughness: 0.6, emissive: 0x2a2010 });
       for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, lm = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), lamM); lm.scale.set(0.011, 0.006, 0.008); lm.position.copy(mp).add(new THREE.Vector3(Math.cos(a), Math.sin(a), 0).multiplyScalar(0.03).applyQuaternion(q)); lm.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), a + Math.PI / 2)); g.add(lm); } }
     // 口の管と、細長いのどの球（咽頭球）。中に大板 3 枚と小板 1 枚が縦に並ぶ（Sugiura et al. 2022）。皮ごしにうすく透かす
+    // 70回目の採点（3人）：皮ごしに口の管と咽頭球が見えないと言われた。意図を伝えない前後比較で、咽頭球を少し大きく濃くした形が選ばれたので採用した
     { const tubeM = physical(0xffe9c4, { roughness: 0.3, emissive: 0x4a3418, transparent: true, opacity: 0.6, depthTest: false });
       const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 0.1, 12), tubeM); tube.rotation.z = Math.PI / 2; tube.position.set(-L / 2 + 0.08, -0.02, 0); tube.renderOrder = 6; g.add(tube);
-      const bc = new THREE.Vector3(-L / 2 + 0.17, -0.015, 0), bulb = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), physical(0xf0d8a8, { roughness: 0.4, emissive: 0x3a2810, transparent: true, opacity: 0.25, depthTest: false, depthWrite: false })); bulb.scale.set(0.045, 0.027, 0.026); bulb.position.copy(bc); bulb.renderOrder = 6; g.add(bulb);
+      const bc = new THREE.Vector3(-L / 2 + 0.17, -0.015, 0), bulb = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), physical(0xf0d8a8, { roughness: 0.4, emissive: 0x4a3418, transparent: true, opacity: 0.5, depthTest: false, depthWrite: false })); bulb.scale.set(0.052, 0.034, 0.032); bulb.position.copy(bc); bulb.renderOrder = 6; g.add(bulb);
       const plM = physical(0xfff0cc, { roughness: 0.3, emissive: 0x5a4020, transparent: true, opacity: 0.6, depthTest: false });
       for (const s of [-1, 1]) for (const [t, l] of [[-0.024, 0.011], [-0.009, 0.009], [0.005, 0.008], [0.02, 0.004]] as const) { const pl = new THREE.Mesh(new THREE.CapsuleGeometry(0.0037, l, 3, 6), plM); pl.rotation.z = Math.PI / 2; pl.position.copy(bc).add(new THREE.Vector3(t, s * 0.009, 0)); pl.renderOrder = 7; g.add(pl); } }
     // 中腸と、体の中に浮かぶ貯蔵細胞（小さくうすい黄白色の粒）
