@@ -254,7 +254,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const inner = new THREE.Mesh(new RoundedBoxGeometry(2.42, 1.67, 1.42, 3, 0.2), new THREE.MeshStandardMaterial({ color: 0x6f8a5a, roughness: 0.7, transparent: true, opacity: 0.2, side: THREE.BackSide, depthWrite: false })); inner.position.copy(cell.position); g.add(inner);
         const nucl = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshStandardMaterial({ color: 0x9c8f6a, roughness: 0.6, transparent: true, opacity: 0.6 })); nucl.position.copy(cell.position).add(new THREE.Vector3(dx ? -0.6 : 0.75, dy === 0 && !dx ? 0.55 : 0.1, -0.3)); g.add(nucl);
         // 29回目の採点（3人）：根の細胞が灰色の箱のタイルに見えると言われた。角を大きく丸め、植物の細胞らしく、中の大部分を占める大きな液胞（うすく明るい袋）を入れる。樹枝状体の入った細胞は、液胞が小さく分かれるので入れない
-        if (dx || dy) { const vac = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshStandardMaterial({ color: 0xe6f0d8, roughness: 0.3, transparent: true, opacity: 0.16, depthWrite: false })); vac.scale.set(cw * 0.36, ch * 0.34, 0.55); vac.position.copy(cell.position).add(new THREE.Vector3(dx ? 0.15 : -0.15, -0.05, 0)); g.add(vac); } }
+        if ((dx || dy) && !(dx && Math.abs(dy + 0.28) < 0.01)) { const vac = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshStandardMaterial({ color: 0xe6f0d8, roughness: 0.3, transparent: true, opacity: 0.16, depthWrite: false })); vac.scale.set(cw * 0.36, ch * 0.34, 0.55); vac.position.copy(cell.position).add(new THREE.Vector3(dx ? 0.15 : -0.15, -0.05, 0)); g.add(vac); } }
       // 菌糸が細胞の壁を通る入口：壁のところで菌糸がくびれ、まわりの壁が少し盛り上がる（本物では、ここから細胞の中に入って枝分かれする）
       { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.04, 10, 24), new THREE.MeshStandardMaterial({ color: 0xb8cf98, roughness: 0.6 })); ring.rotation.y = Math.PI / 2; ring.position.set(end.x - 0.72, end.y + 0.0, end.z); g.add(ring); }
       // 21回目の採点：根に入る入口（付着器）・細胞のすき間を走る菌糸・袋（嚢状体）がないと言われた。入口に平たいふくらみ（付着器）を置き、皮層の 2 列の細胞のすき間を縦に走る菌糸と、その先の楕円の嚢状体（養分をためる袋。Rhizophagus はつくる）を加える
@@ -271,7 +271,13 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         { const am = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(o, e), 2, rad, 6), arbM); am.renderOrder = 7; g.add(am); }
         if (depth < 6) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.45 + r() * 0.3)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (r() - 0.5) * 1.4).normalize(); arb(e, nd, len * 0.8, rad * 0.74, depth + 1); } };
       // 18回目の採点：樹枝状体が小さく細胞を満たしていないと言われた。本物は 1 つの細胞の大部分を埋める密な房になる。枝分かれを 1 段ふやし（先は 128 本）、奥行きの向きにも広げて、細胞の 7〜8 割を埋める
-      arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 1.0, 0.1, 0); }
+      arb(new THREE.Vector3(end.x, end.y, end.z), new THREE.Vector3(1, 0, 0), 1.0, 0.1, 0);
+      // 32回目の採点（3人）：樹枝状体が 1 つだけで小さいと言われた。本物では、細胞のすき間を走る菌糸から、となりの皮層の細胞にも次々に入って樹枝状体をつくる。すき間の菌糸から、内側の列のまん中の細胞へ、2 つ目の樹枝状体を出す（できて間もない、ひとまわり小さい房）
+      { const gx2 = end.x + 2.625, cy2 = end.y + 0.1 - 0.28, ra = makeRngZ(66), in2 = (v: THREE.Vector3) => v.x > gx2 + 0.05 && v.x < gx2 + 2.5 && Math.abs(v.y - cy2) < 0.82 && Math.abs(v.z - end.z) < 0.66;
+        const arb2 = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => { let e = o.clone().addScaledVector(d, len); if (!in2(e)) { d = d.clone().lerp(new THREE.Vector3(gx2 + 1.25, cy2, end.z).sub(o).normalize(), 0.75).normalize(); len *= 0.7; e = o.clone().addScaledVector(d, len); if (!in2(e)) { len *= 0.5; e = o.clone().addScaledVector(d, len); if (!in2(e)) return; } }
+          { const am = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(o, e), 2, rad, 6), arbM); am.renderOrder = 7; g.add(am); }
+          if (depth < 5) for (const sgn of [1, -1]) { const nd = d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), sgn * (0.45 + ra() * 0.3)).applyAxisAngle(new THREE.Vector3(1, 0, 0), (ra() - 0.5) * 1.4).normalize(); arb2(e, nd, len * 0.8, rad * 0.74, depth + 1); } };
+        arb2(new THREE.Vector3(gx2, cy2, end.z), new THREE.Vector3(1, 0, 0), 0.85, 0.085, 0); } }
     g.position.x = -2.2;
     // 27回目の採点（3人）：図鑑の縦長の枠に、横に長い場面が小さく映り、主役の樹枝状体が見えないと言われた。場面を縦に立て、上に胞子、下に根の細胞が来るようにして、枠いっぱいに大きく映す（胞子は土の中で根の上側にあり、菌糸が根へ伸びていく向き）
     g.rotation.z = -Math.PI / 2;
