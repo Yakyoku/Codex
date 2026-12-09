@@ -42,7 +42,7 @@ const P_RUN = (ph: number): Pose => ({ chest: [0.16, Math.sin(ph) * 0.12, 0], he
 // 受け：両手で錫杖を胸の前に横たえる
 const P_GUARD: Pose = { chest: [0.12, 0, 0], spine: [0.08, 0, 0], head: [-0.05, 0, 0], armL: [-0.55, -1.0, -0.55], foreL: [0, -1.35, 0], armR: [-0.55, 1.0, 0.55], foreR: [0, 1.35, 0] };
 const P_BREATHE: Pose = { chest: [0.05, 0, 0], head: [0.18, 0, 0], armL: [0, -0.75, -1.05], foreL: [0, -1.7, 0], handL: [0, 0, 0.5], armR: [0.1, 0.3, 1.05], foreR: [0, 1.25, 0] };
-const P_PRAY: Pose = { chest: [0.2, 0, 0], head: [0.3, 0, 0], armL: [0, -0.75, -1.05], foreL: [0, -1.75, 0], handL: [0, 0, 0.5], armR: [0, 0.75, 1.05], foreR: [0, 1.75, 0], handR: [0, 0, -0.5] };
+const P_PRAY: Pose = { chest: [0.2, 0, 0], head: [0.3, 0, 0], armL: [-0.3, -1.2, -1.1], foreL: [0, -2.2, 0], handL: [0, 0, 0.5], armR: [0.1, 0.25, 1.05], foreR: [0, 1.25, 0], handR: [0, 0, 0] };   // 片手合掌：右手は錫杖を立てたまま、左手だけを胸の前（体の中心・高さ1.18m・前へ0.21m）に立てる（tools/objects.mjs で探した）
 const P_HURT: Pose = { chest: [-0.3, 0.2, 0], spine: [-0.15, 0, 0], head: [-0.2, 0, 0], armL: [0, 0.2, -0.8], armR: [0, -0.2, 0.8] };
 const P_SIT: Pose = { chest: [0.3, 0, 0], spine: [0.2, 0, 0], head: [0.35, 0, 0], armL: [0.2, -0.3, -1.2], foreL: [0, -0.8, 0], armR: [0.2, 0.3, 1.2], foreR: [0, 0.8, 0] };
 /** 見本（?view=monkpose）用 */
@@ -76,7 +76,7 @@ export class Prologue {
   mode: Mode = 'explore'; phase = 0;
   // 蓮
   ps: PState = 'free'; pt = 0; mind = 1; body = 1; inka = 0; lastAtkEnd = -9; hitDone = false; runPh = 0;
-  staffEuler = new THREE.Euler(0, 0, 0); staffQ = new THREE.Quaternion();
+  staffEuler = new THREE.Euler(0, 0, 0); staffQ = new THREE.Quaternion(); protected staffSlide = 0; protected staffTipY: number | null = null;
   camYaw = 0; camPitch = 0.22; camPos = new THREE.Vector3(); camLook = new THREE.Vector3(); camInit = false; camOff = 0;
   cine: { from: THREE.Vector3; to: THREE.Vector3; lf: THREE.Vector3; lt: THREE.Vector3; t: number; dur: number } | null = null;
   time = 0; cycleT = 2.2; beatPhase = 0; cycleN = 0; lastPhase = 0;
@@ -482,7 +482,17 @@ export class Prologue {
     mk.staff.quaternion.copy(_q).multiply(_q2).multiply(this.staffQ);
     mk.staff.position.set(0, 0, 0);
     // 握る位置を杖の中ほどへ（杖のローカル +y が先端）
-    _v.set(0, this.ps === 'guard' ? 0.1 : 0.25, 0).applyQuaternion(mk.staff.quaternion); mk.staff.position.copy(_v).add(GRIP);   // 手首ではなく、曲げた指が巻く手のひらの中を通す
+    _v.set(0, (this.ps === 'guard' ? 0.1 : 0.25) - this.staffSlide, 0).applyQuaternion(mk.staff.quaternion); mk.staff.position.copy(_v).add(GRIP);   // 手首ではなく、曲げた指が巻く手のひらの中を通す
+    // 立ち止まって杖を立てているときは、握りを杖に沿ってすべらせ、石突きを地面に着ける（浮かせない）
+    if (this.staffTipY === null) { const g = mk.staff.geometry; g.computeBoundingBox(); this.staffTipY = g.boundingBox!.min.y; }
+    const sp = Math.hypot(mk.vel.x, mk.vel.z), plant = (this.ps === 'free' && sp < 0.3) || this.ps === 'pray' || this.ps === 'breathe';
+    let want = 0;
+    if (plant) {
+      mk.root.updateMatrixWorld(true);   // 手の骨の位置をこのフレームのものにしてから測る
+      const tip = _v.set(0, this.staffTipY, 0).applyMatrix4(mk.staff.matrixWorld), ax = _v2.set(0, 1, 0).applyQuaternion(mk.staff.getWorldQuaternion(_q));
+      if (ax.y > 0.5) want = Math.max(-0.12, Math.min(0.4, this.staffSlide + (tip.y - mk.groundY(tip.x, tip.z)) / ax.y));
+    }
+    this.staffSlide += (want - this.staffSlide) * (1 - Math.exp(-dt * (plant ? 8 : 12)));
   }
 
   /** 蓮の一手が届いたか。尊格は傷つかず、金剛杵や腕で受け止める（印可が進む） */

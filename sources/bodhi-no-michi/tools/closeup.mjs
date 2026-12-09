@@ -1,5 +1,5 @@
 // 骨に寄って撮る：node tools/closeup.mjs <query> <actor:monk|nio0> <bone> <距離> <out.png> [横から=side]
-// SET='{"mood":"stern"}' で、その値に固定して撮る
+// SET='{"mood":"stern"}' で、その値に固定して撮る。PS=pray で蓮の状態を固定
 import { createRequire } from 'node:module';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
@@ -10,12 +10,14 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 400, height: 300 } });
 await page.route('http://game.local/**', route => { let p = new URL(route.request().url()).pathname; if (p.endsWith('/')) p += 'index.html'; const f = join(root, p); if (!existsSync(f)) return route.fulfill({ status: 404, body: 'nf' }); route.fulfill({ status: 200, contentType: types[extname(f)] || 'application/octet-stream', body: readFileSync(f) }); });
+if (process.env.PS) await page.addInitScript(v => { window.__ps = v; }, process.env.PS);   // PS=pray などで蓮の状態を固定
 await page.goto('http://game.local/' + q);
 await page.waitForFunction(() => window.__game && window.__game.game.monk && window.__game.game.nio, null, { timeout: 120000 });
 await page.waitForTimeout(+(process.env.WAIT ?? 6000));
 await page.evaluate(([actor, bone, dist, view, set, up]) => {
   const g = window.__game.game, h = actor === 'monk' ? g.monk : g.nio[+actor.slice(3)].h, cam = g.stage.camera;
   for (const [k, v] of Object.entries(set)) Object.defineProperty(h, k, { configurable: true, get: () => v, set() {} });
+  if (window.__ps) { g.cine = null; g.mode = 'explore'; Object.defineProperty(g, 'ps', { configurable: true, get: () => window.__ps, set() {} }); }
   g.updateCamera = () => {};
   const tick = () => {
     const p = h.rig.b(bone).getWorldPosition(new cam.position.constructor());
