@@ -20,7 +20,7 @@ import { assistAim, aimLevel } from '../game/aimassist';
 const vrAim = aimLevel((() => { try { return localStorage.getItem('ir.aim'); } catch { return null; } })());   // 画面版の設定「狙いの補助」と同じ強さ
 import tuning from '../data/tuning.json';
 import { haptic } from '../core/feel';
-import { speak, voiceSettings, isSpeaking } from '../core/voice';
+import { speak, voiceSettings, isSpeaking, mouthOpen } from '../core/voice';
 import { Diagnosis } from '../game/diagnosis';
 import { buildHubModel, faceState } from '../game/hub';
 import { startI18n, tr } from '../core/i18n';
@@ -156,7 +156,7 @@ async function main() {
   // 字幕の板の頭に、話し手の似顔絵（キャラクター⑰：画面版と同じ絵。オペレーターは知らせの中身で表情が変わり、4 秒あまりごとにまばたき）
   const faceImg = new Map<string, HTMLImageElement>();
   const faceOf = (key: string, svg: string) => { let im = faceImg.get(key); if (!im) { im = new Image(); im.onload = () => drawSub(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); faceImg.set(key, im); } return im; };
-  let subCur = { text: '', who: '', mood: 'normal' as 'normal' | 'worry' | 'joy' }, subBlink = false, subMouth = 1;   // subMouth：話している間の口の開き（キャラクター㉒）
+  let subCur = { text: '', who: '', mood: 'normal' as 'normal' | 'worry' | 'joy' }, subBlink = false, subMouth = 1, vbT = 3, vbOn = false, vbTwice = false;   // subMouth：話している間の口の開き（キャラクター㉒）
   function drawSub() {
     if (!subCur.text) return; const c = subP.ctx; subP.clear('rgba(4,7,9,0.72)');
     const ak = subCur.who.includes('灯'), key = ak ? `akari-${subMouth}` : `op-${subCur.mood}-${subBlink ? 1 : 0}-${subMouth}`, im = faceOf(key, ak ? portraitSVG('akari', 'normal', false, subMouth) : portraitSVG('op', subCur.mood, subBlink, subMouth));
@@ -385,8 +385,8 @@ async function main() {
     }
     camera.getWorldPosition(v); camera.getWorldDirection(d);
     tickPalm(dt);
-    if (subT > 0 && !subCur.who.includes('灯')) { const b = (t % 4.3) < 0.15; if (b !== subBlink) { subBlink = b; drawSub(); } }   // まばたき
-    if (subT > 0) { const mo = isSpeaking() ? [0.5, 1.2, 1.9, 1.2][Math.floor(t / 0.13) % 4] : 1; if (mo !== subMouth) { subMouth = mo; drawSub(); } }   // 話している間は口を開け閉め（0.13 秒ごと。画像は表情ごとに作りおき）
+    if (subT > 0 && !subCur.who.includes('灯')) { vbT -= dt; if (vbT <= 0) { vbOn = !vbOn; vbT = vbOn ? 0.13 : vbTwice ? 0.16 : 2.2 + Math.random() * 4.3; if (!vbOn) vbTwice = !vbTwice && Math.random() < 0.2; } if (vbOn !== subBlink) { subBlink = vbOn; drawSub(); } }   // まばたき（動き㉑：間隔を毎回変え、2割は2回続ける）
+    if (subT > 0) { const m0 = mouthOpen(), mo = isSpeaking() ? (m0 < 0.25 ? 0.5 : m0 < 0.6 ? 1.2 : 1.9) : 1; if (mo !== subMouth) { subMouth = mo; drawSub(); } }   // 話している間は、声の大きさで口を3段に開け閉め（動き㉑。画像は表情ごとに作りおき）
     // 字幕の板（VR 酔い③）：これまでは頭の向きに毎コマついて回り（上下の向き・小さな揺れまで）、視界の中で板がいつも動いていた。
     //   頭の左右の向きが板から 25° 以上ずれたときだけ、ゆっくり正面へ回りこむ（遊び＝不感帯）。高さは頭の上下の小さな揺れを拾わないようゆっくり合わせ、板は傾けずまっすぐ立てる
     if (subT > 0) { subT -= dt; const hy = Math.atan2(d.x, d.z);

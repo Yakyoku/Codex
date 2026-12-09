@@ -29,7 +29,7 @@ import { Diagnosis } from '../game/diagnosis';
 import { tunePanel } from '../game/tune';
 import { bindSettings } from '../game/settings';
 import { LINES } from '../data/lines';
-import { voiceSettings, setVoice, isSpeaking, preloadLine } from '../core/voice';
+import { voiceSettings, setVoice, isSpeaking, preloadLine, mouthOpen } from '../core/voice';
 import { AtlasViewer, hasModel } from '../game/viewer';
 import { HubView, organs, vitals } from '../game/hub';
 import { resetSave } from '../core/save';
@@ -227,6 +227,7 @@ async function main() {
   store.set('ir.badges', [...badgeHad].join(','));
   const checkBadges = () => { const nb = newBadges(BADGES, achState(), badgeHad); nb.forEach((b, i) => { badgeHad.add(b.id); setTimeout(() => { toast(`実績「${b.name}」を手に入れました（${b.desc}）`); audio.chime(); }, 900 + i * 2800); }); if (nb.length) store.set('ir.badges', [...badgeHad].join(',')); };
   const camCol = new THREE.Vector3(), camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), tmp = new THREE.Vector3(), dir = new THREE.Vector3(), hit = new THREE.Vector3(), focus = new THREE.Vector3();
+  let moS = -1, blT = 3, blOn = false, blTwice = false;   // 似顔絵の口の開き・まばたき（動き㉑）
   let patientDone = false; let edgeT = 0; let swimming = stage.start.swimming, arrived = !stage.start.swimming; const swimVel = new THREE.Vector3(); let scanWas = false, diagT = 0;
   const F = tuning.feel; let hitStop = 0, shake = 0, rumbleT = 0, wasHitting = false, lastStep = -1;
   let winAmt = 0, winT = -1; const winP = new THREE.Vector3(), winL = new THREE.Vector3();   // 治しきったときの正面カメラ（キャラクター④）
@@ -810,6 +811,9 @@ async function main() {
     // 左上の小さな説明（知覚加速・実際の時間・大きさの比べ）は、最初の操作の案内の間と、動いている・光を当てている間は薄く隠す。
     //   止まって 1.2 秒たつと出る（遊びやすさ⑤：子どもには最初から読む量が多かった。区域の名前・回復の％・目盛りはいつも出す）
     { stillT = curSpeed < 0.4 && !firing ? stillT + dt : 0; const q = (tut < 2 && t - recT0 < 40) || stillT < 1.2; if (q !== hudQuiet) { hudQuiet = q; $('hud').classList.toggle('quiet', q); } }
+    // 似顔絵の口と目（動き㉑）：口は声の大きさで開き、まばたきは 2.2〜6.5 秒の間で毎回変え、2割は2回続ける
+    { const mo = mouthOpen(); if (Math.abs(mo - moS) > 0.04) { moS = mo; document.documentElement.style.setProperty('--mo', mo.toFixed(2)); }
+      blT -= dt; if (blT <= 0) { if (blOn) { blOn = false; blT = blTwice ? 0.16 : 2.2 + Math.random() * 4.3; if (blTwice) blTwice = false; else blTwice = Math.random() < 0.2; } else { blOn = true; blT = 0.13; } document.documentElement.classList.toggle('avbl', blOn); } }
     { const talk = isSpeaking(); subs.classList.toggle('talk', talk); diver.comm.value += ((talk ? 1 : 0) - diver.comm.value) * Math.min(1, dt * 6); diver.moodT -= dt; Diver.mood.value += ((diver.moodT > 0 ? 1 : 0) - Diver.mood.value) * Math.min(1, dt * 8); }   // 話している間：しるしが脈打ち、ヘルメットの通信の灯りがともる
     if (subT > 0) { subT -= dt; if (subPages.length && (subPageT -= dt) <= 0) { const p = subPages.shift()!; subTx.textContent = p; subPageT = pageTime(p); } if (subT <= 0) { subs.classList.remove('on'); subs.dataset.mood = ''; }; }
     const prog = stage.progress();

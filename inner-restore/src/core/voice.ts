@@ -51,6 +51,7 @@ export function speak(text: string, enabled = true, force = false) {
     const key = lineKey(text);
     if (isAI() && manifest?.has(key)) {
       audio = new Audio(`/static/voice/${voiceSettings.voice.slice(3)}/${key}.m4a`);
+      { const v = voiceSettings.voice.slice(3); curKey = key; curEnv = null; void loadEnv(v).then((e) => { if (curKey === key) curEnv = e; }); }
       (audio as HTMLAudioElement & { preservesPitch?: boolean; webkitPreservesPitch?: boolean }).preservesPitch = true;
       (audio as HTMLAudioElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch = true;
       audio.playbackRate = voiceSettings.rate; audio.volume = voiceSettings.volume;
@@ -59,6 +60,23 @@ export function speak(text: string, enabled = true, force = false) {
     }
     if ('speechSynthesis' in window) speakDevice(text);
   } catch { /* 読み上げなしで続ける */ }
+}
+// 口の動き（動き㉑）：録った声は、前もって測った大きさの変化（scripts/build-voice-env.mjs が書く env.json、1/20 秒ごとに 0〜9）を
+//   いま鳴っている位置で読む。端末の声は大きさが分からないので、音節ほどの間隔（0.09〜0.2 秒）で開き方を毎回変える
+const envs: Record<string, Promise<{ hz: number; env: Record<string, string> } | null>> = {};
+let curKey = '', curEnv: { hz: number; env: Record<string, string> } | null = null, devT = 0, devNext = 0, devMo = 0.5;
+function loadEnv(v: string) { return (envs[v] ??= fetch(`/static/voice/${v}/env.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)); }
+/** 口の開き（0：閉じる〜1：大きく開く）。話していなければ 0 */
+export function mouthOpen(now = performance.now() / 1000): number {
+  try {
+    if (audio && !audio.paused && !audio.ended) {
+      const e = curEnv?.env[curKey]; if (!e) return 0.5;
+      const i = Math.min(e.length - 1, Math.max(0, Math.floor(audio.currentTime * (curEnv as { hz: number }).hz)));
+      return Number(e[i]) / 9;
+    }
+    if (window.speechSynthesis?.speaking) { if (now - devT > devNext) { devT = now; devNext = 0.09 + Math.random() * 0.11; devMo = Math.random() < 0.18 ? 0.1 : 0.35 + Math.random() * 0.65; } return devMo; }
+  } catch { /* 口は閉じたまま */ }
+  return 0;
 }
 /** いま声が流れているか（音楽を下げるのに使う） */
 export function isSpeaking() { try { return (!!audio && !audio.paused && !audio.ended) || !!window.speechSynthesis?.speaking; } catch { return false; } }
