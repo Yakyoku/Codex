@@ -78,6 +78,23 @@ export async function buildMiroku(): Promise<MirokuScene> {
   }
   { const g = mergeGeometries(clouds, false)!; g.computeVertexNormals(); group.add(new THREE.Mesh(g, wcMaterial({ vertexColors: true, worldAnchor: true, noiseScale: 0.4, bands: [0.5, 0.82], dens: [1.15, 0.92, 0.6], mottle: 0.6, grain: 0.15, dry: 0.1, line: 0.15, rim: 0.6, aerial: 0.6 }))); }
 
+  // 遠くの宮殿群：兜率天は七宝の宮殿が幾重にも連なる天。雲の上に、淡い藤色の楼閣のかげを遠近に置く（色は空気に溶かし、主役の宮殿より目立たせない）
+  { const rr = rng(606), far: THREE.BufferGeometry[] = [];
+    const roofG = (rad: number, h: number, y: number, x0: number, z0: number, c: number) => { const roof = new THREE.ConeGeometry(rad, h, 4, 2).rotateY(Math.PI / 4); const p = roof.getAttribute('position') as THREE.BufferAttribute;
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x, z) / rad; p.setY(i, p.getY(i) + Math.pow(d, 3) * h * 0.45); p.setX(i, x * 1.3); p.setZ(i, z * 0.85); }
+      roof.translate(x0, y, z0); colorize(roof, () => [c * 0.62, c * 0.58, c * 0.72, 0]); far.push(roof.toNonIndexed()); };
+    const spots: [number, number][] = [[-0.62, 70], [-0.35, 98], [0.42, 88], [0.7, 64], [-0.9, 110], [1.0, 104], [0.12, 125]];
+    for (const [ang, d] of spots) { const a = -Math.PI / 2 + ang + (rr() - 0.5) * 0.08, x0 = Math.cos(a) * d, z0 = Math.sin(a) * d + hz * 0.3, sc = 0.55 + rr() * 0.35, y0 = -4.5 + (d > 50 ? (d - 50) * 0.1 : 0), c = 1 + (d - 60) / 140;
+      const base = new THREE.BoxGeometry(12 * sc, 1.2 * sc, 7 * sc); base.translate(x0, y0 + 0.6 * sc, z0); colorize(base, () => [0.86 * c, 0.82 * c, 0.86 * c, 0]); far.push(base.toNonIndexed());
+      const body = new THREE.BoxGeometry(9 * sc, 4.6 * sc, 5 * sc); body.translate(x0, y0 + 3.5 * sc, z0); colorize(body, () => [0.72 * c, 0.42 * c, 0.42 * c, 0]); far.push(body.toNonIndexed());
+      const tiers = 2 + Math.floor(rr() * 3);   // 重なる屋根（二〜四重）
+      for (let t = 0; t < tiers; t++) { const k = 1 - t * 0.22; roofG(9 * sc * k, 2.2 * sc * k, y0 + (6.6 + t * 2.6) * sc, x0, z0, c); if (t < tiers - 1) { const b2 = new THREE.BoxGeometry(6 * sc * k, 2.4 * sc, 4 * sc * k); b2.translate(x0, y0 + (7.8 + t * 2.6) * sc, z0); colorize(b2, () => [0.74 * c, 0.46 * c, 0.46 * c, 0]); far.push(b2.toNonIndexed()); } }
+      const sp = new THREE.CylinderGeometry(0.1 * sc, 0.25 * sc, 2.4 * sc, 6); sp.translate(x0, y0 + (6.6 + (tiers - 1) * 2.6 + 1.6) * sc, z0);
+      // 裾を雲に沈める（宙に浮いた台の底を見せない）
+      for (let n = 0; n < 3; n++) { const s0 = (5 + rr() * 3) * sc, cl = wobble(new THREE.IcosahedronGeometry(s0, 2), s0 * 0.15, 0.6); cl.scale(1.7, 0.45, 1.1); cl.translate(x0 + (n - 1) * 6 * sc, y0 + 0.6 * sc, z0 + 3 * sc); colorize(cl, (_x, yy) => { const k = Math.min(1, Math.max(0, (yy - y0) / (s0 * 0.5))); return [0.86 + k * 0.11, 0.82 + k * 0.13, 0.88 + k * 0.08, 0]; }); far.push(cl.toNonIndexed()); } colorize(sp, () => [0.9, 0.78, 0.5, 0]); far.push(sp.toNonIndexed()); }
+    const g = mergeGeometries(far, false)!; g.computeVertexNormals();
+    group.add(new THREE.Mesh(g, wcMaterial({ vertexColors: true, worldAnchor: true, noiseScale: 0.6, flat: 0.6, bands: [0.45, 0.78], dens: [1.2, 1.0, 0.7], mottle: 0.6, grain: 0.2, dry: 0.2, line: 0.35, aerial: 0.75 }))); }
+
   // 夕日：宮殿の右後ろ、雲の上に沈みかける大きなにじみ
   const sun = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blotMaterial({ color: 0xf8dca0, opacity: 0.9, soft: 0.45, edge: 0.3, billboard: true, white: 0.6 }));
   sun.position.set(34, 9, hz - 50); sun.scale.setScalar(7); sun.renderOrder = 1; group.add(sun);
