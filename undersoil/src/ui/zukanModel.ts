@@ -280,7 +280,11 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       // 17回目の採点：3 つの箱が宙に浮いて根の一部に見えないと言われた。根の皮層の細胞を 2 列 × 3 段にし、外側（菌糸が来る側）に細長い表皮の細胞を 1 列並べ、全体を根の表面のうすい皮で包む
       for (let k = 0; k < 4; k++) { const eg = new RoundedBoxGeometry(0.62, 1.42, 1.6, 2, 0.18), ep = new THREE.Mesh(eg, wallM); ep.position.set(end.x - 0.4, end.y + 0.1 - 2.2 + k * 1.47, end.z); g.add(ep);
         const ee = new THREE.LineSegments(new THREE.EdgesGeometry(eg, 30), new THREE.LineBasicMaterial({ color: 0xb8cf98, transparent: true, opacity: 0.6 })); ee.position.copy(ep.position); g.add(ee); }
-      { const skin = new THREE.Mesh(new RoundedBoxGeometry(6.4, 6.4, 1.9, 4, 0.45), new THREE.MeshStandardMaterial({ color: 0xc8d8b0, roughness: 0.6, transparent: true, opacity: 0.07, depthWrite: false })); skin.position.set(end.x + 2.45, end.y + 0.1, end.z); g.add(skin); }
+      { const skin = new THREE.Mesh(new RoundedBoxGeometry(6.4, 6.4, 1.9, 4, 0.45), new THREE.MeshStandardMaterial({ color: 0xd2dcb4, roughness: 0.6, transparent: true, opacity: 0.14, depthWrite: false })); skin.position.set(end.x + 2.45, end.y + 0.1, end.z); g.add(skin); }
+      // 37回目の採点（3人）：細胞が宙に浮いた箱で、根の中だと分からないと言われた。表皮の細胞から外へ伸びる根毛（表皮の細胞が細長くのびたもの）を 2 本つけ、ここが根の表面だと分かるようにする
+      { const rhM = new THREE.MeshStandardMaterial({ color: 0xdfe8c8, roughness: 0.5, transparent: true, opacity: 0.55, depthWrite: false });
+        for (const [k, bend, L] of [[0, -0.5, 2.6], [3, 0.45, 2.2]] as const) { const y0 = end.y + 0.1 - 2.2 + k * 1.47, rp: THREE.Vector3[] = []; for (let i = 0; i <= 12; i++) { const t = i / 12; rp.push(new THREE.Vector3(end.x - 0.66 - t * L, y0 + bend * t * t, end.z + Math.sin(t * 3) * 0.08)); }
+          g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rp), 30, 0.075, 8), rhM)); const tip = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), rhM); tip.position.copy(rp[12]); g.add(tip); } }
       // 23回目の採点：「引き出しのある棚」に見えると言われた。外側の列の細胞を半分ずらして互い違いに積み、細胞ごとに大きさを少し変える
       for (const [dx, dy, cw, ch] of [[0, -1.95, 2.6, 1.85], [0, 0, 2.6, 1.85], [0, 1.95, 2.6, 1.85], [2.62, -2.2, 2.5, 1.8], [2.62, -0.28, 2.55, 1.9], [2.62, 1.66, 2.45, 1.82]] as const) { const cg = new RoundedBoxGeometry(cw, ch, 1.6, 4, 0.55); const cell = new THREE.Mesh(cg, wallM); cell.position.set(end.x + 1.3 + dx, end.y + 0.1 + dy, end.z); g.add(cell);
         const edge = new THREE.LineSegments(new THREE.EdgesGeometry(cg, 30), new THREE.LineBasicMaterial({ color: 0xb8cf98, transparent: true, opacity: 0.8 })); edge.position.copy(cell.position); g.add(edge);
