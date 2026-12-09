@@ -205,7 +205,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const legs: { piv: THREE.Group; ph: number; base: THREE.Euler }[] = [];
     const leg = (u: number, side: number, rear: boolean, ph: number) => {
       const piv = new THREE.Group(), base = rear ? surf(u, side * 0.45, 0.55) : surf(u, side, 0.62); piv.position.copy(base); g.add(piv);
-      const dir = rear ? new THREE.Vector3(0.75, -0.62, side * 0.22).normalize() : new THREE.Vector3(0.05, -1, side * 0.42).normalize(), len = rear ? 0.13 : 0.14;
+      const dir = rear ? new THREE.Vector3(0.9, -0.45, side * 0.25).normalize() : new THREE.Vector3(0.05, -1, side * 0.42).normalize(), len = rear ? 0.16 : 0.14;
       const lp: THREE.Vector2[] = []; for (let k = 0; k <= 16; k++) { const t = k / 16, r = 0.072 * (1 - 0.32 * t) * (t > 0.82 ? Math.sqrt(Math.max(0, 1 - ((t - 0.82) / 0.18) ** 2)) * 0.95 + 0.05 : 1) * Math.min(1, 0.2 + t * 6); lp.push(new THREE.Vector2(Math.max(0.001, r), t * (len + 0.06) - 0.1)); }
       const lm = new THREE.Mesh(new THREE.LatheGeometry(lp, 24), body); lm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); lm.renderOrder = 5; piv.add(lm);
       const tip = dir.clone().multiplyScalar(len - 0.05), fw = rear ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(-1, 0, 0);
@@ -234,9 +234,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       const cellM = new THREE.MeshBasicMaterial({ color: 0xf6e0b4, transparent: true, opacity: 0.28, depthTest: false, depthWrite: false }), rc = makeRngZ(41);
       for (let i = 0; i < 70; i++) { const u = 0.22 + rc() * 0.66, r = rad(u) * 0.7 * Math.sqrt(rc()), a = rc() * Math.PI * 2, cm = new THREE.Mesh(new THREE.SphereGeometry(0.006 + rc() * 0.004, 10, 8), cellM); cm.position.set(u * L - L / 2, Math.sin(a) * r * 0.8, Math.cos(a) * r); cm.renderOrder = 6; g.add(cm); } }
     // 図鑑の向き：体の長い軸を横に、頭を少し手前に向け、わずかに上から見る（脚 8 本と爪が並んで見える）
-    g.rotateX(0.12); g.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), 0.6);
+    // 61回目の採点（3人）：頭を手前に向けた斜めの向きでは、後ろの端の第 4 脚が奥に隠れて「後ろを向いて見えない」と言われた。ほぼ真横（頭をわずかに手前）から見せる
+    g.rotateX(0.14); g.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), 0.22);
+    // 縦長のカードでは横向きの体が小さく映るので、砂粒をのぼるように、頭を上にして体をななめに傾ける
+    g.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), -0.55);
     // 歩く動き：脚の付け根を中心に、前後にゆっくりふる（左右と前後のとなりは半周ずらす）
-    return { group: g, zoom: 1.3, animate: (t) => { for (const l of legs) { l.piv.rotation.set(l.base.x, l.base.y, l.base.z + 0.22 * Math.sin(t * 2.4 + l.ph)); } } };
+    return { group: g, zoom: 1.22, animate: (t) => { for (const l of legs) { l.piv.rotation.set(l.base.x, l.base.y, l.base.z + 0.22 * Math.sin(t * 2.4 + l.ph)); } } };
   } else if (id === 'rhizophagus-irregularis') {
     // 胞子（直径 約 90 µm）と、柄から伸びる菌糸（太さ 約 8 µm）。大きさの比は本物どおり
     // 35回目の採点：本物の胞子は透きとおらず、厚い壁で中がぼんやりとしか見えないと言われた。壁の透けを弱める
