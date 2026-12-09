@@ -73,6 +73,22 @@ export async function buildDainichi(): Promise<DainichiScene> {
   const orbits = new THREE.Group();
   for (let k = 0; k < 3; k++) { const o = new THREE.Mesh(new THREE.TorusGeometry(40 + k * 14, 0.25, 6, 160), orbitMat); o.rotation.x = Math.PI / 2 + 0.12 * (k - 1); o.position.y = -6 - k * 3; orbits.add(o); }
   group.add(orbits);
+  // 曼荼羅の諸尊：壇を遠巻きに、蓮台に坐す小さな仏のかげが二重の輪に並ぶ（光背は淡い金）。
+  // 「出会った師たちは、みな、この光の一つの顔」――無数の顔が一つの曼荼羅をつくる。空気に溶かし、中央の師より目立たせない
+  const hosts = new THREE.Group();
+  { const rh = rng(888), parts: THREE.BufferGeometry[] = [];
+    const ring = (n: number, d: number, y: number, s0: number, c: number) => {
+      for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + (rh() - 0.5) * 0.02, x0 = Math.cos(a) * d, z0 = Math.sin(a) * d, sc = s0 * (0.9 + rh() * 0.2), face = Math.PI / 2 - a;  // 中心を向く
+        const add = (g: THREE.BufferGeometry, col: [number, number, number]) => { g.rotateY(face); g.translate(x0, y, z0); colorize(g, () => [col[0] * c, col[1] * c, col[2] * c, 0]); parts.push(g.index ? g.toNonIndexed() : g); };
+        const lotus = new THREE.CylinderGeometry(1.4 * sc, 0.6 * sc, 0.5 * sc, 10); lotus.translate(0, 0.45 * sc, 0); add(lotus, [0.92, 0.78, 0.8]);
+        const legs = new THREE.SphereGeometry(1.25 * sc, 10, 6); legs.scale(1, 0.38, 0.75); legs.translate(0, 1.05 * sc, 0); add(legs, [0.58, 0.56, 0.72]);
+        const body = new THREE.CylinderGeometry(0.36 * sc, 0.7 * sc, 2.0 * sc, 8); body.translate(0, 2.05 * sc, 0); add(body, [0.62, 0.58, 0.74]);
+        const head = new THREE.SphereGeometry(0.42 * sc, 8, 6); head.translate(0, 3.35 * sc, 0); add(head, [0.64, 0.6, 0.74]);
+        const halo = new THREE.CircleGeometry(1.15 * sc, 18); halo.translate(0, 3.0 * sc, -0.35 * sc); add(halo, [0.93, 0.86, 0.7]); } };
+    ring(24, 60, -2.5, 1.4, 1.12); ring(36, 80, 2.5, 1.6, 1.18);
+    const g = mergeGeometries(parts, false)!; g.computeVertexNormals();
+    hosts.add(new THREE.Mesh(g, wcMaterial({ vertexColors: true, worldAnchor: true, noiseScale: 0.9, flat: 0.6, bands: [0.45, 0.78], dens: [1.2, 1.0, 0.7], mottle: 0.5, grain: 0.2, dry: 0.2, line: 0.2, rim: 0.5, aerial: 0.8, side: THREE.DoubleSide }))); }
+  group.add(hosts);
   const starMat = blotMaterial({ color: 0xfbf0d0, opacity: 0.85, soft: 0.5, edge: 0.3, billboard: true, white: 0.5 });
   const NS = 60, stars = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), starMat, NS), ss = new Float32Array(NS * 4), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), tr = new THREE.Vector3();
   for (let i = 0; i < NS; i++) {
@@ -98,7 +114,7 @@ export async function buildDainichi(): Promise<DainichiScene> {
       return L.m.position;
     },
     update(dt, t) {
-      orbits.rotation.y = t * 0.02;
+      orbits.rotation.y = t * 0.02; hosts.rotation.y = -t * 0.006;
       for (let i = 0; i < 8; i++) {
         const L = lights[i]; L.at += dt;
         const pulse = L.on ? 1 + Math.sin(t * 2 + i) * 0.08 + Math.max(0, 1 - L.at) * 1.5 : 0.35 + Math.sin(t * 1.3 + i) * 0.05;
