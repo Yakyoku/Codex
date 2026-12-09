@@ -202,7 +202,7 @@ export class Diver {
   // ---- Blender で作ったアニメーション（idle・walk・run・squat・crouch）を、重みで滑らかに混ぜる ----
   mixer?: THREE.AnimationMixer; private act: Record<string, THREE.AnimationAction> = {};
   private w: Record<string, number> = { idle: 1, walk: 0, run: 0, squat: 0, crouch: 0, swim: 0, float: 0 };
-  static WALK_SPEED = 0.82; static RUN_SPEED = 3.17;   // それぞれの動きが、足が滑らずに見える速さ（µm/s）
+  static WALK_SPEED = 0.82; static RUN_SPEED = 3.17; static STRIDE_UP = 0.26; strideK = 1; private legMean = [0, 0];   // それぞれの動きが、足が滑らずに見える速さ（µm/s）
   private animQ: Record<string, THREE.Quaternion> = {};
   private idAct = 0; private idAt = 9; private idEnd = 0; private idT0 = 0; private idPrev: number[] = [0, 0]; private lookS = 0;
   /** 待機の動きの記録（[1＝しゃがむ・2＝見回す, 始まった時の立ち止まり秒]）。測定用 */
@@ -347,7 +347,11 @@ export class Diver {
     // 歩きと走りの足運びをそろえる：進んだ距離から「歩の位相」を進め、両方の動きを同じ位相で再生する
     //（別々の速さで再生すると、混ざる間に足がもつれて見える）
     const wd = this.act.walk?.getClip().duration ?? 1.1, rd = this.act.run?.getClip().duration ?? 0.7;
-    const stride = (1 - run) * Diver.WALK_SPEED * wd + run * Diver.RUN_SPEED * rd;      // 1周期（2歩）で進む距離
+    // 動き⑰：走りの速さ（RUN_SPEED）より速い（ダッシュ）ときは、歩数を増やすより歩幅を広げる。本物の人も速く走るときは主に歩幅が伸びる。
+    //   太もも・すねの振りを最大 STRIDE_UP 倍に広げ、そのぶん1周期で進む距離も伸ばす（足は滑らない）
+    const over = Math.max(0, Math.min(1, (sp - Diver.RUN_SPEED * 1.02) / (Diver.RUN_SPEED * 0.3))) * run * (1 - this.swimOn);
+    this.strideK += (1 + Diver.STRIDE_UP * over - this.strideK) * Math.min(1, dt * 4);
+    const stride = ((1 - run) * Diver.WALK_SPEED * wd + run * Diver.RUN_SPEED * rd) * this.strideK;      // 1周期（2歩）で進む距離
     const cadence = Math.max(0.55 / wd * 0.0 + 0.4, sp / stride);                       // 1秒あたりの周期
     // 止まるとき：足が宙に浮いたまま止まらないよう、次に足が床に着く所（周期の 0 か 0.5）まで歩を進めてから止める
     const moving = k(sp, 0.08, 0.5) > 0.05 || this.turnStepS > 0.05;
@@ -514,6 +518,14 @@ export class Diver {
     if (this.kickT < Diver.KICK_T2) {   // しゃがむ間に足が床より下へ行かないよう、見た目の体を持ち上げる
       const fv = this.iv[0], fy = Math.min(this.b.footL.bone.getWorldPosition(fv).y, this.b.footR.bone.getWorldPosition(fv).y);
       kOff += Math.max(0, this.kickY0 + Diver.FOOT_H - fy); this.holder.position.y = -Diver.HIP + kOff; this.root.updateMatrixWorld(true); }
+    // 歩幅を広げる（動き⑰）：腰から足首への脚の前後の角度を、走っている間の平均（1.5秒ほどでならす）を中心に strideK 倍にのばす。
+    //   脚全体を腰のまわりに回すので、足の前後の動きがそのまま strideK 倍になり、1周期で進む距離を strideK 倍にしても足は滑らない
+    //   （太ももの回転だけをのばすと、ひざの曲がりのせいで足の動きが比例せず、着いている間に足が前後へ動いた）
+    if (this.ikW > 0.01) { const lat = this.iv[3].set(1, 0, 0).applyQuaternion(this.root.quaternion), fw = this.iv[4].set(0, 0, 1).applyQuaternion(this.root.quaternion);
+      (['L', 'R'] as const).forEach((s, i) => { const th = this.b['thigh' + s].bone, hp = th.getWorldPosition(this.iv[0]), d = this.b['foot' + s].bone.getWorldPosition(this.iv[1]).sub(hp);
+        const phi = Math.atan2(d.dot(fw), -d.y); if (this.w.run < 0.5 || this.swimOn > 0.2) this.legMean[i] = phi; else this.legMean[i] += (phi - this.legMean[i]) * Math.min(1, dt * 0.7);
+        const ex = (this.strideK - 1) * (phi - this.legMean[i]) * this.ikW; if (Math.abs(ex) < 1e-4) return;
+        this.iq[0].setFromAxisAngle(lat, -ex); th.getWorldQuaternion(this.iq[1]).premultiply(this.iq[0]); th.parent!.getWorldQuaternion(this.iq[2]); th.quaternion.copy(this.iq[2].invert().multiply(this.iq[1])); th.updateMatrixWorld(true); }); }
     if (this.ikW < 0.01) { this.ikOff = 0; this.ikD[0] = this.ikD[1] = 0; this.ikF[0] = this.ikF[1] = NaN; return; }
     const [hip, knee, ank, tgt, tmp] = this.iv; const [qa, qb, qc, qf] = this.iq;
     const sides = ['L', 'R'] as const; const ankY = [0, 0], ankP: THREE.Vector3[] = [new THREE.Vector3(), new THREE.Vector3()];
