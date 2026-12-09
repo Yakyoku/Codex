@@ -84,6 +84,7 @@ export async function createMonk(): Promise<Humanoid & { staff: THREE.Mesh }> {
   h.staff = new THREE.Mesh(staff, wcMaterial({ vertexColors: true, noiseScale: 1.5, bands: [0.36, 0.66], soft: 0.06, dens: [1.5, 1.0, 0.45], mottle: 0.25, grain: 0.1, dry: 0.08, emph: 1 }));
   h.rig.b('handR').add(h.staff);
   h.stride = 0.5; h.stepTime = 0.24;
+  h.walkStyle(0.03, 0.18, 0.08, 0);   // 僧：腰を胸と逆へひねり、踏み出す側へ腰を少し傾ける。腕振りは姿勢（左手）が受け持つ
   return h;
 }
 
