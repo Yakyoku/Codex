@@ -532,14 +532,15 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 25回目の採点：太く平たいパスタのジグザグに見え、本物（細く固く巻いたコルク抜きのようならせん。Bergey's Manual：tightly coiled spirals）と違うと言われた。管を 6 割の細さに、らせんの半径を 7 割に、巻きの間隔を詰めて、細胞ごとに 3〜4 巻きのコルク抜きにする
     // 27回目の採点（3人）：5つの細胞が重なって結び目に見え、1つの細胞の形が読めないと言われた。細胞を 3 つにし、重ならないよう離して置く
     // 38回目の採点（3人）：同じ形の 3 つを貼りつけたように見え、管が太くばねやパスタに見えると言われた。細胞の長さ（巻きの数）を大きくちがえ（約 3〜6 巻き）、管を 2 割細くする
-    for (const [len, bend, x, y, rot] of [[0.95, 0, -0.3, 0.36, 0.2], [0.45, 0, 0.36, 0.06, 1.1], [0.72, 0, -0.12, -0.36, -0.5]] as const) {
+    for (const [len, bend, x, y, rot] of [[0.95, 0, -0.4, 0.46, 0.2], [0.45, 0, 0.46, 0.08, 1.1], [0.72, 0, -0.18, -0.5, -0.5]] as const) {
       const c = new THREE.Mesh(cellGeo(len, bend, rz() * 6), m); c.rotation.set(0.35 + rot * 0.4, Math.PI / 2 + rot * 0.6, 0.15); c.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), rot); c.position.set(x, y, (rot - 0.7) * 0.15); g.add(c);
       // 26回目の採点：べん毛がないと言われた。この仲間は体のまわりから 1〜6 本のべん毛を出して泳ぐ（Bergey's Manual：peritrichous）。細胞ごとに細いべん毛を 2 本、体の長さの 0.8〜1.1 倍で（本物はもっと長いが、27回目の採点で毛が体より目立つと言われたので図鑑では短めに）、ゆるく波打たせて出す
       // 31回目の採点（3人）：両端の長い波打つ毛が目立ちすぎると言われた。べん毛は本種にあるが（1〜6 本、体のまわりから）、図鑑では細胞の巻きが主役なので、長さを体の 0.5〜0.75 倍、太さを 7 割にする
       // 37回目の採点（3人）：両端から 1 本ずつ出るべん毛は、らせん菌（スピリルム）のように見えると言われた。本属のべん毛は体の横（まわり）から出るので、根元を体のまん中寄りに移し、横向きに出す
       // 54〜56回目の採点（3人）：べん毛が両端から 1 本ずつに見え、本属らしくないと言われた。本数を細胞ごとに 1〜4 本にばらつかせ、体のまん中を含む横のあちこちから、ほぼ横向きに出す（本属は体のまわりから 1〜6 本：Bergey's Manual）
+      // 64回目の採点（3人）：細胞を寄せたら、べん毛がとなりの細胞まで届き、細胞どうしを針金でつないだ「鎖」に見えると言われた。細胞の間を少し広げ、べん毛を短くして（体の 0.38〜0.58 倍）、となりに届かないようにする
       const nf = 1 + Math.floor(rz() * 4);
-      for (let f = 0; f < nf; f++) { const tz = (rz() * 2 - 1) * len * 0.32, a0 = rz() * 6.28, o = new THREE.Vector3(Math.cos(a0) * 0.1, Math.sin(a0) * 0.1, tz), d = new THREE.Vector3(Math.cos(a0) * 0.9, Math.sin(a0) * 0.9, Math.sign(tz) * 0.25).normalize(), fl = len * (0.5 + rz() * 0.25), fp: THREE.Vector3[] = [];
+      for (let f = 0; f < nf; f++) { const tz = (rz() * 2 - 1) * len * 0.32, a0 = rz() * 6.28, o = new THREE.Vector3(Math.cos(a0) * 0.1, Math.sin(a0) * 0.1, tz), d = new THREE.Vector3(Math.cos(a0) * 0.9, Math.sin(a0) * 0.9, Math.sign(tz) * 0.25).normalize(), fl = len * (0.38 + rz() * 0.2), fp: THREE.Vector3[] = [];
         const s1 = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 0, 1)).normalize(), s2 = new THREE.Vector3().crossVectors(d, s1);
         // 59回目の採点（3人）：細かいらせんに巻いたべん毛が「二重にねじれた糸（DNA）」に見えると言われた。べん毛は 1 本の細い糸で、泳ぐときはゆるい波を描く。巻きの回数を約 3 分の 1 にして、ゆるい波の 1 本の糸にする
         for (let i = 0; i <= 40; i++) { const u = i / 40, am = 0.05 * Math.min(1, u * 3); fp.push(o.clone().addScaledVector(d, u * fl).addScaledVector(s1, Math.sin(u * fl * 9 + a0) * am).addScaledVector(s2, Math.cos(u * fl * 9 + a0) * am * 0.3)); }
