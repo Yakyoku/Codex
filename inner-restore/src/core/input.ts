@@ -6,7 +6,9 @@ export const stickCurve = (x: number, y: number): [number, number] => { const l 
 import { DEFAULT_KEYS, DEFAULT_PAD, type Act, type PadAct } from './keymap';
 const PAD_EDGE = { skip: 0, atlas: 1, pause: 2, view: 3 } as const;   // 押した瞬間を見分けるための、前のコマの状態の置き場所
 export type InputKind = 'kbm' | 'pad' | 'touch';
+const KEY_WALK = 0.45, KEY_WALK_T = 0.35, KEY_RAMP_T = 0.45;   // キーボードの「押し始めは歩き」の強さ・長さ・走りまで上がる時間
 export class Input {
+  private keyT = 0;   // 移動キーを押し続けている時間
   moveX = 0; moveY = 0; lookDX = 0; lookDY = 0; fire = false; scan = false; dash = false; swimUp = false; swimDown = false;
   kind: InputKind = 'kbm'; locked = false; blocked = false; quietUnlock = false;   // quietUnlock：マウスの固定をゲームの都合で外すとき（数あてクイズ）は、一時停止を開かない
     // blocked：図鑑の3Dビューアなどで、画面の操作をゲームに渡さない
@@ -104,6 +106,9 @@ export class Input {
     const k = this.keys; let mx = 0, my = 0;
     if (this.on('fwd') || k.has('ArrowUp')) my += 1; if (this.on('back') || k.has('ArrowDown')) my -= 1;
     if (this.on('right') || k.has('ArrowRight')) mx += 1; if (this.on('left') || k.has('ArrowLeft')) mx -= 1;
+    // キーボード（動き⑰）：押し始めは歩き（0.45＝身長の0.7倍/秒ほど）、押し続けると 0.35〜0.8 秒で走りまで上がる。
+    //   短く押せば、少しずつ歩いて位置を合わせられる（スティックを少し倒すのと同じ。押しっぱなしならこれまでどおり走る）
+    if (mx || my) { this.keyT += dt; const kk = this.on('dash') ? 1 : this.keyT < KEY_WALK_T ? KEY_WALK : Math.min(1, KEY_WALK + (1 - KEY_WALK) * (this.keyT - KEY_WALK_T) / KEY_RAMP_T), l0 = Math.hypot(mx, my); mx *= kk / l0; my *= kk / l0; } else this.keyT = 0;   // 斜めでも同じ速さ。走るキーを押していれば最初から走る
     let fire = this.mouseFire || this.on('fire'), scan = this.mouseScan || this.on('scan'), dash = this.on('dash');
     let up = this.on('up') || this.touchUp, down = this.on('down') || (this.binds.down === DEFAULT_KEYS.down && k.has('ControlLeft')) || this.touchDown;
     if (this.stick.id >= 0) {
