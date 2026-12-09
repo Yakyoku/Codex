@@ -33,6 +33,9 @@ export class Diver {
   static comm = uniform(0); get comm() { return Diver.comm; }
   /** 1 でにっこり（バイザーの目の光が弧になる）。区切りよく治したときに少しの間（キャラクター⑤） */
   static mood = uniform(0); moodT = 0;
+  /** 目の光のずれ（UV の -1〜1 の空間、x：右・y：上）と、視線を大きく移すときのまばたき（0〜1） */
+  static eyeOff = uniform(new THREE.Vector2()); static eyeBlink = uniform(0); static EYE_X = 0.28; static EYE_Y = 0.2; static EYE_SIGN = 1;
+  private eyeX = 0; private eyeY = 0; private eyeBT = 9; private gzPrev = 0;
   lamp = new THREE.SpotLight(0xfff2dc, 0, 46, 0.62, 0.7, 1.4);
   hand: THREE.Object3D = new THREE.Object3D();
   xray: THREE.Mesh[] = [];
@@ -97,9 +100,11 @@ export class Diver {
       // バイザーの目の光（キャラクター⑤）：やわらかなだ円の目が、4 秒あまりごとにまばたきする。治したときは弧（にっこり）になる
       const e = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }); e.name = name;
       const q = uv().mul(2).sub(1), p = vec2(q.x, q.y.negate());   // glTF の UV は上下が逆
-      const b = fract(time.mul(0.23)), blink = smoothstep(0.0, 0.025, b).mul(smoothstep(0.075, 0.045, b));
-      const open = float(1).sub(blink.mul(0.88));
-      const eye = smoothstep(0.7, 0.52, length(vec2(p.x.mul(1.05), p.y.div(open))));
+      const b = fract(time.mul(0.23)), blink = smoothstep(0.0, 0.025, b).mul(smoothstep(0.075, 0.045, b)).add(Diver.eyeBlink);
+      const open = float(1).sub(saturate(blink).mul(0.88));
+      // 視線（動き⑭ 2026-12-09）：目の光が見る先へずれる（頭より先に動く）。ずれた分だけ少し小さく
+      const eo = Diver.eyeOff, ep = p.sub(eo), es = float(1).add(length(eo).mul(0.6));
+      const eye = smoothstep(0.7, 0.52, length(vec2(ep.x.mul(1.05), ep.y.div(open))).mul(es));
       const arc = smoothstep(0.17, 0.07, abs(length(vec2(p.x, p.y.add(0.5))).sub(0.72))).mul(step(-0.2, p.y));
       const mask = mix(eye, arc, Diver.mood);
       e.colorNode = color(0xa8f0ff).mul(mask.mul(1.7)); e.opacityNode = mask.mul(0.95);
@@ -386,7 +391,17 @@ export class Diver {
         let rel = Math.atan2(dx, dz) - this.root.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
         const ty = Math.max(-1.1, Math.min(1.1, rel)), tx = Math.max(-0.5, Math.min(0.5, -Math.atan2(this.gzP.y - (r.y + 1.75), Math.hypot(dx, dz))));
         const k = Math.min(1, dt * 6); this.gzY += (ty - this.gzY) * k; this.gzX += (tx - this.gzX) * k; }
-      this.gzA += ((on ? Math.min(1, this.gzW) : 0) - this.gzA) * Math.min(1, dt * 3);
+      this.gzA += ((on ? Math.min(1, this.gzW) : 0) - this.gzA) * Math.min(1, dt * (on ? 5 : 3));
+      // 目（動き⑭）：見る先と、いま頭が向いている向きの差だけ、目の光を先に動かす（頭が追いつくと正面へ戻る。首が回りきらない分は目で見る）。
+      //   見る先が 35°以上いちどに変わったら、まばたきを1回
+      { let ex = 0, ey = 0; if (on) { const r = this.root.position; let rel = Math.atan2(this.gzP.x - r.x, this.gzP.z - r.z) - this.root.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+          const tx = -Math.atan2(this.gzP.y - (r.y + 1.75), Math.hypot(this.gzP.x - r.x, this.gzP.z - r.z));
+          ex = Math.max(-1, Math.min(1, (rel - this.gzY * 0.95 * this.gzA) / 0.5)); ey = Math.max(-1, Math.min(1, -(tx - this.gzX * 1.1 * this.gzA) / 0.4));
+          if (Math.abs(rel - this.gzPrev) > 0.6) this.eyeBT = 0; this.gzPrev = rel; }
+        else if (this.lookS > 0.05) { const u = Math.max(0, this.still - this.idT0); ex = (Math.sin((u + 0.35) * 1.6) - Math.sin(u * 1.6)) * 1.6 * this.lookS; }
+        const k = Math.min(1, dt * 18); this.eyeX += (ex - this.eyeX) * k; this.eyeY += (ey - this.eyeY) * k;
+        Diver.eyeOff.value.set(this.eyeX * Diver.EYE_X * Diver.EYE_SIGN, this.eyeY * Diver.EYE_Y);
+        this.eyeBT += dt; Diver.eyeBlink.value = this.eyeBT < 0.14 ? Math.sin(Math.PI * this.eyeBT / 0.14) : 0; }
       if (this.gzA > 0.001) { const A = this.gzA * this.gzA * (3 - 2 * this.gzA);
         this.addRot('chest', 0, this.gzY * 0.25 * A * Diver.YAW, 0); this.addRot('head', this.gzX * 1.1 * A, this.gzY * 0.7 * A * Diver.YAW, 0); } }
     // 指さす・喜ぶ（動き⑱）
