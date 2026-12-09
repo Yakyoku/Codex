@@ -25,6 +25,10 @@ if (process.env.SHOT) {
     const g = window.__game.game, mk = g.monk, keys = ['light', 'heavy', 'guard', 'dodge', 'breathe', 'pause', 'interact'];
     window.__inp = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, usingTouch: false, held: Object.fromEntries(keys.map(k => [k, false])), pressed: Object.fromEntries(keys.map(k => [k, false])) };
     g.cine = null; g.mode = 'explore'; g.ps = 'free'; mk.vel.set(0, 0, 0);
+    // 段のない平らな所を探して立たせる（押されて下がる先 3m も平ら）
+    let best = null;
+    for (let z = mk.pos.z - 25; z < mk.pos.z + 25; z += 0.5) { const x = mk.pos.x; let lo = 9, hi = -9; for (let dz = -1; dz <= 4; dz += 0.25) for (let dx = -1; dx <= 1; dx += 0.5) { const y = mk.groundY(x + dx, z + dz); lo = Math.min(lo, y); hi = Math.max(hi, y); } if (!best || hi - lo < best[0]) best = [hi - lo, z]; }
+    mk.place(mk.pos.x, best[1], Math.PI); window.__flat = best;
     for (let i = 0; i < 90; i++) { g.mode = 'explore'; g.update(1 / 60, window.__inp); }
     const d0 = g.nio[0]; d0.h.pos.set(mk.pos.x + Math.sin(mk.yaw) * 4, mk.pos.y, mk.pos.z + Math.cos(mk.yaw) * 4); d0.move = 'smash'; d0.big = true; d0.h.root.visible = false;
     window.__base = mk.pos.clone(); window.__yaw = mk.yaw;
@@ -35,7 +39,7 @@ if (process.env.SHOT) {
   });
   const { writeFileSync: wf } = await import('node:fs'); const frames = [];
   for (let k = 0; k < 7; k++) { await page.waitForTimeout(400); frames.push(await page.screenshot()); await page.evaluate(() => window.__step(4)); }
-  frames.forEach((b, i) => wf(`.shots/_r${i}.png`, b));
+  frames.forEach((b, i) => wf(`.shots/_r${i}.png`, b)); console.log('flat', JSON.stringify(await page.evaluate(() => window.__flat)));
   await browser.close(); process.exit(0);
 }
 const res = await page.evaluate(() => {

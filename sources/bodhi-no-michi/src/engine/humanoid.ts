@@ -30,6 +30,8 @@ export class Humanoid {
   stepBoost = 1;
   /** この秒数のあいだは新しく踏み出さない（押された瞬間、足が残って上体だけが流れる） */
   stepHold = 0;
+  /** 足を上げる高さの倍率（押されてよろめくときは低く、すり足で受け止める） */
+  stepLift = 1;
   hipDrop = 0; hipLean = 0; private gaitS = 0; private gaitUp = 0; private reach = 0; private reachNext = 0;  // 腰の沈みと前傾（姿勢から指定）
   /** 腰かける姿：脚の骨の向きを直接与え（足の IK を止める）、腰の高さを seatY（造形の座標）にする。null で歩く脚に戻る */
   seat: { seatY: number; legs: Partial<Record<'thighL' | 'thighR' | 'shinL' | 'shinR' | 'footL' | 'footR', [number, number, number]>> } | null = null;
@@ -105,7 +107,7 @@ export class Humanoid {
         // 段を上り下りするときは、高い方の段の高さを先に越えてから下ろす（上りは前半で上げ、下りは後半で下げる）
         const top = Math.max(f.from.y, f.to.y);
         f.pos.y = f.t < 0.5 ? f.from.y + (top - f.from.y) * sm01(f.t / 0.4) : top + (f.to.y - top) * sm01((f.t - 0.6) / 0.4);
-        f.pos.y += Math.sin(Math.PI * f.t) * 0.13 * sc * Math.min(1, 0.4 + speed / (2 * sc));
+        f.pos.y += Math.sin(Math.PI * f.t) * 0.13 * sc * Math.min(1, 0.4 + speed / (2 * sc)) * this.stepLift;
         { // つま先・かかとが段の角にめり込まないように
           const fs = Math.sin(this.yaw), fc = Math.cos(this.yaw);
           const need = Math.max(this.groundY(f.pos.x + fs * 0.14 * sc, f.pos.z + fc * 0.14 * sc), this.groundY(f.pos.x - fs * 0.08 * sc, f.pos.z - fc * 0.08 * sc)) + 0.02 * sc;
