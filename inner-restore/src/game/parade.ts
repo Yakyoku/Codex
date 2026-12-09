@@ -78,6 +78,11 @@ export class Parade {
   /** クイズが終わったら、少しして消える */
   release(after = 1.6) { this.hold = false; this.life = Math.min(this.life, this.t + after); }
   get active() { return this.items.length > 0; }
+  /** 潜行士が近づくと、ぶつからないよう外へよける（体の半径＋0.9µm まで。よけた分はなめらかに戻る：位置は毎コマ計算し直すので、離れれば元の場所） */
+  private avoid(x: number, z: number, diver: THREE.Vector3, r: number): [number, number] {
+    const ex = x - diver.x, ez = z - diver.z, ed = Math.hypot(ex, ez) || 1e-3, need = r + 0.9;
+    if (ed >= need) return [x, z]; const k = need - ed; return [x + (ex / ed) * k, z + (ez / ed) * k];
+  }
   private clear() { for (const it of this.items) this.group.remove(it.m); this.items = []; this.mat?.dispose(); this.mat = null; }
   /** fwd：カメラの向き（水平）。輪は見ている向きの、潜行士のすぐ先に集まる（坂の上や横に行って見えなくならないように） */
   update(dt: number, diver: THREE.Vector3, fwd?: THREE.Vector3, cam?: THREE.Camera) {
@@ -87,11 +92,12 @@ export class Parade {
     if (t < 0) { for (const it of this.items) it.m.visible = false; return; }
     if (t > this.life) { this.clear(); return; }
     // 集まる先：潜行士のすぐ前（ほぐれた場所の側）。遠くでほぐしても、潜行士のまわりへやってくる
-    const R = this.size * 1.4 + 1.1, s = this.size, K = this.kind;
+    // 群衆（動き⑬）：輪は、隣どうしが重ならない半径にする（大きい住人が5〜7体のとき重なっていた）。列は、住人の大きさ（突起も含む）に合わせて間をあける
+    const n = this.items.length, h = this.half, s = this.size, K = this.kind;
+    const R = Math.max(s * 1.4 + 1.1, n > 1 ? (1.15 * s) / Math.sin(Math.PI / n) : 0);
     let dx = this.at.x - diver.x, dz = this.at.z - diver.z; const d = Math.hypot(dx, dz) || 1;
-    const n = this.items.length, h = this.half;
-    const gap = 2.3 * h, rowW = (n - 1) * gap + 2 * h;
-    const near = this.tier === 'giant' ? h * 0.9 + 6 : this.tier === 'arc' ? Math.max(h * 1.4 + 4, rowW / 1.8 - 2) : R + 1.5 + this.size * (K === 'roll' ? 1.5 : 0.5);   // 立てた円盤（赤血球）は背が高いので、少し遠くで。大きな住人ほど遠くに
+    const gap = Math.max(2.3 * h, 1.9 * s), rowW = (n - 1) * gap + 2 * h;
+    const near = this.tier === 'giant' ? h * 0.9 + 6 : this.tier === 'arc' ? Math.max(h * 1.4 + 4, rowW / 1.8 - 2) : Math.max(R + 1.5 + this.size * (K === 'roll' ? 1.5 : 0.5), R + s + 1.1);   // 輪の内側のふちが潜行士にかからない（大きな住人の輪が潜行士の上を通っていた）   // 立てた円盤（赤血球）は背が高いので、少し遠くで。大きな住人ほど遠くに
     if (fwd && Math.hypot(fwd.x, fwd.z) > 0.1) {
       const f = Math.hypot(fwd.x, fwd.z), fx = fwd.x / f, fz = fwd.z / f;
       // 坂では、見ている向きの左右 25° までで、いちばん平らな向きに輪を作る（坂の上に行って画面からはみださないように）。向きは最初に一度だけ決める
@@ -130,7 +136,7 @@ export class Parade {
       const giant = this.tier === 'giant', cx = giant ? this.at.x : diver.x + fx * near, cz = giant ? this.at.z : diver.z + fz * near;   // 大きな住人は、ほぐした場所（狙っていた、開けた所）から顔を出す。遠くに出すと、まわりの組織に隠れた（視細胞の層の桿体）
       for (const [i, it] of this.items.entries()) {
         it.m.visible = true;
-        const lat = sOff + ((n - 1) / 2 - i) * gap, x = cx + lx * lat, z = cz + lz * lat, fy = this.floor(x, z);
+        const lat = sOff + ((n - 1) / 2 - i) * gap; let x = cx + lx * lat, z = cz + lz * lat; if (this.tier !== 'giant') [x, z] = this.avoid(x, z, diver, h); const fy = this.floor(x, z);
         const face = moving ? Math.atan2(lx, lz) : Math.atan2(diver.x - x, diver.z - z);
         const walk = moving ? Math.abs(Math.sin(t * 5 + it.ph)) * h * 0.08 : 0;
         const bob = (K === 'hop' ? Math.abs(Math.sin(t * 2.2 + it.ph)) * h * 0.1 : Math.sin(t * 1.4 + it.ph) * h * 0.04) * rise + walk;
@@ -148,7 +154,8 @@ export class Parade {
       it.m.visible = true;
       let a = it.a + t * spin, rr = R;
       if (K === 'swim') rr = R * (1 + 0.16 * Math.sin(t * 5 + it.ph * 2));   // くねくねと、輪の内と外をゆれながら泳ぐ
-      const x = this.ctr.x + Math.cos(a) * rr, z = this.ctr.z + Math.sin(a) * rr, fy = this.floor(x, z);
+      let x = this.ctr.x + Math.cos(a) * rr, z = this.ctr.z + Math.sin(a) * rr;
+      [x, z] = this.avoid(x, z, diver, s); const fy = this.floor(x, z);
       const head = -a;   // 進む向き（輪の接線）
       if (K === 'swim') {
         const y = fy + (s * 0.35 + 0.35) * rise + 0.2 * Math.sin(t * 2.4 + it.ph);   // 床の少し上を泳ぐ
@@ -169,7 +176,7 @@ export class Parade {
         const squash = 1 + 0.14 * Math.cos(t * 8.4 + it.ph * 2);   // 跳ねるたびに、つぶれて伸びる
         it.m.position.set(x, fy + s * 0.9 * rise + hop, z);
         it.m.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash)).multiplyScalar(0.35 + 0.65 * rise);
-        it.m.rotation.set(Math.sin(t * 1.3 + it.ph) * 0.4, a + t * 1.6, 0);
+        it.m.rotation.set(Math.sin(t * 1.3 + it.ph) * 0.4, Math.atan2(diver.x - x, diver.z - z) + Math.sin(t * 1.3 + it.ph * 2) * 0.6, 0);   // 跳ねながら、潜行士の方を見る（左右に少しゆれる）
       }
     }
     this.mat!.opacity = Math.min(1, t / 0.4) * Math.min(1, (this.life - t) / 0.9);
