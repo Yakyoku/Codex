@@ -334,7 +334,9 @@ export class Diver {
     const cadence = Math.max(0.55 / wd * 0.0 + 0.4, sp / stride);                       // 1秒あたりの周期
     // 止まるとき：足が宙に浮いたまま止まらないよう、次に足が床に着く所（周期の 0 か 0.5）まで歩を進めてから止める
     const moving = k(sp, 0.08, 0.5) > 0.05 || this.turnStepS > 0.05;
-    if (moving) { this.settle = false; this.gait = (this.gait + dt * (this.turnStepS > 0.05 && sp < 0.4 ? Math.max(cadence, 0.9 + Math.abs(turn) * 0.15) : cadence)) % 1; }
+    // よろけ（動き㉗）：後ろへ押されたときは、歩の位相を逆に進めて「後ろへ一歩下がる」足運びにする（前歩きのまま後ろへ滑らない）
+    const back = this.hitT < 0.6 && this.hitF < -0.3 ? -1 : 1;
+    if (moving) { this.settle = false; this.gait = (this.gait + 1 + back * dt * (this.turnStepS > 0.05 && sp < 0.4 ? Math.max(cadence, 0.9 + Math.abs(turn) * 0.15) : cadence)) % 1; }
     else if (move > 0.001 || this.w.walk + this.w.run > 0.02) {
       const next = this.gait < 0.5 ? 0.5 : 1, step = dt * Math.max(0.9, cadence);
       if (!this.settle) { if (next - this.gait <= step) { this.gait = next % 1; this.settle = true; } else this.gait += step; }
