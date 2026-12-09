@@ -59,6 +59,7 @@ export async function buildPhoto(renderer: THREE.WebGPURenderer, tier: string): 
   const scanRing = exp(length(positionWorld.xz.sub(u.scanOrigin.xz)).sub(u.scanR).div(0.9).pow(2).negate()).mul(u.scanPulse);
   const beamGlow = exp(length(positionWorld.xz.sub(u.beamPos.xz)).div(tuning.beam.radius * 0.55).pow(2).negate()).mul(u.beamOn);
   const waveRing = exp(dF.sub(waveR).div(2.2).pow(2).negate()).mul(waveOn);
+  scene.userData.ring = { c: fovea, r: waveR, on: waveOn };   // 手ごたえ③：光の波の位置を画面側へ渡す（床に立っていると当たる・泳ぐとよけられる）
   const bootRing = exp(dF.sub(bootR).div(5).pow(2).negate()).mul(smoothstep(-1, 0, bootR));
 
   // ---- 床：網膜色素上皮（六角形、幅 約 14µm）。メラニン色素で暗い褐色 ----

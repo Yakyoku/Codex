@@ -45,6 +45,7 @@ export async function buildOlfactory(renderer: THREE.WebGPURenderer, tier: strin
   const waveR = uniform(0), waveOn = uniform(0), bootR = uniform(-1);
   const dC = length(positionWorld.xz.sub(vec2(core.x, core.z)));
   const waveRing = exp(dC.sub(waveR).div(2.5).pow(2).negate()).mul(waveOn);
+  scene.userData.ring = { c: core, r: waveR, on: waveOn };   // 手ごたえ③：光の波の位置を画面側へ渡す（床に立っていると当たる・泳ぐとよけられる）
   const bootRing = exp(dC.sub(bootR).div(5).pow(2).negate()).mul(smoothstep(-1, 0, bootR));
   // 床：支持細胞の頂面（嗅上皮の色）
   const epi = epithelium(W, D, H, noiseTex); epi.position.y = floorY - 0.05;

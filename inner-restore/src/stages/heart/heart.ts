@@ -62,6 +62,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
   const waveX = uniform(-999), contract = uniform(0), loopAng = uniform(0), loopOn = uniform(variant === 'C' ? 1 : 0);
   const dC = length(positionWorld.xz.sub(vec2(core.x, core.z)));
   const waveRing = exp(dC.sub(waveR).div(3).pow(2).negate()).mul(waveOn);
+  scene.userData.ring = { c: core, r: waveR, on: waveOn };   // 手ごたえ③：光の波の位置を画面側へ渡す（床に立っていると当たる・泳ぐとよけられる）
   const bootRing = exp(dC.sub(bootR).div(6).pow(2).negate()).mul(smoothstep(-1, 0, bootR));
   const fres = pow(float(1).sub(saturate(dot(normalView, positionViewDirection).abs())), float(2.5));
   const scanCol = mix(color(0xffa040), color(0x5fe8d0), H);

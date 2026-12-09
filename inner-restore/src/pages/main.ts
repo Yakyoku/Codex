@@ -709,8 +709,17 @@ async function main() {
       const nice = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((v) => v * px >= 48) ?? 500;
       if (nice !== sbarV || Math.abs(nice * px - sbarW) > 1) { sbarV = nice; sbarW = nice * px; sbarI.style.width = `${Math.round(sbarW)}px`; sbarS.textContent = `${nice}µm`; } }
     // 浄化ビーム：画面の中心が指す床の一点を治す
+    // 手ごたえ・面白さ③（2026-12-09）：病巣の核から広がる光の波（各部位の最後の区域）は、これまで潜行士には何も起きなかった。
+    //   床に立っていると波に当たって、光が 0.8 秒止まる（画面がゆれる）。上へ泳いで床から離れていれば、波は下を通りすぎる（よける遊び）
+    { const rg = stage.scene.userData.ring as { c: THREE.Vector3; r: { value: number }; on: { value: number } } | undefined;
+      ringCool -= dt; stunT -= dt;
+      if (rg && rg.on.value > 0.25 && !finished && started && ringCool <= 0) {
+        const gap = Math.hypot(pos.x - rg.c.x, pos.z - rg.c.z) - rg.r.value, air = pos.y - stage.floorHeight(pos.x, pos.z);
+        if (Math.abs(gap) < 2) { ringCool = 1.5;
+          if (air < 1.2) { stunT = 0.8; shake = Math.max(shake, 1.1); rumble(0.8 * F.rumble, 0.4 * F.rumble, 300); buzz(40); ringHit++; }
+          else { ringDodge++; audio.hit(); if (ringDodge === 1) toast('よけた！ 波は床の上を走ります'); } } } }
     let firing = false;
-    if (input.fire && !finished) {
+    if (input.fire && !finished && stunT <= 0) {
       camera.getWorldDirection(dir); let found = false;
       for (let s = 2; s < tuning.beam.range + tuning.camera.distance; s += 0.4) { hit.copy(camera.position).addScaledVector(dir, s); if (hit.y <= stage.floorHeight(hit.x, hit.z)) { found = true; break; } }
       if (!found) { hit.set(pos.x + fx * 9, 0, pos.z + fz * 9); hit.y = stage.floorHeight(hit.x, hit.z); }
@@ -823,6 +832,7 @@ async function main() {
   let recT0 = 0, recFire = 0, recSick = 0;
   let stillT = 0, hudQuiet = false; let goalKey = '';
   const weakKey = weak.mode === 'move' ? 'ir.weak' : `ir.weak.${weak.mode}`; let weakTold = store.get(weakKey) === '1';   // 弱いところの知らせは、初めての1回だけ
+  let ringCool = 0, stunT = 0, ringHit = 0, ringDodge = 0, ringTold = store.get('ir.ring') === '1';   // 光の波（よける遊び）
   function showRecord(): void {
     const sec = Math.max(1, Math.round(t - recT0)), parMin = Math.ceil((60 + 50 * stage.plugs.length) / 60), prec = recFire > 0.5 ? Math.round((recSick / recFire) * 100) : 100;
     const stars = 1 + (sec <= parMin * 60 ? 1 : 0) + (prec >= 70 ? 1 : 0);
@@ -986,7 +996,9 @@ async function main() {
   const healAt = (i: number) => { const pl = stage.plugs[i]; if (pl) healfx.play(new THREE.Vector3(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z), pl.p.z), true); };
   stage.setOnPlug((i, kind) => {
     if (kind === 'hit') { if (!plugHelp) { plugHelp = true; say(M.plugHit, 8, true, 'worry'); } return; }
-    if (kind === 'pulse') { shake = Math.max(shake, 0.7); rumble(0.6 * F.rumble, 0.3 * F.rumble, 260); audio.hit(); return; }
+    if (kind === 'pulse') { shake = Math.max(shake, 0.7); rumble(0.6 * F.rumble, 0.3 * F.rumble, 260); audio.hit();
+      if (!ringTold && started) { ringTold = true; store.set('ir.ring', '1'); toast(input.kind === 'pad' ? '光の波が来ます。A ボタンで上へ泳ぐと、よけられます' : input.kind === 'touch' ? '光の波が来ます。「上へ」で泳ぐと、よけられます' : '光の波が来ます。スペースで上へ泳ぐと、よけられます'); }
+      return; }
     const left = stage.plugs.filter((p) => !p.cleared).length;
     hitStop = 0.16; shake = 1; glow = 1.2; rumble(0.9 * F.rumble, 0.9 * F.rumble, 320); buzz(60); audio.resolve(); purify.burst(); healAt(i);
     say(M.plugCleared(left), 7, true, 'joy'); resident(i, stage.plugs.length - left - 1); diver.wave();
@@ -994,7 +1006,7 @@ async function main() {
   // 読み上げの台本（AI の声を前もって録る道具が使う）
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }
   if (Q.has('tune')) tunePanel(tuning as unknown as Record<string, unknown>);
-  W.__residentAsk = residentAsk; W.__renderer = renderer; W.__weak = weak; W.__healfx = healfx; W.__resident = resident; W.__parade = parade; W.__camera = camera; W.__sizeInfo = sizeInfo; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
+  W.__residentAsk = residentAsk; W.__ring = () => ({ hit: ringHit, dodge: ringDodge, stun: stunT }); W.__renderer = renderer; W.__weak = weak; W.__healfx = healfx; W.__resident = resident; W.__parade = parade; W.__camera = camera; W.__sizeInfo = sizeInfo; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number) => { for (let i = 0; i < n; i++) step(1 / 30); };
   // WebGPU で不具合が出て WebGL 2 に切り替えたときは、一度だけ知らせる（設定の「描画方式」で戻せる）
   try { if (sessionStorage.getItem('ir.fellback') === '1' && !sessionStorage.getItem('ir.fellbackShown')) { sessionStorage.setItem('ir.fellbackShown', '1'); setTimeout(() => toast('表示の不具合を避けるため、描画方式を WebGL 2 に切り替えました（設定で戻せます）'), 1500); } } catch { /* 保存領域が使えない */ }
   // WebGPU の見張り：WebGPU 関係のエラー（Instance dropped など）が続く、または画面が真っ黒のままでエラーも出ている → 確かめ済みの WebGL 2 に切り替えて読み込み直す（1回だけ）

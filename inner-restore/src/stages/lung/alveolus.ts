@@ -55,6 +55,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'B' 
   const waveR = uniform(0), waveOn = uniform(0), bootR = uniform(-1);
   const dC = length(positionWorld.xz.sub(vec2(core.x, core.z)));
   const waveRing = exp(dC.sub(waveR).div(3).pow(2).negate()).mul(waveOn);
+  scene.userData.ring = { c: core, r: waveR, on: waveOn };   // 手ごたえ③：光の波の位置を画面側へ渡す（床に立っていると当たる・泳ぐとよけられる）
   const bootRing = exp(dC.sub(bootR).div(6).pow(2).negate()).mul(smoothstep(-1, 0, bootR));
   const fres = pow(float(1).sub(saturate(dot(normalView, positionViewDirection).abs())), float(2.5));
   // ---- 壁：薄い膜の下に毛細血管の網。中を赤血球が流れる（赤い光の筋）。病：灰色に厚く、粒子の影。健康：薄く澄んで、血の赤が透ける ----
