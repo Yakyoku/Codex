@@ -199,7 +199,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const front = alongZ ? bb.min.z : bb.min.x; if (alongZ) head.z = front + len * 0.075; else head.x = front + len * 0.075;
         // 2026-12-08：白い棒が上に貼りついたように見えると言われたので、体の中に透けて見えるよう、色を体に近づけ、半透明にし、細くする
         // 27回目の採点（3人）：口の管がストローのように頭から突き出て見えると言われた。管を頭の中へ下げ（体長の 3〜12% の所）、うすくして、皮ごしに透けて見えるだけにする
-        const tubeM = physical(0xffe9c4, { roughness: 0.3, emissive: 0x4a3418, transparent: true, opacity: 0.6, depthTest: false });
+        // 40回目の採点（3人）：皮ごしの口の管が「顔を横切る筋」に見え、貯蔵細胞の粒が「できもの」に見えると言われた。どちらもうすくする
+        const tubeM = physical(0xffe9c4, { roughness: 0.3, emissive: 0x4a3418, transparent: true, opacity: 0.22, depthTest: false });
         const tube = new THREE.Mesh(new THREE.CylinderGeometry(len * 0.007, len * 0.009, len * 0.09, 16), tubeM); tube.renderOrder = 6; tube.position.copy(head);
         if (alongZ) tube.rotation.x = Math.PI / 2; else tube.rotation.z = Math.PI / 2; g.add(tube);
         // 25回目の採点：頭に口がなく、いも虫に見えると言われた。オニクマムシの仲間（Macrobiotidae）の口は頭の先のやや腹側に開き、まわりを 10 枚の小さなひだ（口周板）が囲む（Stec et al. 2020）。頭の先に暗い口の穴と、10 枚のひだの輪をつける
@@ -225,7 +226,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 27回目の採点（3人）：貯蔵細胞が皮の外のいぼに見えると言われた。散らばる幅を体の芯の近くにせばめ、色をうすくして、皮ごしに透けて見える粒にする
         // 18回目の採点：背中の粒々が本物にない模様に見えると言われた。貯蔵細胞は体の中に浮かぶものなので、背の皮から離して体の芯の高さに置き、うすくする
         // 33〜35回目の採点（3人）：オレンジの点が皮の上のしみに見えると言われた。本物の貯蔵細胞は、体の中にたくさん浮かぶ小さくうすい黄白色の粒。粒を小さく（約 6 割）、数を 30 から 70 に増やし、色をうすくする
-        const cellM = new THREE.MeshBasicMaterial({ color: 0xf6e0b4, transparent: true, opacity: 0.38, depthTest: false, depthWrite: false }), rc = makeRngZ(41), bc = bb.getCenter(new THREE.Vector3());
+        const cellM = new THREE.MeshBasicMaterial({ color: 0xf6e0b4, transparent: true, opacity: 0.22, depthTest: false, depthWrite: false }), rc = makeRngZ(41), bc = bb.getCenter(new THREE.Vector3());
         // 体の皮の頂点のうち、粒にいちばん近い点の外向きの面と比べ、皮の内側で、皮から粒の大きさ以上離れている所だけに置く（光線の交わりで調べる方法は、皮が閉じていない所で失敗した）
         const bpa = bod.geometry.attributes.position as THREE.BufferAttribute, bna = bod.geometry.attributes.normal as THREE.BufferAttribute, nm = new THREE.Matrix3().getNormalMatrix(bod.matrixWorld), VP: THREE.Vector3[] = [], VN: THREE.Vector3[] = [];
         for (let i = 0; i < bpa.count; i += 2) { VP.push(new THREE.Vector3().fromBufferAttribute(bpa, i).applyMatrix4(bod.matrixWorld)); VN.push(new THREE.Vector3().fromBufferAttribute(bna, i).applyMatrix3(nm).normalize()); }
@@ -547,7 +548,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           const off = offAt(k), tan = offAt(k + 0.5).sub(offAt(k - 0.5)).normalize(); s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan); s.scale.set(1, 1.25, 1);
           s.position.copy(top).add(off); g.add(s); } }
       // 24回目の採点：立ち上がる気中菌糸が少なく、うしろに固まると言われた。本物のコロニーは、胞子をつける前の白い気中菌糸が一面に毛羽立つ。胞子の鎖にならない枝先からも、短い白い気中菌糸をゆるく立ち上げる
-      else if (depth >= 1 && r2() < 0.25) { const ph = r2() * 6.28, h = 0.3 + r2() * 0.45, up: THREE.Vector3[] = [p.clone()];
+      // 40回目の採点（3人）：短い白い気中菌糸が「宙に浮いた糸の切れはし」に見えると言われたので、立てない（乱数の並びは変えないよう、引くだけ引く）
+      else if (depth >= 1 && r2() < 0) { const ph = r2() * 6.28, h = 0.3 + r2() * 0.45, up: THREE.Vector3[] = [p.clone()];
         for (let k = 1; k <= 8; k++) { const f = k / 8; up.push(p.clone().add(new THREE.Vector3(Math.sin(f * 2.4 + ph) * 0.07 + dd.x * f * 0.2, f * h, Math.cos(f * 2.4 + ph) * 0.06 + dd.z * f * 0.2))); }
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(up), 16, 0.026, 8), hyA)); const tp = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), hyA); tp.position.copy(up[8]); g.add(tp); }
     };
