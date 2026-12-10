@@ -77,7 +77,7 @@ export class Prologue {
   // 蓮
   ps: PState = 'free'; pt = 0; mind = 1; body = 1; inka = 0; lastAtkEnd = -9; hitDone = false; runPh = 0;
   staffEuler = new THREE.Euler(0, 0, 0); staffQ = new THREE.Quaternion(); protected staffSlide = 0; protected staffTipY: number | null = null; protected staffTap = 0; protected staffDown = false; protected staffPin: THREE.Vector3 | null = null; protected staffRot = new THREE.Quaternion(); protected staffExt = 0;
-  camYaw = 0; camPitch = 0.22; camPos = new THREE.Vector3(); camLook = new THREE.Vector3(); camInit = false; camOff = 0; protected camFromCine = false; protected cineBlend = 0;
+  camYaw = 0; camPitch = 0.22; protected camSlope = 0; camPos = new THREE.Vector3(); camLook = new THREE.Vector3(); camInit = false; camOff = 0; protected camFromCine = false; protected cineBlend = 0;
   cine: { from: THREE.Vector3; to: THREE.Vector3; lf: THREE.Vector3; lt: THREE.Vector3; t: number; dur: number } | null = null;
   time = 0; cycleT = 2.2; beatPhase = 0; cycleN = 0; lastPhase = 0;
   checkpointDone = false; hintT = 0; hint = ''; guardPressT = -9; breathHold = 0; busy = false; photo = false;
@@ -1129,7 +1129,11 @@ export class Prologue {
         if (Math.abs(d) < 2.3) this.camYaw += d * (1 - Math.exp(-dt * 0.3 * Math.min(1, spd / 3) * Math.min(1, (this.lookIdle - 1.2) / 1.5)));
       }
     }
-    const cp = Math.cos(this.camPitch), sp = Math.sin(this.camPitch);
+    // 坂・石段では、カメラの上下の向きを地面の傾きに少し合わせる：上りは低く構えて上の段を見上げ、下りは高く上がって足もとの段を見下ろす
+    { const fx = -Math.sin(this.camYaw), fz = -Math.cos(this.camYaw), gr = this.mode === 'trial' || this.photo ? 0 : (groundY(mk.pos.x + fx * 1.6, mk.pos.z + fz * 1.6) - groundY(mk.pos.x - fx * 1.6, mk.pos.z - fz * 1.6)) / 3.2;
+      this.camSlope += (Math.max(-0.6, Math.min(0.6, gr)) - this.camSlope) * (1 - Math.exp(-dt * 1.5)); _v.y += this.camSlope * 1.2; }
+    const pitchEff = Math.min(1.1, Math.max(-0.25, this.camPitch - this.camSlope * 0.45));
+    const cp = Math.cos(pitchEff), sp = Math.sin(pitchEff);
     _v2.set(mk.pos.x + Math.sin(this.camYaw) * cp * dist, mk.pos.y + 1.5 + sp * dist + (this.mode === 'trial' ? 0.6 : 0), mk.pos.z + Math.cos(this.camYaw) * cp * dist);
     _v2.y = Math.max(_v2.y, groundY(_v2.x, _v2.z) + 0.5);
     // 柱や壁がカメラと蓮のあいだに入ったら、その手前までカメラを寄せる（画面が隠れないように）
