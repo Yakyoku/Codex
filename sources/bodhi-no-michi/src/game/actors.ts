@@ -321,6 +321,8 @@ export const SENJU_STAND = (s: number): Pose => ({ spine: [Math.sin(s * 0.8) * 0
   head: [0.08 + Math.sin(s * 0.4) * 0.012, 0, 0], foreL: [Math.sin(s * 0.8 + 0.6) * 0.03, 0, 0], foreR: [Math.sin(s * 0.8 + 0.6) * 0.03, 0, 0] });
 
 // ───────── 第5章：文殊・普賢 ─────────
+/** 母音ごとの口の横の広がり（字幕の台本の開きの値から引く）：い・えは横へ広げ、う・おはすぼめる */
+const MOUTH_W: Record<number, number> = { 1: 0.1, 0.8: -0.35, 0.6: 0.35, 0.35: -0.5, 0.3: 0.6 };
 export type BodhiKind = 'monju' | 'fugen' | 'miroku' | 'amida' | 'dainichi';
 export const BODHI_SCALE = 1.95; // 2m の造形 × 1.95 ＝ 像高 約3.9m
 /** 文殊：右手に智慧の剣、左手に経巻。普賢：左手に蓮華（茎の長い一輪） */
@@ -378,7 +380,7 @@ function bodhiFace(h: Humanoid, kind: BodhiKind, bodyMat?: THREE.ShaderMaterial)
   if (bodyMat) { (bodyMat.uniforms.uFaceEye.value as THREE.Vector4).set(0.04, 1.85 + 0.023, 0.158 + 0.006 - 0.02, 0.02); (bodyMat.uniforms.uFaceBrow.value as THREE.Vector4).set(0, 9, 0, 0.01); }
   const name = BODHI_NAME[kind];
   let LIP_Y = 1.797;
-  let blinkIn = 1.5 + Math.random() * 3, blinkT = -1, talkT = 0, mouth = 0, smile = 0, stern = 0;
+  let blinkIn = 1.5 + Math.random() * 3, blinkT = -1, talkT = 0, mouth = 0, mouthW = 0, smile = 0, stern = 0;
   h.face = (dt: number): void => {
     if (dt > 0.5) return;
     // まばたき：2〜6 秒ごと、0.16 秒で閉じて開く（ときどき二度続ける）
@@ -393,14 +395,15 @@ function bodhiFace(h: Humanoid, kind: BodhiKind, bodyMat?: THREE.ShaderMaterial)
     const talking = document.body.dataset.speaker === name;
     talkT += dt;
     // 字幕の台本があれば、一音ずつ母音の開きに合わせる（音の変わり目で一度すぼめる）。台本を言い終えたら閉じる
-    let want = 0;
+    let want = 0, wantW = 0;
     const sp = (window as unknown as { __speech?: { t0: number; seq: [number, number][] } }).__speech;
     if (talking && sp) {
       let t = (performance.now() - sp.t0) / 1000;
-      for (const [v, d] of sp.seq) { if (t < d) { want = v * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, t / d))); break; } t -= d; }
+      for (const [v, d] of sp.seq) { if (t < d) { want = v * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, t / d))); wantW = MOUTH_W[v] ?? 0; break; } t -= d; }
     } else if (talking) want = Math.max(0, Math.sin(talkT * 13) * 0.6 + Math.sin(talkT * 7.3) * 0.4);
     mouth += (want - mouth) * (1 - Math.exp(-dt * 22));
-    mouthIn.scale.y = 0.01 + mouth; lip.position.y = LIP_Y - mouth * 0.005;
+    mouthW += (wantW - mouthW) * (1 - Math.exp(-dt * 18));
+    mouthIn.scale.set(1 + mouthW * 0.6, 0.01 + mouth, 1); lip.position.y = LIP_Y - mouth * 0.005;
     // 表情：ほほえみ（眉が上がり唇の弧が広がる）／厳しい（眉が寄って下がる）
     smile += ((h.mood === 'smile' ? 1 : 0) - smile) * (1 - Math.exp(-dt * 4));
     stern += ((h.mood === 'stern' ? 1 : 0) - stern) * (1 - Math.exp(-dt * 6));
@@ -409,8 +412,8 @@ function bodhiFace(h: Humanoid, kind: BodhiKind, bodyMat?: THREE.ShaderMaterial)
       b.position.set(sx * (0.042 - stern * 0.008), 1.863 + smile * 0.006 - stern * 0.006, 0.163);
       b.rotation.z = sx * (smile * 0.06 - stern * 0.45);
     }
-    lip.scale.set(1 + smile * 0.5 - stern * 0.25, 1 + smile * 0.9 - stern * 0.5, 1);
-    h.faceState = { close, mouth, smile, stern };
+    lip.scale.set((1 + smile * 0.5 - stern * 0.25) * (1 + mouthW * 0.4), (1 + smile * 0.9 - stern * 0.5) * (1 - Math.max(0, mouthW) * 0.3), 1);
+    h.faceState = { close, mouth, smile, stern, width: mouthW };
   };
   // 目・眉・白毫は造形の目の高さへ、唇は造形の口へ合わせる（顔に寄って撮った写真で合わせた）
   const off = (globalThis as { __faceOff?: number[] }).__faceOff ?? [0.023, 0.006, -0.005];

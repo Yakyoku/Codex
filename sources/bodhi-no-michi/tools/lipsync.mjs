@@ -31,9 +31,9 @@ const res = await page.evaluate(async () => {
   let fake = performance.now(); const real = performance.now.bind(performance); performance.now = () => fake;
   g.ui.subtitle(text, name, 99999);
   const sp = window.__speech, rows = [];
-  for (let i = 0; i < 300; i++) { fake += 1000 / 60; h.face(1 / 60); rows.push(+h.faceState.mouth.toFixed(3)); }
+  for (let i = 0; i < 300; i++) { fake += 1000 / 60; h.face(1 / 60); rows.push(+h.faceState.mouth.toFixed(3)); (window.__w ??= []).push(+(h.faceState.width ?? 0).toFixed(3)); }
   performance.now = real;
-  return { name, seq: sp?.seq, rows };
+  return { name, seq: sp?.seq, rows, wrows: window.__w };
 });
 writeFileSync('.shots/lipsync.json', JSON.stringify(res));
 const S = res.seq || []; let t = 0; const want = [];
@@ -41,6 +41,18 @@ for (let i = 0; i < 300; i++) { const tt = (i + 1) / 60; let acc = 0, v = 0; for
 const n = res.rows.length, mx = res.rows.reduce((a, b) => a + b) / n, my = want.reduce((a, b) => a + b) / n;
 let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < n; i++) { sxy += (res.rows[i] - mx) * (want[i] - my); sxx += (res.rows[i] - mx) ** 2; syy += (want[i] - my) ** 2; }
 const total = S.reduce((a, [, d]) => a + d, 0);
+const MW = { 1: 0.1, 0.8: -0.35, 0.6: 0.35, 0.35: -0.5, 0.3: 0.6 }, wantW = want.map(v => MW[v] ?? 0), W = res.wrows, cor = (A, B) => { const ma = A.reduce((a, b) => a + b) / A.length, mb = B.reduce((a, b) => a + b) / B.length; let x = 0, y = 0, z = 0; A.forEach((a, i) => { x += (a - ma) * (B[i] - mb); y += (a - ma) ** 2; z += (B[i] - mb) ** 2; }); return +(x / Math.sqrt(y * z || 1)).toFixed(2); };
+console.log(JSON.stringify({ widthCorr: cor(W, wantW), widthMin: Math.min(...W), widthMax: Math.max(...W) }));
 console.log(JSON.stringify({ name: res.name, syllables: S.length, speechSec: +total.toFixed(2), corr: +(sxy / Math.sqrt(sxx * syy)).toFixed(2), afterEndMax: Math.max(...res.rows.slice(Math.ceil(total * 60) + 12)) }));
+if (process.env.SHOT) {   // SHOT=1：「い」「あ」「う」を言っている口を正面から撮る → .shots/mouth_<母音>.png
+  await page.setViewportSize({ width: 220, height: 220 }); await page.addStyleTag({ content: 'body > *:not(canvas) { display: none !important; }' });
+  for (const [k, txt] of [['i', 'いいいいいいいいいいいいいいいい'], ['a', 'ああああああああああああああああ'], ['u', 'うううううううううううううううう']]) {
+    await page.evaluate(txt => { const g = window.__game.game, d = g.nio.find(d => d.h.face), h = d.h, cam = g.stage.camera; g.updateCamera = () => {};
+      const head = h.rig.b('head').getWorldPosition(new cam.position.constructor()), fw = new cam.position.constructor(Math.sin(h.yaw), 0, Math.cos(h.yaw)), s = h.scale;
+      head.y -= 0.03 * s; cam.position.copy(head).addScaledVector(fw, 0.42 * s); cam.lookAt(head); cam.fov = 30; cam.updateProjectionMatrix();
+      g.ui.subtitle(txt, h.kind === 'monju' ? '文殊菩薩' : '普賢菩薩', 99999); }, txt);
+    await page.waitForTimeout(700); writeFileSync(`.shots/mouth_${k}.png`, await page.screenshot());
+  }
+}
 if (errs.length) console.log('ERR', errs);
 await browser.close();
