@@ -61,7 +61,7 @@ export function paintedFace(h: Humanoid, mat: THREE.ShaderMaterial, eye: [number
     shut += ((h.eyesShut ? 1 : 0) - shut) * (1 - Math.exp(-dt * 3));
     smile += ((h.mood === 'smile' ? 1 : 0) - smile) * (1 - Math.exp(-dt * 4));
     stern += ((h.mood === 'stern' ? 1 : 0) - stern) * (1 - Math.exp(-dt * 8));
-    F.set(Math.max(close, shut, smile * 0.4, stern * 0.35), (smile * 0.005 - stern * 0.004) * amp, stern * 0.008 * amp, 0);   // amp は顔の大きさ（眉の動く量）   // ほほえむと目が細くなる
+    F.set(Math.max(close, shut, smile * 0.4, stern * 0.35), (smile * 0.005 - stern * 0.004) * amp, stern * 0.008 * amp, smile - stern * 0.9);   // w：口角（ほほえみで上げ、厳しいと下げる）   // amp は顔の大きさ（眉の動く量）   // ほほえむと目が細くなる
     talkT += dt; const [mo, mw] = speakMouth(name, talkT);
     mouth += (mo - mouth) * (1 - Math.exp(-dt * 22)); mouthW += (mw - mouthW) * (1 - Math.exp(-dt * 18));
     M.set(mY, mZ, mW * (1 + mouthW * 0.35), mouth);

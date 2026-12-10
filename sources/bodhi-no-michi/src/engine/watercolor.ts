@@ -131,6 +131,13 @@ void main(){
   }
   // 話す口（顔を描いた造形）：口の位置に、開きに応じた暗い楕円（口の中）を描き、下唇から顎を少し下げる。uFaceMouth = (高さ, 前後, 半幅, 開き)
   vMouth = 0.0;
+  if (uFaceMouth.z > 0.0 && abs(uFace.w) > 0.001) {
+    // 口角：uFace.w がプラスなら上げ（ほほえみ）、マイナスなら下げる（への字）。描かれた唇の線ごと曲げる
+    vec3 dc = position - vec3(0.0, uFaceMouth.x, uFaceMouth.y);
+    float hw0 = uFaceMouth.z, cx = abs(dc.x) / hw0;
+    float cw = (1.0 - smoothstep(1.1, 2.0, cx)) * (1.0 - smoothstep(0.35, 1.1, abs(dc.y) / hw0)) * step(-0.012, dc.z);
+    transformed.y += uFace.w * hw0 * 0.32 * min(cx * cx, 1.3) * cw;
+  }
   if (uFaceMouth.w > 0.001) {
     vec3 dm = position - vec3(0.0, uFaceMouth.x, uFaceMouth.y);
     float hw = uFaceMouth.z, front = step(-0.012, dm.z);
