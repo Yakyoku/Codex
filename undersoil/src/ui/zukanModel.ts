@@ -592,12 +592,13 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       // 64回目の採点（3人）：細胞を寄せたら、べん毛がとなりの細胞まで届き、細胞どうしを針金でつないだ「鎖」に見えると言われた。細胞の間を少し広げ、べん毛を短くして（体の 0.38〜0.58 倍）、となりに届かないようにする
       // 71回目の採点（3人）：べん毛が巻きのまん中（すき間）から出て、細胞をつらぬく針金に見えると言われた。べん毛の根元を、同じ高さで管の外側にいちばん張り出した頂点に置き、細胞の表面から生えるようにする（3 人の前後比較で 3 対 0 で採用）
       // 73回目の採点（3人）：べん毛が細胞のまん中から出て散らかって見えると言われた。本属のべん毛は体のまわりから出る（Bergey's Manual：peritrichous）ので、その範囲で、根元を両端寄り（長さの 30〜43% の位置）に寄せ、巻きの形をすっきり見せる（3 人の前後比較で 3 対 0 で採用）
+      // 85・86回目の採点（5人）：長い 1 本のべん毛が『しっぽ・むち』に見え、巻きより目立つと言われた（資料：べん毛は数本か、ない株もある）。べん毛を体の 0.24〜0.36 倍に短くし、1 細胞に 2 本までにする（乱数の並びを変えないよう、3 本目からは作るが置かない）
       const nf = 1 + Math.floor(rz() * 4);
-      for (let f = 0; f < nf; f++) { const tv = rz() * 2 - 1, tz = Math.sign(tv) * len * (0.3 + 0.13 * Math.abs(tv)), cp = c.geometry.attributes.position as THREE.BufferAttribute; rz(); let bi = 0, bs = -1; for (let i = 0; i < cp.count; i++) { const z = cp.getZ(i); if (Math.abs(z - tz) > 0.02) continue; const r2 = cp.getX(i) ** 2 + cp.getY(i) ** 2; if (r2 > bs) { bs = r2; bi = i; } } const o = new THREE.Vector3(cp.getX(bi), cp.getY(bi), cp.getZ(bi)), a0 = Math.atan2(o.y, o.x), d = new THREE.Vector3(Math.cos(a0) * 0.9, Math.sin(a0) * 0.9, Math.sign(tz) * 0.25).normalize(), fl = len * (0.38 + rz() * 0.2), fp: THREE.Vector3[] = [];
+      for (let f = 0; f < nf; f++) { const tv = rz() * 2 - 1, tz = Math.sign(tv) * len * (0.3 + 0.13 * Math.abs(tv)), cp = c.geometry.attributes.position as THREE.BufferAttribute; rz(); let bi = 0, bs = -1; for (let i = 0; i < cp.count; i++) { const z = cp.getZ(i); if (Math.abs(z - tz) > 0.02) continue; const r2 = cp.getX(i) ** 2 + cp.getY(i) ** 2; if (r2 > bs) { bs = r2; bi = i; } } const o = new THREE.Vector3(cp.getX(bi), cp.getY(bi), cp.getZ(bi)), a0 = Math.atan2(o.y, o.x), d = new THREE.Vector3(Math.cos(a0) * 0.9, Math.sin(a0) * 0.9, Math.sign(tz) * 0.25).normalize(), fl = len * (0.24 + rz() * 0.12), fp: THREE.Vector3[] = [];
         const s1 = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 0, 1)).normalize(), s2 = new THREE.Vector3().crossVectors(d, s1);
         // 59回目の採点（3人）：細かいらせんに巻いたべん毛が「二重にねじれた糸（DNA）」に見えると言われた。べん毛は 1 本の細い糸で、泳ぐときはゆるい波を描く。巻きの回数を約 3 分の 1 にして、ゆるい波の 1 本の糸にする
         for (let i = 0; i <= 40; i++) { const u = i / 40, am = 0.05 * Math.min(1, u * 3); fp.push(o.clone().addScaledVector(d, u * fl).addScaledVector(s1, Math.sin(u * fl * 9 + a0) * am).addScaledVector(s2, Math.cos(u * fl * 9 + a0) * am * 0.3)); }
-        c.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fp), 80, 0.008, 6), fM)); } }
+        if (f < 2) c.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fp), 80, 0.008, 6), fM)); } }
     // 77回目の採点（3人）：3 つの細胞が、空いた画面に小さくばらばらに浮かぶと言われた。細胞どうしを少し寄せ（べん毛はとなりに届かない間隔）、カードの中で大きく見せる（3 人の前後比較で 3 対 0 で採用）
     g.userData.zoom = 1.2;
   } else if (id === 'streptomyces') {
