@@ -7,6 +7,7 @@ import { tsl, type N } from '../../core/tsl';
 import { loadGLB, makeEnvironment } from '../../core/assets';
 import { HealthField } from '../../core/health';
 import type { ZoneStage, ZoneMeta, Plug } from '../zone';
+import { popGone } from '../zone';
 import { keyLightDirView } from '../../materials/cell';
 import { ciliaField, epithelium, mucusLayer, PCL, GEL } from './common';
 import tuning from '../../data/tuning.json';
@@ -167,7 +168,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
     update(dt, t, camera) {
       u.time.value = t; u.heartPhase.value += dt * 1.2;
       health.spread(dt, hc.regrow); health.clampFn(capAround);
-      for (const pl of plugs) { pl.shake = Math.max(0, pl.shake - dt * 3); if (pl.cleared) pl.gone = Math.min(1, pl.gone + dt * 0.6); }
+      for (const pl of plugs) { pl.shake = Math.max(0, pl.shake - dt * 3); if (pl.cleared) popGone(pl, dt * 0.6); }
       const prog = progress(); flowS = prog;
       // 粘液の流れの速さ：実物 約 100µm/秒（6mm/分）を ×20 ゆっくり見て 約 5µm/秒。波がそろうほど速い
       speed = 5 * prog; flowX.value += speed * dt;

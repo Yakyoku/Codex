@@ -11,6 +11,7 @@ import { makeDots } from '../../core/points';
 import { loadGLB, makeEnvironment } from '../../core/assets';
 import { HealthField } from '../../core/health';
 import type { ZoneStage, ZoneMeta, Plug } from '../zone';
+import { popGone } from '../zone';
 import { keyLightDirView } from '../../materials/cell';
 import tuning from '../../data/tuning.json';
 
@@ -178,7 +179,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'B' 
       u.time.value = t; u.heartPhase.value += dt * 1.2;
       const b = breath(t); breathU.value = b;
       health.spread(dt, hc.regrow); health.clampFn(capAround);
-      for (const pl of plugs) { pl.shake = Math.max(0, pl.shake - dt * 3); if (pl.cleared) pl.gone = Math.min(1, pl.gone + dt * 0.5); }
+      for (const pl of plugs) { pl.shake = Math.max(0, pl.shake - dt * 3); if (pl.cleared) popGone(pl, dt * 0.5); }
       if (fight && plugsLeft()) {
         // 対決：息を吸うたびに（呼吸1回ごとに）、炎症の波が広がる
         waveT -= dt; if (waveT <= 0) { waveT = BREATH; waveR.value = 0; waveOn.value = 1; onPlug(-1, 'pulse'); }

@@ -9,6 +9,7 @@ import { tsl, type N } from '../../core/tsl';
 import { loadGLB, makeEnvironment } from '../../core/assets';
 import { HealthField } from '../../core/health';
 import type { ZoneStage, ZoneMeta, Plug } from '../zone';
+import { popGone } from '../zone';
 import { keyLightDirView } from '../../materials/cell';
 import tuning from '../../data/tuning.json';
 
@@ -162,7 +163,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
       u.time.value = t; u.heartPhase.value = (t / BEAT_T) * Math.PI * 2;
       health.spread(dt, hc.regrow); health.clampFn(capAround);
       let changed = false;
-      for (const pl of plugs) { pl.shake = Math.max(0, pl.shake - dt * 3); if (pl.cleared && pl.gone < 1) { pl.gone = Math.min(1, pl.gone + dt * 0.5); changed = true; } }
+      for (const pl of plugs) { pl.shake = Math.max(0, pl.shake - dt * 3); if (pl.cleared && pl.gone < 1) { popGone(pl, dt * 0.5); changed = true; } }
       if (changed) reshape();
       if (fight && plugsLeft()) {
         if (beatP(t) < beatP(t - dt)) { waveR.value = 0; waveOn.value = 1; onPlug(-1, 'pulse'); }   // 心臓が打つたびに

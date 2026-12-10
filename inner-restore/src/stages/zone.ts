@@ -22,6 +22,15 @@ export interface ZoneMeta {
   scaleNote?: string;                          // 左上の大きさの目安（例：潜行士の身長 2µm ／ 赤血球の直径 7.8µm）                  // 患者の変化の見せ方（目＝視界、鼻＝におい）
 }
 export interface Plug { p: THREE.Vector3; hp: number; cleared: boolean }
+/**
+ * 治った閉塞点の消え方（動き㉕ 2026-12-10）：gone（0→1）を、はじけるように進める。最初の 12% の時間で 15% ふくらみ（gone が負）、
+ * そこから一気に縮んで（3乗のゆるみ：残りの時間の 3 割で 7 割ほど消える）、最後はゆっくり消える。前はまっすぐ縮んでいた。
+ * inc は前の「gone に足していた量」（dt × 区域ごとの速さ）。gone を直接使う見た目は、そのまま全区域ではじける
+ */
+const goneT = new WeakMap<object, number>();
+export const POP_SWELL = 0.15, POP_T = 0.12;
+export function popCurve(u: number) { return u < POP_T ? -POP_SWELL * Math.sin(Math.PI * u / POP_T) : 1 - Math.pow(1 - (u - POP_T) / (1 - POP_T), 3); }
+export function popGone(pl: { gone: number }, inc: number) { const u = Math.min(1, (goneT.get(pl) ?? 0) + inc); goneT.set(pl, u); pl.gone = popCurve(u); }
 export interface ZoneStage {
   meta: ZoneMeta;
   scene: THREE.Scene; health: HealthField; size: [number, number];

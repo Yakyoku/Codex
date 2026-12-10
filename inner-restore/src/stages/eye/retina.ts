@@ -6,6 +6,7 @@ import { makeDots } from '../../core/points';
 import { loadGLB, makeEnvironment } from '../../core/assets';
 import { HealthField, flowFactor } from '../../core/health';
 import type { ZoneStage, ZoneMeta } from '../zone';
+import { popGone } from '../zone';
 import { makeCellMaterial, keyLightDirView } from '../../materials/cell';
 import type { Tier } from '../../core/device';
 import tuning from '../../data/tuning.json';
@@ -258,7 +259,7 @@ export async function buildRetina(renderer: THREE.WebGPURenderer, tier: Tier, op
   const sc2 = new THREE.Vector3(), mtmp = new THREE.Matrix4();
   function updatePlugs(dt: number, t: number) {
     for (const pl of plugs) {
-      if (pl.cleared) pl.gone = Math.min(1, pl.gone + dt * 0.8);
+      if (pl.cleared) popGone(pl, dt * 0.8);
       pl.shake = Math.max(0, pl.shake - dt * 3);
       for (let i = 0; i < PER; i++) {
         mtmp.copy(pl.base[i]); mtmp.decompose(tmpP, q, sc2);

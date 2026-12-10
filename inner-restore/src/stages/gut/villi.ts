@@ -11,6 +11,7 @@ import { tsl, type N } from '../../core/tsl';
 import { loadGLB, makeEnvironment } from '../../core/assets';
 import { HealthField } from '../../core/health';
 import type { ZoneStage, ZoneMeta, Plug } from '../zone';
+import { popGone } from '../zone';
 import { keyLightDirView } from '../../materials/cell';
 import tuning from '../../data/tuning.json';
 
@@ -183,7 +184,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
       health.spread(dt, hc.regrow); health.clampFn(capAround);
       // 勢力のせめぎあい：群れが残っている間、治っていない所は少しずつ押し返される
       creep += dt; if (creep > 0.5 && plugsLeft()) { creep = 0; for (let j = 0; j < health.h; j++) for (let i = 0; i < health.w; i++) { const k = j * health.w + i; if (health.data[k] < 0.5) health.data[k] = Math.max(0.12, health.data[k] - 0.004 * plugsLeft()); } health.version++; }
-      for (const pl of plugs) { pl.shake = Math.max(0, pl.shake - dt * 3); if (pl.cleared) pl.gone = Math.min(1, pl.gone + dt * 0.5); }
+      for (const pl of plugs) { pl.shake = Math.max(0, pl.shake - dt * 3); if (pl.cleared) popGone(pl, dt * 0.5); }
       if (fight && plugsLeft()) {
         waveT -= dt; if (waveT <= 0) { waveT = WAVE_T; waveR.value = 0; waveOn.value = 1; onPlug(-1, 'pulse'); }
         if (waveOn.value > 0) { waveR.value += dt * 12; waveOn.value = Math.max(0, 1 - waveR.value / 36); const Rr = waveR.value, amt = dt * 0.5 * plugsLeft() / 3;

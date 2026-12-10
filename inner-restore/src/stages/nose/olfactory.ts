@@ -8,6 +8,7 @@ import { makeDots, dotR } from '../../core/points';
 import { loadGLB, makeEnvironment } from '../../core/assets';
 import { HealthField } from '../../core/health';
 import type { ZoneStage, ZoneMeta, Plug } from '../zone';
+import { popGone } from '../zone';
 import { keyLightDirView } from '../../materials/cell';
 import { epithelium, mucusLayer, PCL, GEL } from './common';
 import tuning from '../../data/tuning.json';
@@ -122,7 +123,7 @@ export async function buildOlfactory(renderer: THREE.WebGPURenderer, tier: strin
     update(dt, t, camera) {
       u.time.value = t; u.heartPhase.value += dt * 1.2;
       health.spread(dt, hc.regrow); health.clampFn(capAround);
-      for (const pl of plugs) { pl.shake = Math.max(0, pl.shake - dt * 3); if (pl.cleared) pl.gone = Math.min(1, pl.gone + dt * 0.6); }
+      for (const pl of plugs) { pl.shake = Math.max(0, pl.shake - dt * 3); if (pl.cleared) popGone(pl, dt * 0.6); }
       // 対決：残った炎症の中心の数だけ強い波（約 7 秒ごと）
       if (fight && plugsLeft()) {
         waveT -= dt; if (waveT <= 0) { waveT = 7; waveR.value = 0; waveOn.value = 1; onPlug(-1, 'pulse'); }

@@ -8,6 +8,7 @@ import { tsl, type N } from '../../core/tsl';
 import { loadGLB, makeEnvironment } from '../../core/assets';
 import { HealthField } from '../../core/health';
 import type { ZoneStage, ZoneMeta, Plug } from '../zone';
+import { popGone } from '../zone';
 import { keyLightDirView } from '../../materials/cell';
 import tuning from '../../data/tuning.json';
 
@@ -163,7 +164,7 @@ export async function buildLens(renderer: THREE.WebGPURenderer, tier: string): P
     update(dt, t, camera) {
       u.time.value = t; u.heartPhase.value += dt * 1.2;
       health.spread(dt, hc.regrow); health.clampFn(capAround);
-      for (const pl of plugs) { pl.shake = Math.max(0, pl.shake - dt * 3); if (pl.cleared) pl.gone = Math.min(1, pl.gone + dt * 0.7); }
+      for (const pl of plugs) { pl.shake = Math.max(0, pl.shake - dt * 3); if (pl.cleared) popGone(pl, dt * 0.7); }
       // 光の届く所：前から、中央の帯の濁りが晴れている所まで
       let rx = -W / 2;
       for (let x = -W / 2; x <= W / 2; x += 3) { let s = 0; for (let z = -12; z <= 12; z += 6) s += health.sample(x, z); if (s / 5 < 0.5 || plugs.some((p) => !p.cleared && Math.abs(p.p.x - x) < 5 && Math.abs(p.p.z) < 14)) break; rx = x; }

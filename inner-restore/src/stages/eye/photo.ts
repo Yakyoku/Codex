@@ -10,6 +10,7 @@ import { tsl, type N } from '../../core/tsl';
 import { loadGLB, makeEnvironment } from '../../core/assets';
 import { HealthField } from '../../core/health';
 import type { ZoneStage, ZoneMeta, Plug } from '../zone';
+import { popGone } from '../zone';
 import { keyLightDirView } from '../../materials/cell';
 import tuning from '../../data/tuning.json';
 
@@ -219,7 +220,7 @@ export async function buildPhoto(renderer: THREE.WebGPURenderer, tier: string): 
     update(dt, t, camera) {
       u.time.value = t; u.heartPhase.value += dt * 1.1;
       health.spread(dt, hc.regrow); health.clampFn(capAround);
-      for (const pl of plugs) { pl.shake = Math.max(0, pl.shake - dt * 3); if (pl.cleared && pl.gone < 1) pl.gone = Math.min(1, pl.gone + dt * 0.6); }
+      for (const pl of plugs) { pl.shake = Math.max(0, pl.shake - dt * 3); if (pl.cleared && pl.gone < 1) popGone(pl, dt * 0.6); }
       // 対決：残ったドルーゼンの数だけ強い、弱らせる波が中心窩から広がる（約 7 秒ごと）
       if (fight && plugsLeft()) {
         waveT -= dt;

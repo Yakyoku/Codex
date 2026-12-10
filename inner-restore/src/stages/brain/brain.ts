@@ -13,6 +13,7 @@ import { tsl, type N } from '../../core/tsl';
 import { loadGLB, makeEnvironment } from '../../core/assets';
 import { HealthField } from '../../core/health';
 import type { ZoneStage, ZoneMeta, Plug } from '../zone';
+import { popGone } from '../zone';
 import { keyLightDirView } from '../../materials/cell';
 import tuning from '../../data/tuning.json';
 
@@ -253,7 +254,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
       u.time.value = t; u.heartPhase.value = (t / (60 / 70)) * Math.PI * 2;
       health.spread(dt, hc.regrow); health.clampFn(capAround);
       let changed = false;
-      for (const pl of plugs) { pl.shake = Math.max(0, pl.shake - dt * 3); if (pl.cleared && pl.gone < 1) { pl.gone = Math.min(1, pl.gone + dt * 0.45); changed = true; } }
+      for (const pl of plugs) { pl.shake = Math.max(0, pl.shake - dt * 3); if (pl.cleared && pl.gone < 1) { popGone(pl, dt * 0.45); changed = true; } }
       if (changed) reshape();
       // 対決（C）：発火の波のたびに、かたまりのまわりから乱れの波が広がる
       const pNow = Math.floor(t / PULSE_T);
