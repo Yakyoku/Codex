@@ -17,6 +17,7 @@ const HOP_OVER = 0.003, RUN_BOB = 0.05, RUN_TWIST = 0.9, RUN_ARM = 0.6;   // 走
 const ACC_LOOK = -0.5;   // 加速の見越し：速さが増えている間は踏み出す先を手前に（置いた足に脚が届かず、かかとが着いた直後に足首が引きずられるのを防ぐ）
 const _fp = new THREE.Vector3();
 const _sw = new THREE.Vector3(), _sw2 = new THREE.Vector3();
+const TURN_HIP = +((globalThis as { __turnHip?: number }).__turnHip ?? 0.5);   // 曲がるとき腰を内へ寄せる量（傾き1ラジアンあたり）
 const TURN_SIGN = +((globalThis as { __turnSign?: number }).__turnSign ?? -1);   // 骨の z 回転の向きと、内側の向きの対応（測って決めた）
 const sm01 = (t: number): number => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 export class Humanoid {
@@ -168,7 +169,7 @@ export class Humanoid {
     // 曲がる速さ×進む速さ（向心の強さ）から、内側への傾きを決める
     if (dt > 0 && dt < 0.5) {
       let dyw = this.yaw - this.leanYaw; dyw = Math.atan2(Math.sin(dyw), Math.cos(dyw)); this.leanYaw = this.yaw;
-      const want = Math.max(-0.35, Math.min(0.35, (dyw / dt) * speed / sc * 0.07));
+      const want = Math.max(-0.45, Math.min(0.45, (dyw / dt) * speed / sc * 0.085));
       this.turnLean += (want - this.turnLean) * (1 - Math.exp(-dt * 8));
     }
     // 段や坂の勾配（進む向きの前後の地面の高さの差）：上りは体を前へ、下りは少し後ろへ傾け、下りでは足もとを見る
@@ -245,7 +246,7 @@ export class Humanoid {
     const hy = this.seat ? this.seat.seatY : rest[1] - drop - this.reach + (this.gaitUp - 0.5) * this.gaitBob * (1 - sm01((speed / sc - 2.8) / 1.2)) + Math.min(0, fy / sc) * 0.5;
     if (!(this.hipBase > -9)) this.hipBase = hips.position.y; this.hipBase += (hy - this.hipBase) * (1 - Math.exp(-dt * 10)); hips.position.y = this.seat ? hy : this.hipBase + this.runBob * RUN_BOB;   // 走りの弾みは、なめらかにした後に足す（なめらかにすると速い上下が消える）
     hips.position.z += (rest[2] + this.hipLean - hips.position.z) * (1 - Math.exp(-dt * 10));
-    hips.position.x = rest[0] + this.fidSide * this.fidW;
+    hips.position.x = rest[0] + this.fidSide * this.fidW - this.turnLean * TURN_SIGN * TURN_HIP;   // 曲がるときは腰も内側へ寄せ、足から頭まで体全体を内へ傾ける
     this.root.updateMatrixWorld(true);
     // 脚のIK（腰かけているときは、与えた向きをそのまま使う）
     if (this.seat) for (const n of ['thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR'] as const) { const e = this.seat.legs[n] ?? [0, 0, 0]; this.rig.bones[n].quaternion.setFromEuler(_e.set(e[0], e[1], e[2], 'XYZ')); }
