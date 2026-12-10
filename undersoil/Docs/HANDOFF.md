@@ -24,6 +24,12 @@
 - 2026-11-28（夜）：**WebGPU のエラー 2 件を見つけて直した（どちらも今日より前からあった）。** (1) 細菌の群れ（swarm.ts）の 1 個ずつの値が別々の 7 本の頂点バッファで、WebGPU の上限 8 本を超え、群れの描画の準備に失敗していた → 1 本の InstancedInterleavedBuffer にまとめた。(2) GTAO（post.ts）に法線を colorToDirection(...) のまま渡していて、高画質の段階で TSL の組み立てエラー（WebGL 2 でも）→ sample() で包んだ。確かめ方：`GPUDevice.prototype.createRenderPipelineAsync` を包んで、頂点バッファが 8 本を超える描画の準備を記録する。なお、この環境の WebGPU（swiftshader）は、数秒で「Device Lost（Instance dropped）」になる。今朝の版でも、互換モードでも同じなので、環境の制限と判断した（実機の診断で確かめる）。
 - 2026-11-28：紹介の読み上げ（やさしい女性の声、声・速さを設定で選べる）と、水の橋の旋律・目覚めの和音を追加（GDD §9）。続けて、提案5つ（橋の音と光、区域ごとの楽器、生き物の音、紹介の問いかけ、土の歌）を追加。次は、週末の実機確認の結果を待って、道のりの長さ（15〜25 分）を調整する。
 
+## 未公開の候補（Netlify 本番は dot が一元公開。このブランチから直接は公開しない）
+
+- 2026-12-10 読み上げの音声化（`src/ui/voice.ts`）：同梱の音声ファイル → voice-buddy の /api/tts → 端末の読み上げ の順に試す。設定の声は marin／shimmer／coral／sage。先読みあり。
+  - 検証：`node scripts/check-voice.mjs` ALL OK、`check-vr-zukan3d`・`check-vr-zoom` エラー0。
+  - 未解決：voice-buddy の /api/tts が 2026-12-10 時点で全件 502（OpenAI 側 403 model_not_found）。直るまでは端末の読み上げで動く。音声ファイル同梱は鍵（VOICE_BUDDY_KEY）が要る（README の手順）。
+
 ## 公開 URL
 - 画面版：https://undersoil-web-20261122.netlify.app/
 - VR 版：https://undersoil-web-20261122.netlify.app/vr/
