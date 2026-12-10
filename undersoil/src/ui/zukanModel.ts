@@ -543,7 +543,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 17回目の採点：溝が深すぎて「ねじ・いも虫」に見え、端のふくらみも大きいと言われた。溝の深さを約 1/3 にして巻きを細かく（12 巻き）し、ばらばらの小じわを重ね、体を少し曲げる。長さの違う 3 つの細胞が寄り集まった姿にする（この菌は小さなかたまりで見つかる）
     // 31・32回目の採点（3人）：細いばね（金属や電話のコード）に見えると言われた。本物は太さ 0.3〜0.8 µm の細胞が、すき間の少ないらせんに巻く。管を約 1.3 倍に太くして、巻きのすき間を詰め、細胞の体に見えるようにする
     // 62回目の採点（3人）：氷のような青白い色で、金属のばねに見え、3 つがばらばらに浮いて見どころがないと言われた。色を、生きた細胞らしいうすい黄みの灰色にし、少し透かす。3 つを寄せて 1 つのかたまりにする
-    const m = physical(0xcdc8b0, { roughness: 0.75, sheen: 0.5, transmission: 0.2, thickness: 0.1, emissive: 0x24221a }), rz = makeRngZ(9), fM = new THREE.MeshStandardMaterial({ color: 0xe2dcc8, roughness: 0.5 });
+    // 76回目の採点（3人）：どの生き物も同じベージュで見分けにくいと言われた。本物のニトロソスピラにめだつ色はないが、カードの色は見分け用なので、うすいさんご色にする（3 人の前後比較で 3 対 0 で採用）
+    const m = physical(0xdcb4a2, { roughness: 0.6, sheen: 0.6, sheenColor: 0xfff0e0, transmission: 0.25, thickness: 0.1, emissive: 0x2c1a14 }), rz = makeRngZ(9), fM = new THREE.MeshStandardMaterial({ color: 0xe2dcc8, roughness: 0.5 });
     // 33回目の採点（3人）：3 つの細胞が同じ型の、規則正しすぎるばねに見えると言われた。生きた細胞らしく、巻きの間隔を細胞ごとに少し変え、1 つの細胞の中でも半径と巻きのリズムをわずかにゆらす
     // 70回目の採点（3人）：69回目のあと前後比較で表面のしわを 2.5 倍に強めたが、3人とも「帯を巻いたリボン・パスタ」と見て点が下がったので、元の弱いしわにもどした
     const cellGeo = (len: number, bend: number, seed: number) => { const pts: THREE.Vector3[] = [];
