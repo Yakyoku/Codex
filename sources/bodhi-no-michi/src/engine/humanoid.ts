@@ -157,6 +157,14 @@ export class Humanoid {
       const want = Math.max(-0.35, Math.min(0.35, (dyw / dt) * speed / sc * 0.07));
       this.turnLean += (want - this.turnLean) * (1 - Math.exp(-dt * 8));
     }
+    // 段や坂の勾配（進む向きの前後の地面の高さの差）：上りは体を前へ、下りは少し後ろへ傾け、下りでは足もとを見る
+    if (dt > 0 && dt < 0.5) {
+      const sp = Math.hypot(this.vel.x, this.vel.z), sc0 = this.scale; let gr = 0;
+      if (sp > 0.3 * sc0) { const ux = this.vel.x / sp, uz = this.vel.z / sp, L = 0.9 * sc0;
+        gr = (this.groundY(this.pos.x + ux * L, this.pos.z + uz * L) - this.groundY(this.pos.x - ux * L, this.pos.z - uz * L)) / (2 * L);
+        gr = Math.max(-0.5, Math.min(0.5, gr)) * Math.min(1, sp / (1.2 * sc0)); }
+      this.slopeLean += (gr - this.slopeLean) * (1 - Math.exp(-dt * 4));
+    }
     // 待つあいだの仕草：ばらついた間隔で、重心を左右の足へ移し、ときどき周りを見る
     if (dt < 0.5) {
       this.fidW += (this.fidget - this.fidW) * (1 - Math.exp(-dt * 2));
@@ -202,7 +210,8 @@ export class Humanoid {
       const fz = (n === 'chest' ? -this.fidSide * this.fidW * 1.6 : n === 'spine' ? this.fidSide * this.fidW * 0.8 : 0) + (n === 'spine' ? 0.6 : n === 'chest' ? 0.4 : 0) * this.turnLean * TURN_SIGN;   // 曲がるときは内側へ体を傾ける   // 重心を移すと、胸は逆へ少し傾いて釣り合う
       const fy2 = this.look ? 0 : (n === 'head' ? 0.65 : n === 'chest' ? 0.25 : 0) * this.glance;
       const gx = n === 'armL' ? GA : n === 'armR' ? GA : 0, gy = n === 'chest' ? GT : n === 'hips' ? -GT * 0.5 : 0, gz = n === 'hips' ? GR : n === 'chest' ? -GR * 0.6 : 0;
-      const tgt = [tx + lookX + gx, (t ? t[1] : 0) + lookYw + fy2 + gy, (t ? t[2] : 0) + fz + gz];
+      const sl = this.slopeLean, slx = n === 'spine' ? (sl > 0 ? 0.75 : 0.45) * sl : n === 'chest' ? (sl > 0 ? 0.45 : 0.25) * sl : n === 'head' ? (sl < 0 ? -1.4 * sl : 0.3 * sl) : 0;   // 上りは前へかがみ、下りは胴を起こして足もとへ目を落とす
+      const tgt = [tx + lookX + gx + slx, (t ? t[1] : 0) + lookYw + fy2 + gy, (t ? t[2] : 0) + fz + gz];
       for (let s2 = 0; s2 < sub; s2++) for (let i = 0; i < 3; i++) {
         const acc = w * w * (tgt[i] - cur[i]) - 2 * zeta * w * vel![i];
         vel![i] += acc * h; cur[i] += vel![i] * h;
@@ -291,7 +300,7 @@ export class Humanoid {
   persona(rate: number, amp: number, fid: number, every: number, wind = 1): this { this.windCurve = wind; this.breathRate = rate * (0.95 + Math.random() * 0.1); this.breathAmp = amp; this.fidAmp = fid; this.fidEvery = every; return this; }
   /** 待つ仕草の強さ（0〜1）。止まって待つ状態のときに 1 を入れる */
   fidget = 0;
-  private turnLean = 0; private leanYaw = 0;
+  private turnLean = 0; private leanYaw = 0; slopeLean = 0;
   private fidW = 0; private fidN = Math.floor(Math.random() * 3); private fidIn = 1 + Math.random() * 3; private fidTo = 0; private fidSide = 0; private glT = 9; private glTo = 0; private glance = 0;
   /** 顔の動き（まばたき・口・表情）。顔を描いた像だけが持つ */
   face?: (dt: number) => void;
