@@ -5,7 +5,7 @@
 //   ・大きさはカードの「実際の大きさ」と同じ値（図鑑の UM）：クマムシ 500、コルポダ 60、枯草菌 3、シュードモナス 2.5、髪の毛の太さ 80
 import * as THREE from 'three/webgpu';
 import { makeModel } from './zukanModel';
-import { introMode, narrate } from './card';
+import { introMode, narrate, stopNarration } from './card';
 import { makeEarthworm, makePillbug } from './bigBugs';
 
 // pred：次の段へ進む前の「予想」（はじめが本当の答え。点はつけず、次の段で答え合わせ）
@@ -69,7 +69,7 @@ export function openZoomTrip(base: string, onOpenChange: (open: boolean) => void
   let from = { w: cw, x: cx, y: cy }, to = { w: STEPS[0].w, x: cx, y: cy }, t0 = performance.now(), dur = 1400;
   let renderer: THREE.WebGPURenderer | null = null;
   const anims: ((t: number) => void)[] = [];
-  const close = () => { alive = false; renderer?.setAnimationLoop(null); renderer?.dispose(); renderer = null; try { window.speechSynthesis?.cancel(); } catch { /* noop */ } dlg.remove(); onOpenChange(false); };
+  const close = () => { alive = false; renderer?.setAnimationLoop(null); renderer?.dispose(); renderer = null; stopNarration(); dlg.remove(); onOpenChange(false); };
   dlg.addEventListener('close', close);
   dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());
 
@@ -141,12 +141,12 @@ export function openZoomTrip(base: string, onOpenChange: (open: boolean) => void
       b.addEventListener('click', () => {
         const ok = o === okText; window.dispatchEvent(new CustomEvent('undersoil:ask', { detail: { ok } }));
         if (!ok) { b.classList.add('no'); b.disabled = true; msg.textContent = 'ちがうみたい。もう一度考えてみよう'; return; }
-        solved.add(step); if (step === STEPS.length - 1) { try { localStorage.setItem('undersoil.zoomCard', '1'); } catch { /* noop */ } } done(); nav(); if (introMode() !== 'off') narrate('そのとおり。' + s.a);
+        solved.add(step); if (step === STEPS.length - 1) { try { localStorage.setItem('undersoil.zoomCard', '1'); } catch { /* noop */ } } done(); nav(); if (introMode() !== 'off') narrate(['そのとおり。', s.a]);
       });
     }
     if (solved.has(step)) done();
     nav();
-    if (introMode() !== 'off') narrate(`${s.title}。${s.text}${solved.has(step) ? '' : s.q}`);
+    if (introMode() !== 'off') narrate([s.title + '。', s.text, ...(solved.has(step) ? [] : [s.q])]);
   };
   const eyeCaption = () => {
     const e = EYES[eye];
@@ -164,11 +164,11 @@ export function openZoomTrip(base: string, onOpenChange: (open: boolean) => void
       b.addEventListener('click', () => {
         const ok = o === okText; window.dispatchEvent(new CustomEvent('undersoil:ask', { detail: { ok } }));
         if (!ok) { b.classList.add('no'); b.disabled = true; msg.textContent = 'ちがうみたい。もう一度考えてみよう'; return; }
-        eyeSolved.add(eye); done(); dlg.querySelector(`[data-eye="${eye}"]`)!.textContent = `✓ ${e.name}の目線`; if (introMode() !== 'off') narrate('そのとおり。' + e.a);
+        eyeSolved.add(eye); done(); dlg.querySelector(`[data-eye="${eye}"]`)!.textContent = `✓ ${e.name}の目線`; if (introMode() !== 'off') narrate(['そのとおり。', e.a]);
       });
     }
     if (eyeSolved.has(eye)) done();
-    if (introMode() !== 'off') narrate(`${e.name}の目線。${e.text}${eyeSolved.has(eye) ? '' : q}`);
+    if (introMode() !== 'off') narrate([e.name + 'の目線。', e.text, ...(eyeSolved.has(eye) ? [] : [q])]);
   };
   dlg.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.addEventListener('click', () => {
     const m = b.dataset.mode as 'zoom' | 'eye'; if (m === mode) return; mode = m;

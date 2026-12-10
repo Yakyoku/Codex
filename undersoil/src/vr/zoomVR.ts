@@ -10,7 +10,7 @@ import type { PanelContent } from './panel';
 type Panel = { show: (c: PanelContent, sec?: number, done?: () => void) => void; refresh: (c: PanelContent, sec?: number) => void; hide: () => void; content: PanelContent | null };
 const SPAN = 1.2;
 
-export function makeZoomVR(rig: THREE.Object3D, camera: THREE.Camera, panel: Panel, fx: (ok: boolean) => void, say: (t: string) => void) {
+export function makeZoomVR(rig: THREE.Object3D, camera: THREE.Camera, panel: Panel, fx: (ok: boolean) => void, say: (t: string[]) => void) {
   const root = new THREE.Group(); root.visible = false; rig.add(root);
   const shade = new THREE.Mesh(new THREE.SphereGeometry(4, 32, 16), new THREE.MeshBasicMaterial({ color: 0x15110c, side: THREE.BackSide, fog: false })); root.add(shade);
   let hidden: THREE.Object3D[] = [], fog0: THREE.Scene['fog'] = null;
@@ -54,9 +54,9 @@ export function makeZoomVR(rig: THREE.Object3D, camera: THREE.Camera, panel: Pan
   const guessLine = (i: number) => (predicted >= 0 && STEPS[i - 1]?.pred ? `予想は「${STEPS[i - 1].pred!.pick[predicted]}」。${predicted === 0 ? '当たり！' : 'さて、本当は？'}　` : '');
   const goNext = () => {
     const s = STEPS[step];
-    if (step === STEPS.length - 1) { predicted = -1; fly(0); show('ask'); say(STEPS[0].title); return; }
-    if (s.pred && mode0 !== 'pred') { opts = []; show('pred'); say(s.pred.q); return; }
-    fly(step + 1); const g = guessLine(step); predicted = -1; show('ask', g + STEPS[step].text); say(STEPS[step].title + '。' + STEPS[step].text);
+    if (step === STEPS.length - 1) { predicted = -1; fly(0); show('ask'); say([STEPS[0].title + '。']); return; }
+    if (s.pred && mode0 !== 'pred') { opts = []; show('pred'); say([s.pred.q]); return; }
+    fly(step + 1); const g = guessLine(step); predicted = -1; show('ask', g + STEPS[step].text); say([STEPS[step].title + '。', STEPS[step].text]);
   };
   return {
     get active() { return active; },
@@ -70,7 +70,7 @@ export function makeZoomVR(rig: THREE.Object3D, camera: THREE.Camera, panel: Pan
       rig.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(rig.matrixWorld).invert(), hl = head.clone().applyMatrix4(inv), s = rig.getWorldScale(new THREE.Vector3()).x;
       const aw = head.clone().addScaledVector(fw, 1.6 * s); aw.y += 0.2 * s;
       shade.position.copy(hl); holder.position.copy(aw.clone().applyMatrix4(inv)); holder.lookAt(head.x, aw.y, head.z);
-      step = 0; w = STEPS[0].w * 4; f.set(...STEPS[0].at, 0); fly(0); show('ask'); say('ズームの旅。' + STEPS[0].title + '。' + STEPS[0].text);
+      step = 0; w = STEPS[0].w * 4; f.set(...STEPS[0].at, 0); fly(0); show('ask'); say(['ズームの旅。', STEPS[0].title + '。', STEPS[0].text]);
       if (!built) await build();
     },
     close() { if (!active) return; active = false; root.visible = false; for (const c of hidden) c.visible = true; hidden = []; const sc = rig.parent as THREE.Scene | null; if (sc) sc.fog = fog0; if (panel.content === cur) panel.hide(); cur = null; },
@@ -82,7 +82,7 @@ export function makeZoomVR(rig: THREE.Object3D, camera: THREE.Camera, panel: Pan
       const k = s.pick.indexOf(opts[idx]); if (k < 0 || wrong.has(k)) return;
       fx(k === 0);
       if (k !== 0) { wrong.add(k); show('ask'); return; }
-      solved = true; opts = []; show('next', `○ そのとおり！　${s.a}`); say('そのとおり。' + s.a);
+      solved = true; opts = []; show('next', `○ そのとおり！　${s.a}`); say(['そのとおり。', s.a]);
     },
     update(dt: number, now: number) {
       if (!active) return;

@@ -22,7 +22,7 @@ import { foundSet, markFound, okSet, missSet } from '../ui/card';
 import { makeZukan } from '../ui/zukan';
 import { makeEncounters } from '../game/encounters';
 import { SPECIES } from '../game/species';
-import { showCard } from '../ui/card';
+import { narrate, showCard, stopNarration } from '../ui/card';
 import { makePointer } from '../ui/pointer';
 import type { Target } from '../game/encounters';
 import { mountSettings, savedOut, savedTier, savedBob, savedSpeed, savedLook, savedSwim, savedInvert } from '../ui/settings';
@@ -93,7 +93,7 @@ async function main() {
   surfaceCam = surface.camera; resize();
   if (mode === 'surface') { document.body.classList.add('surface'); renderer.toneMappingExposure = 0.9; }
   let started = false;
-  const audio = createAudio(); W.__audio = audio; addEventListener('undersoil:speak', (e) => audio.duck(!!(e as CustomEvent).detail)); addEventListener('undersoil:out', (e) => audio.setOutput((e as CustomEvent).detail)); const bsong = makeBridgeSong(game, audio); W.__bsong = bsong;   // 確認用
+  const audio = createAudio(); W.__audio = audio; W.__narrate = narrate; addEventListener('undersoil:speak', (e) => audio.duck(!!(e as CustomEvent).detail)); addEventListener('undersoil:out', (e) => audio.setOutput((e as CustomEvent).detail)); const bsong = makeBridgeSong(game, audio); W.__bsong = bsong;   // 確認用
   // 「考えてみよう」の予想を選んだときの音（紹介カード・図鑑・観察ノート）
   addEventListener('undersoil:ask', (e) => audio.fx((e as CustomEvent).detail?.ok ? 'right' : 'wrong'));
   try { audio.muted = localStorage.getItem('undersoil.muted') === '1'; } catch { /* noop */ }
@@ -417,7 +417,7 @@ async function main() {
   $('dry').addEventListener('click', () => demo.dry());
   $('sprout').addEventListener('click', () => switchTo(mode === 'soil' ? 'surface' : 'soil'));
   const muteBtn = $('mute'); const showMute = () => { muteBtn.textContent = audio.muted ? '音：切' : '音：入'; }; showMute();
-  muteBtn.addEventListener('click', () => { audio.start(); audio.setMuted(!audio.muted); showMute(); try { localStorage.setItem('undersoil.muted', audio.muted ? '1' : '0'); } catch { /* noop */ } });
+  muteBtn.addEventListener('click', () => { audio.start(); audio.setMuted(!audio.muted); showMute(); if (audio.muted) stopNarration(); try { localStorage.setItem('undersoil.muted', audio.muted ? '1' : '0'); } catch { /* noop */ } });
   // タブを切り替えて戻ったとき、音が壊れないように止めて再開する
   document.addEventListener('visibilitychange', () => audio.pause(document.hidden));
   // 操作の手引き：はじめて「自分で動く」にしたとき、30 秒だけ出す（押すと消える）

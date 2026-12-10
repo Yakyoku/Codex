@@ -19,7 +19,7 @@ import { makeEncounters } from '../game/encounters';
 import { makeQuest } from '../game/quest';
 import { SPECIES } from '../game/species';
 import { makeModel } from '../ui/zukanModel';
-import { addOk, askOf, introMode, missSet, narrate, setMiss } from '../ui/card';
+import { addOk, askOf, introMode, missSet, narrate, setMiss, stopNarration } from '../ui/card';
 import PHOTOS from '../data/photos.json';
 import SOUNDS from '../data/sounds.json';
 import { startRuby } from '../ui/ruby';
@@ -136,7 +136,7 @@ async function main() {
     panel.show({ tag: s.kind === 'organism' ? 'はじめての出会い' : '土のしくみ', title: s.title ?? s.nameJa, sub: s.sci, size: `${s.size}　${s.sizeCompare}`, body: mode === 'all' ? s.intro : '', ask, picks, ...((p) => ({ img: p.img, credit: p.credit }))(photoOf(s.id)), foot: where2 ? `${sw ? `金色に光る所（${where2}）` : `${where2}の方`}にいます　右手の B ボタンで閉じる` : '右手の B ボタンで閉じる' }, mode === 'all' ? 14 : 5, done);
     let say = true; try { say = localStorage.getItem('undersoil.say') !== 'off'; } catch { /* noop */ }
     if (picks && k) vrPick = { id: s.id, a: k.a, picks, wrong: false, content: panel.content };
-    if (mode === 'all' && say) narrate(`${s.nameJa}。${s.intro}${ask ? '　考えてみよう。' + ask : ''}${picks ? `　えらんでね。${picks.map((p) => p.t).join('、')}。` : ''}`, s.id);
+    if (mode === 'all' && say) narrate([s.nameJa + '。', s.intro, ...(ask ? ['考えてみよう。', ask] : []), ...(picks ? ['えらんでね。', ...picks.map((p) => p.t)] : [])]);
   } });
   // 提案：VR で鳥が鳴いたら、その方を向くと名前が出る（声の左右の向きを、頭の向きに対する方角に直す。左右いっぱい＝約 70°）
   let voice: { id: string; dir: THREE.Vector3; until: number } | null = null;
@@ -163,15 +163,15 @@ async function main() {
   const choosePick = (idx: number) => { if (!vrPick) return; const vp = vrPick, o = vp.picks[idx], c0 = panel.content!;
       audio.fx(o.ok ? 'right' : 'wrong');
       if (!o.ok) { if (!o.no) { o.no = true; if (!vp.wrong) setMiss(vp.id, true); vp.wrong = true; } panel.refresh({ ...c0 }, zkOpen ? 0 : 14); vp.content = panel.content; }
-      else { if (!vp.wrong) { setMiss(vp.id, false); addOk(vp.id); } vrPick = null; panel.refresh({ ...c0, picks: undefined, ask: undefined, body: `○ そのとおり！　${vp.a}` }, zkOpen ? 0 : 14); let sy = true; try { sy = localStorage.getItem('undersoil.say') !== 'off'; } catch { /* noop */ } if (sy) narrate(`そのとおり。${vp.a}`); }};
+      else { if (!vp.wrong) { setMiss(vp.id, false); addOk(vp.id); } vrPick = null; panel.refresh({ ...c0, picks: undefined, ask: undefined, body: `○ そのとおり！　${vp.a}` }, zkOpen ? 0 : 14); let sy = true; try { sy = localStorage.getItem('undersoil.say') !== 'off'; } catch { /* noop */ } if (sy) narrate(['そのとおり。', vp.a]); }};
   const pointPanel = () => { const hit = pointHit(); if (!hit || !hit.uv) return false; feel('grab');
     if (zoomVR.active && panel.content === zoomVR.content) { zoomVR.tap(panel.pickAt(hit.uv)); return true; }
     if (vrPick && panel.content === vrPick.content && panel.pickAt(hit.uv) >= 0) choosePick(panel.pickAt(hit.uv));
     else if (zkOpen) { if (hit.uv.x < 0.33) { zkI--; showZukan(); } else if (hit.uv.x > 0.67) { zkI++; showZukan(); } else { zkOpen = false; panel.hide(); } }
-    else { panel.hide(); try { speechSynthesis.cancel(); } catch { /* noop */ } }
+    else { panel.hide(); stopNarration(); }
     return true; };
   // 2026-12-07：VR のズームの旅（体が縮んでいく旅）。左手の Y ボタンで始める・おわる
-  const zoomVR = makeZoomVR(rig, camera, panel, (ok) => audio.fx(ok ? 'right' : 'wrong'), (t) => { let sy = true; try { sy = localStorage.getItem('undersoil.say') !== 'off'; } catch { /* noop */ } if (sy) narrate(t); });
+  const zoomVR = makeZoomVR(rig, camera, panel, (ok) => audio.fx(ok ? 'right' : 'wrong'), (t: string[]) => { let sy = true; try { sy = localStorage.getItem('undersoil.say') !== 'off'; } catch { /* noop */ } if (sy) narrate(t); });
   let vrPick: { id: string; a: string; picks: { t: string; ok: boolean; no: boolean }[]; wrong: boolean; content: unknown } | null = null;
   let surfSounds = false, wristSeen = 0, questShown = -1, resultShown = false, zkOpen = false, zkI = 0, zkFlip = true; const padPrev: Record<string, boolean> = {};
   const quest = makeQuest(world, { stats: tools.stats, wind: () => tools.wind, windOk: () => tools.stats.windSurvived, startWind: () => tools.startWind(), retryWind: () => tools.retryWind(), wake: () => game.wake, scanned: () => tools.scans + wristSeen });
@@ -254,7 +254,7 @@ async function main() {
         if (src.handedness === 'left' && down(4)) { zkOpen = !zkOpen; if (zkOpen) showZukan(); else panel.hide(); feel('grab'); }
         // 2026-12-07：右手だけでも遊べるように、右の A は「菌糸の近くなら乗る・降りる、そうでなければ図鑑を開く・閉じる」
         if (src.handedness === 'right' && down(4) && where === 'soil' && !zoomVR.active) { const n = game.hypha.near(camera.getWorldPosition(new THREE.Vector3())); if (riding || n.d <= 2.5) toggleRide(); else { zkOpen = !zkOpen; if (zkOpen) showZukan(); else panel.hide(); feel('grab'); } }
-        if (src.handedness === 'right' && down(5)) { if (zoomVR.active) zoomVR.close(); if (zkOpen) zkOpen = false; panel.hide(); try { speechSynthesis.cancel(); } catch { /* noop */ } } }
+        if (src.handedness === 'right' && down(5)) { if (zoomVR.active) zoomVR.close(); if (zkOpen) zkOpen = false; panel.hide(); stopNarration(); } }
       // 右スティックを押しこむと、目の高さを合わせ直す（座っていても立っていても、粒のすき間で見やすい高さに）
       for (const src of session.inputSources) { const b = src.gamepad?.buttons; if (src.handedness !== 'right' || !b) continue; const p = !!b[3]?.pressed, was = !!padPrev['right3']; padPrev['right3'] = p;
         if (p && !was && where === 'soil') { recenter(); feel('grab'); tools.say('目の高さを合わせました'); } }
