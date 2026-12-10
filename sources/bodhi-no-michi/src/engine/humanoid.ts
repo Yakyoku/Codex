@@ -13,7 +13,7 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 
 interface Foot { pos: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; t: number; stepping: boolean; side: 1 | -1; planted: number; pitch: number; yo: number; yw: number; yw0: number }
 
-const RUN_BOB = 0.05;   // 走りの腰の上下（片側の振れ幅、基本の大きさあたり）
+const RUN_BOB = 0.05, RUN_TWIST = 0.9, RUN_ARM = 0.6;   // 走りの腰の上下（片側の振れ幅、基本の大きさあたり）
 const ACC_LOOK = -0.5;   // 加速の見越し：速さが増えている間は踏み出す先を手前に（置いた足に脚が届かず、かかとが着いた直後に足首が引きずられるのを防ぐ）
 const _fp = new THREE.Vector3();
 const _sw = new THREE.Vector3();
@@ -213,7 +213,7 @@ export class Humanoid {
       // 走りの弾み：着いた足の上で沈み、両足が浮いている間（踏み出しの終わり、0.72〜1）の中ほどで最も高い
       { const rk = sm01((speed / sc - 2.8) / 1.2), want = sf ? Math.cos(2 * Math.PI * (sf.t - 0.86)) * rk : this.runBob * 0.9; this.runBob += (want - this.runBob) * (1 - Math.exp(-dt * 30)); }
       this.gaitS += (gs - this.gaitS) * (1 - Math.exp(-dt * 14)); this.gaitUp += (gSwing - this.gaitUp) * (1 - Math.exp(-dt * 14)); }
-    const G = this.gaitS, GT = this.gaitTwist * G, GR = this.gaitRoll * G, GA = this.gaitArm * G;
+    const G = this.gaitS, rkA = sm01((speed / sc - 2.8) / 1.2), GT = this.gaitTwist * G * (1 + RUN_TWIST * rkA), GR = this.gaitRoll * G, GA = this.gaitArm * G * (1 + RUN_ARM * rkA);   // 走りは胸のひねりと腕の振りを大きく
     for (const n of BONES) {
       if (n === 'thighL' || n === 'thighR' || n === 'shinL' || n === 'shinR' || n === 'footL' || n === 'footR') continue;
       const t = this.target[n];

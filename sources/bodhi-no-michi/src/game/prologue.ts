@@ -38,7 +38,7 @@ const sm = (t: number) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 -
 const GRIP = new THREE.Vector3(-0.07, -0.045, 0.01);
 // ── 蓮の姿勢 ──
 const ARM_PH = 0;
-const P_RUN = (ph: number): Pose => ({ chest: [0.16, Math.sin(ph) * 0.12, 0], head: [-0.08, 0, 0], armL: [Math.sin(ph) * 0.5, 0, -1.25], foreL: [0, -0.5, 0], armR: [0.1, 0.3, 1.05], foreR: [0, 1.2, 0] });
+const P_RUN = (ph: number, rk = 0): Pose => ({ chest: [0.16, Math.sin(ph) * 0.12 * (1 + 0.7 * rk), 0], head: [-0.08, 0, 0], armL: [Math.sin(ph) * 0.5 * (1 + 0.5 * rk), 0, -1.25 + 0.1 * rk], foreL: [0, -0.5, 0], armR: [0.1, 0.3, 1.05], foreR: [0, 1.2, 0] });
 // 受け：両手で錫杖を胸の前に横たえる
 const P_GUARD: Pose = { chest: [0.12, 0, 0], spine: [0.08, 0, 0], head: [-0.05, 0, 0], armL: [-0.55, -1.0, -0.55], foreL: [0, -1.35, 0], armR: [-0.55, 1.0, 0.55], foreR: [0, 1.35, 0] };
 const P_BREATHE: Pose = { chest: [0.05, 0, 0], head: [0.18, 0, 0], armL: [0, -0.75, -1.05], foreL: [0, -1.7, 0], handL: [0, 0, 0.5], armR: [0.1, 0.3, 1.05], foreR: [0, 1.25, 0] };
@@ -361,7 +361,7 @@ export class Prologue {
           speed *= 1 - Math.min(0.22, Math.abs(gr) * (gr > 0 ? 1.3 : 0.6)); }   // 石段の上りは一段ずつ踏みしめて遅く、下りも少しだけ慎重に
         if (speed > 0) face(Math.atan2(wx, wz), 10); else if (tgt && this.mode === 'trial') face(Math.atan2(tgt.h.pos.x - mk.pos.x, tgt.h.pos.z - mk.pos.z), 3);
         this.runPh += dt * speed * 2.3;
-        mk.target = speed > 0.3 ? P_RUN(mk.gait + ARM_PH) : MONK_IDLE;   // 腕振りは足の踏み出しに合わせる（右足と左手が同じ向き）
+        mk.target = speed > 0.3 ? P_RUN(mk.gait + ARM_PH, sm((speed - 2.8) / 1.2)) : MONK_IDLE;   // 全速に近いほど胸のひねりと腕の振りを大きく   // 腕振りは足の踏み出しに合わせる（右足と左手が同じ向き）
         // 行き当たったら：体を少し引き、左手を前へかざす（尊格なら、見上げて手を合わせかける）
         if (this.contact > 0.05) { const c = this.contact, tq = this.touchD ? 1 : 0;
           mk.target = { ...MONK_IDLE, chest: [0.05 - 0.22 * c, 0, 0], spine: [-0.08 * c, 0, 0], armL: [0.05 - (0.9 + 0.3 * tq) * c, -0.8 + 0.5 * c, -1.05 + 0.55 * c], foreL: [0, -1.75 + (0.9 - 0.5 * tq) * c, 0], handL: [0, 0, 0.55 - 0.3 * c] }; }

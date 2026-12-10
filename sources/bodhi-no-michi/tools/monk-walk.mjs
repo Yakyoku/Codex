@@ -45,13 +45,13 @@ const res = await page.evaluate(mv => {
 console.log(JSON.stringify(res));
 if (process.env.SHOT) {   // SHOT=1：歩きを正面やや上から 4 コマごとに撮る
   await page.setViewportSize({ width: 220, height: 300 });
-  await page.evaluate(() => { const g = window.__game.game, mk = g.monk, f = window.__flat;
+  await page.evaluate(MV => { const g = window.__game.game, mk = g.monk, f = window.__flat;
     window.__up = g.update.bind(g); g.update = () => {}; g.updateCamera = () => {};
-    window.__run = { moveX: 0, moveY: 0.5, lookX: 0, lookY: 0, usingTouch: false, held: {}, pressed: {} };
+    window.__run = { moveX: 0, moveY: MV, lookX: 0, lookY: 0, usingTouch: false, held: {}, pressed: {} };
     mk.place(-6, -13, 0); for (let i = 0; i < 60; i++) { g.mode = 'explore'; window.__up(1 / 60, window.__run); }
-    window.__step = n => { for (let i = 0; i < n; i++) { g.mode = 'explore'; window.__up(1 / 60, window.__run); } const b = mk.pos, c = g.stage.camera; c.position.set(b.x + 0.3, b.y + 1.9, b.z + 3.3); c.lookAt(b.x, b.y + 0.95, b.z); c.fov = 40; c.updateProjectionMatrix(); };
-    window.__step(0); });
-  for (let k = 0; k < 7; k++) { await page.waitForTimeout(350); writeFileSync(`.shots/_w${k}.png`, await page.screenshot()); await page.evaluate(() => window.__step(3)); }
+    window.__step = n => { for (let i = 0; i < n; i++) { g.mode = 'explore'; window.__up(1 / 60, window.__run); } const b = mk.pos, c = g.stage.camera; c.position.set(b.x + 0.3, b.y + 1.9, b.z + 3.3 + (MV > 0.7 ? 1.2 : 0)); c.lookAt(b.x, b.y + 0.95, b.z); c.fov = 40; c.updateProjectionMatrix(); };
+    window.__step(0); }, +(process.env.MV || 0.5));
+  for (let k = 0; k < 7; k++) { await page.waitForTimeout(350); writeFileSync(`.shots/_w${k}.png`, await page.screenshot()); await page.evaluate(n => window.__step(n), +(process.env.STEP || 3)); }
 }
 if (errs.length) console.log('ERR', errs);
 await browser.close();
