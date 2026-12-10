@@ -210,6 +210,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 69回目の採点（3人）：脚が胴から離れた円すい（風船）に見えると言われた。脚の付け根を体の横の高い位置へ上げ、太く短くして、胴から生えたずんぐりした脚（葉状肢）に見せる
     // 70回目の採点（3人）：脚が平らな頭の円柱（マシュマロ）に見えると言われた。意図を伝えない前後比較で、胴との境目の少し外にふくらみをつけた形が選ばれたが、71回目の採点で 3 人とも「積み重ねた蛇腹」と見たので元にもどした
     const legs: { piv: THREE.Group; ph: number; base: THREE.Euler }[] = [];
+    // 72回目の採点（3人）：二重の爪（Macrobiotidae の特徴）がカードの大きさでは「小さなかぎの房」にしか見えないと言われ続けた。爪は本物どおりの大きさのまま、カードの角に、手前の第 2 脚の爪を写した拡大の小窓を出す
+    let clawDetail: Model['detail'];
     const leg = (u: number, side: number, rear: boolean, ph: number) => {
       const piv = new THREE.Group(), base = rear ? surf(u, side * 0.45, 0.5) : surf(u, side, 0.5); piv.position.copy(base); g.add(piv);
       const dir = rear ? new THREE.Vector3(0.9, -0.45, side * 0.25).normalize() : new THREE.Vector3(0.05, -1, side * 0.42).normalize(), len = rear ? 0.15 : 0.13;
@@ -222,6 +224,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const sb = new THREE.Mesh(hook(sc * 0.6, sc * 0.1), clawM); sb.position.y = -sc * 0.28; sb.rotation.set(1.05, 0, 0); cl.add(sb);
         const lu = new THREE.Mesh(new THREE.SphereGeometry(sc * 0.2, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), clawM); lu.position.y = -sc * 0.02; lu.rotation.x = Math.PI; cl.add(lu);
         const wrap = new THREE.Group(); wrap.add(cl); wrap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), fw); cl.position.applyQuaternion(wrap.quaternion.clone().invert()); piv.add(wrap); }
+      if (!rear && side === 1 && Math.abs(u - 0.47) < 0.01) { const at = new THREE.Object3D(), to = new THREE.Object3D(); at.position.copy(tip).add(new THREE.Vector3(0, -sc * 1.1, 0)); to.position.copy(at.position).add(new THREE.Vector3(0.1, -0.2, 0.5)); piv.add(at, to); clawDetail = { at, toward: to, r: sc * 1.4, label: '二重の爪（拡大）' }; }
       legs.push({ piv, ph, base: piv.rotation.clone() }); };
     [[0.3, 0], [0.47, 1], [0.64, 0]].forEach(([u, p]) => { leg(u, 1, false, p * Math.PI); leg(u, -1, false, p * Math.PI + Math.PI); });
     leg(0.93, 1, true, Math.PI); leg(0.93, -1, true, 0);
@@ -248,7 +251,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 縦長のカードでは横向きの体が小さく映るので、砂粒をのぼるように、頭を上にして体をななめに傾ける
     g.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), -0.55);
     // 歩く動き：脚の付け根を中心に、前後にゆっくりふる（左右と前後のとなりは半周ずらす）
-    return { group: g, zoom: 1.22, animate: (t) => { for (const l of legs) { l.piv.rotation.set(l.base.x, l.base.y, l.base.z + 0.22 * Math.sin(t * 2.4 + l.ph)); } } };
+    return { group: g, zoom: 1.22, detail: clawDetail, animate: (t) => { for (const l of legs) { l.piv.rotation.set(l.base.x, l.base.y, l.base.z + 0.22 * Math.sin(t * 2.4 + l.ph)); } } };
   } else if (id === 'rhizophagus-irregularis') {
     // 胞子（直径 約 90 µm）と、柄から伸びる菌糸（太さ 約 8 µm）。大きさの比は本物どおり
     // 35回目の採点：本物の胞子は透きとおらず、厚い壁で中がぼんやりとしか見えないと言われた。壁の透けを弱める
