@@ -29,6 +29,8 @@
 /* まばたき（動き㉑）：間隔を毎回変え、ときどき2回続ける。main.ts が html に .avbl を 0.13 秒付ける。終わりの場面だけは、遊びの更新が止まるので CSS の一定間隔のまま */
 .av .eyes { transform-box:fill-box; transform-origin:center; transition:transform .05s; }
 .avbl .av .eyes { transform:scaleY(.12); }
+/* 目線（動き㉑ 2026-12-10）：main.ts が --gx・--gy（-1〜1）を変える。transform（まばたき）と別の translate で動かし、すばやく移す。単位は似顔絵の座標（顔の幅48） */
+.av .eyes { translate:calc(var(--gx, 0) * 1.8px) calc(var(--gy, 0) * 1.6px); transition:transform .05s, translate .06s ease-out; }
 #ending .av .eyes { animation:avBlink 4.7s infinite; }
 .av .mouth { transform-box:fill-box; transform-origin:center; }
 #subs.talk .av { box-shadow:0 0 0 1px #ffc890aa, 0 0 .6em #ffc89066; }
@@ -38,7 +40,7 @@
 #ending .av.talk .mouth { animation:avTalk .26s ease-in-out infinite alternate; }
 @keyframes avBlink { 0%, 95%, 100% { transform:scaleY(1); } 97% { transform:scaleY(.12); } }
 @keyframes avTalk { from { transform:scaleY(.5); } to { transform:scaleY(1.9); } }
-@media (prefers-reduced-motion: reduce) { .av .eyes, #subs.talk .av .mouth, #ending .av.talk .mouth { animation:none; } .avbl .av .eyes, #subs.talk .av .mouth, #subs.talk[data-mood="worry"] .av .mouth { transform:none; } }
+@media (prefers-reduced-motion: reduce) { .av .eyes { translate:none; } .av .eyes, #subs.talk .av .mouth, #ending .av.talk .mouth { animation:none; } .avbl .av .eyes, #subs.talk .av .mouth, #subs.talk[data-mood="worry"] .av .mouth { transform:none; } }
 /* 紹介カード */
 #card { position:absolute; right:max(22px,env(safe-area-inset-right)); bottom:22%; width:min(92vw,24em); background:#070c0ed9; border-left:2px solid var(--acc); padding:1em 1.2em 1.1em; backdrop-filter:blur(10px);
   transform:translateX(30px); opacity:0; transition:transform .5s, opacity .5s; }
