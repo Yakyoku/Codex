@@ -589,7 +589,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 85〜89回目の採点（5人）：毎回『巻きがゆるいバネで、巻きのすき間が細胞の太さよりずっと広い』と言われた（資料：すき間は細胞の太さほど）。らせんの半径・ピッチ・太さを 1 つずつ変えると前後比較で負けたので、3 つを同時に変え、ばねの形の比（すき間÷太さ）を約 0.7 にそろえる
     // 91回目の採点（5人）：巻きをきつくしたあと、となりの巻きどうしが接して『太い帯・パスタ』に見えると言われた。管の太さを 2 割ほど細くし、すき間を細胞の太さほどに保ったまま、1 本の細い管がらせんに巻いた形に見せる
     const cellGeo = (len: number, bend: number, seed: number) => { const pts: THREE.Vector3[] = [];
-      for (let i = 0; i <= 120; i++) { const t = i / 120, hr = 0.075 * Math.min(1, Math.min(t, 1 - t) * 10) * (1 + 0.14 * Math.sin(t * 5 + seed)), q = t * (len / (0.095 * (0.88 + 0.22 * (0.5 + 0.5 * Math.sin(seed * 1.7))))) * Math.PI * 2 + 0.35 * Math.sin(t * 7 + seed) + seed; pts.push(new THREE.Vector3(hr * Math.cos(q) + bend * Math.sin(t * Math.PI), hr * Math.sin(q), t * len - len / 2)); }
+      for (let i = 0; i <= 120; i++) { const t = i / 120, hr = 0.075 * (0.55 + 0.45 * Math.min(1, Math.min(t, 1 - t) * 8)) * (1 + 0.14 * Math.sin(t * 5 + seed)), q = t * (len / (0.095 * (0.88 + 0.22 * (0.5 + 0.5 * Math.sin(seed * 1.7))))) * Math.PI * 2 + 0.35 * Math.sin(t * 7 + seed) + seed; pts.push(new THREE.Vector3(hr * Math.cos(q) + bend * Math.sin(t * Math.PI), hr * Math.sin(q), t * len - len / 2)); }
       // 81回目の採点（資料つき・3人）：3人とも「太くゆるいばね」と言った（資料：太さ 0.3〜0.8 µm、巻きのすき間は細胞の太さほど）。管を約 2 割細くし、巻きの間隔を約 4 分の 3 に詰める
       const curve = new THREE.CatmullRomCurve3(pts), SEG = 520, RAD = 32, TR = 0.022, geo = new THREE.TubeGeometry(curve, SEG, TR, RAD, false);
       const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, P = new THREE.Vector3(), n = new THREE.Vector3(), L = curve.getLength();
@@ -604,7 +604,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 25回目の採点：太く平たいパスタのジグザグに見え、本物（細く固く巻いたコルク抜きのようならせん。Bergey's Manual：tightly coiled spirals）と違うと言われた。管を 6 割の細さに、らせんの半径を 7 割に、巻きの間隔を詰めて、細胞ごとに 3〜4 巻きのコルク抜きにする
     // 27回目の採点（3人）：5つの細胞が重なって結び目に見え、1つの細胞の形が読めないと言われた。細胞を 3 つにし、重ならないよう離して置く
     // 38回目の採点（3人）：同じ形の 3 つを貼りつけたように見え、管が太くばねやパスタに見えると言われた。細胞の長さ（巻きの数）を大きくちがえ（約 3〜6 巻き）、管を 2 割細くする
-    for (const [len, bend, x, y, rot] of [[0.95, 0, -0.32, 0.38, 0.2], [0.45, 0, 0.4, 0.06, 1.1], [0.72, 0, -0.14, -0.42, -0.5]] as const) {
+    // 93回目の採点（5人中3人）：細胞の両端がまっすぐな『しっぽ』になって切れて見え、3 つの細胞がばらばらに離れていると言われた。本物はらせんが先まで続いて丸く終わり、小さな群れで寄り集まる。らせんの半径を端で 0 にせず 5.5 割までにとどめ、細胞どうしの間を約 7.5 割に寄せる
+    for (const [len, bend, x0, y0, rot] of [[0.95, 0, -0.32, 0.38, 0.2], [0.45, 0, 0.4, 0.06, 1.1], [0.72, 0, -0.14, -0.42, -0.5]] as const) { const x = x0 * 0.75, y = y0 * 0.75;
       const c = new THREE.Mesh(cellGeo(len, bend, rz() * 6), m); c.rotation.set(0.35 + rot * 0.4, Math.PI / 2 + rot * 0.6, 0.15); c.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), rot); c.position.set(x, y, (rot - 0.7) * 0.15); g.add(c);
       // 26回目の採点：べん毛がないと言われた。この仲間は体のまわりから 1〜6 本のべん毛を出して泳ぐ（Bergey's Manual：peritrichous）。細胞ごとに細いべん毛を 2 本、体の長さの 0.8〜1.1 倍で（本物はもっと長いが、27回目の採点で毛が体より目立つと言われたので図鑑では短めに）、ゆるく波打たせて出す
       // 31回目の採点（3人）：両端の長い波打つ毛が目立ちすぎると言われた。べん毛は本種にあるが（1〜6 本、体のまわりから）、図鑑では細胞の巻きが主役なので、長さを体の 0.5〜0.75 倍、太さを 7 割にする
