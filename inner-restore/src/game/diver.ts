@@ -247,13 +247,16 @@ export class Diver {
   static KICK_T1 = 0.13; static KICK_T2 = 0.45; static FOOT_H = 0.083;   // 立っているときの足首の骨の床からの高さ（7cm 相当）
   private kickT = 9; private kickY0 = 0;
   /** けり出しの強さ（0〜1、押しつづけた長さ。main.ts が決める）。強いほど、けり切るときに足先までのばす */ kickPow = 0; static KICK_POINT = 0.6; static KICK_PSIGN = 1;
-  kick() { this.pulseT = 0; this.pulseLen = 0.26; this.pulseAmp = 0.75; this.kickT = 0; this.kickY0 = this.root.position.y; this.kickPow = 0; }
+  kick() { this.pulseT = 0; this.pulseLen = 0.26; this.pulseAmp = 0.75; this.kickT = 0; this.kickY0 = this.root.position.y; this.kickPow = 0; this.pulseSm = false; }
   /** けり出しの見た目の遅れ（体の位置から見た高さ）。足を床に残す分だけ下げ、のびる間に 0 へ戻す */
   private kickOff() { const t = this.kickT, T1 = Diver.KICK_T1, T2 = Diver.KICK_T2; if (t >= T2) return 0;
     const rise = Math.max(0, this.root.position.y - this.kickY0); if (t < T1) return -rise;
     const u = (t - T1) / (T2 - T1); return -rise * (1 - u * u * (3 - 2 * u)); }
   /** 泳ぎから床に降りた瞬間に呼ぶ。v：降りる速さ（速いほど深く受け止める） */
-  landHit(v: number) { this.pulseT = 0; this.pulseLen = 0.28 + 0.12 * Math.min(1, v); this.pulseAmp = Math.min(0.9, 0.3 + 0.45 * v); }
+  // 着地のしゃがみ（動き⑨ 2026-12-10）：重みの山を sin² にして、始まりと終わりの傾きを 0 にする（sin の山は終わりで急に止まり、着地 0.4 秒後に足が1コマ跳ねていた）。
+  //   山の面積を前とそろえるため、長さを LAND_STRETCH 倍にする
+  static LAND_STRETCH = 1.27; private pulseSm = false;
+  landHit(v: number) { this.pulseT = 0; this.pulseLen = (0.28 + 0.12 * Math.min(1, v)) * Diver.LAND_STRETCH; this.pulseAmp = Math.min(0.9, 0.3 + 0.45 * v); this.pulseSm = Diver.LAND_STRETCH !== 1; }
   // キャラクター①：ふだんは後ろ姿しか見えないので、少し立ち止まると肩ごしにこちら（カメラ）を振り返る。閉塞点をほぐすと手を振る
   /** 正面のカメラでこちらを見ているとき（治しきった場面）：肩ごしに振り返らず、前を向いたまま */
   faceCam = false;
@@ -340,7 +343,7 @@ export class Diver {
     if (this.act.swim) this.act.swim.timeScale = 0.55 + 0.45 * Math.min(1.6, sp / 1.6);
     // けり出し・着地：しゃがむ重みを山なりに一瞬だけ重ね、ほかの動きをその分だけ弱める
     this.kickT += dt;
-    this.pulseT += dt; const pu = this.pulseT < this.pulseLen ? this.pulseAmp * Math.sin(Math.PI * this.pulseT / this.pulseLen) : 0;
+    this.pulseT += dt; const pu = this.pulseT < this.pulseLen ? this.pulseAmp * (this.pulseSm ? Math.sin(Math.PI * this.pulseT / this.pulseLen) ** 2 : Math.sin(Math.PI * this.pulseT / this.pulseLen)) : 0;
     for (const n of Object.keys(target) as (keyof typeof target)[]) {
       this.w[n] += (target[n] - this.w[n]) * Math.min(1, dt * (n === 'crouch' || n === 'squat' ? 3.5 : n === 'swim' || n === 'float' ? 3 : 7));
       this.act[n]?.setEffectiveWeight(n === 'squat' ? Math.max(this.w[n], pu) : this.w[n] * (1 - pu));
