@@ -36,6 +36,8 @@ ${BADGE(38.5, 50)}
 <g stroke="#3b2a22" stroke-width="1.1" stroke-linecap="round"><path d="M18.7 18.8h3M26.3 18.8h3"/></g>
 <path d="M21.2 26.6q2.8 2.8 5.6 0z" fill="#9a4a3e"/>
 <path d="M12.6 22a11.4 11.4 0 0 1 22.8 0" fill="none" stroke="#7fe0d2" stroke-width="1.7"/><rect x="11" y="19.5" width="3.6" height="6.6" rx="1.8" fill="#7fe0d2"/><path d="M13.2 26q.8 4.6 6 4.8" fill="none" stroke="#7fe0d2" stroke-width="1.3"/><circle cx="19.6" cy="30.8" r="1.1" fill="#7fe0d2"/></g></svg>`;
+/** VR の板に描く全身の姿（CSS が効かないので、振る腕の角度 a°を焼きこんだ独立した SVG にする） */
+export const opFullSVG = (a: number) => OP_FULL_SVG.replace('<g class="wv">', `<g class="wv" transform="rotate(${a} 43.5 38.5)">`).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="512" ');
 // 灯先生の顔の窓（キャラクター⑯）：全身マップの模型の顔は小さいので、横に大きな顔を出す。AKARI_SVG に、開いた目（.eo）・閉じたまぶた（.ez）・
 //   結んだ口（.mf）・眠りの「z」（.zz）を足したもの。どれを見せるかは #akf[data-st]（sleep／peek／awake）と .bl（まばたき）・.pk（まぶたが少し開く）で CSS が決める
 const AK_FACE = `<g class="eo"><ellipse cx="20.2" cy="23.2" rx="1.35" ry="1.6" fill="#3a2a22"/><ellipse cx="27.8" cy="23.2" rx="1.35" ry="1.6" fill="#3a2a22"/><circle cx="20.7" cy="22.6" r=".45" fill="#fff"/><circle cx="28.3" cy="22.6" r=".45" fill="#fff"/></g>

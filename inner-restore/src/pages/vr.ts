@@ -27,7 +27,7 @@ import { startI18n, tr } from '../core/i18n';
 import { RESIDENTS } from '../data/residents';
 import { residentGeo, sizeInfo, motionOf } from '../game/parade';
 import { modelSrc } from '../game/viewer';
-import { portraitSVG, akariFaceSVG, type Mood } from '../game/portraits';
+import { portraitSVG, akariFaceSVG, opFullSVG, type Mood } from '../game/portraits';
 
 const W = window as unknown as Record<string, unknown>;
 const errors: string[] = (W.__irErrors = []) as string[];
@@ -113,6 +113,10 @@ async function main() {
   const cardP = new Panel(1024, 560, 1.5 * K), subP = new Panel(1024, 300, 1.5 * K), patP = new Panel(640, 360, 1.0 * K);
   let subYaw = 0, subGo = 0, subY = 0, subFresh = true;   // 字幕の板の向き・回りこむ先・高さ
   stage.scene.add(cardP.mesh, subP.mesh, patP.mesh);
+  // オペレーターの全身（キャラクター③ 2026-12-10・VR）：区域を治しきると、全身マップの反対側に、全身の姿の板が立ち、2回跳ねて手を振りつづける。
+  //   腕の角度を4つ焼きこんだ絵を作りおき、順に描きかえる（板は CSS が効かないため）。板は いつもこちらを向く
+  const opP = new Panel(256, 512, 0.6 * K), OP_ANG = [-12, -1, 10, 20], opImg = OP_ANG.map((a) => { const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(opFullSVG(a)); return im; });
+  let opT = -1, opF = -1; const opBase = new THREE.Vector3(); stage.scene.add(opP.mesh);
   const pImg = new Image(); pImg.onerror = () => { if (pImg.src.endsWith('.webp')) pImg.src = pImg.src.replace(/\.webp$/, '.jpg'); };   // WebP が読めなければ JPEG に
   pImg.src = M.patient && !['sight', 'conscious'].includes(M.patient) ? `/static/img/patient_${M.patient}.webp` : '/static/img/patient_view.webp';
   let patDrawn = -1;
@@ -417,9 +421,13 @@ async function main() {
         hm.group.lookAt(v.x, hm.group.position.y, v.z); stage.scene.add(hm.group);
         hubVR = hm;   // 動きは毎コマの更新で（VR 中は画面の requestAnimationFrame が動かないため）
       });
+      { const side = new THREE.Vector3(d.z, 0, -d.x).normalize(), fl = new THREE.Vector3(d.x, 0, d.z).normalize(); opBase.copy(v).addScaledVector(fl, 1.4 * K).addScaledVector(side, -0.95 * K); opBase.y = v.y - 0.45 * K; opT = 0; opF = -1; opP.mesh.visible = true; }   // オペレーターの全身（キャラクター③）
       if (next) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = `次の区域へ（${next.name}）`; b.onclick = () => (location.href = `${location.pathname}?zone=${next.id}`); $('vrui').appendChild(b); }
       d.y = 0; d.normalize(); patP.mesh.position.copy(v).addScaledVector(d, 1.8 * K); patP.mesh.position.y += 0.1 * K; patP.mesh.lookAt(v); patP.mesh.scale.setScalar(1.6); patP.mesh.visible = true;   // プレイヤーは動かさず、窓を目の前に出す
     }
+    if (opT >= 0) { opT += dt; const k = Math.floor((Math.sin(opT * Math.PI / 0.55) * 0.5 + 0.5) * 3.999), hop = opT < 1.1 ? Math.abs(Math.sin(opT * Math.PI / 0.55)) * 0.07 * K : 0, rise = Math.min(1, opT / 0.4);
+      if (k !== opF && opImg[k].complete && opImg[k].naturalWidth) { opF = k; opP.ctx.clearRect(0, 0, 256, 512); opP.ctx.drawImage(opImg[k], 0, 0, 256, 512); opP.tex.needsUpdate = true; }
+      opP.mesh.position.set(opBase.x, opBase.y - (1 - rise) * 0.15 * K + hop, opBase.z); opP.mesh.lookAt(v.x, opP.mesh.position.y, v.z); (opP.mesh.material as THREE.MeshBasicMaterial).opacity = rise; }
     if (hubVR) { hubVR.t.value += dt; camera.getWorldQuaternion(hq); for (const m of hubVR.marks) m.mesh.quaternion.copy(hq); hubVR.group.rotation.y += dt * 0.15; }
     if (hubVR) {   // 顔の窓：頭の横（視界のまん中の側）に浮かべ、こちらを向かせる（模型と同じ時刻で表情を変える）
       const f = faceState(hubVR); drawAk(f.st, f.blink, f.peek);
