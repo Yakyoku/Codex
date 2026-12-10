@@ -831,6 +831,9 @@ export class Prologue {
     if (d.st === 'approach' || d.st === 'rest' || d.st === 'calm') { const k = 4.2 / Math.sqrt(h.scale); h.vel.x = damp(pvx, h.vel.x, k, dt); h.vel.z = damp(pvz, h.vel.z, k, dt); }
     h.pos.x += h.vel.x * dt; h.pos.z += h.vel.z * dt;
     const r = Math.hypot(h.pos.x, h.pos.z); if (d.active && r > COURT_R - 3) { h.pos.x *= (COURT_R - 3) / r; h.pos.z *= (COURT_R - 3) / r; }
+    // 指：振り下ろしは溜めから右手を握り込み、掌打は左手を開いて突き出し、地を踏む・薙ぐ技は両手に力をこめ、受けでは左手も握る（指の形を持つ像だけが応じる）
+    const atk = d.st === 'windup' || d.st === 'strike' || d.st === 'wave';
+    h.hand = atk ? (d.move === 'smash' ? [0, 0.3, 1] : d.move === 'palm' ? [1, 0, 0.5] : [0, 0.7, 0.7]) : d.st === 'receive' ? [0, 1, 0.6] : [0, 0, 0];
   }
 
   /** 地を這う波（墨の輪が広がる） */

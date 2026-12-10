@@ -14,6 +14,7 @@ export const NIO_SCALE = 2.5; // 2m の造形 × 2.5 ＝ 像高 約5m
  * angle は指先までに曲がる角度の合計。親指（手の前側の付け根近く）は半分だけ曲げる
  */
 function curlFingers(g: THREE.BufferGeometry, J: Joints, side: 'L' | 'R', angle: number): void {
+  if (Math.abs(angle) < 1e-4) return;   // 曲げない（0 で割らない）
   const P = g.getAttribute('position') as THREE.BufferAttribute, N = g.getAttribute('normal') as THREE.BufferAttribute | undefined;
   const SI = g.getAttribute('skinIndex') as THREE.BufferAttribute, SW = g.getAttribute('skinWeight') as THREE.BufferAttribute;
   const bi = side === 'R' ? 12 : 8, sx = side === 'R' ? -1 : 1, wx = J[side === 'R' ? 'handR' : 'handL'][0];
@@ -31,6 +32,28 @@ function curlFingers(g: THREE.BufferGeometry, J: Joints, side: 'L' | 'R', angle:
     if (N) { const nx = N.getX(i) * sx, ny = N.getY(i); N.setXY(i, (nx * Math.cos(a) + ny * Math.sin(a)) * sx, -nx * Math.sin(a) + ny * Math.cos(a)); }
   }
   P.needsUpdate = true; if (N) N.needsUpdate = true;
+}
+/**
+ * 指の形の切り替えを持たせる（僧と同じ仕組み）：基本の形に曲げ、別の形 A・B を基本との差として持たせ、影の計算の段階で h.hand へ寄せる。
+ * A＝右手を強く握り込む・左手を開く、B＝左手を握りこぶしに。h.hand = [左を開く, 左を握る, 右を握り込む]
+ */
+function fingerRig(h: Humanoid, body: THREE.BufferGeometry, mat: THREE.ShaderMaterial, J: Joints, base: [number, number], a: [number, number], b: [number, number]): void {
+  const orig = body.clone();
+  curlFingers(body, J, 'R', base[0]); curlFingers(body, J, 'L', base[1]);
+  const shape = (r: number, l: number): THREE.BufferAttribute => {
+    const g = orig.clone(); curlFingers(g, J, 'R', r); curlFingers(g, J, 'L', l);
+    const x = g.getAttribute('position').array as ArrayLike<number>, y = body.getAttribute('position').array as ArrayLike<number>;
+    const d = new Float32Array(y.length); for (let i = 0; i < y.length; i++) d[i] = x[i] - y[i];
+    g.dispose(); return new THREE.BufferAttribute(d, 3);
+  };
+  body.setAttribute('aHandA', shape(a[0], a[1])); body.setAttribute('aHandB', shape(b[0], b[1])); orig.dispose();
+  mat.defines = { ...(mat.defines ?? {}), USE_HAND: '' }; mat.needsUpdate = true;
+  const U = mat.uniforms.uHand.value as THREE.Vector4, face = h.face;
+  h.face = (dt: number): void => {
+    face?.(dt);
+    const t = h.hand, f = (c: number, g: number) => c + (g - c) * (1 - Math.exp(-dt * (g > c ? 18 : 5)));
+    U.set(f(U.x, t[0]), f(U.y, t[1]), f(U.z, t[2]), Math.sign(J.handL[0]) || 1);
+  };
 }
 /**
  * 造形に描かれた顔を動かす：まばたき（2〜6秒ごと）、瞑想・祈りでは目を閉じる、表情で眉を上げ下げ・寄せる。
@@ -116,6 +139,8 @@ export async function createNio(kind: NioKind): Promise<Humanoid & { vajra?: THR
   h.add(body, nioMat);
   // 描かれた瞳（tools/eye-find.mjs で色から測った：y 1.870・z 0.163）と、彫られた眉の盛り上がり。まばたき・打つ前に目をすがめて眉を寄せる・受け止めたあと眉が開く
   paintedFace(h, nioMat, [0.038, 1.870, 0.163, 0.022], [0.042, 1.905, 0.168, 0.034], 2.2, kind === 'a' ? '阿形' : '吽形');
+  // 指：阿形は右手に金剛杵を握り、吽形は右手も軽く曲げる。打つ瞬間は右手を握り込み、掌打では左手を開き、受けでは左手も握る
+  fingerRig(h, body, nioMat, J, [kind === 'a' ? 2.6 : 0.8, 0.7], [3.6, 0.02], [kind === 'a' ? 2.6 : 0.8, 3.8]);
   if (kind === 'a') {
     h.vajra = new THREE.Mesh(vj, wcMaterial({ vertexColors: true, noiseScale: 4, dens: [1.7, 1.0, 0.3], mottle: 0.5, grain: 0.4, dry: 0.2, emph: 1 }));
     h.vajra.scale.set(1.35, 0.72, 1.35); h.vajra.position.set(-0.08, -0.02, 0); h.vajra.rotation.set(Math.PI / 2, 0, 0);
@@ -209,6 +234,7 @@ export async function createTenno(kind: TennoKind): Promise<Tenno> {
   h.kind = kind;
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.06, dens: [1.55, 1.03, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.8, sway: 1, wind: 0.15, emph: 1 }));
   paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.163, 0.022], [0.042, 1.905, 0.168, 0.034], 2.2, TENNO_INFO[kind].name);   // 四天王：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
+  fingerRig(h, body, h.mats[h.mats.length - 1], J, [0.01, 0.01], [1.4, -0.3], [0.01, 2.2]);   // 指：造形の手の形を基本に、打つ瞬間は右手を握り込み、掌打で左手を反らして開き、受けで左手を握る
   const p = tennoProps(kind);
   if (p.r) { h.propR = p.r; h.rig.b('handR').add(p.r); }
   if (p.l) { h.propL = p.l; h.rig.b('handL').add(p.l); }
@@ -293,6 +319,7 @@ export async function createFudo(): Promise<Fudo> {
   h.walkStyle(0.015, 0.035, 0.07, 0.03);   // 不動：上体を揺らさず、腰で重く踏む
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.06, dens: [1.55, 1.03, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.2, emph: 1 }));
   paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.163, 0.022], [0.042, 1.905, 0.168, 0.034], 2.2, '不動明王');   // 不動：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
+  fingerRig(h, body, h.mats[h.mats.length - 1], J, [0.01, 0.01], [1.4, -0.3], [0.01, 1.2]);   // 指：造形の手の形（剣と羂索）を基本に、打つ瞬間は右手を握り込み、掌打で左手を開き、受けで左手を握る
   const p = fudoProps();
   h.propR = p.r; h.rig.b('handR').add(p.r);
   h.propL = p.l; h.rig.b('handL').add(p.l);
