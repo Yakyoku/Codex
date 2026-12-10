@@ -159,7 +159,7 @@ async function main() {
   // 仕上げ（浅いピント・光のにじみ・色調）。?post=off で切れる
   // 映像の仕上げは設定で切れる（ir.post=off）。失敗したら自動で切って、そのまま描き続ける
   let post = Q.get('post') === 'off' || (store.get('ir.post') === 'off' && !Q.has('post')) ? null : createPost(renderer, stage.scene, camera, Q.get('post') === 'full' ? 'pc-high' : tier, { ao: Q.get('ao') !== '0' && (tier === 'pc-high' || Q.has('ao')) });
-  const audio = new GameAudio(); audio.theme = ZONES[zi].stage; audio.speaking = isSpeaking;
+  const audio = new GameAudio(); audio.theme = ZONES[zi].stage; audio.speaking = isSpeaking; audio.sticky = (GROUND[M.id] ?? GROUND_DEF)[0] < 0.8;   // ねばる床では足音に「ぬちゃ」を重ねる（動き⑪）
   audio.mono = store.get('ir.mono') === '1'; { const mo = $('o-mono') as HTMLSelectElement; mo.value = audio.mono ? '1' : '0'; mo.onchange = () => { store.set('ir.mono', mo.value); toast('次に読み込んだときから反映されます'); }; }
   audio.musicVol = Number(store.get('ir.mvol') ?? 1); audio.sfxVol = Number(store.get('ir.svol') ?? 1);
   for (const [id, k, key] of [['o-mvol', 'musicVol', 'ir.mvol'], ['o-svol', 'sfxVol', 'ir.svol']] as const) { const r = $(id) as HTMLInputElement; r.value = String(audio[k]); $(id + '-v').textContent = `×${audio[k].toFixed(2)}`;
@@ -680,7 +680,7 @@ async function main() {
       // 下へ進むときは、頭から逆さまに潜らず、足から沈む（まっすぐ下なら立ち姿のまま。横へも進むほど前へ倒れる）
       const along = swimVel.y >= 0 ? Math.min(2.3, Math.atan2(hs, swimVel.y)) : Math.min(1.5, Math.atan2(hs, -swimVel.y) * 1.15);
       const k = Math.min(1, Math.max(0, (vs - 0.3) / 1.2));
-      diver.slide = 0;
+      diver.slide = 0; audio.slide(0);
     diver.setSwim(true, (input.fire ? 0.15 : along) * k + 0.08 * (1 - k), Math.max(-0.5, Math.min(0.5, -turnRate * 0.18)) * k);
       curSpeed = vs; walked += vs * dt; if (Math.hypot(input.moveX, input.moveY) > 0.2 || input.swimUp || input.swimDown) moved += vs * dt;
     } else {
@@ -705,6 +705,7 @@ async function main() {
     const gk = GROUND[M.id] ?? GROUND_DEF;
     curSpeed += (targetSpeed - curSpeed) * Math.min(1, dt * (targetSpeed > curSpeed ? P.accel * gk[0] : P.decel * gk[1]));
     diver.slide = gk[1] < 1 && !moving && curSpeed > 0.4 ? Math.min(1, (curSpeed - 0.4) / 1.6) : 0;   // つるつるの床で手を離したとき：足を止めて滑る姿勢
+    audio.slide(diver.slide);   // 滑る音
     vel.set(Math.sin(facing) * curSpeed, 0, Math.cos(facing) * curSpeed);
     pos.addScaledVector(vel, dt); walked += curSpeed * dt; if (Math.hypot(input.moveX, input.moveY) > 0.2) moved += curSpeed * dt;
     pos.y = stage.floorHeight(pos.x, pos.z);

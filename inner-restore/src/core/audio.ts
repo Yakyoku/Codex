@@ -98,7 +98,18 @@ export class GameAudio {
     const ws = c.createBufferSource(); ws.buffer = noise; ws.loop = true; ws.playbackRate.value = 0.7;
     this.swimLP = c.createBiquadFilter(); this.swimLP.type = 'lowpass'; this.swimLP.frequency.value = 300; this.swimG = c.createGain(); this.swimG.gain.value = 0;
     ws.connect(this.swimLP); this.swimLP.connect(this.swimG); this.swimG.connect(this.sfx); ws.start();
+    // 滑る音（動き⑪ 2026-12-10）：つるつるの床を滑る間の、なめらかな「しゅー」（速いほど大きく明るい。高すぎる音は落とす）
+    const ss = c.createBufferSource(); ss.buffer = noise; ss.loop = true; ss.playbackRate.value = 0.9;
+    this.slideBP = c.createBiquadFilter(); this.slideBP.type = 'bandpass'; this.slideBP.frequency.value = 900; this.slideBP.Q.value = 0.8;
+    const slp = c.createBiquadFilter(); slp.type = 'lowpass'; slp.frequency.value = 2200; slp.Q.value = 0.5;
+    this.slideG = c.createGain(); this.slideG.gain.value = 0; ss.connect(this.slideBP); this.slideBP.connect(slp); slp.connect(this.slideG); this.slideG.connect(this.sfx); ss.start();
   }
+  private slideG?: GainNode; private slideBP?: BiquadFilterNode; slideLevel = 0;
+  /** 滑る音の大きさ（0〜1）。0.12 秒かけて変える（急に変えると「プツッ」が出る） */
+  slide(level: number) { const c = this.ctx; if (!c || !this.slideG || !this.slideBP) return; const k = Math.max(0, Math.min(1, level)); this.slideLevel = k;
+    this.slideG.gain.setTargetAtTime(this.paused ? 0 : 0.05 * k, c.currentTime, 0.12); this.slideBP.frequency.setTargetAtTime(700 + 600 * k, c.currentTime, 0.12); }
+  /** ねばる床（粘液・腸・血のかたまり）：足を上げるときに「ぬちゃ」と小さく鳴らす（動き⑪ 2026-12-10） */
+  sticky = false; stickyN = 0;
   private noise(sec: number) {
     const c = this.ctx!; const b = c.createBuffer(1, c.sampleRate * sec, c.sampleRate); const d = b.getChannelData(0); let last = 0;
     for (let i = 0; i < d.length; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
@@ -264,6 +275,7 @@ export class GameAudio {
     const e = c.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.12 * strength, t + 0.02); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
     const pan = c.createStereoPanner(); this.foot = -this.foot; pan.pan.value = this.mono ? 0 : 0.18 * this.foot;   // 左右の足で、わずかに左右に振る
     src.connect(bp); bp.connect(lpf); lpf.connect(e); e.connect(pan); pan.connect(this.sfx); src.start(t, Math.random() * 0.5); src.stop(t + 0.2);
+    if (this.sticky) { this.squish(t + 0.09, 0.035 * Math.min(1, strength / (real ? 0.45 : 1))); this.stickyN++; }   // 足が床からはがれる「ぬちゃ」
   }
   private stepBank?: AudioBuffer; private stepLast = -1;
   /** 録音した水の中の1歩を鳴らす。床の柔らかい器官（心臓・血管）ほど低く・こもらせ、肺や目は明るく */
