@@ -201,6 +201,7 @@ export class Diver {
   /** いまの滑りの度合い（なめらかにしたもの）。測定用 */ sliding() { return this.slideS; }
   /** 手を振るときの左腕の目標（確かめて決める） */
   static WAVE_X = -0.3; static WAVE_Z = -2.4; static WAVE_F = -0.6;
+  /** 伸び（動き⑦）：腕を上げ足す量・胸を反らす量・見上げる量・左右へ倒す量 */ static ST_UP = 0.7; static ST_ARCH = 0.15; static ST_HEAD = 0.25; static ST_SIDE = 0.12; private stS = 0; stretch() { return this.stS; }
   /** 頭・胸を『体の向きが増える側』へ回すときの、骨の y 軸の回転の符号（確かめて決める） */
   static YAW = 1;
   /** ひるむときの、胸の前後・左右の倒れ（押された向きの成分に掛ける）と腕の跳ね上がり（確かめて決める） */
@@ -312,8 +313,10 @@ export class Diver {
     //   最初は 8〜14 秒後、そのあとは 6〜14 秒あけて、しゃがむ（55%・3〜5 秒）か見回す（45%・3.5〜5 秒）を選ぶ。同じものが3回続かない
     if (this.still < 0.2) { this.idAct = 0; this.idAt = 8 + Math.random() * 6; }
     else if (this.idAct === 0 && this.still > this.idAt) {
-      this.idAct = this.idPrev[0] === this.idPrev[1] && this.idPrev[0] ? 3 - this.idPrev[0] : Math.random() < 0.55 ? 1 : 2;
-      this.idPrev = [this.idPrev[1], this.idAct]; this.idEnd = this.still + (this.idAct === 1 ? 3 : 3.5) + Math.random() * (this.idAct === 1 ? 2 : 1.5); this.idT0 = this.still; this.idLog.push([this.idAct, +this.still.toFixed(2)]); if (this.idLog.length > 40) this.idLog.shift(); }
+      // 1 しゃがむ・2 見回す・3 伸びをする（2026-12-10 追加）。同じものが3回続かない
+      const wts = [0, 0.4, 0.35, 0.25]; if (this.idPrev[0] && this.idPrev[0] === this.idPrev[1]) wts[this.idPrev[0]] = 0;
+      let r = Math.random() * (wts[1] + wts[2] + wts[3]); this.idAct = r < wts[1] ? 1 : (r -= wts[1]) < wts[2] ? 2 : 3;
+      this.idPrev = [this.idPrev[1], this.idAct]; this.idEnd = this.still + (this.idAct === 1 ? 3 : 3.5) + Math.random() * (this.idAct === 1 ? 2 : this.idAct === 2 ? 1.5 : 1); this.idT0 = this.still; this.idLog.push([this.idAct, +this.still.toFixed(2)]); if (this.idLog.length > 40) this.idLog.shift(); }
     else if (this.idAct && this.still > this.idEnd) { this.idAct = 0; this.idAt = this.still + 6 + Math.random() * 8; }
     const squat = !crouch && this.idAct === 1 && this.ptT > 1.6 && this.chT > 1.6 && this.waveT > 1.8 ? 1 : 0;   // 仕草の間はしゃがまない
     // その場で向きを変えるとき：足を小さく踏みかえる（体だけが回って、足が床の上を滑って見えるのを防ぐ。操作の第2ラウンド⑪）
@@ -424,7 +427,7 @@ export class Diver {
     this.addRot('chest', lean * 0.6, this.headLeadS * 0.35 * Diver.YAW, bank * 0.8); this.addRot('head', -lean * 0.3, this.headLeadS * Diver.YAW, -bank * 0.3);
     // 振り返り：止まって 2.2 秒たつと、頭が大きく・胸が少し、肩ごしに後ろへ回る（止まるたびに左右を入れかえる）
     if (this.still < dt * 1.5 && this.lbS < 0.05) this.lbSide = -this.lbSide;
-    const wantLB = this.faceCam || this.clT < Diver.CL_LEN || this.gzA > 0.3 || this.idAct === 2 ? 0 : this.still > 2.2 && !this.swimming && !scanning ? 1 : this.waveT < 1.8 ? 0.6 : 0;
+    const wantLB = this.faceCam || this.clT < Diver.CL_LEN || this.gzA > 0.3 || this.idAct >= 2 ? 0 : this.still > 2.2 && !this.swimming && !scanning ? 1 : this.waveT < 1.8 ? 0.6 : 0;
     this.lbS += (wantLB - this.lbS) * Math.min(1, dt * (wantLB > this.lbS ? 2.2 : 5));
     const LB = this.lbS * this.lbS * (3 - 2 * this.lbS);
     if (LB > 0.001) { this.addRot('chest', 0, 0.62 * LB * this.lbSide * Diver.YAW, 0); this.addRot('head', -0.12 * LB, 1.25 * LB * this.lbSide * Diver.YAW, 0.12 * LB * this.lbSide); }
@@ -481,6 +484,14 @@ export class Diver {
     if (this.chT < 1.6 && !aiming) { const e = Math.min(1, this.chT / 0.2, (1.6 - this.chT) / 0.4), bob = Math.sin(this.chT * 9) * 0.25;
       this.blendTo('upperArmL', Diver.CH_L[0], Diver.CH_L[1], Diver.CH_L[2] + bob, e); this.blendTo('upperArmR', Diver.CH_R[0], Diver.CH_R[1], Diver.CH_R[2] - bob, e);
       this.blendTo('foreArmL', 0, 0, -0.5, e); this.blendTo('foreArmR', 0, 0, 0.5, e); this.addRot('chest', -0.12 * e, 0, 0); }
+    // 伸び（動き⑦ 2026-12-10）：長く立ち止まると、ときどき両腕を頭の上へまっすぐのばし、胸を反らせて上を見上げ、のびきったまま左右へゆっくり体を倒す。
+    //   ほかの仕草（手を振る・喜ぶ・拍手・指さす）や構え・泳ぎの間はしない。ゆっくり上げて（約0.8秒）ゆっくり下ろす
+    { const on = this.idAct === 3 && !aiming && !this.swimming && this.waveT > 1.8 && this.chT > 1.6 && this.clT > Diver.CL_LEN && this.ptT > 1.6 && !this.faceCam;
+      this.stS += ((on ? 1 : 0) - this.stS) * Math.min(1, dt * (on ? 1.8 : 2.4));
+      if (this.stS > 0.001) { const e = this.stS * this.stS * (3 - 2 * this.stS), u = Math.max(0, this.still - this.idT0 - 0.8), side = Diver.ST_SIDE * Math.sin(u * 1.6) * e;
+        this.blendTo('upperArmL', Diver.CH_L[0], 0, Diver.CH_L[2] - Diver.ST_UP, e); this.blendTo('upperArmR', Diver.CH_R[0], 0, Diver.CH_R[2] + Diver.ST_UP, e);
+        this.blendTo('foreArmL', 0, 0, 0, e); this.blendTo('foreArmR', 0, 0, 0, e);
+        this.addRot('chest', -Diver.ST_ARCH * e, 0, side); this.addRot('head', -Diver.ST_HEAD * e, 0, 0); } }
     // 拍手（動き⑱）：腕を胸の前へ出し、ひじを曲げて両手を寄せ、開いては合わせる。合わさる瞬間に手首が外へはね返る
     this.clT += dt; this.ndT += dt;
     if (this.clWait >= 0) { this.clWait += dt; if (!aiming) { this.clT = 0; this.clWait = -1; } else if (this.clWait > 3) this.clWait = -1; }
@@ -520,8 +531,8 @@ export class Diver {
     { const open = Diver.FG_OPEN, wv = this.waveT < 1.8 && !aiming, ch = this.chT < 1.6 && !aiming, cl = this.clT < Diver.CL_LEN && !aiming, sw = this.swimOn > 0.5, hit = this.hitT < 0.5;
       const pt = this.ptT < 1.6 && !aiming; let rel = this.ptYaw - this.root.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
       const pL = !(wv || ch || hit || cl || sw) && pt && rel >= 0, pR = !(ch || hit || cl || A > 0.3 || sw) && pt && rel < 0;   // 指さす手
-      const tL = wv || ch || hit ? open : cl ? open * 0.8 : sw ? open * 0.7 : pL ? Diver.FG_GRIP : 0;
-      const tR = ch || hit ? open : cl ? open * 0.8 : A > 0.3 ? Diver.FG_GRIP : sw ? open * 0.7 : pR ? Diver.FG_GRIP : 0;
+      const st = this.stS > 0.3; const tL = wv || ch || hit || st ? open : cl ? open * 0.8 : sw ? open * 0.7 : pL ? Diver.FG_GRIP : 0;
+      const tR = ch || hit || st ? open : cl ? open * 0.8 : A > 0.3 ? Diver.FG_GRIP : sw ? open * 0.7 : pR ? Diver.FG_GRIP : 0;
       const k = Math.min(1, dt * 12); this.fgL += (tL - this.fgL) * k; this.fgR += (tR - this.fgR) * k;
       // 人さし指（2026-12-10）：ふだんはほかの指と同じだけ曲げ、指さす手だけ伸ばす（ほかの指は握る）
       this.ixL += ((pL ? Diver.IX_POINT : tL) - this.ixL) * k; this.ixR += ((pR ? Diver.IX_POINT : tR) - this.ixR) * k;
