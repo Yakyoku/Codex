@@ -145,7 +145,7 @@ function roofGeo(W: number, D: number, drop: number, lift: number): THREE.Buffer
   return g;
 }
 
-export interface PrologueScene { group: THREE.Group; update(dt: number, t: number, cam: THREE.Camera): void; jizoPos: THREE.Vector3; nioHome: [THREE.Vector3, THREE.Vector3]; setPhaseLook(phase: number): void; dispose(): void }
+export interface PrologueScene { group: THREE.Group; lanterns?: [number, number][]; update(dt: number, t: number, cam: THREE.Camera): void; jizoPos: THREE.Vector3; nioHome: [THREE.Vector3, THREE.Vector3]; setPhaseLook(phase: number): void; dispose(): void }
 
 export async function buildPrologue(): Promise<PrologueScene> {
   const group = new THREE.Group();
@@ -371,7 +371,7 @@ export async function buildPrologue(): Promise<PrologueScene> {
   ].map(g => { const n = g.index ? g.toNonIndexed() : g; n.computeVertexNormals(); return n; });
   const lg = wobble(merge(lanternParts.map(g => { g.setIndex([...Array(g.getAttribute('position').count).keys()]); return g; })), 0.035, 2.0);
   const lanterns: [number, number][] = [[-5.2, 14.6], [5.2, 14.6], [-12.5, -6], [12.5, -6]];
-  for (let i = 0; i < 5; i++) { const z = STEP_Z0 + 4 + i * 6; lanterns.push([pathX(z) + (i % 2 ? 3.3 : -3.3), z]); }
+  for (let i = 0; i < 5; i++) { const z = STEP_Z0 + 4 + i * 6; lanterns.push([pathX(z) + (i % 2 ? 2.8 : -2.8), z]); }   // 参道の縁（歩ける幅の端から0.7m）：そばを通ると手を添えられる
   const li = new THREE.InstancedMesh(lg, stoneM, lanterns.length);
   lanterns.forEach((l, i) => li.setMatrixAt(i, m4.compose(tr.set(l[0], groundY(l[0], l[1]) - 0.05, l[1]), q.setFromEuler(new THREE.Euler(0, r() * 3, 0)), sc.set(1.25, 1.25, 1.25))));
   group.add(li);
@@ -428,7 +428,7 @@ export async function buildPrologue(): Promise<PrologueScene> {
   const nioHome: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(6.3, 0, GATE_Z + 0.9), new THREE.Vector3(-6.3, 0, GATE_Z + 0.9)];
   let look = 0, lookT = 0;
   return {
-    group, jizoPos, nioHome,
+    group, jizoPos, nioHome, lanterns,
     setPhaseLook(p: number) { lookT = p; },
     update(dt, t) {
       look += (lookT - look) * Math.min(1, dt * 0.5);

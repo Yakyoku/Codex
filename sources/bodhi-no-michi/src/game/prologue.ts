@@ -365,6 +365,13 @@ export class Prologue {
         // 行き当たったら：体を少し引き、左手を前へかざす（尊格なら、見上げて手を合わせかける）
         if (this.contact > 0.05) { const c = this.contact, tq = this.touchD ? 1 : 0;
           mk.target = { ...MONK_IDLE, chest: [0.05 - 0.22 * c, 0, 0], spine: [-0.08 * c, 0, 0], armL: [0.05 - (0.9 + 0.3 * tq) * c, -0.8 + 0.5 * c, -1.05 + 0.55 * c], foreL: [0, -1.75 + (0.9 - 0.5 * tq) * c, 0], handL: [0, 0, 0.55 - 0.3 * c] }; }
+        // 物に手を添える：左手の側の近くに石灯籠があれば、通りがかりに手を伸ばして笠に触れる（右手は錫杖でふさがっているので、右側の灯籠からは肩を少しすぼめて避ける）
+        { let best = 9, bl = 0, bf = 0; for (const [lx, lz] of this.scene.lanterns ?? []) { const dx = lx - mk.pos.x, dz = lz - mk.pos.z, d = Math.hypot(dx, dz); if (d < best) { best = d; bl = dx * Math.cos(mk.yaw) - dz * Math.sin(mk.yaw); bf = dx * Math.sin(mk.yaw) + dz * Math.cos(mk.yaw); } }
+          const near = (1 - sm(Math.max(0, best - 0.75) / 0.6)) * (bf > -0.5 ? 1 : 0) * (this.contact < 0.3 ? 1 : 0);
+          this.lanternW = damp(this.lanternW, bl > 0.2 ? near : 0, 6, dt); this.lanternR = damp(this.lanternR, bl < -0.2 ? near : 0, 6, dt);
+          const w = this.lanternW, r2 = this.lanternR, T = mk.target;
+          if (w > 0.01) mk.target = { ...T, armL: [(T.armL?.[0] ?? 0.05) * (1 - w) + 0.25 * w, (T.armL?.[1] ?? -0.8) * (1 - w) - 0.35 * w, (T.armL?.[2] ?? -1.05) * (1 - w) - 0.5 * w], foreL: [0, (T.foreL?.[1] ?? -1.75) * (1 - w) - 0.35 * w, 0], handL: [0, 0, (T.handL?.[2] ?? 0.55) * (1 - w) - 0.35 * w], head: [(T.head?.[0] ?? 0.08) + 0.12 * w, (T.head?.[1] ?? 0) + 0.35 * w, T.head?.[2] ?? 0] };
+          if (r2 > 0.01) mk.target = { ...mk.target, chest: [(mk.target.chest?.[0] ?? 0.05), (mk.target.chest?.[1] ?? 0) + 0.12 * r2, (mk.target.chest?.[2] ?? 0) + 0.06 * r2] }; }
         // 待つあいだの手の仕草：ばらついた間隔で、錫杖を持ち直す（少し持ち上げて突き直す）／衣の襟を整える
         let gestStaff = 0;
         // 長く立っている（25秒を過ぎる）と、仕草が変わる：静かに片手で合掌する、空を見上げる（戦いの間はしない）
@@ -493,6 +500,7 @@ export class Prologue {
     else { const r = Math.hypot(nx, nz), R = COURT_R - 0.6; if (r > R && !(nz > 0 && Math.abs(nx) < 2.2)) { nx *= R / r; nz *= R / r; } }
     nz = Math.max(GATE_Z + 8.2, nz);
     let touch: Deity | null = null;
+    for (const [lx, lz] of this.scene.lanterns ?? []) { const dx = nx - lx, dz = nz - lz, dd = Math.hypot(dx, dz); if (dd < 0.55 && dd > 0.001) { nx = lx + (dx / dd) * 0.55; nz = lz + (dz / dd) * 0.55; } }   // 石灯籠には当たる
     for (const d of this.nio) { const dx = nx - d.h.pos.x, dz = nz - d.h.pos.z, dd = Math.hypot(dx, dz), R = 1.9; if (dd < R && dd > 0.001) { nx = d.h.pos.x + (dx / dd) * R; nz = d.h.pos.z + (dz / dd) * R; touch = d; } }
     // 行き当たり：進もうとした分のうち、境や尊格に止められた割合。止められた分は速さからも引く（その場で足踏みしない）
     const want = Math.hypot(mk.vel.x, mk.vel.z) * dt, got = Math.hypot(nx - mk.pos.x, nz - mk.pos.z);
@@ -507,7 +515,7 @@ export class Prologue {
   protected contact = 0; protected touchD: Deity | null = null;
   protected gestIn = 3; protected gestT = -1; protected gestKind: 'staff' | 'robe' | 'gassho' | 'sky' = 'robe'; protected stillT = 0; protected gestN = 0;
   protected smileT = -9; protected landT = 9; protected braceT = 9; protected runSp = 0; protected hurtKind: 'flinch' | 'heavy' | 'side' | 'trip' | 'block' = 'flinch';
-  protected dodgeCam = 0; protected lookIdle = 9; protected trunkXZ: number[] | null = null;
+  protected lanternW = 0; protected lanternR = 0; protected dodgeCam = 0; protected lookIdle = 9; protected trunkXZ: number[] | null = null;
   protected ray = new THREE.Raycaster(); protected occluders: THREE.Object3D[] | null = null; protected occN = 0; protected occDist = 1e9;
   protected dodgeDir = new THREE.Vector3(); protected botDir: THREE.Vector3 | null = null;
   virtue = false;
