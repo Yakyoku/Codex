@@ -185,7 +185,7 @@ export class Prologue {
     for (const d of this.nio) this.updateDeity(d, dt);
     this.monk.update(dt);
     this.updateStaff(dt);
-    for (const d of this.nio) { d.h.fidget = d.st === 'calm' || d.st === 'rest' || d.st === 'acknowledge' ? 0.8 : 0; d.h.mood = this.time - (d.surpT ?? -9) < 0.6 ? 'surprise' : d.st === 'windup' || d.st === 'strike' || d.st === 'wave' ? 'stern' : d.st === 'acknowledge' || d.st === 'receive' ? 'smile' : 'calm'; d.h.update(dt); }
+    for (const d of this.nio) { d.h.fidget = d.st === 'calm' || d.st === 'rest' || d.st === 'acknowledge' ? 0.8 : 0; d.h.mood = this.time - (d.surpT ?? -9) < 0.6 ? 'surprise' : d.st === 'windup' || d.st === 'strike' || d.st === 'wave' ? 'stern' : d.st === 'receive' && d.t < -0.2 ? 'pain' : d.st === 'acknowledge' || d.st === 'receive' ? 'smile' : 'calm'; d.h.update(dt); }   // 返しで打たれた瞬間だけ顔をしかめ、すぐ受け止めて微笑む
     this.scene.update(dt, this.time, this.stage.camera);
     // 心の澄み具合 → 絵と音
     G.uClarity.value = damp(G.uClarity.value, 0.25 + this.mind * 0.75, 3, dt);

@@ -16,7 +16,7 @@ for (const [qi, q] of qs.entries()) {
   await page.waitForFunction(() => window.__game && window.__game.game.monk && window.__game.game.nio?.length, null, { timeout: 120000 });
   await page.waitForTimeout(2000);
   await page.setViewportSize({ width: 200, height: 200 }); await page.addStyleTag({ content: 'body > *:not(canvas) { display: none !important; }' });
-  for (const who of ['nio', 'monk']) for (const k of ['calm', 'stern', 'pain']) {
+  for (const who of (process.env.WHO ? [process.env.WHO] : ['nio', 'monk'])) for (const k of (process.env.MOODS ? process.env.MOODS.split(',') : ['calm', 'stern', 'pain'])) {
     await page.evaluate(([who, k]) => { const g = window.__game.game, h = who === 'monk' ? g.monk : g.nio[0].h, cam = g.stage.camera; g.updateCamera = () => {}; g.cine = null; if (g.nio[0]) g.nio[0].st = 'rest';
       window.__md = k; if (!h.__md) { h.__md = 1; Object.defineProperty(h, 'mood', { get: () => window.__md, set() {} }); Object.defineProperty(h, 'gazeX', { get: () => 0, set() {} }); Object.defineProperty(h, 'gazeY', { get: () => 0, set() {} }); }
       h.eyesShut = false; h.blinkReq = false;
