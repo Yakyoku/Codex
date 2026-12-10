@@ -212,10 +212,11 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const legs: { piv: THREE.Group; ph: number; base: THREE.Euler }[] = [];
     // 72回目の採点（3人）：二重の爪（Macrobiotidae の特徴）がカードの大きさでは「小さなかぎの房」にしか見えないと言われ続けた。爪は本物どおりの大きさのまま、カードの角に、手前の第 2 脚の爪を写した拡大の小窓を出す
     let clawDetail: Model['detail'];
+    // 74回目の採点（3人）：脚が幅の広い平らな箱やマシュマロに見えると言われた。脚を細く少し長くし、先へ細くなって丸い先端で終わる形にする（クマムシの脚は関節のない短い突起：3 人の前後比較で 3 対 0 で採用）
     const leg = (u: number, side: number, rear: boolean, ph: number) => {
       const piv = new THREE.Group(), base = rear ? surf(u, side * 0.45, 0.5) : surf(u, side, 0.5); piv.position.copy(base); g.add(piv);
-      const dir = rear ? new THREE.Vector3(0.9, -0.45, side * 0.25).normalize() : new THREE.Vector3(0.05, -1, side * 0.42).normalize(), len = rear ? 0.15 : 0.13;
-      const lp: THREE.Vector2[] = []; for (let k = 0; k <= 16; k++) { const t = k / 16, r = 0.09 * (1 - 0.42 * t) * (t > 0.82 ? Math.sqrt(Math.max(0, 1 - ((t - 0.82) / 0.18) ** 2)) * 0.95 + 0.05 : 1) * Math.min(1, 0.2 + t * 6); lp.push(new THREE.Vector2(Math.max(0.001, r), t * (len + 0.06) - 0.1)); }
+      const dir = rear ? new THREE.Vector3(0.9, -0.45, side * 0.25).normalize() : new THREE.Vector3(0.05, -1, side * 0.42).normalize(), len = rear ? 0.16 : 0.145;
+      const lp: THREE.Vector2[] = []; for (let k = 0; k <= 16; k++) { const t = k / 16, r = 0.076 * (1 - 0.48 * t) * (t > 0.7 ? Math.sqrt(Math.max(0, 1 - ((t - 0.7) / 0.3) ** 2)) * 0.95 + 0.05 : 1) * Math.min(1, 0.2 + t * 6); lp.push(new THREE.Vector2(Math.max(0.001, r), t * (len + 0.09) - 0.1)); }
       const lm = new THREE.Mesh(new THREE.LatheGeometry(lp, 24), body); lm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); lm.renderOrder = 5; piv.add(lm);
       const tip = dir.clone().multiplyScalar(len - 0.05), fw = rear ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(-1, 0, 0);
       for (const dx of [-1, 1]) { const cl = new THREE.Group(); cl.position.copy(tip).add(new THREE.Vector3(0, 0, dx * 0.028));
