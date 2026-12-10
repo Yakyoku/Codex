@@ -194,7 +194,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 46回目の採点（3人）：口が丸い「火口」に見えると言われた。コルポダの口の前庭は、へこんだ側の前寄りに斜めに切れこむ細長いくぼみ（Foissner 1993）。漏斗・ふちの輪・口の繊毛をまとめて、体の長い軸に約 25° 斜めの向きへ 1.7 倍のばし、横を 0.5 倍にして、溝の形にする
         { const ob = new THREE.Matrix4().makeRotationZ(side * 0.44), M = new THREE.Matrix4().makeTranslation(mouth.x, mouth.y, mouth.z).multiply(ob).multiply(new THREE.Matrix4().makeScale(1.7, 0.5, 1)).multiply(ob.clone().invert()).multiply(new THREE.Matrix4().makeTranslation(-mouth.x, -mouth.y, -mouth.z));
           for (const o of [fun, oc, rim]) { o.updateMatrix(); o.geometry = o.geometry.clone().applyMatrix4(o.matrix).applyMatrix4(M); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1); } }
-        const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(); for (const o of [fun, oc, rim]) { o.applyMatrix4(inv); g.add(o); } } }
+        const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(); for (const o of [fun, oc, rim]) { o.applyMatrix4(inv); g.add(o); }
+        // 88〜91回目の採点（5人）：毎回『うしろの収縮胞が、ほかの橙色の食胞と見分けられない』と言われた。コルポーダの収縮胞は体のうしろの端に 1 つある（Foissner 1993）。口から遠い方の端に、すきとおった青白い泡を 1 つ、食胞より大きく置く
+        { const rx = ctr.x + (bx < ctr.x ? 1 : -1) * sz.x * 0.34, cvm = new THREE.Mesh(new THREE.SphereGeometry(sz.y * 0.13, 24, 16), physical(0xe4f2ff, { roughness: 0.1, transmission: 0.9, thickness: 0.3, clearcoat: 1, emissive: 0x284058, transparent: true, opacity: 0.8, depthTest: false }));
+          cvm.position.set(rx, ctr.y, ctr.z + sz.z * 0.2).applyMatrix4(inv); cvm.renderOrder = 7; cvm.name = 'colpoda_cv'; g.add(cvm); } } }
   } else if (id === 'paramacrobiotus-metropolitanus') {
     // 60回目の採点のあと：模型ファイル（ゲーム用の体）をけずり直すやり方では、20 回以上「頭がない・脚が短い・第 4 脚が後ろを向かない・二重の爪が読めない」と言われ続けた。図鑑用には、体を部品から組み立て直す
     // 体：長さ約 0.5 mm、太さは長さの約 3 分の 1 の、ずんぐりした円筒。頭と 4 つの体節が、浅いくびれで分かれる（Hara et al. 2021・Sugiura et al. 2022 の写真）。腹側はやや平ら
