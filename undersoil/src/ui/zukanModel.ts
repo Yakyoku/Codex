@@ -485,15 +485,21 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     { const phM = wm.find((m) => m.name === 'acrobeloides_pharynx'), lipM = wm.find((m) => m.name === 'acrobeloides_lips');
       if (phM && lipM) { const pb = new THREE.Box3().setFromBufferAttribute(phM.geometry.attributes.position as THREE.BufferAttribute), lz = new THREE.Box3().setFromBufferAttribute(lipM.geometry.attributes.position as THREE.BufferAttribute).getCenter(new THREE.Vector3()).z;
         const pc = pb.getCenter(new THREE.Vector3()), ps = pb.getSize(new THREE.Vector3()), r1 = Math.min(ps.x, ps.y) * 0.4, plen = ps.z, headHi = Math.abs(lz - pb.max.z) > Math.abs(lz - pb.min.z);
-        const prof: THREE.Vector2[] = []; for (let i = 0; i <= 60; i++) { const u = i / 60; let rr: number;
-          if (u < 0.55) rr = r1 * (0.45 + 0.6 * Math.sin(Math.min(1, u / 0.55) * Math.PI)) * Math.min(1, 0.6 + u * 8); else if (u < 0.78) rr = r1 * (0.2 + 0.25 * Math.max(0, 1 - (u - 0.55) / 0.05)); else { const b = (u - 0.78) / 0.22; rr = r1 * 1.7 * Math.sqrt(Math.max(0, 1 - (2 * b - 1) ** 2)) + r1 * 0.3 * (b < 0.12 ? 1 - b / 0.12 : 0); }
+        g.updateMatrixWorld(true); const ws = phM.getWorldScale(new THREE.Vector3()), sxy = Math.abs(ws.x), sz = Math.abs(ws.z) || 1, br = r1 * 2, fb = Math.min(0.3, (br * 2 * sxy) / (1.15 * plen * sz)), ub = 1 - fb; const prof: THREE.Vector2[] = []; for (let i = 0; i <= 60; i++) { const u = i / 60; let rr: number;
+          if (u < 0.55) rr = r1 * (0.45 + 0.6 * Math.sin(Math.min(1, u / 0.55) * Math.PI)) * Math.min(1, 0.6 + u * 8); else if (u < ub) rr = r1 * (0.2 + 0.25 * Math.max(0, 1 - (u - 0.55) / 0.05)); else { const b = (u - ub) / fb; rr = br * Math.sqrt(Math.max(0, 1 - (2 * b - 1) ** 2)) + r1 * 0.2 * (b < 0.1 ? 1 - b / 0.1 : 0); }
           prof.push(new THREE.Vector2(Math.max(0.0001, rr), u * plen)); }
         const lg = new THREE.LatheGeometry(prof, 24); lg.rotateX(headHi ? -Math.PI / 2 : Math.PI / 2); lg.translate(pc.x, pc.y, headHi ? pb.max.z : pb.min.z); phM.geometry = lg;
         // 67回目の採点（3人）：のど（咽頭）が明るい 1 本の棒で、口針（やり）に見えると言われた。体部の中ほどをさらにふくらませ、くびれ（峡部）をもっと細く、基部球を大きくして 3 つの部分の差を強め、光り方と不透明さを少し落とす
         // 52回目の採点（3人）：前の部分が細い棒に見え、口針（やり）と誤解されると言われた（アクロベロイデスは細菌を食べ、口針はない）。前の部分を、中ほどがふくらむ紡錘形（体部）にし、細いくびれ・丸い基部球との太さの差を残す
         // 49・50回目の採点（3人）：のど（咽頭）の 3 つの部分が分かれて見えないと言われた。前の太い部分（体部）が頭の幅いっぱいで、頭そのものがクリーム色に見えていたので、体部を約 6 割の太さにして体の輪郭の内側に収め、くびれも細くして、丸い基部球との差をはっきりさせる
         // 32回目の採点（3人）：咽頭の 3 つの形（体部・くびれ・基部球）が、暗い体と腸にまぎれて読めないと言われた。咽頭を体の皮ごしでも前に描き（奥行きの判定をしない）、明るくかすかに光らせる
-        phM.material = physical(0xf4e2c0, { roughness: 0.4, emissive: 0x3e3020, clearcoat: 0.4, transparent: true, opacity: 0.8, depthTest: false }); phM.renderOrder = 8; } }
+        phM.material = physical(0xf4e2c0, { roughness: 0.4, emissive: 0x3e3020, clearcoat: 0.4, transparent: true, opacity: 0.8, depthTest: false }); phM.renderOrder = 8;
+        // 80回目の採点（資料つき・3人）：のどの奥の基部球が細長く、本物の丸い球と中の弁（食べた細菌をすりつぶす、硬い板）が見えないと言われた。基部球を長さと太さが同じ丸い球にし、球の中に弁（3 枚の板が集まった形）を、うすい影のすじとして置く（暗い板にした案は『ラベル・チップ』に見えると言われ不採用）
+        const vz = headHi ? pb.max.z - plen * (ub + fb / 2) : pb.min.z + plen * (ub + fb / 2), vparts: THREE.BufferGeometry[] = [];
+        const vm = physical(0x9a7a52, { roughness: 0.4, emissive: 0x2a1c0e, transparent: true, opacity: 0.4, depthTest: false });
+        for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2, pl = new THREE.CapsuleGeometry(br * 0.06, br * 0.4, 4, 10); pl.scale(1, 1, 1.2 * sxy / sz); pl.translate(0, br * 0.27, 0); pl.rotateZ(a); pl.translate(pc.x, pc.y, vz); vparts.push(pl.toNonIndexed()); }
+        const vgeo = new THREE.BufferGeometry(), va = vparts.map((p0) => (p0.attributes.position as THREE.BufferAttribute).array as Float32Array), vbuf = new Float32Array(va.reduce((n, a) => n + a.length, 0)); let vo = 0; for (const a of va) { vbuf.set(a, vo); vo += a.length; }
+        vgeo.setAttribute('position', new THREE.BufferAttribute(vbuf, 3)); vgeo.computeVertexNormals(); const vmesh = new THREE.Mesh(vgeo, vm); vmesh.name = 'acrobeloides_valve'; vmesh.renderOrder = 9; vmesh.position.copy(phM.position); vmesh.quaternion.copy(phM.quaternion); vmesh.scale.copy(phM.scale); phM.parent?.add(vmesh); wm.push(vmesh); } }
     // 25回目の採点：体に輪の模様がなく、ただのひもに見えると言われた。線虫の体の表面（クチクラ）には細かい輪のみぞ（環紋）が並ぶ。体の皮に、頭から尾まで浅い輪のみぞを 46 本つける（本物はもっと細かいが、図鑑の大きさで見える間隔にとどめる）
     // 42回目の採点（3人）：深い輪のみぞが「ミミズの体節」に見えると言われた。線虫の環紋は細く浅いみぞなので、深さを半分にする
     { const bodyM = wm.find((m) => m.name === 'acrobeloides_body_LOD0');
@@ -525,6 +531,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const wave = (t: number) => { bent.forEach((m, k) => { const pa = m.geometry.attributes.position as THREE.BufferAttribute, b0 = base[k]; for (let i = 0; i < pa.count; i++) pa.setX(i, b0[i * 3] + 2.4 * Math.sin((b0[i * 3 + 2] / 26) * Math.PI * 2 - t * 1.6)); pa.needsUpdate = true; m.geometry.computeVertexNormals(); }); };
     wave(0);
     for (const m of bent) if (m.name === 'acrobeloides_lips') m.visible = false;
+    for (const m of bent) if (m.name === 'acrobeloides_valve') m.renderOrder = 9;
     // 72回目の採点（3人）：頭の先の二またの突起（プロボラエ）が、全身の絵では数ピクセルしかなく読めないと言われ続けた（大きくすると「とげの冠」と言われる）。突起は本物どおりの大きさのまま、カードの角に、頭の先をななめ前から写した拡大の小窓を出す（教科書の拡大図と同じ見せ方）
     let detail: Model['detail']; let headZ = 0, headX0 = 0;
     { const parts = bent.filter((m) => m.name === 'acrobeloides_probolae');
