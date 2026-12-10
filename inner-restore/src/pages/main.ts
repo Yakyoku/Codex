@@ -16,6 +16,7 @@ import { GameAudio, speak } from '../core/audio';
 import { ZONES, STAGES, stageZones, stageProgress } from '../stages/zone';
 import { loadSave, writeSave , setValidZones } from '../core/save';
 import { Diver } from '../game/diver';
+import { Strands } from '../game/strands';
 import { AKARI_SVG, AKARI_FACE_SVG } from '../game/portraits';
 import { PurifyBeam } from '../game/beam';
 import { HealFX } from '../game/healfx';
@@ -313,6 +314,9 @@ async function main() {
     if (quizOut > 0 && (quizOut -= dt) <= 0) hideQuiz();
     if (quizFor && !quizIn && !quizOut && !parade.active) hideQuiz();   // 答えないまま仲間が帰った
   };
+  // 粘液の糸（動き⑪）：ねばる床で、足が床から離れるときに糸を引く
+  const sticky = (GROUND[M.id] ?? GROUND_DEF)[0] < 0.8, strands = new Strands(); if (sticky) stage.scene.add(strands.group);
+  const toeW = [new THREE.Vector3(), new THREE.Vector3()];
   const parade = new Parade((x, z) => stage.floorHeight(x, z)); stage.scene.add(parade.group); preloadParade((RESIDENTS[M.id] ?? []).map((r) => r[0]));
   const tickRes = (dt: number) => {
     if (rbT <= 0) return;
@@ -744,6 +748,7 @@ async function main() {
       else { let bd = 10; for (const pl of stage.plugs) { if (pl.cleared) continue; const d = Math.hypot(pl.p.x - pos.x, pl.p.z - pos.z); if (d < bd && d > 1.2) { bd = d; diver.gaze(pl.p.x, stage.floorHeight(pl.p.x, pl.p.z) + 0.6, pl.p.z, 1); gw = 1; } } }
       if (!gw) diver.gaze(0, 0, 0, 0); }
     diver.update(dt, speed, input.fire, pitch, turnRate, input.scan, aimTwist);
+    if (sticky && diver.toeTip(0, toeW[0]) && diver.toeTip(1, toeW[1])) strands.update(dt, toeW, (x, z) => stage.surfaceHeight?.(x, z) ?? stage.floorHeight(x, z), !swimming);
     diver.footIK(stage.floorHeight, dt);
     // 拍手が合わさるたびに、集まった住人もいっしょに跳ねる（動き⑬）
     { const o = diver.clapOpen(); if (o >= 0 && o < 0.08 && clapPrev >= 0.08) parade.react(0.7); clapPrev = o < 0 ? 1 : o; }
@@ -1113,7 +1118,7 @@ async function main() {
   // 読み上げの台本（AI の声を前もって録る道具が使う）
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }
   if (Q.has('tune')) tunePanel(tuning as unknown as Record<string, unknown>);
-  W.__residentAsk = residentAsk; W.__bubbles = () => bubbles; W.__bumps = () => bumps; W.__touchN = () => touchN; W.__stagger = (dx: number, dz: number, k = 1) => { stagT = 0; stagK = k; stagD.set(dx, 0, dz).normalize(); diver.hit(dx, dz, k); }; W.__ring = () => ({ hit: ringHit, dodge: ringDodge, stun: stunT }); W.__renderer = renderer; W.__weak = weak; W.__healfx = healfx; W.__resident = resident; W.__parade = parade; W.__camera = camera; W.__sizeInfo = sizeInfo; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__gaze = () => ({ x: gzX, y: gzY, n: gazes }); W.__lead = () => leadLat; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number, fdt = 1 / 30) => { for (let i = 0; i < n; i++) step(fdt); }; W.__tick = (n: number, fdt = 1 / 60) => { for (let i = 0; i < n; i++) tick(fdt); }; W.__hitStop = () => hitStop;
+  W.__residentAsk = residentAsk; W.__bubbles = () => bubbles; W.__bumps = () => bumps; W.__touchN = () => touchN; W.__stagger = (dx: number, dz: number, k = 1) => { stagT = 0; stagK = k; stagD.set(dx, 0, dz).normalize(); diver.hit(dx, dz, k); }; W.__ring = () => ({ hit: ringHit, dodge: ringDodge, stun: stunT }); W.__renderer = renderer; W.__weak = weak; W.__healfx = healfx; W.__resident = resident; W.__parade = parade; W.__camera = camera; W.__sizeInfo = sizeInfo; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__gaze = () => ({ x: gzX, y: gzY, n: gazes }); W.__lead = () => leadLat; W.__strands = strands; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number, fdt = 1 / 30) => { for (let i = 0; i < n; i++) step(fdt); }; W.__tick = (n: number, fdt = 1 / 60) => { for (let i = 0; i < n; i++) tick(fdt); }; W.__hitStop = () => hitStop;
   // WebGPU で不具合が出て WebGL 2 に切り替えたときは、一度だけ知らせる（設定の「描画方式」で戻せる）
   try { if (sessionStorage.getItem('ir.fellback') === '1' && !sessionStorage.getItem('ir.fellbackShown')) { sessionStorage.setItem('ir.fellbackShown', '1'); setTimeout(() => toast('表示の不具合を避けるため、描画方式を WebGL 2 に切り替えました（設定で戻せます）'), 1500); } } catch { /* 保存領域が使えない */ }
   // WebGPU の見張り：WebGPU 関係のエラー（Instance dropped など）が続く、または画面が真っ黒のままでエラーも出ている → 確かめ済みの WebGL 2 に切り替えて読み込み直す（1回だけ）

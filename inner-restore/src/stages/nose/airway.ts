@@ -134,6 +134,8 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
   const stage: ZoneStage & { beat(): number } = {
     meta: M, scene, health, size: [W, D], u, sun, plugs, progress,
     floorHeight: () => 0,
+    // 粘液の層の波（common.ts の mucusLayer の positionNode と同じ式）
+    surfaceHeight: (x, z) => Math.max(0, Math.sin(x * 0.16 + flowX.value * 0.16) * 0.25 + Math.cos(z * 0.21) * 0.18),
     start: { pos: new THREE.Vector3(-W / 2 + 12, opts.entrance ? 16 : 0, 0), yaw: Math.PI / 2, swimming: !!opts.entrance },
     causeAt: (x, z) => (health.sample(x, z) < 0.3 ? { short: '線毛の停止', cause: '炎症で線毛が寝て止まり、粘液が流れません' } : { short: '線毛の波の乱れ', cause: '線毛が打つ拍子がそろわず、粘液を運べません' }),
     setOnPlug(f) { onPlug = f; },

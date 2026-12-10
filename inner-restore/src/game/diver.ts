@@ -523,6 +523,8 @@ export class Diver {
   private fgL = 0; private fgR = 0;
   /** いまの指の曲げ（左・右）。測定用 */
   fingers() { return [this.fgL, this.fgR]; }
+  /** 足の指先の位置（ワールド、0＝左・1＝右）。粘液の糸（strands.ts）用 */
+  toeTip(i: number, out: THREE.Vector3) { const r = this.b[i ? 'toeR' : 'toeL']; if (!r) return false; out.set(0, Diver.TOE_LEN, 0); r.bone.localToWorld(out); return true; }
   static ARM_FOLLOW = 10; static ARM_BONES = ['upperArmL', 'foreArmL', 'handL', 'upperArmR', 'foreArmR', 'handR'];
   private armF = 0; private armPrev: Record<string, THREE.Quaternion> = {};
   // ---- 動き④（2026-12-09）：坂の足のIK ----

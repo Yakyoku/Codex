@@ -28,6 +28,8 @@ export interface ZoneStage {
   u: { time: N; scan: N; lightIn: N; beamPos: N; beamOn: N; heartPhase: N; scanR: N; scanOrigin: N; scanPulse: N };
   start: { pos: THREE.Vector3; yaw: number; swimming: boolean };
   floorHeight(x: number, z: number): number;
+  /** 床の上に見た目の層（粘液の川など）があるとき、その表面の高さ。粘液の糸（strands.ts）を表面から出すのに使う */
+  surfaceHeight?(x: number, z: number): number;
   /** 診断の原因の推定（その場所の悪さの理由） */
   causeAt(x: number, z: number): { short: string; cause: string };
   progress(): number;
