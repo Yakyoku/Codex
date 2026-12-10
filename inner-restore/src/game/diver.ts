@@ -193,6 +193,7 @@ export class Diver {
   }
   // 安静の姿勢（MakeHuman の標準の姿勢）は腕を斜め下に開いている。構えの補正に使う
   static ARM_DOWN = 0.62;
+  static TWIST_WALK = 0.25; static TWIST_RUN = 0.8; static TWIST_SIGN = 1; private twA = new THREE.Vector3(); private twB = new THREE.Vector3(); private hipM = NaN;
   static SLIDE_DROP = 0.05; static SLIDE_LEAN = 0.1; static SLIDE_ARM = 0.5;
   /** つるつるの床で滑っている度合い（0〜1、main.ts が決める） */ slide = 0; private slideS = 0;
   /** いまの滑りの度合い（なめらかにしたもの）。測定用 */ sliding() { return this.slideS; }
@@ -477,6 +478,15 @@ export class Diver {
       this.addRot('head', Diver.ND_X * w, 0, 0); this.addRot('chest', Diver.ND_X * 0.15 * w, 0, 0); }
     // 上乗せ：構えると右腕を前へ伸ばし、胴と頭を道具の方へ向ける（アニメーションの上に重ねる）
     const A = this.aimS.step(aiming ? 1 : 0, dt);
+    // 肩と腰のねじれ（動き⑧ 2026-12-10）：歩く・走るとき、肩は腰と逆へねじれる（本物：腰に対して 歩き約5割・走り約9割）。
+    //   測ると腰は ±10.5° ねじれるのに、肩は ±1° だった（上半身が固まって見える）。腰の左右の線の向き（体の向きから見た）を毎コマ測り、その逆へ胸をねじる
+    { const wv = (this.w.walk + this.w.run) * (1 - this.swimOn) * (1 - A);
+      if (wv > 0.01 && this.b.thighL && this.b.thighR) {
+        this.root.updateMatrixWorld(true); this.b.thighL.bone.getWorldPosition(this.twA); this.b.thighR.bone.getWorldPosition(this.twB); this.twA.sub(this.twB);
+        const ry = this.root.rotation.y, h = Math.atan2(this.twA.x * Math.sin(ry) + this.twA.z * Math.cos(ry), this.twA.x * Math.cos(ry) - this.twA.z * Math.sin(ry));
+        if (!Number.isFinite(this.hipM)) this.hipM = h; this.hipM += (h - this.hipM) * Math.min(1, dt * 1.5);
+        const kk = Diver.TWIST_WALK + (Diver.TWIST_RUN - Diver.TWIST_WALK) * this.runShare;
+        this.addRot('chest', 0, Diver.TWIST_SIGN * kk * (h - this.hipM) * wv, 0); } }
     if (A > 0.001) {
       const re = this.recT < Diver.REC_LEN ? this.recK * Math.pow(1 - this.recT / Diver.REC_LEN, 2) : 0;   // 反動（動き㉕）
       this.blendTo('upperArmR', -1.42 + pitch * 0.85 + Diver.REC_ARM * re, 0, Diver.ARM_DOWN + 0.05, A);
