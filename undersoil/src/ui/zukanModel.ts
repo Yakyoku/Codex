@@ -556,8 +556,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 33回目の採点（3人）：3 つの細胞が同じ型の、規則正しすぎるばねに見えると言われた。生きた細胞らしく、巻きの間隔を細胞ごとに少し変え、1 つの細胞の中でも半径と巻きのリズムをわずかにゆらす
     // 70回目の採点（3人）：69回目のあと前後比較で表面のしわを 2.5 倍に強めたが、3人とも「帯を巻いたリボン・パスタ」と見て点が下がったので、元の弱いしわにもどした
     const cellGeo = (len: number, bend: number, seed: number) => { const pts: THREE.Vector3[] = [];
-      for (let i = 0; i <= 120; i++) { const t = i / 120, hr = 0.1 * Math.min(1, Math.min(t, 1 - t) * 10) * (1 + 0.14 * Math.sin(t * 5 + seed)), q = t * (len / (0.17 * (0.88 + 0.22 * (0.5 + 0.5 * Math.sin(seed * 1.7))))) * Math.PI * 2 + 0.35 * Math.sin(t * 7 + seed) + seed; pts.push(new THREE.Vector3(hr * Math.cos(q) + bend * Math.sin(t * Math.PI), hr * Math.sin(q), t * len - len / 2)); }
-      const curve = new THREE.CatmullRomCurve3(pts), SEG = 400, RAD = 32, TR = 0.037, geo = new THREE.TubeGeometry(curve, SEG, TR, RAD, false);
+      for (let i = 0; i <= 120; i++) { const t = i / 120, hr = 0.1 * Math.min(1, Math.min(t, 1 - t) * 10) * (1 + 0.14 * Math.sin(t * 5 + seed)), q = t * (len / (0.13 * (0.88 + 0.22 * (0.5 + 0.5 * Math.sin(seed * 1.7))))) * Math.PI * 2 + 0.35 * Math.sin(t * 7 + seed) + seed; pts.push(new THREE.Vector3(hr * Math.cos(q) + bend * Math.sin(t * Math.PI), hr * Math.sin(q), t * len - len / 2)); }
+      // 81回目の採点（資料つき・3人）：3人とも「太くゆるいばね」と言った（資料：太さ 0.3〜0.8 µm、巻きのすき間は細胞の太さほど）。管を約 2 割細くし、巻きの間隔を約 4 分の 3 に詰める
+      const curve = new THREE.CatmullRomCurve3(pts), SEG = 400, RAD = 32, TR = 0.03, geo = new THREE.TubeGeometry(curve, SEG, TR, RAD, false);
       const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, P = new THREE.Vector3(), n = new THREE.Vector3(), L = curve.getLength();
       for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, Math.min(u, 1 - u) * L / TR), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
         for (let j = 0; j <= RAD; j++) { const k = i * (RAD + 1) + j; n.fromBufferAttribute(na, k); const ang = (j / RAD) * Math.PI * 2;
