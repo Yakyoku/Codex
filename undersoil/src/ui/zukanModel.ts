@@ -621,8 +621,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 77回目の採点（3人）：3 つの細胞が、空いた画面に小さくばらばらに浮かぶと言われた。細胞どうしを少し寄せ（べん毛はとなりに届かない間隔）、カードの中で大きく見せる（3 人の前後比較で 3 対 0 で採用）
     g.userData.zoom = 1.2;
   } else if (id === 'streptomyces') {
+    // 88〜92回目の採点（5人）：胞子の鎖が『濃い紫のビーズのばね』で粉っぽい集落に見えず、どれも同じらせんだと言われた。本物の胞子の鎖は、まっすぐ・波形・らせんがあり（Bergey's Manual）、集落は粉をふいたように白っぽく見える。胞子を白みがかった淡い灰紫にし、鎖の約 4 割をまっすぐ〜波形にする
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
-    const hy = physical(0xdcc89c, { roughness: 0.5, transmission: 0.1, thickness: 0.2, emissive: 0x3a3020 }), spM = physical(0xa597c4, { roughness: 0.5 }); const spGeo = new THREE.SphereGeometry(0.062, 12, 10), spMs = [0xd4cce4, 0xbcb0d4, 0xa597c4, 0x8e80b0, 0x7a6c9c].map((c) => physical(c, { roughness: 0.4, clearcoat: 0.6 })); const r = makeRngZ(23), r2 = makeRngZ(91);
+    const hy = physical(0xdcc89c, { roughness: 0.5, transmission: 0.1, thickness: 0.2, emissive: 0x3a3020 }), spM = physical(0xa597c4, { roughness: 0.5 }); const spGeo = new THREE.SphereGeometry(0.062, 12, 10), spMs = [0xeae6ee, 0xdcd6e4, 0xccc4d8, 0xbab2ca, 0xa8a0bc].map((c) => physical(c, { roughness: 0.4, clearcoat: 0.6 })); const r = makeRngZ(23), r2 = makeRngZ(91);
     // 25回目の採点：地をはう基底菌糸と、立ち上がる気中菌糸が同じ色で 2 段の作りが読めないと言われた。基底菌糸は土になじむ黄土がかった色に、気中菌糸は白くかすかに光らせる（本物のコロニーも、気中菌糸が出ると表面が白い粉をふいたように見える）
     // 62・63回目の採点（3人）：地をはう糸が暗く背景にしずみ、カードの大きさで消えると言われた。幹・枝・小枝の明るさの順は残したまま、全体を明るいわら色に上げ、かすかに光らせる
     const hyA = physical(0xfffcf4, { roughness: 0.3, emissive: 0x4a463c }), hy1 = physical(0xc4ae80, { roughness: 0.5, emissive: 0x2a2418 }), hy2 = physical(0x9a8662, { roughness: 0.55, emissive: 0x1a160e, transparent: true, opacity: 0.65, depthWrite: false });
@@ -645,7 +646,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       // 胞子の数珠は、まっすぐな棒ではなく、ゆるくしなう（本物の写真の「ゆらぎ形」の鎖）。数珠ごとに傾きとしなりを変える
       // 2026-12-08（7回目の採点）：鎖がまっすぐ縦に並ぶだけと言われた。この仲間の胞子の鎖は、種によって「ゆらぐ鎖」と「らせんに巻く鎖」がある（Bergey's Manual の分け方）ので、半分ほどをらせん（3 巻きほど）にする。枝分かれも増やし、糸の曲がりをおさえて「輪になった針金」に見えないようにする
       // 鎖どうしが重なって団子にならないよう、すでに立てた鎖の根もとから 0.6 以上はなれた所だけに立てる
-      if (depth >= 1 && chains < 7 && perOrig[orig] < 3 && p.length() > 1.6 && r() < 0.3 && !chainAt.some((q) => q.distanceTo(p) < 0.6)) { chains++; perOrig[orig]++; chainAt.push(p.clone()); const ph = r() * 6.28, lean = (r() - 0.5) * 0.5, spiral = r() < 2;
+      if (depth >= 1 && chains < 7 && perOrig[orig] < 3 && p.length() > 1.6 && r() < 0.3 && !chainAt.some((q) => q.distanceTo(p) < 0.6)) { chains++; perOrig[orig]++; chainAt.push(p.clone()); const ph = r() * 6.28, lean = (r() - 0.5) * 0.5, spiral = r() < 0.6;
         // 17回目へ：らせんの鎖がはっきりしないと言われた。本物は、地をはう糸から「気中菌糸」がまっすぐ立ち上がり、その先が胞子の鎖になってらせんに巻く。先に白い気中菌糸を立て、その上に、すき間なく連なる胞子 20 個のらせん（2 巻き）を置く
         // 31〜34回目の採点（3人）：胞子の鎖が小さく、見どころにならないと言われた。鎖の胞子を 20 個から 30 個にし（らせんは約 3 巻き）、粒を少し大きくする
         // 40回目の採点（3人）：立ち上がる気中菌糸がまっすぐな固い棒に見えると言われた。根もとから先へ、ゆるく大きくしなるようにする
