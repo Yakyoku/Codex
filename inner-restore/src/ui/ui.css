@@ -464,6 +464,15 @@ body:has(#card.on) #dx, body:has(#card.on) #tags { opacity: 0 !important; }
 #rbub .rf-big { width:1.9em; height:1.9em; animation:rfJoy .6s ease-in-out infinite; }
 @keyframes rfSad { 0%,100% { transform:translateY(0) rotate(-4deg) } 50% { transform:translateY(.08em) rotate(4deg) } }
 @keyframes rfJoy { 0%,100% { transform:translateY(0) scale(1) } 40% { transform:translateY(-.22em) scale(1.08) } }
+/* 動き⑳（2026-12-10）：顔のしるしだけでなく、住人の絵そのものも表情に合わせて動く。枠（.av）は今までどおり上下に揺れ、中の絵が
+   絵は 1.16 倍に広げてから動かす（つぶれても枠の中に絵の端が見えない）。喜ぶ＝下を支点にぷにっとつぶれて伸びる（0.9秒）／大喜び＝速く大きく、少し左右にもゆれる（0.6秒）／困る＝しょんぼり沈んで左右へ傾き、色が少しくすむ（2.2秒） */
+#rbub .avw:has(.rf-joy) .av img { transform-origin:50% 90%; animation:imgJoy .9s ease-in-out infinite; }
+#rbub .avw:has(.rf-big) .av img { transform-origin:50% 90%; animation:imgBig .6s ease-in-out infinite; }
+#rbub .avw:has(.rf-sad) .av img { transform-origin:50% 95%; animation:imgSad 2.2s ease-in-out infinite; filter:saturate(.72) brightness(.9); }
+@keyframes imgJoy { 0%,100% { transform:scale(1.16,1.16) } 20% { transform:scale(1.276,1.021) } 45% { transform:translateY(-5%) scale(1.079,1.264) } 70% { transform:scale(1.195,1.125) } }
+@keyframes imgBig { 0%,100% { transform:scale(1.16,1.16) rotate(0) } 20% { transform:scale(1.322,0.974) rotate(-4deg) } 45% { transform:translateY(-8%) scale(1.044,1.311) rotate(3deg) } 70% { transform:scale(1.206,1.114) rotate(0) } }
+@keyframes imgSad { 0%,100% { transform:translateY(2%) rotate(-4deg) scale(1.16,1.114) } 50% { transform:translateY(5%) rotate(4deg) scale(1.195,1.079) } }
+@media (prefers-reduced-motion: reduce) { #rbub .avw .av img { animation:none; } }
 /* その他（2026-12-08）：高さの低い横向きの画面（640×360 など）で、上の列の字幕が左上の区域の名前・閉塞点の残りに重なっていた。
    字幕は幅 40vw まで、左上の表示は幅 30vw までにして（長い名前は折り返す）、間をあける */
 @media (max-height: 520px) {
