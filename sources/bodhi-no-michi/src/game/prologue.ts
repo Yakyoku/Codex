@@ -76,7 +76,7 @@ export class Prologue {
   mode: Mode = 'explore'; phase = 0;
   // 蓮
   ps: PState = 'free'; pt = 0; mind = 1; body = 1; inka = 0; lastAtkEnd = -9; hitDone = false; runPh = 0;
-  staffEuler = new THREE.Euler(0, 0, 0); staffQ = new THREE.Quaternion(); protected staffSlide = 0; protected staffTipY: number | null = null; protected staffTap = 0; protected staffDown = false; protected staffPin: THREE.Vector3 | null = null; protected staffRot = new THREE.Quaternion(); protected staffExt = 0;
+  staffEuler = new THREE.Euler(0, 0, 0); staffQ = new THREE.Quaternion(); protected staffSlide = 0; protected staffTipY: number | null = null; protected staffTap = 0; protected staffClr = 1; protected staffHold = 0; protected staffDown = false; protected staffPin: THREE.Vector3 | null = null; protected staffRot = new THREE.Quaternion(); protected staffExt = 0;
   camYaw = 0; camPitch = 0.22; protected camSlope = 0; camPos = new THREE.Vector3(); camLook = new THREE.Vector3(); camInit = false; camOff = 0; protected camFromCine = false; protected cineBlend = 0;
   cine: { from: THREE.Vector3; to: THREE.Vector3; lf: THREE.Vector3; lt: THREE.Vector3; t: number; dur: number } | null = null;
   time = 0; cycleT = 2.2; beatPhase = 0; cycleN = 0; lastPhase = 0;
@@ -544,7 +544,12 @@ export class Prologue {
     if (plant || walk) {
       mk.root.updateMatrixWorld(true);   // 手の骨の位置をこのフレームのものにしてから測る
       const tip = _v.set(0, this.staffTipY, 0).applyMatrix4(mk.staff.matrixWorld), ax = _v2.set(0, 1, 0).applyQuaternion(mk.staff.getWorldQuaternion(_q));
-      if (ax.y > 0.5) want = Math.max(-0.12, Math.min(0.4, this.staffSlide + (tip.y - mk.groundY(tip.x, tip.z)) / ax.y));
+      let gnd = mk.groundY(tip.x, tip.z);
+      if (walk) {   // 運んでいる間は、すぐ先の段の角も越える高さで運ぶ（上りで石突きが段の鼻を引きずらないように）
+        const fx = Math.sin(mk.yaw), fz = Math.cos(mk.yaw); let ga = gnd; for (const d of [0.12, 0.24, 0.36]) ga = Math.max(ga, mk.groundY(tip.x + fx * d, tip.z + fz * d));
+        gnd = gnd + (ga - gnd) * (1 - this.staffTap);
+      }
+      if (ax.y > 0.5) want = Math.max(-0.12, Math.min(0.4, this.staffSlide + (tip.y - gnd) / ax.y));
       if (walk) {
         // 歩くときは二歩に一度（左足が着くころ）石突きで地を突き、あいだは少し浮かせて前へ運ぶ
         const ph = ((mk.gait % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), u = (ph - (Math.PI - 0.45)) / 1.5;
@@ -555,10 +560,15 @@ export class Prologue {
         if (p < 0.2) this.staffDown = false;
       }
     }
-    if (walk && want < this.staffSlide) this.staffSlide = want;   // めり込むときは遅れずに持ち上げる（段の角など）
+    if (walk && want < this.staffSlide) this.staffSlide = Math.max(want, this.staffSlide - 3.6 * dt);   // 持ち上げるときは速く、ただし1コマ6cmまで（めり込みは下の仕上げで防ぐ）
     else this.staffSlide += (want - this.staffSlide) * (1 - Math.exp(-dt * (plant ? 8 : walk ? 25 : 12)));
     // 突いている間は、石突きを突いた所に留め、体が前へ通り過ぎるぶん杖を握りのまわりで傾ける（杖先が体と一緒にすべらない）
-    if (walk && this.staffTap > 0.5) {
+    // 離すときに石突きのすぐ前に高い段があるなら、離さずに石突きを真上へ持ち上げ、段の角を越えてから前へ運ぶ
+    if (walk && this.staffTap <= 0.5 && this.staffPin) {
+      const fx = Math.sin(mk.yaw), fz = Math.cos(mk.yaw), P0 = this.staffPin; let ga = -9; for (const d of [0.06, 0.14, 0.22]) ga = Math.max(ga, mk.groundY(P0.x + fx * d, P0.z + fz * d));
+      if (ga > P0.y - 0.02 && this.staffHold < 0.25) { P0.y = Math.min(ga + 0.03, P0.y + 3 * dt); this.staffHold += dt; } else this.staffHold = 9;
+    } else if (!this.staffPin || this.staffTap > 0.5) this.staffHold = 0;
+    if (walk && (this.staffTap > 0.5 || (this.staffPin && this.staffHold < 9))) {
       const par = mk.staff.parent!, pq = par.getWorldQuaternion(_q3);
       if (!this.staffPin) { _v.set(0, (0.25 - this.staffSlide - this.staffExt), 0).applyQuaternion(mk.staff.quaternion).add(GRIP); mk.staff.position.copy(_v); mk.staff.updateMatrixWorld(true); this.staffPin = new THREE.Vector3(0, this.staffTipY!, 0).applyMatrix4(mk.staff.matrixWorld); this.staffPin.y = mk.groundY(this.staffPin.x, this.staffPin.z); }
       const gw = _v.copy(GRIP).applyMatrix4(par.matrixWorld), want2 = _v2.copy(gw).sub(this.staffPin).normalize();
@@ -570,11 +580,18 @@ export class Prologue {
         const tip = _v5.set(0, this.staffTipY!, 0).applyMatrix4(mk.staff.matrixWorld), gw2 = _v.copy(GRIP).applyMatrix4(par.matrixWorld), cur = tip.distanceTo(gw2), need = this.staffPin.distanceTo(gw2);
         if (cur > 1e-3 && Math.abs(L) > 1e-3) { const dE = (need - cur) * w * Math.abs(L) / cur, cap = 2.4 * dt; this.staffExt = Math.max(-0.12 - this.staffSlide, Math.min(0.4 - this.staffSlide, this.staffExt + Math.max(-cap, Math.min(cap, dE)))); } }   // 突き下ろしは1コマ4cmまで（2コマほどで地に届く）
     } else {   // 離すときは、傾きを少しずつ戻す（杖先が一コマで前へ飛ばない）
-      this.staffPin = null; const kk = walk ? 1 - Math.exp(-dt * 9) : 1; this.staffRot.slerp(_qI, kk); this.staffExt -= this.staffExt * kk;
+      this.staffPin = null; const kk = walk ? 1 - Math.exp(-dt * 9) : 1, kr = walk ? kk * (0.15 + 0.85 * Math.min(1, Math.max(0, this.staffClr / 0.1))) : 1; this.staffRot.slerp(_qI, kr); this.staffExt -= this.staffExt * kk;   // 段の角より上がるまでは、杖を前へ戻すのを待つ（先に持ち上げてから振る）
       const par = mk.staff.parent!, pq = par.getWorldQuaternion(_q3), wq = _q4.copy(pq).multiply(mk.staff.quaternion);
       mk.staff.quaternion.copy(pq.invert()).multiply(this.staffRot).multiply(wq);
     }
     _v.set(0, (this.ps === 'guard' ? 0.1 : 0.25) - this.staffSlide - this.staffExt, 0).applyQuaternion(mk.staff.quaternion); mk.staff.position.copy(_v).add(GRIP);
+    if (walk && !this.staffPin) {   // 歩くときは、どの瞬間も石突きを地面（段の踏面・角）より下へ入れない：入ったぶん握りを杖に沿ってすべらせて持ち上げる
+      mk.staff.updateMatrixWorld(true);
+      const tip = _v.set(0, this.staffTipY!, 0).applyMatrix4(mk.staff.matrixWorld), ax = _v2.set(0, 1, 0).applyQuaternion(mk.staff.getWorldQuaternion(_q));
+      const under = Math.max(mk.groundY(tip.x, tip.z), mk.groundY(tip.x + 0.04, tip.z), mk.groundY(tip.x - 0.04, tip.z), mk.groundY(tip.x, tip.z + 0.04), mk.groundY(tip.x, tip.z - 0.04)) + 0.01 - tip.y;
+      if (under > 0 && ax.y > 0.3) { const d = under / ax.y; this.staffSlide -= d; _v.set(0, 0.25 - this.staffSlide - this.staffExt, 0).applyQuaternion(mk.staff.quaternion); mk.staff.position.copy(_v).add(GRIP); }
+      { mk.staff.updateMatrixWorld(true); const t2 = _v.set(0, this.staffTipY!, 0).applyMatrix4(mk.staff.matrixWorld), fx = Math.sin(mk.yaw), fz = Math.cos(mk.yaw); let ga = mk.groundY(t2.x, t2.z); for (const d of [0.1, 0.2, 0.3]) ga = Math.max(ga, mk.groundY(t2.x + fx * d, t2.z + fz * d)); this.staffClr = t2.y - ga; }   // 前方の段の角からの高さ（離すときの戻し方に使う）
+    }
   }
 
   /** 蓮の一手が届いたか。尊格は傷つかず、金剛杵や腕で受け止める（印可が進む） */

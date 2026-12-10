@@ -46,9 +46,9 @@ if (process.env.SHOT) {   // SHOT=1：横から、突く前・突いた瞬間・
   await page.setViewportSize({ width: 240, height: 300 });
   await page.evaluate(() => { const g = window.__game.game, mk = g.monk; window.__up = g.update.bind(g); g.update = () => {}; g.updateCamera = () => {};
     window.__run = { moveX: 0, moveY: 0.5, lookX: 0, lookY: 0, usingTouch: false, held: {}, pressed: {} };
-    window.__step = (n, until) => { for (let i = 0; i < n; i++) { g.mode = 'explore'; window.__up(1 / 60, window.__run); if (until && until()) break; } const b = mk.pos, c = g.stage.camera; c.position.set(b.x - 3.4, b.y + 1.1, b.z + 0.4); c.lookAt(b.x, b.y + 0.8, b.z + 0.4); c.fov = 40; c.updateProjectionMatrix(); };
+    window.__step = (n, until) => { for (let i = 0; i < n; i++) { g.mode = 'explore'; window.__up(1 / 60, window.__run); if (until && until()) break; } const b = mk.pos, c = g.stage.camera; c.position.set(b.x + (window.__STAIRS ? 3.4 : -3.4), b.y + 1.1, b.z + 0.4); c.lookAt(b.x, b.y + 0.8, b.z + 0.4); c.fov = 40; c.updateProjectionMatrix(); };
     window.__step(200, () => g.staffTap > 0.95); window.__step(0); });
-  let k = 0; for (const n of [0, 8, 8]) { await page.evaluate(n => window.__step(n), n); await page.waitForTimeout(350); writeFileSync(`.shots/_s${k++}.png`, await page.screenshot()); }
+  let k = 0; for (const n of (process.env.STAIRS ? [0, 4, 4, 4, 4, 4, 4] : [0, 8, 8])) { await page.evaluate(n => window.__step(n), n); await page.waitForTimeout(350); writeFileSync(`.shots/_s${k++}.png`, await page.screenshot()); }
 }
 if (errs.length) console.log('ERR', errs);
 await browser.close();
