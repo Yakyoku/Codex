@@ -44,6 +44,12 @@ import { RESIDENTS } from '../data/residents';
 const nb = (t: string) => t.replace(/([^、。！？<>]{1,9}[、。！？])/g, '<span class="nb">$1</span>');
 import { startPadNav } from '../core/padnav';
 import { Parade, preloadParade, sizeInfo, motionOf, MOTION_JA } from '../game/parade';
+// 床の手ざわり（動き⑪ 2026-12-10）：[動き出しの速さの倍率, 止まるときの倍率]
+const GROUND_DEF: [number, number] = [1, 1];
+const GROUND: Record<string, [number, number]> = {
+  mucus: [0.55, 1.35], villi: [0.7, 1.2], colon: [0.6, 1.3], clot: [0.55, 1.4],   // ねばる
+  lens: [0.85, 0.4], alveolus: [0.9, 0.5], alvwall: [0.9, 0.5],                   // すべる
+};
 
 const W = window as unknown as Record<string, unknown>;
 const errors: string[] = (W.__irErrors = []) as string[];
@@ -143,6 +149,7 @@ async function main() {
   // 同じステージ（器官）の区域の並び。区域を治しきると、この中の次へ進む
   const SZS = stageZones(ZONES[zi].stage), si = SZS.indexOf(ZONES[zi]);
   const M = stage.meta;
+  ;(window as any).__ground = () => GROUND[M.id] ?? GROUND_DEF;
   progress(0.7);
   const diver = await diverP;
   stage.scene.add(diver.root);
@@ -692,7 +699,10 @@ async function main() {
     const upG = (stage.floorHeight(pos.x + Math.sin(facing) * 0.5, pos.z + Math.cos(facing) * 0.5) - stage.floorHeight(pos.x - Math.sin(facing) * 0.5, pos.z - Math.cos(facing) * 0.5)) / 1.0;
     const slopeK = swimming ? 1 : 1 - 0.25 * Math.min(1, Math.max(0, Math.atan(upG) / 0.35));
     const targetSpeed = moving ? Math.hypot(tmp.x, tmp.z) * Math.min(1, Math.max(0.0, (align + 0.15) / 1.15)) * slopeK : 0;
-    curSpeed += (targetSpeed - curSpeed) * Math.min(1, dt * (targetSpeed > curSpeed ? P.accel : P.decel));
+    // 動き⑪（2026-12-10）：床の手ざわりで、動き出しと止まり方を変える。粘液・腸・血のかたまりは、ねばって動き出しが重い（すぐ止まる）。
+    //   水晶体・肺胞の膜はつるつるで、止まるときに少しすべる。ほかの区域はこれまでどおり（VR 版は vr.ts で別。すべると酔いやすいので変えない）
+    const gk = GROUND[M.id] ?? GROUND_DEF;
+    curSpeed += (targetSpeed - curSpeed) * Math.min(1, dt * (targetSpeed > curSpeed ? P.accel * gk[0] : P.decel * gk[1]));
     vel.set(Math.sin(facing) * curSpeed, 0, Math.cos(facing) * curSpeed);
     pos.addScaledVector(vel, dt); walked += curSpeed * dt; if (Math.hypot(input.moveX, input.moveY) > 0.2) moved += curSpeed * dt;
     pos.y = stage.floorHeight(pos.x, pos.z);
