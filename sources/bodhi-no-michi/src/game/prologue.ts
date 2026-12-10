@@ -530,7 +530,7 @@ export class Prologue {
   protected updateStaff(dt: number): void {
     // 錫杖の向きは体（根）の空間で決め、手は位置だけを運ぶ
     const mk = this.monk, hand = mk.rig.b('handR');
-    this.staffQ.slerp(_q.setFromEuler(this.staffEuler), 1 - Math.exp(-(this.ps === 'light' || this.ps === 'heavy' ? 30 : 10) * dt));
+    this.staffQ.slerp(_q.setFromEuler(this.staffEuler), 1 - Math.exp(-(this.ps === 'light' || this.ps === 'heavy' ? 30 : 10 + 20 * (1 - sm((this.time - this.lastAtkEnd) / 0.3))) * dt));   // 技が終わってもすぐには杖の追いを緩めない（連打のつなぎ目でつっかえないように）
     hand.getWorldQuaternion(_q).invert();
     mk.root.getWorldQuaternion(_q2);
     mk.staff.quaternion.copy(_q).multiply(_q2).multiply(this.staffQ);
