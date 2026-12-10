@@ -32,8 +32,8 @@ export class Diver {
   get swimW() { return this.swimOn; }
   private sp: Record<string, [Spring, Spring, Spring]> = {};
   private phase = 0; private t = 0; private speedS = new Spring(30, 1); private aimS = new Spring(120, 0.9); private leanS = new Spring(40, 0.9); private bankS = new Spring(35, 0.85);
-  private lastSpeed = 0; private brakeArm = true; private brakeT = 9; private brakeK = 0; private brakeDrop = 0;
-  static BRAKE_DROP = 0.09; static BRAKE_T = 0.45; static BRAKE_LEAN = 0.2;
+  private lastSpeed = 0; private startArm = true; private startStill = 1; private startT = 9; private startK = 0; starts = 0; private brakeArm = true; private brakeT = 9; private brakeK = 0; private brakeDrop = 0;
+  static BRAKE_DROP = 0.09; static BRAKE_T = 0.45; static BRAKE_LEAN = 0.2; static START_DROP = 0.07; static START_T = 0.3;
   /** オペレーターが話している間 1（ヘルメットの耳の通信の灯りがやわらかく脈打つ。キャラクター②） */
   static comm = uniform(0); get comm() { return Diver.comm; }
   /** 1 でにっこり（バイザーの目の光が弧になる）。区切りよく治したときに少しの間（キャラクター⑤） */
@@ -384,9 +384,15 @@ export class Diver {
     //   しゃがむ動き（着地の山）は上半身が前へ倒れるので使わない。速さに応じて深さを変える
     if (!this.swimming && this.brakeArm && this.lastSpeed > Diver.RUN_SPEED * 0.6 && accel < -4) { this.brakeArm = false; this.brakeK = Math.min(1, this.lastSpeed / Diver.RUN_SPEED); this.brakeT = 0; }
     if (sp < 0.3 || accel > 1) this.brakeArm = true;
+    // 走り出しの「ため」（動き㉘、2026-12-10）：止まっている所から動き出す瞬間に、0.3 秒の山なりで腰を少し沈めて（ひざが曲がる。足は footIK で床に残す）、
+    //   けり出すように前へ出る。動き出しそのものは遅らせない（入力から 0 コマで進み始めるまま、体だけ先に沈む）。強く倒すほど深く（歩き 1.7cm〜走り 3.8cm）
+    if (!this.swimming && this.startArm && this.lastSpeed < 0.3 && accel > 1) { this.startArm = false; this.startK = Math.min(1, 0.35 + accel / 14); this.startT = 0; this.startStill = 0; this.starts++; }
+    this.startStill = sp < 0.12 && this.startT > Diver.START_T ? this.startStill + dt : sp < 0.12 ? this.startStill : 0; if (this.startStill > 0.35) this.startArm = true;   // 0.35 秒止まってから、また使えるようにする（動き出しの最初の数コマで2回起きないように）
+    this.startT += dt;
     this.brakeT += dt; this.lastSpeed = sp;
     const brakeLean = this.brakeT < 0.6 ? -Diver.BRAKE_LEAN * this.brakeK * Math.sin(Math.PI * this.brakeT / 0.6) : 0;
     this.brakeDrop = this.brakeT < Diver.BRAKE_T ? Diver.BRAKE_DROP * this.brakeK * Math.sin(Math.PI * this.brakeT / Diver.BRAKE_T) : 0;
+    if (this.startT < Diver.START_T) this.brakeDrop += Diver.START_DROP * this.startK * Math.sin(Math.PI * this.startT / Diver.START_T);
     const lean = this.leanS.step(Math.max(-0.1, Math.min(0.14, accel * 0.02)) + brakeLean, dt);
     const bank = this.bankS.step(Math.max(-0.22, Math.min(0.22, -turn * 0.07 * Math.min(1, sp / 2))), dt);
     // 傾きは胸から上だけに掛ける（骨盤に掛けると脚ごと傾き、足が地面から浮く・横へずれる）
