@@ -374,7 +374,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     await glb('models/plants/clover_seedling.glb', (n) => (n === 'clover_seedling' ? physical(0x7fa24a, { roughness: 0.6, side: THREE.DoubleSide }) : n === 'clover_leaf1' ? physical(0x4f8a3e, { roughness: 0.7, side: THREE.DoubleSide }) : null));
   } else if (id === 'acanthamoeba') {
     // ステージ2：活動している姿（とげ状の突起つき）。体の流れ（シェイプキー flow）を動かす
-    const body = physical(0xe2d3a8, { roughness: 0.65, sheen: 0.4, transparent: true, opacity: 0.55, depthWrite: false });
+    // 88回目の採点（5人中4人）：すきとおった外質（前の縁）と粒の多い内質の境が読めず、体がベージュ一色だと言われた。とげの形を何十回も変えても点が上がらないので、やり方を変えて色の分け方で見せる：外質はガラスのようにすきとおったうす灰白、内質は一段濃い黄土色にする
+    const body = physical(0xe8ebe4, { roughness: 0.2, clearcoat: 0.8, sheen: 0.3, transparent: true, opacity: 0.4, depthWrite: false });
     const inner = physical(0xb8ad86, { roughness: 0.5, emissive: 0x2a2414 }), nuc = physical(0x9a957f, { roughness: 0.4 });
     const ms = await glb('models/creatures/acanthamoeba.glb', (n) => (n === 'acanthamoeba_body_LOD0' || n === 'acanthamoeba_spines' ? body : n === 'acanthamoeba_vacuoles' || n === 'acanthamoeba_granules' ? inner : n === 'acanthamoeba_nucleus' || n === 'acanthamoeba_cv' ? nuc : null));
     // アカントアメーバの見分けどころ：細胞の約 6 分の 1 の大きさの核が 1 つ、そのまん中に濃い大きな核小体（Khan 2006 ほか）。
@@ -408,7 +409,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         bm.visible = false;
         // 24回目の採点：真ん中の濃い部分（内質）と外側の透明な部分（外質）の区別がないと言われた。体の内側に、ひとまわり小さい、すこし濃い粒っぽい層を重ねる（本物は、粒の多い内質のまわりを透明な外質が囲む）
         // 74回目の採点（3人）：とげが前の縁から出て見えず、体がベージュ一色だと言われた。粒の多い内質を少し濃くし、とげの出る前の側から大きく引いて、前にすきとおった外質の帯を広く見せる（3 人の前後比較で 3 対 0 で採用）
-        { const en = new THREE.Mesh(sm.geometry.clone(), physical(0xa8935e, { roughness: 0.8, transparent: true, opacity: 0.5, depthWrite: false })); const cc = c.clone(); en.geometry.translate(-cc.x, -cc.y, -cc.z); en.scale.setScalar(0.7); en.position.copy(cc).addScaledVector(U, -ru * 0.2); en.renderOrder = 1; g.add(en); }
+        { const en = new THREE.Mesh(sm.geometry.clone(), physical(0x9a8050, { roughness: 0.8, transparent: true, opacity: 0.68, depthWrite: false })); const cc = c.clone(); en.geometry.translate(-cc.x, -cc.y, -cc.z); en.scale.setScalar(0.7); en.position.copy(cc).addScaledVector(U, -ru * 0.2); en.renderOrder = 1; g.add(en); }
         // 28回目の採点（3人）：透明な前の縁（仮足・ラメリポディア）がなく、とげがそこから出ていないと言われた。本物は、進む側に粒のないすきとおった薄い縁が広がり、とげ状の突起はそこから出る（Khan 2006）。体の外側に、進む側（とげの出る側）ほど広がる、うすく透明な縁を重ね、とげの根元をその縁に置く
         // 29回目の採点（3人）：透明な縁がうすすぎて、とげが宙に浮いて見えると言われた。縁を少し濃く明るくし、とげは縁のある進む側（約 165°）だけから出す
         // 31〜33回目の採点（3人）：とげが体の下から出る針に見え、透明な前の縁が読めないと言われた。前の縁を広げ（体の 1.3 倍まで）、粒のある体と色を分けて、うす青白くすきとおった帯にする
