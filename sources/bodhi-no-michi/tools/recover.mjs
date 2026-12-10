@@ -21,6 +21,7 @@ await page.waitForTimeout(2000);
 // 押されたときの立て直し：技ごとに、押されてから最初の一歩までの時間・歩数・接地した足のすべり・重心（腰）が足の間から外れた最大量
 if (process.env.STOP) await page.evaluate(() => { window.__stop = 1; });
 if (process.env.ATK) await page.evaluate(a => { window.__atk = a; }, process.env.ATK);   // ATK=light|heavy：一撃を横からコマ送りで撮る
+if (process.env.MOVE) await page.evaluate(m => { window.__mv = m; }, process.env.MOVE);   // MOVE=palm|smash|sweep|stomp：撮る技
 if (process.env.SHOT) {
   // 大技で押されたときを横から 0.07 秒ごとに撮って並べる
   await page.evaluate(() => {
@@ -32,7 +33,7 @@ if (process.env.SHOT) {
     for (let z = mk.pos.z - 25; z < mk.pos.z + 25; z += 0.5) { const x = mk.pos.x; let lo = 9, hi = -9; for (let dz = -1; dz <= 4; dz += 0.25) for (let dx = -1; dx <= 1; dx += 0.5) { const y = mk.groundY(x + dx, z + dz); lo = Math.min(lo, y); hi = Math.max(hi, y); } if (!best || hi - lo < best[0]) best = [hi - lo, z]; }
     mk.place(mk.pos.x, best[1], Math.PI); window.__flat = best;
     for (let i = 0; i < 90; i++) { g.mode = 'explore'; g.update(1 / 60, window.__inp); }
-    const d0 = g.nio[0]; d0.h.pos.set(mk.pos.x + Math.sin(mk.yaw) * 4, mk.pos.y, mk.pos.z + Math.cos(mk.yaw) * 4); d0.move = 'smash'; d0.big = true; d0.h.root.visible = false;
+    const d0 = g.nio[0]; d0.h.pos.set(mk.pos.x + Math.sin(mk.yaw) * 4, mk.pos.y, mk.pos.z + Math.cos(mk.yaw) * 4); d0.move = window.__mv || 'smash'; d0.big = d0.move === 'smash'; d0.h.root.visible = false;
     if (window.__stop) { const run = { ...window.__inp, moveY: 1 }; for (let i = 0; i < 50; i++) { g.mode = 'explore'; g.update(1 / 60, run); } }   // STOP=1：走ってから止まるところを撮る
     window.__base = mk.pos.clone(); window.__yaw = mk.yaw;
     const up = g.update.bind(g); window.__step = n => { for (let i = 0; i < n; i++) { g.mode = 'explore'; up(1 / 60, window.__inp); } };

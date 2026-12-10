@@ -13,7 +13,7 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 
 interface Foot { pos: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; t: number; stepping: boolean; side: 1 | -1; planted: number; pitch: number; yo: number; yw: number; yw0: number }
 
-const RUN_BOB = 0.05, RUN_TWIST = 0.9, RUN_ARM = 0.6;   // 走りの腰の上下（片側の振れ幅、基本の大きさあたり）
+const HOP_OVER = 0.003, RUN_BOB = 0.05, RUN_TWIST = 0.9, RUN_ARM = 0.6;   // 走りの腰の上下（片側の振れ幅、基本の大きさあたり）
 const ACC_LOOK = -0.5;   // 加速の見越し：速さが増えている間は踏み出す先を手前に（置いた足に脚が届かず、かかとが着いた直後に足首が引きずられるのを防ぐ）
 const _fp = new THREE.Vector3();
 const _sw = new THREE.Vector3();
@@ -145,7 +145,7 @@ export class Humanoid {
         if (f.t >= 1) { f.stepping = false; f.pos.copy(f.to); f.planted = 0; f.yw = this.yaw; this.onStep?.(f.side);
           // 足が着くたびに、裾は着いた足の逆側へ小さく振られる（一歩ごとの揺れ）
           { const mv = Math.min(1, speed / (1.5 * sc)), c = Math.cos(this.yaw), sn = Math.sin(this.yaw); this.swayV.x -= c * f.side * 1.0 * sc * mv; this.swayV.z += sn * f.side * 1.0 * sc * mv; this.swayV.y -= 0.25 * sc * mv; } }
-      } else if ((() => { let dy = this.yaw - f.yw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); return Math.abs(dy) > 0.6; })() && !o.stepping && this.stepHold <= 0 || d > this.stride * sc * (speed > 0.2 ? 0.55 : 0.3) * this.stepBoost && (!o.stepping || (speed > 3.4 * sc && o.t > 0.72)) && this.stepHold <= 0 || d > this.stride * sc * 1.6 * this.stepBoost) {
+      } else if ((() => { let dy = this.yaw - f.yw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); return Math.abs(dy) > 0.6; })() && !o.stepping && this.stepHold <= 0 || d > this.stride * sc * (speed > 0.2 ? 0.55 : 0.3) * this.stepBoost && (!o.stepping || (speed > 3.4 * sc && o.t > 0.72)) && this.stepHold <= 0 || d > this.stride * sc * 1.6 * this.stepBoost || this.stepBoost > 1 && o.stepping && o.t > 0.1 && this.overLast > HOP_OVER) {   // 押されて軸足が伸びきりそうなら、宙の足が着く前に軸足も浮かせて付いていく（小さく跳ぶ）
         f.stepping = true; f.t = 0; f.from.copy(f.pos); f.yo = 0; f.yw0 = f.yw;
       }
       maxSpread = Math.max(maxSpread, d);
