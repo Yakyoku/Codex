@@ -29,7 +29,7 @@ const DIFF: Record<Difficulty, { dmg: number; perfect: number; inka: number; ope
   ascetic: { dmg: 1.5, perfect: 0.16, inka: 0.8, open: 1.0, wind: 0.78 },
 };
 const _occA = new THREE.Vector3(), _occB = new THREE.Vector3();
-const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _q3 = new THREE.Quaternion(), _q4 = new THREE.Quaternion(), _q5 = new THREE.Quaternion(), _qI = new THREE.Quaternion(), _v5 = new THREE.Vector3();
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
 const angDiff = (a: number, b: number) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 const sm = (t: number) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
@@ -76,7 +76,7 @@ export class Prologue {
   mode: Mode = 'explore'; phase = 0;
   // 蓮
   ps: PState = 'free'; pt = 0; mind = 1; body = 1; inka = 0; lastAtkEnd = -9; hitDone = false; runPh = 0;
-  staffEuler = new THREE.Euler(0, 0, 0); staffQ = new THREE.Quaternion(); protected staffSlide = 0; protected staffTipY: number | null = null; protected staffTap = 0; protected staffDown = false;
+  staffEuler = new THREE.Euler(0, 0, 0); staffQ = new THREE.Quaternion(); protected staffSlide = 0; protected staffTipY: number | null = null; protected staffTap = 0; protected staffDown = false; protected staffPin: THREE.Vector3 | null = null; protected staffRot = new THREE.Quaternion(); protected staffExt = 0;
   camYaw = 0; camPitch = 0.22; camPos = new THREE.Vector3(); camLook = new THREE.Vector3(); camInit = false; camOff = 0; protected camFromCine = false; protected cineBlend = 0;
   cine: { from: THREE.Vector3; to: THREE.Vector3; lf: THREE.Vector3; lt: THREE.Vector3; t: number; dur: number } | null = null;
   time = 0; cycleT = 2.2; beatPhase = 0; cycleN = 0; lastPhase = 0;
@@ -550,7 +550,24 @@ export class Prologue {
     }
     if (walk && want < this.staffSlide) this.staffSlide = want;   // めり込むときは遅れずに持ち上げる（段の角など）
     else this.staffSlide += (want - this.staffSlide) * (1 - Math.exp(-dt * (plant ? 8 : walk ? 25 : 12)));
-    _v.set(0, (this.ps === 'guard' ? 0.1 : 0.25) - this.staffSlide, 0).applyQuaternion(mk.staff.quaternion); mk.staff.position.copy(_v).add(GRIP);
+    // 突いている間は、石突きを突いた所に留め、体が前へ通り過ぎるぶん杖を握りのまわりで傾ける（杖先が体と一緒にすべらない）
+    if (walk && this.staffTap > 0.5) {
+      const par = mk.staff.parent!, pq = par.getWorldQuaternion(_q3);
+      if (!this.staffPin) { _v.set(0, (0.25 - this.staffSlide - this.staffExt), 0).applyQuaternion(mk.staff.quaternion).add(GRIP); mk.staff.position.copy(_v); mk.staff.updateMatrixWorld(true); this.staffPin = new THREE.Vector3(0, this.staffTipY!, 0).applyMatrix4(mk.staff.matrixWorld); this.staffPin.y = mk.groundY(this.staffPin.x, this.staffPin.z); }
+      const gw = _v.copy(GRIP).applyMatrix4(par.matrixWorld), want2 = _v2.copy(gw).sub(this.staffPin).normalize();
+      const wq = _q4.copy(pq).multiply(mk.staff.quaternion), up = _v5.set(0, 1, 0).applyQuaternion(wq);
+      const w = 1; this.staffRot.setFromUnitVectors(up, want2);
+      mk.staff.quaternion.copy(pq.invert()).multiply(this.staffRot).multiply(wq);
+      // 傾けたぶん石突きが浮くので、握りを杖に沿ってすべらせ、突いた所まで杖先を届かせる
+      { const L = 0.25 - this.staffSlide - this.staffExt + this.staffTipY!; _v.set(0, 0.25 - this.staffSlide - this.staffExt, 0).applyQuaternion(mk.staff.quaternion).add(GRIP); mk.staff.position.copy(_v); mk.staff.updateMatrixWorld(true);
+        const tip = _v5.set(0, this.staffTipY!, 0).applyMatrix4(mk.staff.matrixWorld), gw2 = _v.copy(GRIP).applyMatrix4(par.matrixWorld), cur = tip.distanceTo(gw2), need = this.staffPin.distanceTo(gw2);
+        if (cur > 1e-3 && Math.abs(L) > 1e-3) { const dE = (need - cur) * w * Math.abs(L) / cur, cap = 2.4 * dt; this.staffExt = Math.max(-0.12 - this.staffSlide, Math.min(0.4 - this.staffSlide, this.staffExt + Math.max(-cap, Math.min(cap, dE)))); } }   // 突き下ろしは1コマ4cmまで（2コマほどで地に届く）
+    } else {   // 離すときは、傾きを少しずつ戻す（杖先が一コマで前へ飛ばない）
+      this.staffPin = null; const kk = walk ? 1 - Math.exp(-dt * 9) : 1; this.staffRot.slerp(_qI, kk); this.staffExt -= this.staffExt * kk;
+      const par = mk.staff.parent!, pq = par.getWorldQuaternion(_q3), wq = _q4.copy(pq).multiply(mk.staff.quaternion);
+      mk.staff.quaternion.copy(pq.invert()).multiply(this.staffRot).multiply(wq);
+    }
+    _v.set(0, (this.ps === 'guard' ? 0.1 : 0.25) - this.staffSlide - this.staffExt, 0).applyQuaternion(mk.staff.quaternion); mk.staff.position.copy(_v).add(GRIP);
   }
 
   /** 蓮の一手が届いたか。尊格は傷つかず、金剛杵や腕で受け止める（印可が進む） */

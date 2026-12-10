@@ -17,6 +17,7 @@ await page.route('http://game.local/**', route => {
 });
 await page.goto('http://game.local/?auto=jizo&ui=0');
 await page.waitForTimeout(1500);
+if (process.env.TRACE) await page.evaluate(() => { window.__TR = 1; });
 const res = await page.evaluate(mv => {
   const g = window.__game.game, mk = g.monk, V = mk.pos.constructor, v = new V(), keys = ['light', 'heavy', 'guard', 'dodge', 'breathe', 'pause', 'interact'];
   const inp = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, usingTouch: false, held: Object.fromEntries(keys.map(k => [k, false])), pressed: Object.fromEntries(keys.map(k => [k, false])) };
@@ -28,14 +29,15 @@ const res = await page.evaluate(mv => {
   mk.place(best[1], best[2], 0); mk.vel.set(0, 0, 0); g.camYaw = Math.PI; g.vrYaw = Math.PI;
   for (let i = 0; i < 60; i++) { g.mode = 'explore'; g.update(1 / 60, inp); }
   const st = mk.staff; st.geometry.computeBoundingBox(); const ty = st.geometry.boundingBox.min.y;
-  const run = { ...inp, moveY: 0.5 }; let taps = 0, down = false, steps = 0, slide = 0, last = null; const H = []; const was = [false, false];
+  const run = { ...inp, moveY: 0.5 }; const TL = []; let taps = 0, down = false, steps = 0, slide = 0, last = null, jump = 0, prevTip = null, prevBody = null; const H = []; const was = [false, false];
   for (let i = 0; i < 240; i++) { g.mode = 'explore'; g.update(1 / 60, run); mk.root.updateMatrixWorld(true);
     if (i < 60) continue;
     mk.feet.forEach((f, k) => { if (!f.stepping && was[k]) steps++; was[k] = f.stepping; });
     v.set(0, ty, 0).applyMatrix4(st.matrixWorld); const h = v.y - mk.groundY(v.x, v.z); H.push(h);
+    if (prevTip) { const jj = Math.hypot(v.x - prevTip[0] - (mk.pos.x - prevBody[0]), v.y - prevTip[1], v.z - prevTip[2] - (mk.pos.z - prevBody[1])); TL.push([i, +(jj * 100).toFixed(1), +g.staffTap.toFixed(2), !!g.staffPin, +(h * 100).toFixed(1), +((g.staffExt ?? 0) * 100).toFixed(1), +(g.staffSlide * 100).toFixed(1)]); } if (prevTip) jump = Math.max(jump, Math.hypot(v.x - prevTip[0] - (mk.pos.x - prevBody[0]), v.y - prevTip[1], v.z - prevTip[2] - (mk.pos.z - prevBody[1]))); prevTip = [v.x, v.y, v.z]; prevBody = [mk.pos.x, mk.pos.z];   // 体の進みを除いた杖先の1コマの動き（離すときの飛び）
     if (h < 0.025) { if (!down) taps++; down = true; if (last) slide = Math.max(slide, Math.hypot(v.x - last[0], v.z - last[1])); last = [v.x, v.z]; } else if (h > 0.04) { down = false; last = null; }
   }
-  return { taps, steps, tapsPerStep: +(taps / steps).toFixed(2), minHcm: +(Math.min(...H) * 100).toFixed(1), maxHcm: +(Math.max(...H) * 100).toFixed(1), groundPct: Math.round(H.filter(h => h < 0.025).length / H.length * 100), tapSlideCmPerFrame: +(slide * 100).toFixed(1) };
+  return { taps, steps, tapsPerStep: +(taps / steps).toFixed(2), minHcm: +(Math.min(...H) * 100).toFixed(1), maxHcm: +(Math.max(...H) * 100).toFixed(1), groundPct: Math.round(H.filter(h => h < 0.025).length / H.length * 100), tapSlideCmPerFrame: +(slide * 100).toFixed(1), tipMoveMaxCmPerFrame: +(jump * 100).toFixed(1), ...(window.__TR ? { trace: TL.slice(0, 60) } : {}) };
 }, 0);
 console.log(JSON.stringify(res));
 if (process.env.SHOT) {   // SHOT=1：横から、突く前・突いた瞬間・持ち上げたところを撮る
