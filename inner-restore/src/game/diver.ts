@@ -374,6 +374,8 @@ export class Diver {
     const back = this.hitT < 0.6 && this.hitF < -0.3 ? -1 : 1;
     // すべる（動き⑪ 2026-12-10）：つるつるの床で手を離して止まる間は、足を運ばずに体ごと滑る（歩の位相を進めない）
     this.slideS += (this.slide - this.slideS) * Math.min(1, dt * 8); const slK = 1 - 0.9 * this.slideS;
+    // 足のころがり（動き⑲ 2026-12-10）：歩いて・走って前へ進んでいる間だけ効かせる（止まる・後ろへ下がる・すべる・泳ぐ間は 0）
+    this.rollW += ((k(sp, 0.15, 0.6) * (back > 0 ? 1 : 0) * (1 - this.slideS) * (1 - this.swimOn)) - this.rollW) * Math.min(1, dt * 6);
     if (moving) { this.settle = false; this.gait = (this.gait + 1 + back * slK * dt * (this.turnStepS > 0.05 && sp < 0.4 ? Math.max(cadence, 0.9 + Math.abs(turn) * 0.15) : cadence)) % 1; }
     else if (move > 0.001 || this.w.walk + this.w.run > 0.02) {
       const next = this.gait < 0.5 ? 0.5 : 1, step = dt * Math.max(0.9, cadence);
@@ -585,6 +587,22 @@ export class Diver {
   //   片足ずつ、足の真下の床の高さと体の位置の床の高さの差だけ足首を上げ下げし（ひざを曲げのばす 2 本の骨の IK）、届かない分は腰を下げる。
   //   足首は元の向きを保ち、着いている足は床の傾きに合わせる。泳いでいるときは使わない
   static TOE = 0.18; static TOE_GAP = 0.012; static TOE_LEN = 0.065; static TOE_MAX = 0.9; toeA = [0, 0]; toeMax = 0; static UP = new THREE.Vector3(0, 1, 0);   // 足首からつま先の付け根まで（15cm 相当）、床とのすき間（1cm 相当）
+  // ---- 動き⑲（2026-12-10）：足のころがり（かかと着地とけり出し） ----
+  //   本物の歩き（健康な成人 292 人、足の甲の慣性センサー：Fang ら 2018）では、かかとが着く瞬間の足と床の角度が約 24°（つま先が上）、
+  //   足が床を離れる瞬間が約 70°（20〜59歳 68〜71°）。潜行士は歩きで 約 -5°（ほぼ平ら）と 42°、走りで 52°、ダッシュで 57° だった。
+  //   歩の位相（左足は 0 でかかとが着く。右足は 0.5 ずらす）に合わせて、
+  //   ・かかと着地：着く少し前（位相 0.88）からつま先を上げ、着いて足裏が床に着く（歩き 0.14・走り 0.08）までに戻す（足首のまわりに回す）
+  //   ・けり出し：かかとが上がり始める（歩き 0.32・走り 0.24）から、つま先が離れる（歩き 0.62・走り 0.40）まで、母趾球（足首から TOE 先）を軸に
+  //     足を前へ倒してかかとを持ち上げ、離れたあと 0.12 で戻す。指は前からの指の関節の IK で床に沿う
+  static HS_WALK = 0.42; static HS_RUN = 0.16; static PO_WALK = 0.8; static PO_RUN = 0.22; static ROLL_SIGN = 1;
+  rollW = 0; rollA = [0, 0]; rollB = [0, 0];
+  private rollEnv(g: number, rs: number) {   // g：その足の位相（0＝かかとが着く）。戻り値 [かかと着地の重み, けり出しの重み]
+    const sm = (x: number) => { const c = Math.max(0, Math.min(1, x)); return c * c * (3 - 2 * c); };
+    const flat = 0.14 - 0.06 * rs, hOn = 0.32 - 0.08 * rs, off = 0.62 - 0.22 * rs, back = 0.12;
+    const hs = g > 0.88 ? sm((g - 0.88) / 0.12) : g < flat ? 1 - sm(g / flat) : 0;
+    const po = g >= hOn && g < off ? sm((g - hOn) / (off - hOn)) : g >= off && g < off + back ? 1 - sm((g - off) / back) : 0;
+    return [hs, po];
+  }
   static IK_RATE = 8; private ikOff = 0; private ikD = [0, 0]; private ikF = [NaN, NaN]; private ikW = 0;   // ikF：足の下の床の高さ（なめらかにした世界の高さ。体の上下は遅らせない）
   private brPh = 0; private brLen = 3.7; private swPh = 0.3; private swLen = 7.5; private swayX = 0; private breathY = 0;
   private iv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
@@ -613,7 +631,13 @@ export class Diver {
     sides.forEach((s, i) => { this.b['foot' + s].bone.getWorldPosition(ankP[i]); ankY[i] = ankP[i].y;
       // 動き④：なめらかにするのは床の高さだけで、それも1秒に IK_RATE までの速さ制限（坂なら遅れず、急な段差だけゆっくり）。体の高さとの差をなめらかにすると、坂を下る間は体が下がるぶん遅れて、着いた足首が床へ沈む（下り 2.7cm／平ら 5.8cm だった）
       const fh = floor(ankP[i].x, ankP[i].z); this.ikF[i] = Number.isNaN(this.ikF[i]) ? fh : this.ikF[i] + Math.max(-dt * Diver.IK_RATE, Math.min(dt * Diver.IK_RATE, fh - this.ikF[i]));
-      this.ikD[i] = Math.max(-0.7, Math.min(0.7, this.ikF[i] - rootY)); });
+      this.ikD[i] = Math.max(-0.7, Math.min(0.7, this.ikF[i] - rootY));
+      // 足のころがり（動き⑲）：けり出しは母趾球を軸に足を前へ倒す（足首の目標が上がって前へ出る）。かかと着地は足首を軸につま先を上げる（下で向きだけ回す）
+      const rs = this.runShare, [hs, po] = this.rollEnv(((this.gait - (i ? 0.5 : 0)) % 1 + 1) % 1, rs), rw = this.rollW * this.ikW;
+      this.rollA[i] = hs * (Diver.HS_WALK + (Diver.HS_RUN - Diver.HS_WALK) * rs) * rw; this.rollB[i] = po * (Diver.PO_WALK + (Diver.PO_RUN - Diver.PO_WALK) * rs) * rw;
+      if (this.rollB[i] > 1e-4) { this.b['foot' + s].bone.getWorldQuaternion(this.iq[3]); const d = this.iv[2].set(0, 1, 0).applyQuaternion(this.iq[3]), ax = this.iv[3].crossVectors(d, Diver.UP);
+        if (ax.lengthSq() > 1e-8) { const ball = this.iv[4].copy(ankP[i]).addScaledVector(d, Diver.TOE); this.iq[0].setFromAxisAngle(ax.normalize(), -this.rollB[i] * Diver.ROLL_SIGN);
+          ankP[i].sub(ball).applyQuaternion(this.iq[0]).add(ball); ankY[i] = ankP[i].y; } } });
     const want = Math.min(0, this.ikD[0], this.ikD[1]) * this.ikW;
     this.ikOff += (want - this.ikOff) * Math.min(1, dt * 10);
     this.holder.position.set(this.swayX * this.ikW, -Diver.HIP + this.ikOff + (this.breathY - this.brakeDrop) * this.ikW + kOff, 0); this.root.updateMatrixWorld(true);   // 待機の重心移動・呼吸（足は下の IK で元の場所に残す）
@@ -621,6 +645,7 @@ export class Diver {
       const th = this.b['thigh' + s].bone, sh = this.b['shin' + s].bone, ft = this.b['foot' + s].bone;
       const ty = ankY[i] + this.ikD[i] * this.ikW;   // 足首の目標の高さ（腰を下げる前のアニメーションの高さ＋床の差）
       ft.getWorldQuaternion(qf);   // 足首の向きは IK の前のまま保つ
+      { const ra = this.rollA[i] - this.rollB[i]; if (Math.abs(ra) > 1e-4) { const d = tmp.set(0, 1, 0).applyQuaternion(qf), ax = tgt.crossVectors(d, Diver.UP); if (ax.lengthSq() > 1e-8) { qb.setFromAxisAngle(ax.normalize(), ra * Diver.ROLL_SIGN); qf.premultiply(qb); } } }   // 足のころがり（動き⑲）：向き
       th.getWorldPosition(hip); sh.getWorldPosition(knee); ft.getWorldPosition(ank);
       tgt.set(ankP[i].x, ty, ankP[i].z);   // 体を横へずらしても、足は元の場所に着いたまま
       const a = hip.distanceTo(knee), bl = knee.distanceTo(ank), c = Math.max(0.05, Math.min(a + bl - 0.01, hip.distanceTo(tgt)));
