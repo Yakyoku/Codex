@@ -337,7 +337,8 @@ def curl_hands(body, ang=(0.52, 0.8, 0.45), thumb=0.3):
         n_moved = 0
         def rot_finger(p, n):
             c = ch[n]; q = p.copy()
-            joints = [(c[2], c[3], ang[2]), (c[1], c[2], ang[1]), (c[0], c[1], ang[0])] if n != 1 else [(c[1], c[2], thumb * 0.6), (c[0], c[1], thumb)]
+            fk = 0.6 if n == 2 else 1.0   # 人さし指は軽めに（力を抜いた手は人さし指がいちばん伸びる。指さしの形にしやすい：動き⑱ 2026-12-10）
+            joints = [(c[2], c[3], ang[2] * fk), (c[1], c[2], ang[1] * fk), (c[0], c[1], ang[0] * fk)] if n != 1 else [(c[1], c[2], thumb * 0.6), (c[0], c[1], thumb)]
             for j, nxt, a in joints:                      # 先の関節から順に、関節より先の部分を回す
                 dirn = (nxt - j).normalized()
                 w = max(0.0, min(1.0, ((p - j).dot(dirn) + 0.006) / 0.012))   # 関節の前後 6mm でなめらかに
@@ -435,6 +436,35 @@ def add_thumb_bones(body):
             gh.add([v.index], wh * (1 - w), "REPLACE"); gt.add([v.index], wh * w, "REPLACE"); n += 1
         print("THUMB", side, n)
 add_thumb_bones(bpy.data.objects["body"])
+
+# 人さし指の骨（動き⑱ 2026-12-10）：指の骨（人さし指〜小指）の重みのうち、人さし指への近さのなめらかな割合（親指と同じ式・幅 6mm）を
+#   人さし指の骨へ移す。12/10 01:52 に「いちばん近い指」で切ったときは中指との境目で裂けた
+def add_index_bones(body):
+    mwr = rig.matrix_world.inverted(); mw = body.matrix_world; info = {}
+    for pre, side in (("l-", "L"), ("r-", "R")):
+        ch = {n: [_J[f"{pre}finger-{n}-{k}"] for k in (1, 2, 3, 4)] for n in range(1, 6)}
+        info[side] = (ch[2][0], ch[2][3] + (ch[2][3] - ch[2][2]).normalized() * 0.01, ch)
+    bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode="EDIT")
+    for side, (h, t, ch) in info.items():
+        eb = rig.data.edit_bones.new("index" + side); eb.head = mwr @ h; eb.tail = mwr @ t
+        eb.parent = rig.data.edit_bones["hand" + side]; eb.use_connect = False; eb.roll = rig.data.edit_bones["hand" + side].roll
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for side, (h, t, ch) in info.items():
+        gf = body.vertex_groups["fingers" + side]; gi = body.vertex_groups.new(name="index" + side); n = 0
+        for v in body.data.vertices:
+            wf = 0.0
+            for g in v.groups:
+                if g.group == gf.index: wf = g.weight
+            if wf <= 0: continue
+            p = mw @ v.co; ds = {}
+            for k2 in (2, 3, 4, 5):
+                c = ch[k2]; ext = c[3] + (c[3] - c[2]).normalized() * 0.05
+                ds[k2] = min(_seg_t(p, a2, b2)[1] for a2, b2 in ((c[0], c[1]), (c[1], c[2]), (c[2], c[3]), (c[3], ext)))
+            dmin = min(ds.values()); ws = {k2: _m.exp(-((d - dmin) / 0.006) ** 2) for k2, d in ds.items()}; w = ws[2] / sum(ws.values())
+            if w < 0.002: continue
+            gf.add([v.index], wf * (1 - w), "REPLACE"); gi.add([v.index], wf * w, "REPLACE"); n += 1
+        print("INDEX", side, n)
+add_index_bones(bpy.data.objects["body"])
 
 # つま先の骨（動き⑲ 2026-12-10）：足の指の付け根（母趾球）で曲がる骨を片足に1本。付け根より先の重みを、前後 1cm でなめらかに足の骨から移す
 #   （指で人さし指だけを横に分けたときは、境目の頂点が片方だけに付いて模型が裂けた。前後になめらかに分ける形なら裂けない）
