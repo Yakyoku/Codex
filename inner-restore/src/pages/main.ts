@@ -243,6 +243,7 @@ async function main() {
   let kickHold = 0, kickOn = false; let patientDone = false; let edgeT = 0; let swimming = stage.start.swimming, arrived = !stage.start.swimming; const swimVel = new THREE.Vector3(); let scanWas = false, diagT = 0;
   const F = tuning.feel; let hitStop = 0, shake = 0, rumbleT = 0, wasHitting = false, lastStep = -1;
   let winAmt = 0, winT = -1; const winP = new THREE.Vector3(), winL = new THREE.Vector3();   // 治しきったときの正面カメラ（キャラクター④）
+  let idleCamT = 0, idleZ = 0;   // キャラクター① 立ち止まると寄るカメラ
   let focusAmt = 0; let focusOn = false; let scanT = 0; let curSpeed = 0; let shotReq = false; let glow = 0, gradeH = 0, lastFoot = -1, prefetched = false, rtT = 0, retT = 0, fovKick = 0, guideT = 0; const lookS = { x: 0, y: 0 }, guideP = new THREE.Vector3(), hitS = new THREE.Vector3(); let guideOn = false, hitSOk = false;
   const sbarI = $('sbar').querySelector('i') as HTMLElement, sbarS = $('sbar').querySelector('span') as HTMLElement; let sbarV = 0, sbarW = 0;
   const hud = new Hud(`${backendLabel} · ${TIER_LABEL[tier]} · ${DEVICE_LABEL[device]}`, () => dyn ? `解像度 ×${dyn.scale.toFixed(2)}` : '');
@@ -786,8 +787,14 @@ async function main() {
     //   床に立っている間・一人称・おだやか表示では 0 に戻す
     { const vy = dt > 0 ? (pos.y - leadPrevY) / dt : 0; leadPrevY = pos.y; const wantV = firstPerson || view.calm || !swimming || Math.abs(vy) > 8 ? 0 : Math.max(-0.5, Math.min(0.7, vy * 0.3));
       leadUp += (wantV - leadUp) * Math.min(1, dt * 1.4); camTarget.y += leadUp; }
+    // キャラクター①（2026-12-10）：ふだんの肩ごしの視点では潜行士が小さく、顔や胸のしるしがほとんど見えない。立ち止まって 3 秒たつと
+    //   （2.2 秒で肩ごしに振り返ったあと）、カメラが 3 秒かけてゆっくり寄り（距離 0.58 倍）、肩ごしのずれも半分にして、潜行士を大きく見せる。
+    //   動く・光を当てる・泳ぐ・スキャンすると すばやく（毎秒3）元へ戻る。一人称・おだやか表示・治しきった場面では使わない
+    idleCamT = speed < 0.05 && !input.fire && !swimming && !input.scan && !finished ? idleCamT + dt : 0;
+    { const want = firstPerson || view.calm || idleCamT < 3 ? 0 : Math.min(1, (idleCamT - 3) / 3); idleZ += (want - idleZ) * Math.min(1, dt * (want < idleZ ? 3 : 1.2)); }
+    const izS = idleZ * idleZ * (3 - 2 * idleZ);
     if (firstPerson) { camPos.copy(camTarget).addScaledVector(dir, 0.2); }
-    else { camTarget.x += fz * -0.75; camTarget.z += fx * 0.75; tmp.copy(camTarget).addScaledVector(dir, -tuning.camera.distance * (1 - 0.25 * focusAmt)); tmp.y += tuning.camera.height * 0.35;
+    else { camTarget.x += fz * -0.75 * (1 - 0.5 * izS); camTarget.z += fx * 0.75 * (1 - 0.5 * izS); tmp.copy(camTarget).addScaledVector(dir, -tuning.camera.distance * (1 - 0.25 * focusAmt) * (1 - 0.42 * izS)); tmp.y += tuning.camera.height * 0.35;
       tmp.y = Math.max(tmp.y, stage.floorHeight(tmp.x, tmp.z) + 0.5);
       // カメラが細胞や柱の中に入りこまないよう、主人公と同じぶつかり判定で外へ押し出す（主人公が物の陰に隠れにくくなる）
       if (stage.collide) { camCol.copy(tmp); stage.collide(camCol, 0.7); if (camCol.distanceToSquared(tmp) > 1e-6) { tmp.lerp(camCol, 1); } }
@@ -804,7 +811,7 @@ async function main() {
       camera.position.lerp(winP, ws); winL.set(pos.x, pos.y + P.eyeHeight * 0.72, pos.z); }
     if (view.calm) shake = 0;
     if (shake > 0.001) { const a = shake * shake * F.shake; camera.position.x += (Math.random() - 0.5) * a; camera.position.y += (Math.random() - 0.5) * a; shake = Math.max(0, shake - dt * 5); }
-    tmp.copy(firstPerson ? camPos : camTarget).addScaledVector(dir, 12); if (focusAmt > 0.001 && focus.distanceTo(pos) < 26) tmp.lerp(focus, focusAmt * 0.4);
+    tmp.copy(firstPerson ? camPos : camTarget).addScaledVector(dir, 12); if (focusAmt > 0.001 && focus.distanceTo(pos) < 26) tmp.lerp(focus, focusAmt * 0.4); tmp.y -= 2.4 * izS;   // 寄るカメラ（キャラクター①）：少し見下ろして、足もとまで画面に入れる
     fovKick += ((!swimming && curSpeed > P.walkSpeed * 1.2 ? Math.min(1, (curSpeed - P.walkSpeed) / (P.dashSpeed - P.walkSpeed)) : 0) - fovKick) * Math.min(1, dt * 3);   // 走ると視野が少し広がる（速さの手応え）
     if (winAmt > 0.002) tmp.lerp(winL, winAmt * winAmt * (3 - 2 * winAmt));
     camera.lookAt(tmp); camera.fov = tuning.camera.fov - 8 * focusAmt + (view.calm ? 0 : 5 * fovKick); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
@@ -1136,7 +1143,7 @@ async function main() {
   // 読み上げの台本（AI の声を前もって録る道具が使う）
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }
   if (Q.has('tune')) tunePanel(tuning as unknown as Record<string, unknown>);
-  W.__residentAsk = residentAsk; W.__bubbles = () => bubbles; W.__bumps = () => bumps; W.__touchN = () => touchN; W.__stagger = (dx: number, dz: number, k = 1) => { stagT = 0; stagK = k; stagD.set(dx, 0, dz).normalize(); diver.hit(dx, dz, k); }; W.__ring = () => ({ hit: ringHit, dodge: ringDodge, stun: stunT }); W.__renderer = renderer; W.__weak = weak; W.__healfx = healfx; W.__resident = resident; W.__parade = parade; W.__camera = camera; W.__sizeInfo = sizeInfo; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__gaze = () => ({ x: gzX, y: gzY, n: gazes }); W.__lead = () => leadLat; W.__leadUp = () => leadUp; W.__strands = strands; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__finish = () => { if (!finished) finish(); }; W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number, fdt = 1 / 30) => { for (let i = 0; i < n; i++) step(fdt); }; W.__tick = (n: number, fdt = 1 / 60) => { for (let i = 0; i < n; i++) tick(fdt); }; W.__hitStop = () => hitStop;
+  W.__residentAsk = residentAsk; W.__bubbles = () => bubbles; W.__bumps = () => bumps; W.__touchN = () => touchN; W.__stagger = (dx: number, dz: number, k = 1) => { stagT = 0; stagK = k; stagD.set(dx, 0, dz).normalize(); diver.hit(dx, dz, k); }; W.__ring = () => ({ hit: ringHit, dodge: ringDodge, stun: stunT }); W.__renderer = renderer; W.__weak = weak; W.__healfx = healfx; W.__resident = resident; W.__parade = parade; W.__camera = camera; W.__sizeInfo = sizeInfo; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__gaze = () => ({ x: gzX, y: gzY, n: gazes }); W.__lead = () => leadLat; W.__idleZ = () => idleZ; W.__leadUp = () => leadUp; W.__strands = strands; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__finish = () => { if (!finished) finish(); }; W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number, fdt = 1 / 30) => { for (let i = 0; i < n; i++) step(fdt); }; W.__tick = (n: number, fdt = 1 / 60) => { for (let i = 0; i < n; i++) tick(fdt); }; W.__hitStop = () => hitStop;
   // WebGPU で不具合が出て WebGL 2 に切り替えたときは、一度だけ知らせる（設定の「描画方式」で戻せる）
   try { if (sessionStorage.getItem('ir.fellback') === '1' && !sessionStorage.getItem('ir.fellbackShown')) { sessionStorage.setItem('ir.fellbackShown', '1'); setTimeout(() => toast('表示の不具合を避けるため、描画方式を WebGL 2 に切り替えました（設定で戻せます）'), 1500); } } catch { /* 保存領域が使えない */ }
   // WebGPU の見張り：WebGPU 関係のエラー（Instance dropped など）が続く、または画面が真っ黒のままでエラーも出ている → 確かめ済みの WebGL 2 に切り替えて読み込み直す（1回だけ）
