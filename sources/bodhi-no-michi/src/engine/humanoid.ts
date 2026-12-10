@@ -13,6 +13,7 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 
 interface Foot { pos: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; t: number; stepping: boolean; side: 1 | -1; planted: number; pitch: number; yo: number; yw: number; yw0: number }
 
+const FEET_UP = 1.0;   // 上りで足が載った段の高さに腰を合わせる割合
 const SWING_K = 1.8, SWING_V = 2.5;   // 宙の足の水平の速さの上限：体の速さ×SWING_K＋SWING_V（m/秒）
 const HOP_OVER = 0.003, RUN_BOB = 0.05, RUN_TWIST = 0.9, RUN_ARM = 0.6;   // 走りの腰の上下（片側の振れ幅、基本の大きさあたり）
 const ACC_LOOK = -0.5;   // 加速の見越し：速さが増えている間は踏み出す先を手前に（置いた足に脚が届かず、かかとが着いた直後に足首が引きずられるのを防ぐ）
@@ -263,9 +264,10 @@ export class Humanoid {
     const legMax = this.thighLen + this.shinLen;
     const drop = Math.max(0, spread - this.hipW * 2.6) * 0.22 * this.spreadDrop + this.hipDrop;
     const fy = (this.feet[0].pos.y + this.feet[1].pos.y) / 2 - this.pos.y;
+    const fyT = this.feet.reduce((m, f) => m + (f.stepping ? f.to.y : f.pos.y), 0) / 2 - this.pos.y;   // 振り出し中の足は下ろす先の高さで数える（振り上げで腰が上がらない）
     // 脚が届かない（踏みしめた足が遠い）ぶんだけ腰を落とす：大きな歩幅でも足が地面をすべらない
     this.reach += (this.reachNext - this.reach) * (1 - Math.exp(-dt * (this.reachNext > this.reach ? 30 : 6)));
-    const hy = this.seat ? this.seat.seatY : rest[1] - drop - this.reach + (this.gaitUp - 0.5) * this.gaitBob * (1 - sm01((speed / sc - 2.8) / 1.2)) + Math.min(0, fy / sc) * 0.5;
+    const hy = this.seat ? this.seat.seatY : rest[1] - drop - this.reach + (this.gaitUp - 0.5) * this.gaitBob * (1 - sm01((speed / sc - 2.8) / 1.2)) + Math.min(0, fy / sc) * 0.5 + Math.max(0, fyT / sc) * FEET_UP;   // 上りで足が体の下の地面より高い段に載っているときは、そのぶん腰も上げる（しゃがみ込まない）
     if (!(this.hipBase > -9)) this.hipBase = hips.position.y; this.hipBase += (hy - this.hipBase) * (1 - Math.exp(-dt * 10)); hips.position.y = this.seat ? hy : this.hipBase + this.runBob * RUN_BOB;   // 走りの弾みは、なめらかにした後に足す（なめらかにすると速い上下が消える）
     hips.position.z += (rest[2] + this.hipLean - hips.position.z) * (1 - Math.exp(-dt * 10));
     hips.position.x = rest[0] + this.fidSide * this.fidW - this.turnLean * TURN_SIGN * TURN_HIP;   // 曲がるときは腰も内側へ寄せ、足から頭まで体全体を内へ傾ける

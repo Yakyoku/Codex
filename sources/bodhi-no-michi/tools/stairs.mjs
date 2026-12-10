@@ -1,5 +1,5 @@
 // 石段の測定：蓮を参道の石段に沿って上り下りさせ、接地中の足裏と段の高さの差、振り出し中に段の角へ足がめり込む量、
-// 足を段の縁にかけてしまう割合を出す。使い方: node tools/stairs.mjs [速さ m/秒] [out.json]
+// 足を段の縁にかけてしまう割合、腰の沈み（立ち姿からの下がり：平均・最大）を出す。使い方: node tools/stairs.mjs [速さ m/秒] [out.json]
 import { createRequire } from 'node:module';
 import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { join, extname } from 'node:path';
@@ -17,9 +17,9 @@ const res = await page.evaluate((spd) => {
   const g = window.__game.game, mk = g.monk, gy = mk.groundY, V = mk.pos.constructor, v = new V();
   const pathX = z => (z > 17 ? Math.sin((z - 17) * 0.07) * 3.2 : 0);
   const R = {};
-  for (const [nm, z0, z1] of [['up', 44, 20], ['down', 20, 44]]) {
+  for (const [nm, z0, z1] of [['up', 44, 20], ['down', 20, 44], ['flat', 12, -4]]) {   // flat：段の手前の平らな参道（比べるため）
     mk.place(pathX(z0), z0, z1 < z0 ? Math.PI : 0);
-    let pen = 0, float = 0, edge = 0, planted = 0, minClr = 9; const dir = Math.sign(z1 - z0);
+    let pen = 0, float = 0, edge = 0, planted = 0, minClr = 9; const dir = Math.sign(z1 - z0); let hd = 0, hdMax = 0, hdN = 0; const hr = mk.rig.rest.hips[1];
     const was = [false, false];
     for (let i = 0; i < 60 * 40 && (mk.pos.z - z1) * dir < 0; i++) {
       const dt = 1 / 60, nz = mk.pos.z + dir * 0.5, nx = pathX(nz);
@@ -27,6 +27,7 @@ const res = await page.evaluate((spd) => {
       mk.vel.set(dx / l * spd, 0, dz / l * spd); mk.yaw = Math.atan2(dx, dz);
       mk.pos.addScaledVector(mk.vel, dt); mk.update(dt); mk.root.updateMatrixWorld(true);
       if (i < 60) continue;
+      { const dd = hr - mk.rig.bones.hips.position.y; hd += dd; hdN++; hdMax = Math.max(hdMax, dd); }   // 腰の沈み（立ち姿からの下がり）
       mk.feet.forEach((f, k) => {
         const ground = gy(f.pos.x, f.pos.z);
         if (f.stepping && f.t > 0.02) {
@@ -41,7 +42,7 @@ const res = await page.evaluate((spd) => {
         was[k] = !f.stepping;
       });
     }
-    R[nm] = { plantedSteps: planted, onEdgeRate: +(edge / Math.max(1, planted)).toFixed(2), stancePenCm: +(pen * 100).toFixed(1), stanceFloatCm: +(float * 100).toFixed(1), minSwingClearanceCm: +(minClr * 100).toFixed(1) };
+    R[nm] = { plantedSteps: planted, onEdgeRate: +(edge / Math.max(1, planted)).toFixed(2), stancePenCm: +(pen * 100).toFixed(1), stanceFloatCm: +(float * 100).toFixed(1), minSwingClearanceCm: +(minClr * 100).toFixed(1), hipDropAvgCm: +(hd / Math.max(1, hdN) * 100).toFixed(1), hipDropMaxCm: +(hdMax * 100).toFixed(1) };
   }
   return R;
 }, spd);
