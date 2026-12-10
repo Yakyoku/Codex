@@ -16,7 +16,7 @@ interface Foot { pos: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; t: 
 const HOP_OVER = 0.003, RUN_BOB = 0.05, RUN_TWIST = 0.9, RUN_ARM = 0.6;   // 走りの腰の上下（片側の振れ幅、基本の大きさあたり）
 const ACC_LOOK = -0.5;   // 加速の見越し：速さが増えている間は踏み出す先を手前に（置いた足に脚が届かず、かかとが着いた直後に足首が引きずられるのを防ぐ）
 const _fp = new THREE.Vector3();
-const _sw = new THREE.Vector3();
+const _sw = new THREE.Vector3(), _sw2 = new THREE.Vector3();
 const TURN_SIGN = +((globalThis as { __turnSign?: number }).__turnSign ?? -1);   // 骨の z 回転の向きと、内側の向きの対応（測って決めた）
 const sm01 = (t: number): number => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 export class Humanoid {
@@ -41,7 +41,7 @@ export class Humanoid {
   lift = 0;                  // 体全体の浮き（跳ぶとき）
   mats: THREE.ShaderMaterial[] = [];
   private feet: Foot[];
-  private sway = new THREE.Vector3(); private swayV = new THREE.Vector3(); private lastPos = new THREE.Vector3(); private lastYaw = 0; private flutT = Math.random() * 9;
+  private sway = new THREE.Vector3(); private swayV = new THREE.Vector3(); private sway2 = new THREE.Vector3(); private swayV2 = new THREE.Vector3(); private lastPos = new THREE.Vector3(); private lastYaw = 0; private flutT = Math.random() * 9;
   private thighLen: number; private shinLen: number; private hipW: number; private footH: number;
   onStep?: (side: number) => void;
   /** 足もとの影の染み。シーンに別途 add する */
@@ -63,7 +63,7 @@ export class Humanoid {
   }
   add(geo: THREE.BufferGeometry, mat: THREE.ShaderMaterial): THREE.SkinnedMesh { this.mats.push(mat); return this.rig.add(geo, mat); }
   place(x: number, z: number, yaw: number): void {
-    this.pos.set(x, this.groundY(x, z), z); this.yaw = yaw; this.lastPos.copy(this.pos); this.lastYaw = yaw; for (const f of this.feet ?? []) f.yw = yaw; this.sway.set(0, 0, 0); this.swayV.set(0, 0, 0);
+    this.pos.set(x, this.groundY(x, z), z); this.yaw = yaw; this.lastPos.copy(this.pos); this.lastYaw = yaw; for (const f of this.feet ?? []) f.yw = yaw; this.sway.set(0, 0, 0); this.swayV.set(0, 0, 0); this.sway2.set(0, 0, 0); this.swayV2.set(0, 0, 0);
     for (const f of this.feet) { this.home(f, _v); f.pos.copy(_v); f.stepping = false; f.t = 1; }
   }
   private home(f: Foot, out: THREE.Vector3, prev?: THREE.Vector3): THREE.Vector3 {
@@ -298,7 +298,10 @@ export class Humanoid {
     this.sway.clampLength(0, 0.7 * sc);
     // 見せる振れは上限へなめらかに寄せる（硬く切ると、走る間ずっと上限に張り付いて裾が止まって見える）
     { const L = this.sway.length(), M = 0.35 * sc, k = L > 1e-6 ? M * Math.tanh(L / M) / L : 1; _sw.copy(this.sway).multiplyScalar(k); }
-    for (const m of this.mats) (m.uniforms.uSwayVec.value as THREE.Vector3).copy(_sw);
+    // 二つ目のばね：一つ目の揺れに引かれて遅れて付いてくる（周期 約1.3秒。一つ目は約0.8秒）
+    this.swayV2.addScaledVector(_v.copy(this.sway).sub(this.sway2), 24 * dt); this.swayV2.multiplyScalar(Math.exp(-4.5 * dt)); this.sway2.addScaledVector(this.swayV2, dt); this.sway2.clampLength(0, 0.7 * sc);
+    { const L = this.sway2.length(), M = 0.35 * sc, k = L > 1e-6 ? M * Math.tanh(L / M) / L : 1; _sw2.copy(this.sway2).multiplyScalar(k); }
+    for (const m of this.mats) { (m.uniforms.uSwayVec.value as THREE.Vector3).copy(_sw); (m.uniforms.uSwayVec2?.value as THREE.Vector3 | undefined)?.copy(_sw2); }
     this.face?.(dt);
   }
   /** 個性：呼吸の速さと深さ、待つ仕草の大きさと間隔（1 がふつう） */

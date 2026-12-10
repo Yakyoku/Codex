@@ -95,7 +95,7 @@ const VERT = /* glsl */`
 #include <common>
 #include <skinning_pars_vertex>
 uniform float uTime; uniform vec3 uWind;
-uniform vec3 uSwayVec; uniform float uSway; uniform float uWindAmt; uniform float uNoiseScale;
+uniform vec3 uSwayVec; uniform vec3 uSwayVec2; uniform float uSway; uniform float uWindAmt; uniform float uNoiseScale;
 uniform vec4 uFace; uniform vec4 uFaceEye; uniform vec4 uFaceBrow; uniform vec4 uFaceMouth;
 #ifdef USE_HAND
 // 指の形の切り替え：A は左手を開く・右手を握り込む、B は左手を握る（基本の形からの差）。uHand = (左開く, 左握る, 右握り込む)
@@ -168,7 +168,7 @@ void main(){
   // 揺れもの：遅れて付いてくる量（CPU のばね）＋風のゆらぎ
   float lz = vLoose;
   vec3 wn = nz(wp.xyz * 0.035 + vec3(uTime * 0.05, uTime * 0.02, 0.0)).rgb - 0.5;
-  wp.xyz += uSwayVec * (lz * lz) * uSway;
+  wp.xyz += mix(uSwayVec, uSwayVec2, smoothstep(0.35, 1.0, lz)) * (lz * lz) * uSway;   // 長く垂れた先ほど、遅いばね（根もとの揺れに引かれて遅れて振れる）に従う：裾の先・天衣は袖よりゆっくり揺れる
   wp.xyz += (uWind * (wn.r * 1.6 + sin(uTime * 0.9 + wp.x * 0.3 + wp.z * 0.2) * 0.35) + vec3(0.0, wn.g * 0.4, 0.0)) * lz * uWindAmt;
   vWorld = wp.xyz;
   #ifdef ANCHOR_WORLD
@@ -321,6 +321,7 @@ export function wcMaterial(o: WcOpts = {}): THREE.ShaderMaterial {
       uFadeY: { value: new THREE.Vector2(...(o.fadeY ?? [0, 0])) },
       uFlag: { value: new THREE.Vector4(...(o.flag ?? [0, 0, 0, 1])) },
       uSwayVec: { value: new THREE.Vector3() },
+      uSwayVec2: { value: new THREE.Vector3() },
       uFace: { value: new THREE.Vector4() }, uFaceEye: { value: new THREE.Vector4() }, uFaceBrow: { value: new THREE.Vector4() }, uFaceMouth: { value: new THREE.Vector4() }, uHand: { value: new THREE.Vector4() },
       uSway: { value: o.sway ?? 0 },
       uWindAmt: { value: o.wind ?? 0 },
