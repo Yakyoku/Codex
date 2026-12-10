@@ -13,6 +13,7 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 
 interface Foot { pos: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; t: number; stepping: boolean; side: 1 | -1; planted: number; pitch: number; yo: number; yw: number; yw0: number }
 
+const RUN_BOB = 0.05;   // 走りの腰の上下（片側の振れ幅、基本の大きさあたり）
 const ACC_LOOK = -0.5;   // 加速の見越し：速さが増えている間は踏み出す先を手前に（置いた足に脚が届かず、かかとが着いた直後に足首が引きずられるのを防ぐ）
 const _fp = new THREE.Vector3();
 const _sw = new THREE.Vector3();
@@ -209,6 +210,8 @@ export class Humanoid {
     let gs = 0, gSwing = 0;
     { const sf = this.feet.find(f => f.stepping), mv = Math.min(1, speed / (0.9 * sc));
       if (sf && mv > 0.05) { gSwing = Math.sin(Math.PI * sf.t) * mv; gs = sf.side * gSwing; }
+      // 走りの弾み：着いた足の上で沈み、両足が浮いている間（踏み出しの終わり、0.72〜1）の中ほどで最も高い
+      { const rk = sm01((speed / sc - 2.8) / 1.2), want = sf ? Math.cos(2 * Math.PI * (sf.t - 0.86)) * rk : this.runBob * 0.9; this.runBob += (want - this.runBob) * (1 - Math.exp(-dt * 30)); }
       this.gaitS += (gs - this.gaitS) * (1 - Math.exp(-dt * 14)); this.gaitUp += (gSwing - this.gaitUp) * (1 - Math.exp(-dt * 14)); }
     const G = this.gaitS, GT = this.gaitTwist * G, GR = this.gaitRoll * G, GA = this.gaitArm * G;
     for (const n of BONES) {
@@ -239,8 +242,8 @@ export class Humanoid {
     const fy = (this.feet[0].pos.y + this.feet[1].pos.y) / 2 - this.pos.y;
     // 脚が届かない（踏みしめた足が遠い）ぶんだけ腰を落とす：大きな歩幅でも足が地面をすべらない
     this.reach += (this.reachNext - this.reach) * (1 - Math.exp(-dt * (this.reachNext > this.reach ? 30 : 6)));
-    const hy = this.seat ? this.seat.seatY : rest[1] - drop - this.reach + (this.gaitUp - 0.5) * this.gaitBob + Math.min(0, fy / sc) * 0.5;
-    hips.position.y += (hy - hips.position.y) * (1 - Math.exp(-dt * 10));
+    const hy = this.seat ? this.seat.seatY : rest[1] - drop - this.reach + (this.gaitUp - 0.5) * this.gaitBob * (1 - sm01((speed / sc - 2.8) / 1.2)) + Math.min(0, fy / sc) * 0.5;
+    if (!(this.hipBase > -9)) this.hipBase = hips.position.y; this.hipBase += (hy - this.hipBase) * (1 - Math.exp(-dt * 10)); hips.position.y = this.seat ? hy : this.hipBase + this.runBob * RUN_BOB;   // 走りの弾みは、なめらかにした後に足す（なめらかにすると速い上下が消える）
     hips.position.z += (rest[2] + this.hipLean - hips.position.z) * (1 - Math.exp(-dt * 10));
     hips.position.x = rest[0] + this.fidSide * this.fidW;
     this.root.updateMatrixWorld(true);
@@ -313,7 +316,7 @@ export class Humanoid {
   persona(rate: number, amp: number, fid: number, every: number, wind = 1): this { this.windCurve = wind; this.breathRate = rate * (0.95 + Math.random() * 0.1); this.breathAmp = amp; this.fidAmp = fid; this.fidEvery = every; return this; }
   /** 待つ仕草の強さ（0〜1）。止まって待つ状態のときに 1 を入れる */
   fidget = 0;
-  private turnLean = 0; private leanYaw = 0; slopeLean = 0; private accX = 0; private accZ = 0; private pvX = 0; private pvZ = 0;
+  private turnLean = 0; private leanYaw = 0; slopeLean = 0; private runBob = 0; private hipBase = NaN; private accX = 0; private accZ = 0; private pvX = 0; private pvZ = 0;
   private fidW = 0; private fidN = Math.floor(Math.random() * 3); private fidIn = 1 + Math.random() * 3; private fidTo = 0; private fidSide = 0; private glT = 9; private glTo = 0; private glance = 0;
   /** 顔の動き（まばたき・口・表情）。顔を描いた像だけが持つ */
   face?: (dt: number) => void;
