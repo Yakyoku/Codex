@@ -458,7 +458,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         { const e0 = edge(0), at = new THREE.Object3D(), to = new THREE.Object3D(); at.position.copy(c).addScaledVector(U, e0 * 0.97); to.position.copy(at.position).addScaledVector(U, ax[long] * 0.2).addScaledVector(N, ax[long] * 1.0); g.add(at, to); g.userData.detail = { at, toward: to, r: ax[long] * 0.14, label: 'とげ状の突起（拡大）' }; }
         const cv = ms.find((m) => m.name === 'acanthamoeba_cv'); if (cv) { cv.material = physical(0xe4f2ff, { roughness: 0.1, transmission: 0.9, thickness: 0.3, clearcoat: 1, emissive: 0x284058, transparent: true, opacity: 0.75, depthTest: false }); cv.renderOrder = 5; } } }
     // 平たい細胞なので、横からだと薄い線にしか見えない。いちばん薄い軸をカメラ（z）に向け、上から見た姿（顕微鏡で見る向き）で見せる
-    { const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); if (sz.y < sz.x && sz.y < sz.z) g.rotation.x = Math.PI / 2 - 0.55; else if (sz.x < sz.z) g.rotation.y = Math.PI / 2 - 0.55; else g.rotation.x = -0.55; }
+    { const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); if (sz.y < sz.x && sz.y < sz.z) g.rotation.x = Math.PI / 2 - 0.55; else if (sz.x < sz.z) g.rotation.y = Math.PI / 2 - 0.55; else g.rotation.x = -0.55;
+      // 85回目の採点（5人）：5人全員が『とげが下のふちだけで少ない』と言った。進む側（とげの多い前の縁）がカードの下にあり、拡大の小窓とも重なっていた。カメラの向きのまま半回転させて、進む側を上に向け、前の縁のとげが先に目に入るようにする
+      g.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), Math.PI); }
     return { group: g, detail: g.userData.detail, animate: (t) => { for (const m of ms) { const d = m.morphTargetDictionary, inf = m.morphTargetInfluences; if (d && inf && d.flow !== undefined) inf[d.flow] = 0.5 - 0.5 * Math.cos((t / 8) * Math.PI * 2); } } };
   } else if (id === 'acrobeloides') {
     // 28回目の採点（3人）：体が細く暗く、図鑑の大きさで背景に沈むと言われた。明るい色にし、つやを強めて皮の縁が光るようにする（透け具合は、中の咽頭と腸が見える程度に残す。下げすぎると中が見えなくなった）
