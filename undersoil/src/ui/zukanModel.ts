@@ -9,7 +9,7 @@ import { ciliaMaterial } from '../game/creatures';
 
 const makeRngZ = (seed: number) => { let x = seed * 9301 + 49297; return () => ((x = (x * 9301 + 49297) % 233280) / 233280); };
 // zoom：枠に合わせた大きさに、さらに掛ける倍率（横幅が枠の幅を少しはみ出してもよい生き物だけ）
-export type Model = { group: THREE.Object3D; animate?: (t: number) => void; cut?: (on: boolean) => void; zoom?: number };
+export type Model = { group: THREE.Object3D; animate?: (t: number) => void; cut?: (on: boolean) => void; zoom?: number; detail?: { at: THREE.Object3D; toward: THREE.Object3D; r: number; label: string } };
 // 2026-12-07：生き物の輪郭が暗い背景にとけないよう、ふちが白く光る「つや（sheen）」を全部の材質に入れる
 // 47〜49回目の採点（3人）：3人とも毎回「プラスチックのよう、縁が暗い背景にとける、縁の光（リムライト）がほしい」と言う。見る向きに対して横を向いた面ほど、体の色を明るくしたかすかな光を足す（顕微鏡の暗視野で縁が光って見えるのに近い）
 const physical = (c: number, o: Partial<THREE.MeshPhysicalMaterialParameters> = {}) => { const m = new THREE.MeshPhysicalNodeMaterial({ color: c, roughness: 0.55, sheen: 0.7, sheenColor: new THREE.Color(0xfff6e8), sheenRoughness: 0.35, ...o });
@@ -495,12 +495,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     { const lipM = wm.find((m) => m.name === 'acrobeloides_lips'), bodyM = wm.find((m) => m.name === 'acrobeloides_body_LOD0');
       if (lipM && bodyM) { g.updateMatrixWorld(true); const lb = new THREE.Box3().setFromBufferAttribute(lipM.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(lipM.matrixWorld), lc = lb.getCenter(new THREE.Vector3()), bb = new THREE.Box3().setFromBufferAttribute(bodyM.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(bodyM.matrixWorld);
         const sg = Math.abs(lc.z - bb.max.z) < Math.abs(lc.z - bb.min.z) ? 1 : -1, R = (bb.max.x - bb.min.x) * 0.5, parts: THREE.BufferGeometry[] = [];
-        const prong = (o: THREE.Vector3, d: THREE.Vector3, L: number, r0: number) => { const c = new THREE.ConeGeometry(r0, L, 8); c.translate(0, L / 2, 0); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)); c.translate(o.x, o.y, o.z); parts.push(c.toNonIndexed()); };
+        const prong = (o: THREE.Vector3, d: THREE.Vector3, L: number, r0: number) => { const c = new THREE.ConeGeometry(r0, L, 24, 4); c.translate(0, L / 2, 0); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)); c.translate(o.x, o.y, o.z); parts.push(c.toNonIndexed()); };
         for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2 + 0.5, rad = new THREE.Vector3(Math.cos(a), Math.sin(a), 0), o = lc.clone().addScaledVector(rad, R * 0.4), d = new THREE.Vector3(0, 0, sg).addScaledVector(rad, 0.45).normalize(), L = R * 0.36;
           // 37回目に突起を約 1.3 倍にしたが、39回目の採点で「アクロベレスのような飾り。アクロベロイデスの唇は低く丸い」と言われたので、元より少し低い形に戻す
           // 43・46回目の採点（3人）：まだ「とげの冠」で、アクロベレスの飾りに見えると言われた。アクロベロイデスのプロボラエは低く小さいので、長さを約 3 分の 2 にし、根元を太めの低い山にする
           prong(o, d, L, R * 0.22); const tip = o.clone().addScaledVector(d, L * 0.65), side = new THREE.Vector3().crossVectors(d, rad).normalize();
           for (const sd of [1, -1]) prong(tip, d.clone().addScaledVector(side, sd * 0.6).normalize(), L * 0.45, R * 0.12); }
+        // 拡大の小窓でも角ばって見えないよう、模型の粗い唇のかわりに、なめらかな低い唇 6 枚（Cephalobidae の頭は 6 枚の唇）を口のまわりに並べる
+        for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + 0.5, lp = new THREE.SphereGeometry(1, 24, 16); lp.scale(R * 0.2, R * 0.2, R * 0.16); lp.translate(lc.x + Math.cos(a) * R * 0.3, lc.y + Math.sin(a) * R * 0.3, lc.z - sg * R * 0.04); parts.push(lp.toNonIndexed()); }
         const mg = new THREE.BufferGeometry(); const all = parts.map((p0) => (p0.attributes.position as THREE.BufferAttribute).array as Float32Array), tot = all.reduce((n, a) => n + a.length, 0), arr = new Float32Array(tot); let off = 0; for (const a of all) { arr.set(a, off); off += a.length; }
         mg.setAttribute('position', new THREE.BufferAttribute(arr, 3)); mg.computeVertexNormals();
         mg.applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert()); const pm = new THREE.Mesh(mg, lipM.material); pm.name = 'acrobeloides_probolae'; g.add(pm); wm.push(pm); } }
@@ -512,8 +514,15 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const bent = bake(wm), base = bent.map((m) => Float32Array.from((m.geometry.attributes.position as THREE.BufferAttribute).array as Float32Array));
     const wave = (t: number) => { bent.forEach((m, k) => { const pa = m.geometry.attributes.position as THREE.BufferAttribute, b0 = base[k]; for (let i = 0; i < pa.count; i++) pa.setX(i, b0[i * 3] + 2.4 * Math.sin((b0[i * 3 + 2] / 26) * Math.PI * 2 - t * 1.6)); pa.needsUpdate = true; m.geometry.computeVertexNormals(); }); };
     wave(0);
+    for (const m of bent) if (m.name === 'acrobeloides_lips') m.visible = false;
+    // 72回目の採点（3人）：頭の先の二またの突起（プロボラエ）が、全身の絵では数ピクセルしかなく読めないと言われ続けた（大きくすると「とげの冠」と言われる）。突起は本物どおりの大きさのまま、カードの角に、頭の先をななめ前から写した拡大の小窓を出す（教科書の拡大図と同じ見せ方）
+    let detail: Model['detail']; let headZ = 0, headX0 = 0;
+    { const parts = bent.filter((m) => m.name === 'acrobeloides_probolae');
+      if (parts.length) { const hb = new THREE.Box3(), all = new THREE.Box3(); for (const m of bent) { m.geometry.computeBoundingBox(); all.union(m.geometry.boundingBox!); if (parts.includes(m)) hb.union(m.geometry.boundingBox!); } const hc = hb.getCenter(new THREE.Vector3()), sg = hc.z > (all.min.z + all.max.z) / 2 ? 1 : -1, W = all.max.x - all.min.x;
+        headZ = hc.z; headX0 = hc.x - 2.4 * Math.sin((hc.z / 26) * Math.PI * 2);
+        const at = new THREE.Object3D(), toward = new THREE.Object3D(); at.position.copy(hc).add(new THREE.Vector3(0, 0, -sg * W * 0.03)); toward.position.set(hc.x + W * 0.35, hc.y + W * 0.2, hc.z + sg * W * 0.8); g.add(at, toward); detail = { at, toward, r: Math.max(hb.max.x - hb.min.x, hb.max.y - hb.min.y) * 1.1, label: '頭の先（拡大）' }; } }
     g.rotation.set(Math.PI / 2, 0, 0.12);
-    return { group: g, animate: wave };
+    return { group: g, detail, animate: (t) => { wave(t); if (detail) { const dx = headX0 + 2.4 * Math.sin((headZ / 26) * Math.PI * 2 - t * 1.6) - detail.at.position.x; detail.at.position.x += dx; detail.toward.position.x += dx; } } };
   } else if (id === 'nitrosospira') {
     // ばね形の細胞（太さ 0.3µm の帯を 5 回巻いた長さ 約 1.3µm）が寄り集まったかたまり。ステージ2 の形と同じ値
     // 2026-12-08：写真（しわのある、少し曲がった短い棒）と食いちがって「ばね・パスタ」に見えると言われたので、巻きの軸をゆるく曲げ、巻きの少ない短い細胞もまぜる（資料：短い曲がった棒から長いらせんまで、形に幅がある。Sanders et al. 2019、Tomiyama et al. 2001）

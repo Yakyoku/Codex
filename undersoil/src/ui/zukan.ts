@@ -30,7 +30,7 @@ const recOf = (id: string) => { const k = REC_KEY[id]; const it = k ? (SOUNDS as
 export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
   let met = new Set<string>(); try { met = new Set(JSON.parse(localStorage.getItem(KEY) ?? '[]')); } catch { /* その場かぎり */ }
   const dlg = document.createElement('dialog'); dlg.className = 'zukan'; document.body.append(dlg);
-  let r3: { renderer: THREE.WebGPURenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; controls: OrbitControls; model: THREE.Object3D | null; anim?: (t: number) => void; shadow: boolean } | null = null;
+  let r3: { renderer: THREE.WebGPURenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; controls: OrbitControls; model: THREE.Object3D | null; anim?: (t: number) => void; shadow: boolean; detail?: { at: THREE.Object3D; toward: THREE.Object3D; r: number; label: string } } | null = null;
   let cur = ALL.find((id) => met.has(id)) ?? ORDER[0], loadSeq = 0;
 
   const item = (id: string) => {
@@ -92,7 +92,13 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
     r3 = { renderer, scene, camera, controls, model: null, shadow: false };
     const size = () => { const w = canvas.clientWidth || 300, h = canvas.clientHeight || 300; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }; size();
     const t0 = performance.now();
-    renderer.setAnimationLoop(() => { if (!r3) return; size(); r3.controls.update(); r3.anim?.((performance.now() - t0) / 1000); renderer.render(scene, camera); });
+    // 小さくて全身の絵では読めない見どころ（線虫の頭の突起など）は、カードの左下の角に、もう 1 台のカメラで写した拡大の小窓を重ねる（WebGPU の画面の座標は左上が原点）
+    const dcam = new THREE.PerspectiveCamera(32, 1, 0.001, 100), pa = new THREE.Vector3(), pt = new THREE.Vector3(), vs = new THREE.Vector4();
+    renderer.setAnimationLoop(() => { if (!r3) return; size(); r3.controls.update(); r3.anim?.((performance.now() - t0) / 1000); renderer.render(scene, camera);
+      const d = r3.detail; if (d && r3.model) { r3.model.updateMatrixWorld(true); d.at.getWorldPosition(pa); d.toward.getWorldPosition(pt); const rw = d.r * r3.model.scale.x, dist = rw / Math.tan((16 * Math.PI) / 180);
+        dcam.position.copy(pt).sub(pa).normalize().multiplyScalar(dist).add(pa); dcam.near = dist * 0.2; dcam.far = dist * 5; dcam.lookAt(pa); dcam.updateProjectionMatrix();
+        const w = canvas.clientWidth || 300, h = canvas.clientHeight || 300, sq = Math.round(Math.min(w, h) * 0.38), x0 = 12, y0 = h - 34 - sq; renderer.getViewport(vs);
+        renderer.setScissorTest(true); renderer.setViewport(x0, y0, sq, sq); renderer.setScissor(x0, y0, sq, sq); const ac = renderer.autoClear; renderer.autoClear = false; renderer.clear(); renderer.render(scene, dcam); renderer.autoClear = ac; renderer.setScissorTest(false); renderer.setViewport(vs.x, vs.y, vs.z, vs.w); } });
   };
   const show3d = async () => {
     if (SPECIES[cur]?.spect) { if (r3) { r3.renderer.setAnimationLoop(null); r3.renderer.dispose(); r3 = null; } return; }   // 地上の生き物は、3D の代わりに声の絵
@@ -109,7 +115,7 @@ export function makeZukan(base: string, onOpenChange: (open: boolean) => void) {
     const dims = [sz.x, sz.y, sz.z].sort((a, b) => b - a), thin = Math.min(1, Math.max(0, (0.5 - dims[1] / Math.max(dims[0], 1e-6)) / 0.3)), s = Math.min(fit * (1 + 0.4 * thin) * (m.zoom ?? 1), 2.6 / Math.max(sz.y, 1e-6));
     const holder = new THREE.Group(); m.group.position.sub(c); holder.add(m.group); holder.scale.setScalar(s);
     if (!on) holder.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh) me.material = new THREE.MeshBasicMaterial({ color: 0x0b0907 }); });   // 出会う前は、黒い影だけ
-    r3.scene.add(holder); r3.model = holder; r3.anim = on ? m.animate : undefined; r3.controls.autoRotate = true; cutFn = on ? m.cut : undefined;
+    r3.scene.add(holder); r3.model = holder; r3.anim = on ? m.animate : undefined; r3.detail = on ? m.detail : undefined; { const box3 = dlg.querySelector('.zk-3d'); box3?.querySelector('.zk-inset')?.remove(); if (r3.detail && box3) { const el = document.createElement('div'); el.className = 'zk-inset'; el.innerHTML = `<span>${r3.detail.label}</span>`; box3.appendChild(el); } } r3.controls.autoRotate = true; cutFn = on ? m.cut : undefined;
   };
   dlg.addEventListener('close', () => { if (r3) { r3.renderer.setAnimationLoop(null); r3.renderer.dispose(); r3 = null; } onOpenChange(false); });
   return {
