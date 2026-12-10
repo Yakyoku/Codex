@@ -235,7 +235,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     leg(0.93, 1, true, Math.PI); leg(0.93, -1, true, 0);
     // 口：頭の先のやや腹側に、まわりを 10 枚の小さなひだ（口周板）が囲む口（Stec et al. 2020）
     { const mp = surf(0.012, 0, 0.25), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, -0.25, 0).normalize());
-      const mo = new THREE.Mesh(new THREE.CircleGeometry(0.024, 20), physical(0x5a4028, { roughness: 0.9, side: THREE.DoubleSide })); mo.quaternion.copy(q); mo.position.copy(mp).add(new THREE.Vector3(-0.004, 0, 0)); g.add(mo);
+      const mo = new THREE.Mesh(new THREE.CircleGeometry(0.024, 20), physical(0xa88a64, { roughness: 0.9, side: THREE.DoubleSide })); mo.quaternion.copy(q); mo.position.copy(mp).add(new THREE.Vector3(-0.004, 0, 0)); g.add(mo);
       const lamM = physical(0xeedcbc, { roughness: 0.6, emissive: 0x2a2010 });
       for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, lm = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), lamM); lm.scale.set(0.011, 0.006, 0.008); lm.position.copy(mp).add(new THREE.Vector3(Math.cos(a), Math.sin(a), 0).multiplyScalar(0.03).applyQuaternion(q)); lm.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), a + Math.PI / 2)); g.add(lm); } }
     // 口の管と、細長いのどの球（咽頭球）。中に大板 3 枚と小板 1 枚が縦に並ぶ（Sugiura et al. 2022）。皮ごしにうすく透かす
@@ -245,8 +245,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     { const tubeM = physical(0xffe9c4, { roughness: 0.3, emissive: 0x4a3418, transparent: true, opacity: 0.6, depthTest: false });
       const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.17, 12), tubeM); tube.rotation.z = Math.PI / 2; tube.position.set(-L / 2 + 0.11, -0.02, 0); tube.renderOrder = 6; g.add(tube);
       const bc = new THREE.Vector3(-L / 2 + 0.235, -0.015, 0), bulb = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xd8b27a, transparent: true, opacity: 0.6, depthTest: false, depthWrite: false })); bulb.scale.set(0.046, 0.037, 0.036); bulb.position.copy(bc); bulb.renderOrder = 6; g.add(bulb);
-      const plM = physical(0xfff0cc, { roughness: 0.3, emissive: 0x5a4020, transparent: true, opacity: 0.35, depthTest: false });
-      for (const s of [-1, 1]) for (const [t, l] of [[-0.018, 0.008], [-0.006, 0.007], [0.005, 0.006], [0.016, 0.003]] as const) { const pl = new THREE.Mesh(new THREE.CapsuleGeometry(0.0037, l, 3, 6), plM); pl.rotation.z = Math.PI / 2; pl.position.copy(bc).add(new THREE.Vector3(t, s * 0.009, 0)); pl.renderOrder = 7; g.add(pl); } }
+      // 85回目の採点（5人）：2人が、頭に『すじの入った平たい棒と点』があり目や口針に見えると言った。球の中の板（大板・小板）は本物にあるが、カードの大きさでは機械の部品のすじに見えるので描かない。口のまわりの暗い円も、うすい色にして『点』に見せない
+    }
     // 中腸と、体の中に浮かぶ貯蔵細胞（小さくうすい黄白色の粒）
     { const gp: THREE.Vector3[] = []; for (let i = 0; i <= 10; i++) { const u = 0.24 + i * 0.065; gp.push(new THREE.Vector3(u * L - L / 2, 0.01 * Math.sin(u * 12), 0)); }
       const gut = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp), 50, 0.05, 14), physical(0x9a6a30, { roughness: 0.6, transparent: true, opacity: 0.16, depthWrite: false, depthTest: false })); gut.renderOrder = 4; g.add(gut);
