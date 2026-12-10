@@ -114,8 +114,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 55回目の採点（3人）：芽胞がうすく、カードの大きさでは見えにくいと言われた。位相差顕微鏡では芽胞は「暗い縁どりの中で白く光る」ので、光を強め、まわりの暗い縁を濃くする
     // 81・82回目の採点（資料つき・3人）：芽胞が細胞の表面の明るい『窓・シール』に見えると言われた（資料：細胞の中にある楕円の粒で、細胞をふくらませない）。光を半分に、粒と暗い縁を少し小さく・うすくして、細胞の皮ごしにすけて見える中の粒にする
     // 84回目の採点（5人）：芽胞がまだ細胞の表面の『窓』に見え、離れた別の細胞も別の生き物に見えると言われた。芽胞は細胞の中でつくられる（亜端在）ので、離れた細胞をやめ、鎖の 2 つ目の細胞の中の端寄りに芽胞を置く（細胞の皮が上にかぶり、中の粒として見える）
-    if (bac) { const sx = (L - 0.14) / 2 + L / 2 - R - 0.3, sp = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0xfbfff2, { roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0xc8ccb0, emissiveIntensity: 0.55 })); sp.scale.set(0.44, 0.24, 0.24); sp.position.set(sx, 0, 0); sp.renderOrder = 2; g.add(sp);
-      const coat = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0x241c10, { roughness: 0.5, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.BackSide })); coat.scale.set(0.5, 0.29, 0.29); coat.position.copy(sp.position); coat.renderOrder = 3; g.add(coat); }
+    // 86回目の採点（5人）：5人そろって、芽胞が『端のうすい光・表面のふくらみ』で見えないと言った。端の丸みのつやと重なっていたので、芽胞を細胞のまん中寄り（資料：まん中か端寄り）へ移し、少し大きくし、細胞の皮ごしに半分すけて見えるように皮のあとに描く（位相差顕微鏡で、暗い縁の中に明るく光る楕円）
+    if (bac) { const sx = (L - 0.14) / 2 + L / 2 - R - 0.3, sp = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0xfbfff2, { roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0xc8ccb0, emissiveIntensity: 0.55, transparent: true, opacity: 0.7, depthTest: false })); sp.scale.set(0.46, 0.25, 0.25); sp.position.set(sx - 0.42, 0, 0); sp.renderOrder = 6; g.add(sp);
+      const coat = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0x241c10, { roughness: 0.5, transparent: true, opacity: 0.45, depthWrite: false, depthTest: false, side: THREE.BackSide })); coat.scale.set(0.52, 0.3, 0.3); coat.position.copy(sp.position); coat.renderOrder = 5; g.add(coat); }
     // 31回目の採点（3人）：細菌が縦長の図鑑の枠で横向きに置かれ、小さく見えると言われた。体の長い軸を枠の縦に近い向き（少しななめ）に立て、枠いっぱいに大きく見せる
     g.rotation.z = Math.PI / 2 - 0.25;
   } else if (id === 'colpoda') {
