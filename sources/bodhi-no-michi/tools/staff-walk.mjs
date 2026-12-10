@@ -18,6 +18,7 @@ await page.route('http://game.local/**', route => {
 await page.goto('http://game.local/?auto=jizo&ui=0');
 await page.waitForTimeout(1500);
 if (process.env.TRACE) await page.evaluate(() => { window.__TR = 1; });
+if (process.env.STAIRS) await page.evaluate(() => { window.__STAIRS = 1; });
 const res = await page.evaluate(mv => {
   const g = window.__game.game, mk = g.monk, V = mk.pos.constructor, v = new V(), keys = ['light', 'heavy', 'guard', 'dodge', 'breathe', 'pause', 'interact'];
   const inp = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, usingTouch: false, held: Object.fromEntries(keys.map(k => [k, false])), pressed: Object.fromEntries(keys.map(k => [k, false])) };
@@ -26,7 +27,8 @@ const res = await page.evaluate(mv => {
   g.cine = null; g.mode = 'explore'; g.ps = 'free';
   let best = null;
   for (let x = -6; x <= 6; x += 1) for (let z = -40; z < 30; z += 1) { let lo = 9, hi = -9; for (let dz = 0; dz <= 12; dz += 0.5) { const y = mk.groundY(x, z + dz); lo = Math.min(lo, y); hi = Math.max(hi, y); } if (!best || hi - lo < best[0]) best = [hi - lo, x, z]; }
-  mk.place(best[1], best[2], 0); mk.vel.set(0, 0, 0); g.camYaw = Math.PI; g.vrYaw = Math.PI;
+  if (window.__STAIRS) { mk.place(Math.sin(27 * 0.07) * 3.2, 46, Math.PI); mk.vel.set(0, 0, 0); g.camYaw = 0; g.vrYaw = 0; }   // STAIRS=1：参道の石段を上る（z が減る向き）
+  else { mk.place(best[1], best[2], 0); mk.vel.set(0, 0, 0); g.camYaw = Math.PI; g.vrYaw = Math.PI; }
   for (let i = 0; i < 60; i++) { g.mode = 'explore'; g.update(1 / 60, inp); }
   const st = mk.staff; st.geometry.computeBoundingBox(); const ty = st.geometry.boundingBox.min.y;
   const run = { ...inp, moveY: 0.5 }; const TL = []; let taps = 0, down = false, steps = 0, slide = 0, last = null, jump = 0, prevTip = null, prevBody = null; const H = []; const was = [false, false];
