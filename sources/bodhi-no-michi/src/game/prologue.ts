@@ -833,7 +833,7 @@ export class Prologue {
         h.target = pose(1, s2); h.rate = 30; h.hipDrop = 0.3 * s2; h.hipLean = 0.16 * s2;
         if (d.t < 0.14 && d.move !== 'stomp') h.vel.set(Math.sin(h.yaw) * 5.5, 0, Math.cos(h.yaw) * 5.5);   // 踏み込み
         if (d.t < 0.02 && d.move !== 'stomp') this.audio.sfx('stomp', { pos: this.p3(h.pos), gain: 0.35 });
-        if (!d.struck && d.impactIn <= 0) { d.struck = true; this.lastImpactT = this.time; this.resolveStrike(d, dist); }
+        if (!d.struck && d.impactIn <= 0) { d.struck = true; this.lastImpactT = this.time; h.squash(d.move === 'stomp' ? (d.big ? 0.09 : 0.07) : d.big ? 0.06 : 0.045); this.resolveStrike(d, dist); }   // 打ち込み・地を踏む瞬間に、体を一瞬つぶして重さを出す（踏みつけと大技ほど深く）
         // 遅れの猶予：打ち込みの直後に受けても「見事」
         if (d.grace > 0) {
           d.grace -= dt;
