@@ -443,10 +443,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
           const cone = new THREE.Mesh(new THREE.LatheGeometry(prof, 10), spM); cone.position.copy(base); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(cone);
           if (rf() < 0.35) { const bl = L * (0.35 + rf() * 0.2), bd = dir.clone().applyAxisAngle(N, (rf() < 0.5 ? 1 : -1) * (0.45 + rf() * 0.25)), bo = base.clone().addScaledVector(dir, L * 0.6);
             const tw = new THREE.Mesh(new THREE.ConeGeometry(ax[long] * 0.0045, bl, 8), spM); tw.position.copy(bo).addScaledVector(bd, bl / 2); tw.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), bd); g.add(tw); } }
+        // 73回目の採点（3人）：とげ状の突起が「縁に刺したさぼてんのとげ」に見え、細く先細りで縁から生える形が読めないと言われ続けた。突起は今の大きさのまま、カードの角に、とげの多い前の縁を写した拡大の小窓を出す
+        { const e0 = edge(0), at = new THREE.Object3D(), to = new THREE.Object3D(); at.position.copy(c).addScaledVector(U, e0 * 0.97); to.position.copy(at.position).addScaledVector(U, ax[long] * 0.2).addScaledVector(N, ax[long] * 1.0); g.add(at, to); g.userData.detail = { at, toward: to, r: ax[long] * 0.14, label: 'とげ状の突起（拡大）' }; }
         const cv = ms.find((m) => m.name === 'acanthamoeba_cv'); if (cv) { cv.material = physical(0xe4f2ff, { roughness: 0.1, transmission: 0.9, thickness: 0.3, clearcoat: 1, emissive: 0x284058, transparent: true, opacity: 0.75, depthTest: false }); cv.renderOrder = 5; } } }
     // 平たい細胞なので、横からだと薄い線にしか見えない。いちばん薄い軸をカメラ（z）に向け、上から見た姿（顕微鏡で見る向き）で見せる
     { const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); if (sz.y < sz.x && sz.y < sz.z) g.rotation.x = Math.PI / 2 - 0.55; else if (sz.x < sz.z) g.rotation.y = Math.PI / 2 - 0.55; else g.rotation.x = -0.55; }
-    return { group: g, animate: (t) => { for (const m of ms) { const d = m.morphTargetDictionary, inf = m.morphTargetInfluences; if (d && inf && d.flow !== undefined) inf[d.flow] = 0.5 - 0.5 * Math.cos((t / 8) * Math.PI * 2); } } };
+    return { group: g, detail: g.userData.detail, animate: (t) => { for (const m of ms) { const d = m.morphTargetDictionary, inf = m.morphTargetInfluences; if (d && inf && d.flow !== undefined) inf[d.flow] = 0.5 - 0.5 * Math.cos((t / 8) * Math.PI * 2); } } };
   } else if (id === 'acrobeloides') {
     // 28回目の採点（3人）：体が細く暗く、図鑑の大きさで背景に沈むと言われた。明るい色にし、つやを強めて皮の縁が光るようにする（透け具合は、中の咽頭と腸が見える程度に残す。下げすぎると中が見えなくなった）
     const body = physical(0xf6e2d6, { roughness: 0.28, transmission: 0.2, thickness: 1, transparent: true, opacity: 0.6, clearcoat: 0.7, emissive: 0x4a3830 });
