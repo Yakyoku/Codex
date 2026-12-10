@@ -129,6 +129,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const cil = ciliaMaterial(1.6);
     const cm = await glb('models/creatures/colpoda.glb', (n) => (n === 'colpoda_body_LOD0' ? body : n === 'colpoda_vacuoles_LOD0' ? vac : n === 'colpoda_macronucleus' ? nuc : n === 'colpoda_cilia_LOD0' ? cil : null));
     for (const m of cm) if (m.name === 'colpoda_cilia_LOD0') m.renderOrder = 9;
+    // 81〜83回目の採点（資料つき）：大核がほかの食胞と同じくらいの大きさで、ひとつの大きな核に見えないと言われた（資料：大きな大核が 1 つ）。大核を中心から 1.5 倍にし（模型は座標を圧縮して持つので、頂点ではなく物の縮尺で大きくする）、少し濃く不透明にする
+    { const mn = cm.find((m) => m.name === 'colpoda_macronucleus');
+      if (mn && mn.parent) { g.updateMatrixWorld(true); const c0 = new THREE.Box3().setFromBufferAttribute(mn.geometry.attributes.position as THREE.BufferAttribute).getCenter(new THREE.Vector3()), w0 = c0.clone().applyMatrix4(mn.matrixWorld); mn.scale.multiplyScalar(1.5); mn.updateMatrixWorld(true); const w1 = c0.clone().applyMatrix4(mn.matrixWorld), p0 = mn.parent.worldToLocal(w0.clone()), p1 = mn.parent.worldToLocal(w1.clone()); mn.position.add(p0.sub(p1));
+        mn.material = physical(0x7a6cc0, { roughness: 0.3, clearcoat: 0.6, emissive: 0x241a58 }); } }
     // 30回目の採点（3人）：中の食胞が多すぎてごちゃごちゃし、形が読みにくいと言われた。食胞の玉をひとつずつに分け（つながった面ごと）、4 割ほどだけ残す（ほかは点につぶす）。体の輪郭と大核が先に目に入るようにする
     { const vm = cm.find((m) => m.name === 'colpoda_vacuoles_LOD0');
       if (vm && vm.geometry.index) { const ix = vm.geometry.index, pa = vm.geometry.attributes.position as THREE.BufferAttribute, par = Array.from({ length: pa.count }, (_, i) => i), fd = (a: number): number => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
