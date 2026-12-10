@@ -4242,7 +4242,7 @@ attribute vec4 color;
 // 一つにまとめた群像の、像ごとの息：aBreath = (位相, 像の足もとの高さ, 像の大きさ, 中心へ向く角度)
 attribute vec4 aBreath;
 #endif
-varying vec3 vCol; varying vec3 vRest; varying vec3 vWorld; varying vec3 vN; varying vec3 vVN; varying float vViewZ; varying float vLoose; varying float vMouth;
+varying vec3 vCol; varying vec3 vRest; varying vec3 vWorld; varying vec3 vN; varying vec3 vVN; varying float vViewZ; varying float vLoose; varying float vMouth; varying float vGlow;
 ${hu}
 void main(){
   vec3 transformed = position; vec3 objectNormal = normal;
@@ -4264,7 +4264,7 @@ void main(){
     transformed.x -= sx * fb * uFace.z * 0.6;
   }
   // 話す口（顔を描いた造形）：口の位置に、開きに応じた暗い楕円（口の中）を描き、下唇から顎を少し下げる。uFaceMouth = (高さ, 前後, 半幅, 開き)
-  vMouth = 0.0;
+  vMouth = 0.0; vGlow = 0.0;
   if (uFaceMouth.z > 0.0 && abs(uFace.w) > 0.001) {
     // 口角：uFace.w がプラスなら上げ（ほほえみ）、マイナスなら下げる（への字）。描かれた唇の線ごと曲げる
     vec3 dc = position - vec3(0.0, uFaceMouth.x, uFaceMouth.y);
@@ -4285,9 +4285,11 @@ void main(){
     transformed += aHandA * mix(uHand.z, uHand.x, sideL) + aHandB * (uHand.y * sideL);
   #endif
   #ifdef USE_BREATH
-  { float hh = clamp((transformed.y - aBreath.y) / (3.6 * aBreath.z), 0.0, 1.2);
-    transformed.y += sin(uTime * 1.1 + aBreath.x) * 0.07 * aBreath.z * hh;   // 息で胸と頭がかすかに上下する
-    transformed.xz += vec2(cos(aBreath.w), sin(aBreath.w)) * sin(uTime * 0.37 + aBreath.x * 1.7) * 0.2 * aBreath.z * hh * hh; }   // 中心へゆっくり身を傾ける
+  { float hf = step(50.0, aBreath.x), bph = aBreath.x - hf * 50.0;   // 位相に50を足した頂点は光背
+    vGlow = hf * pow(0.5 + 0.5 * sin(uTime * (0.7 + 0.25 * fract(bph * 3.7)) + bph * 2.3), 2.0);   // 光背は像ごとの周期と位相で、かすかに明るくなっては戻る
+    float hh = clamp((transformed.y - aBreath.y) / (3.6 * aBreath.z), 0.0, 1.2);
+    transformed.y += sin(uTime * 1.1 + bph) * 0.07 * aBreath.z * hh;   // 息で胸と頭がかすかに上下する
+    transformed.xz += vec2(cos(aBreath.w), sin(aBreath.w)) * sin(uTime * 0.37 + bph * 1.7) * 0.2 * aBreath.z * hh * hh; }   // 中心へゆっくり身を傾ける
   #endif
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
@@ -4325,7 +4327,7 @@ uniform float uLightLow;
 uniform float uAerialK, uClarity, uAerialAmt, uSoft, uMottle, uGrain, uRim, uDry, uLine, uFlat, uOpacity, uEmph;
 uniform vec4 uArt, uArt2, uFocus;
 uniform vec2 uBands, uFadeY; uniform vec3 uDens; uniform vec4 uFlag;
-varying vec3 vCol; varying vec3 vRest; varying vec3 vWorld; varying vec3 vN; varying vec3 vVN; varying float vViewZ; varying float vLoose; varying float vMouth;
+varying vec3 vCol; varying vec3 vRest; varying vec3 vWorld; varying vec3 vN; varying vec3 vVN; varying float vViewZ; varying float vLoose; varying float vMouth; varying float vGlow;
 ${hu}
 void main(){
   vec3 N = normalize(vN); if(!gl_FrontFacing) N = -N;
@@ -4403,7 +4405,8 @@ void main(){
   vec3 mud = mix(vec3(lum), col, 0.45) * vec3(0.93, 0.88, 0.8);
   col = mix(col, mud, unclear * 0.8);
 
-  col = mix(col, vec3(0.3, 0.13, 0.12), vMouth * 0.85);   // 口の中
+  col = mix(col, vec3(0.3, 0.13, 0.12), vMouth * 0.85);
+  col = mix(col, vec3(1.0, 0.94, 0.72), vGlow * 0.45);   // 光背のかすかな明滅   // 口の中
   // 空気遠近：遠いほど淡く青く
   float dist = length(cameraPosition - vWorld);
   float aer = (1.0 - exp(-dist * uAerialK)) * uAerialAmt;
