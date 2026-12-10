@@ -680,7 +680,8 @@ async function main() {
       // 下へ進むときは、頭から逆さまに潜らず、足から沈む（まっすぐ下なら立ち姿のまま。横へも進むほど前へ倒れる）
       const along = swimVel.y >= 0 ? Math.min(2.3, Math.atan2(hs, swimVel.y)) : Math.min(1.5, Math.atan2(hs, -swimVel.y) * 1.15);
       const k = Math.min(1, Math.max(0, (vs - 0.3) / 1.2));
-      diver.setSwim(true, (input.fire ? 0.15 : along) * k + 0.08 * (1 - k), Math.max(-0.5, Math.min(0.5, -turnRate * 0.18)) * k);
+      diver.slide = 0;
+    diver.setSwim(true, (input.fire ? 0.15 : along) * k + 0.08 * (1 - k), Math.max(-0.5, Math.min(0.5, -turnRate * 0.18)) * k);
       curSpeed = vs; walked += vs * dt; if (Math.hypot(input.moveX, input.moveY) > 0.2 || input.swimUp || input.swimDown) moved += vs * dt;
     } else {
     const sp = (input.dash ? P.dashSpeed : P.walkSpeed) * (input.fire ? 0.265 : 1) * (input.scan ? 0.35 : 1);
@@ -703,6 +704,7 @@ async function main() {
     //   水晶体・肺胞の膜はつるつるで、止まるときに少しすべる。ほかの区域はこれまでどおり（VR 版は vr.ts で別。すべると酔いやすいので変えない）
     const gk = GROUND[M.id] ?? GROUND_DEF;
     curSpeed += (targetSpeed - curSpeed) * Math.min(1, dt * (targetSpeed > curSpeed ? P.accel * gk[0] : P.decel * gk[1]));
+    diver.slide = gk[1] < 1 && !moving && curSpeed > 0.4 ? Math.min(1, (curSpeed - 0.4) / 1.6) : 0;   // つるつるの床で手を離したとき：足を止めて滑る姿勢
     vel.set(Math.sin(facing) * curSpeed, 0, Math.cos(facing) * curSpeed);
     pos.addScaledVector(vel, dt); walked += curSpeed * dt; if (Math.hypot(input.moveX, input.moveY) > 0.2) moved += curSpeed * dt;
     pos.y = stage.floorHeight(pos.x, pos.z);

@@ -193,6 +193,9 @@ export class Diver {
   }
   // 安静の姿勢（MakeHuman の標準の姿勢）は腕を斜め下に開いている。構えの補正に使う
   static ARM_DOWN = 0.62;
+  static SLIDE_DROP = 0.05; static SLIDE_LEAN = 0.1; static SLIDE_ARM = 0.5;
+  /** つるつるの床で滑っている度合い（0〜1、main.ts が決める） */ slide = 0; private slideS = 0;
+  /** いまの滑りの度合い（なめらかにしたもの）。測定用 */ sliding() { return this.slideS; }
   /** 手を振るときの左腕の目標（確かめて決める） */
   static WAVE_X = -0.3; static WAVE_Z = -2.4; static WAVE_F = -0.6;
   /** 頭・胸を『体の向きが増える側』へ回すときの、骨の y 軸の回転の符号（確かめて決める） */
@@ -357,7 +360,9 @@ export class Diver {
     const moving = k(sp, 0.08, 0.5) > 0.05 || this.turnStepS > 0.05;
     // よろけ（動き㉗）：後ろへ押されたときは、歩の位相を逆に進めて「後ろへ一歩下がる」足運びにする（前歩きのまま後ろへ滑らない）
     const back = this.hitT < 0.6 && this.hitF < -0.3 ? -1 : 1;
-    if (moving) { this.settle = false; this.gait = (this.gait + 1 + back * dt * (this.turnStepS > 0.05 && sp < 0.4 ? Math.max(cadence, 0.9 + Math.abs(turn) * 0.15) : cadence)) % 1; }
+    // すべる（動き⑪ 2026-12-10）：つるつるの床で手を離して止まる間は、足を運ばずに体ごと滑る（歩の位相を進めない）
+    this.slideS += (this.slide - this.slideS) * Math.min(1, dt * 8); const slK = 1 - 0.9 * this.slideS;
+    if (moving) { this.settle = false; this.gait = (this.gait + 1 + back * slK * dt * (this.turnStepS > 0.05 && sp < 0.4 ? Math.max(cadence, 0.9 + Math.abs(turn) * 0.15) : cadence)) % 1; }
     else if (move > 0.001 || this.w.walk + this.w.run > 0.02) {
       const next = this.gait < 0.5 ? 0.5 : 1, step = dt * Math.max(0.9, cadence);
       if (!this.settle) { if (next - this.gait <= step) { this.gait = next % 1; this.settle = true; } else this.gait += step; }
@@ -377,6 +382,7 @@ export class Diver {
     const br = (1 - Math.cos(this.brPh * Math.PI * 2)) / 2;
     this.breathY = 0.007 * br * idleW; this.swayX = 0.035 * Math.sin(this.swPh * Math.PI * 2) * idleW;
     this.addRot('chest', -0.04 * br * idleW, 0, -this.swayX * 1.2); this.addRot('head', 0.025 * br * idleW, 0, this.swayX * 0.8);
+    if (this.slideS > 0.01) { const a = Diver.SLIDE_ARM * this.slideS; this.addRot('upperArmL', 0, 0, a); this.addRot('upperArmR', 0, 0, -a); }   // 滑る間は両腕を少し広げて釣り合いをとる
     // 上乗せ：加速で前に傾き、曲がるときは内側へ傾く
     const accel = (sp - this.lastSpeed) / dt;
     // 止まり際の踏ん張り（動き②、2026-12-09）：走っていて急に止まると、体が少し後ろへ反って、最後の一歩でひざを深く曲げて勢いを受け止める。
@@ -393,7 +399,8 @@ export class Diver {
     const brakeLean = this.brakeT < 0.6 ? -Diver.BRAKE_LEAN * this.brakeK * Math.sin(Math.PI * this.brakeT / 0.6) : 0;
     this.brakeDrop = this.brakeT < Diver.BRAKE_T ? Diver.BRAKE_DROP * this.brakeK * Math.sin(Math.PI * this.brakeT / Diver.BRAKE_T) : 0;
     if (this.startT < Diver.START_T) this.brakeDrop += Diver.START_DROP * this.startK * Math.sin(Math.PI * this.startT / Diver.START_T);
-    const lean = this.leanS.step(Math.max(-0.1, Math.min(0.14, accel * 0.02)) + brakeLean, dt);
+    this.brakeDrop += Diver.SLIDE_DROP * this.slideS;   // 滑る間はひざを曲げて腰を落とす
+    const lean = this.leanS.step(Math.max(-0.1, Math.min(0.14, accel * 0.02)) * (1 - this.slideS) + brakeLean * (1 - this.slideS) - Diver.SLIDE_LEAN * this.slideS, dt);
     const bank = this.bankS.step(Math.max(-0.22, Math.min(0.22, -turn * 0.07 * Math.min(1, sp / 2))), dt);
     // 傾きは胸から上だけに掛ける（骨盤に掛けると脚ごと傾き、足が地面から浮く・横へずれる）
     // 振り向き：曲がる方へ、頭が先に向き、胸が少し遅れてついていく（人は目で先を見てから体を回す）
