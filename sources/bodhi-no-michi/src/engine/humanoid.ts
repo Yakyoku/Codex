@@ -13,6 +13,7 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 
 interface Foot { pos: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; t: number; stepping: boolean; side: 1 | -1; planted: number; pitch: number; yo: number; yw: number; yw0: number }
 
+const ACC_LOOK = -0.5;   // 加速の見越し：速さが増えている間は踏み出す先を手前に（置いた足に脚が届かず、かかとが着いた直後に足首が引きずられるのを防ぐ）
 const _fp = new THREE.Vector3();
 const _sw = new THREE.Vector3();
 const TURN_SIGN = +((globalThis as { __turnSign?: number }).__turnSign ?? -1);   // 骨の z 回転の向きと、内側の向きの対応（測って決めた）
@@ -68,7 +69,9 @@ export class Humanoid {
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw), w = this.hipW * this.scale * 1.25 * f.side * (1 + this.wide);
     out.set(this.pos.x + c * w, 0, this.pos.z - s * w);
     // 踏み出す先は速さの分だけ前へ。ただし脚が届く範囲まで（届かない先に置くと、着地後に足が引きずられる）
-    let lx = this.vel.x * this.stepTime * 0.9, lz = this.vel.z * this.stepTime * 0.9; const ll = Math.hypot(lx, lz), lmax = this.leadMax * this.scale;
+    const ah = this.stepTime * Math.sqrt(this.scale) * ACC_LOOK, sp0 = Math.hypot(this.vel.x, this.vel.z), along = sp0 > 0.05 ? Math.min(0.35 * sp0 / Math.abs(ah), Math.max(0, (this.accX * this.vel.x + this.accZ * this.vel.z) / sp0)) * Math.max(0, 1 - Math.abs(this.slopeLean) * 12) : 0;   // ずらすのは今の速さの35%まで。段や坂の上では使わない（段の上の置き場所を乱さない）
+    const vx = this.vel.x + (sp0 > 0.05 ? this.vel.x / sp0 : 0) * along * ah, vz = this.vel.z + (sp0 > 0.05 ? this.vel.z / sp0 : 0) * along * ah;
+    let lx = vx * this.stepTime * 0.9, lz = vz * this.stepTime * 0.9; const ll = Math.hypot(lx, lz), lmax = this.leadMax * this.scale;
     if (ll > lmax) { lx *= lmax / ll; lz *= lmax / ll; }
     out.x += lx; out.z += lz;
     // 段の縁にかからない所へ：つま先とかかとの下の高さが違えば、前後へずらして足裏が一つの段に乗る位置を探す
@@ -97,6 +100,8 @@ export class Humanoid {
     this.pos.y += (this.groundY(this.pos.x, this.pos.z) - this.pos.y) * (1 - Math.exp(-dt * 14));
     // 足運び：離れすぎた足を、もう一方が接地している時に踏み出す（走りでは、もう一方が着く少し前に踏み切り、両足が浮く瞬間を作る）
     const speed = Math.hypot(this.vel.x, this.vel.z);
+    // 加速の度合い（踏み出す先を決めるのに使う）
+    if (dt > 0 && dt < 0.5) { const ax = (this.vel.x - this.pvX) / dt, az = (this.vel.z - this.pvZ) / dt, k = 1 - Math.exp(-dt * 10); this.accX += (ax - this.accX) * k; this.accZ += (az - this.accZ) * k; this.pvX = this.vel.x; this.pvZ = this.vel.z; }
     // 大きな体ほど一歩がゆっくり（振り子の周期は脚の長さの平方根に比例する）
     const stT = this.stepTime * Math.sqrt(sc) * (speed > 3.2 * sc ? 0.75 : 1);
     let maxSpread = 0;
@@ -113,7 +118,8 @@ export class Humanoid {
       if (f.stepping) {
         // 行き先が一コマで大きく変わったら（段の上の置き場所が隣の段へ移るなど）、今の足の位置がそのままつながるように出発点を置き直す
         { const e0 = f.t * f.t * (3 - 2 * f.t), jump = Math.hypot(_v.x - f.to.x, _v.z - f.to.z) > 0.08 * sc || Math.abs(_v.y - f.to.y) > 0.05 * sc;
-          if (jump && e0 >= 0.6) _v.copy(f.to);   // 下ろしかけの足は、置き場所が隣の段へ移っても前の行き先に下ろす（一つの段に載ることは前の行き先で確かめ済み）
+          const fs0 = Math.sin(this.yaw), fc0 = Math.cos(this.yaw), toLvl = Math.abs(this.groundY(f.to.x + fs0 * 0.14 * sc, f.to.z + fc0 * 0.14 * sc) - this.groundY(f.to.x - fs0 * 0.08 * sc, f.to.z - fc0 * 0.08 * sc)) <= 0.03 * sc;   // 体の向きが変わって、前の行き先が段の縁にかかるようになったら使わない
+          if (jump && e0 >= 0.6 && toLvl) _v.copy(f.to);   // 下ろしかけの足は、置き場所が隣の段へ移っても前の行き先に下ろす（一つの段に載ることは前の行き先で確かめ済み）
           else if (jump && e0 > 0.02) { const k = e0 / (1 - e0); f.from.set(f.from.x + (f.to.x - _v.x) * k, f.from.y, f.from.z + (f.to.z - _v.z) * k); }
           if (Math.abs(_v.y - f.to.y) > 0.01 * sc) f.yo += this.swingY(f, f.to.y) - this.swingY(f, _v.y);   // 高さも、今の足の高さから続ける（差は0.1秒ほどでならす）
           f.yo *= Math.exp(-fdt * 12); }
@@ -307,7 +313,7 @@ export class Humanoid {
   persona(rate: number, amp: number, fid: number, every: number, wind = 1): this { this.windCurve = wind; this.breathRate = rate * (0.95 + Math.random() * 0.1); this.breathAmp = amp; this.fidAmp = fid; this.fidEvery = every; return this; }
   /** 待つ仕草の強さ（0〜1）。止まって待つ状態のときに 1 を入れる */
   fidget = 0;
-  private turnLean = 0; private leanYaw = 0; slopeLean = 0;
+  private turnLean = 0; private leanYaw = 0; slopeLean = 0; private accX = 0; private accZ = 0; private pvX = 0; private pvZ = 0;
   private fidW = 0; private fidN = Math.floor(Math.random() * 3); private fidIn = 1 + Math.random() * 3; private fidTo = 0; private fidSide = 0; private glT = 9; private glTo = 0; private glance = 0;
   /** 顔の動き（まばたき・口・表情）。顔を描いた像だけが持つ */
   face?: (dt: number) => void;

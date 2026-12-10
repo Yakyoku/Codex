@@ -15,6 +15,10 @@ await page.waitForFunction(() => window.__game && window.__game.game.nio && wind
 await page.waitForTimeout(2000);
 const r = await page.evaluate(([spd, RAMP]) => {
   const g = window.__game.game, h = g.nio[0].h, V = h.pos.constructor, v = new V();
+  if (h.seat) { h.seat = null; h.seatBody?.(false); }   // 弥勒は章の始めに坐っている（遊びでは立ち上がってから歩く）
+  // 6秒で進む道（約20m）が平らな所から歩かせる（四天王の段の外は急な斜面で、斜面を下りるすべりが混じっていた）
+  { const D = spd * 6.2; let best = null; for (let x = -12; x <= 12; x += 1) for (let z = -40; z <= 40; z += 1) { let lo = 99, hi = -99; for (let dz = 0; dz <= D; dz += 0.5) for (const dx of [-0.6, 0, 0.6]) { const y = h.groundY(x + dx, z + dz); lo = Math.min(lo, y); hi = Math.max(hi, y); } if (!best || hi - lo < best[0] - 1e-6) best = [hi - lo, x, z]; }
+    h.place(best[1], best[2], 0); for (let i = 0; i < 30; i++) { h.vel.set(0, 0, 0); h.update(1 / 60); } window.__flat = best; }
   h.root.updateMatrixWorld(true); h.boneWorld('head', v); const height = v.y - h.pos.y;
   const steps = []; const prev = h.onStep; let t = 0; h.onStep = s => { steps.push(t); prev?.(s); };
   let tw = [], rl = [], hy = []; let slide = 0, steady = 0, last = [null, null];
@@ -25,7 +29,7 @@ const r = await page.evaluate(([spd, RAMP]) => {
   }
   h.onStep = prev;
   const st = steps.filter(x => x > 1); const per = (st[st.length - 1] - st[0]) / (st.length - 1);
-  return { kind: h.kind, scale: h.scale, headH: +height.toFixed(2), speed: spd, heightsPerSec: +(spd / height).toFixed(2), stepPeriod: +per.toFixed(3), stride: +(spd * per).toFixed(2), strideOverHeight: +(spd * per / height).toFixed(2), slideMaxCm: +(slide * 100).toFixed(1), slideSteadyCm: +(steady * 100).toFixed(1), chestTwistDeg: +((Math.max(...tw) - Math.min(...tw)) * 57.3).toFixed(1), hipRollDeg: +((Math.max(...rl) - Math.min(...rl)) * 57.3).toFixed(1), hipBobCm: +((Math.max(...hy) - Math.min(...hy)) * h.scale * 100).toFixed(1) };
+  return { flat: window.__flat.map(x => +x.toFixed(2)), kind: h.kind, scale: h.scale, headH: +height.toFixed(2), speed: spd, heightsPerSec: +(spd / height).toFixed(2), stepPeriod: +per.toFixed(3), stride: +(spd * per).toFixed(2), strideOverHeight: +(spd * per / height).toFixed(2), slideMaxCm: +(slide * 100).toFixed(1), slideSteadyCm: +(steady * 100).toFixed(1), chestTwistDeg: +((Math.max(...tw) - Math.min(...tw)) * 57.3).toFixed(1), hipRollDeg: +((Math.max(...rl) - Math.min(...rl)) * 57.3).toFixed(1), hipBobCm: +((Math.max(...hy) - Math.min(...hy)) * h.scale * 100).toFixed(1) };
 }, [spd, !!process.env.RAMP]);   // RAMP=1：遊びの中と同じく、重さに応じてゆっくり動き出す
 console.log(JSON.stringify(r));
 await browser.close();
