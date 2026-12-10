@@ -540,6 +540,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     { const em = wm.find((m) => m.name === 'acrobeloides_egg'); if (em) { em.material = physical(0xe8c860, { roughness: 0.2, clearcoat: 1, emissive: 0x3a2c08, transparent: true, opacity: 0.85 }); em.renderOrder = 6; } }
     // 31〜33回目の採点（3人）：体が暗く背景に沈むと言われた。腸の粒を明るい黄土色にし、うすく透かして、体全体を明るく見せる
     for (const m of wm) if (m.name === 'acrobeloides_gut' || m.name === 'acrobeloides_intestine') m.material = physical(0xd2a07c, { roughness: 0.6, emissive: 0x2a1a10, transparent: true, opacity: 0.45, depthWrite: false });
+    // 86・87回目の採点（5人）：体のまん中の卵が『2 つ目の咽頭球』に見え、陰門（体の後ろ半分にある、卵を産む口）がないと言われた。アクロベロイデスの陰門は体長の約 6 割の腹側にあり、子宮の卵はそのすぐそばにある（Cephalobidae の記載）。卵の横の体の縁に、横に切れた小さな唇の形の陰門を置き、卵が子宮の中の卵だと読めるようにする
+    { const em = wm.find((m) => m.name === 'acrobeloides_egg'), bm = wm.find((m) => m.name === 'acrobeloides_body_LOD0');
+      if (em && bm) { g.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), ec = new THREE.Box3().setFromObject(em).getCenter(new THREE.Vector3()).applyMatrix4(inv), M = new THREE.Matrix4().multiplyMatrices(inv, bm.matrixWorld), pa = bm.geometry.attributes.position as THREE.BufferAttribute, w = new THREE.Vector3();
+        let bx = -Infinity, best = ec.clone(); for (let i = 0; i < pa.count; i++) { w.fromBufferAttribute(pa, i).applyMatrix4(M); if (Math.abs(w.z - ec.z) < 2 && w.x > bx) { bx = w.x; best = w.clone(); } }
+        const r = Math.max(0.5, bx - ec.x), vg = new THREE.SphereGeometry(1, 20, 12); vg.scale(r * 0.16, r * 0.34, r * 0.5); vg.translate(best.x - r * 0.06, best.y, best.z);
+        const vu = new THREE.Mesh(vg, physical(0x8a5a44, { roughness: 0.5, emissive: 0x2a140c, transparent: true, opacity: 0.9 })); vu.name = 'acrobeloides_vulva'; vu.renderOrder = 7; g.add(vu); wm.push(vu); } }
     const bent = bake(wm), base = bent.map((m) => Float32Array.from((m.geometry.attributes.position as THREE.BufferAttribute).array as Float32Array));
     const wave = (t: number) => { bent.forEach((m, k) => { const pa = m.geometry.attributes.position as THREE.BufferAttribute, b0 = base[k]; for (let i = 0; i < pa.count; i++) pa.setX(i, b0[i * 3] + 2.4 * Math.sin((b0[i * 3 + 2] / 26) * Math.PI * 2 - t * 1.6)); pa.needsUpdate = true; m.geometry.computeVertexNormals(); }); };
     wave(0);
