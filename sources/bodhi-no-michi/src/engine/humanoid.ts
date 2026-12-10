@@ -98,7 +98,7 @@ export class Humanoid {
   look: THREE.Vector3 | null = null;
   private lookY = 0; private lookP = 0; private lookWY = 0; private lookWP = 0; blinkReq = false;
   /** 目が先に動く：見る先と、まだ追いついていない頭の向きの差（-1..1）。描いた瞳を寄せるのに使う */
-  gazeX = 0; gazeY = 0;
+  gazeX = 0; gazeY = 0; private sacIn = 1 + Math.random() * 2; private sacX = 0; private sacY = 0;
 
   update(dt: number): void {
     const sc = this.scale;
@@ -213,7 +213,21 @@ export class Humanoid {
       if (Math.hypot(wy - this.lookWY, wp - this.lookWP) > 0.3) this.blinkReq = true;
       this.lookWY = wy; this.lookWP = wp;
       const k = 1 - Math.exp(-5 * dt); this.lookY += (wy - this.lookY) * k; this.lookP += (wp - this.lookP) * k;
-      this.gazeX = Math.max(-1, Math.min(1, (wy - this.lookY) * 2.2)); this.gazeY = Math.max(-1, Math.min(1, (wp - this.lookP) * 3));   // 頭が追いつくまで、目が先に見る先へ寄る
+      let ex = (wy - this.lookY) * 2.2, ey = (wp - this.lookP) * 3;   // 頭が追いつくまで、目が先に見る先へ寄る
+      if (!this.look) {
+        // 見る先がないとき：ちら見でも目が先に動き、ときどき瞳だけで周りへ目を移す（すぐ正面へ戻すことも多い）
+        const gt = this.glT, glGoal = gt < 1.8 ? this.glTo * this.fidAmp * this.fidW : 0;
+        ex += (glGoal - this.glance) * 2.2;
+        this.sacIn -= dt;
+        if (this.sacIn <= 0) {
+          this.sacIn = 0.8 + Math.random() * 2.6;
+          if (this.sacX !== 0 || this.sacY !== 0 ? Math.random() < 0.6 : Math.random() < 0.15) { this.sacX = 0; this.sacY = 0; }
+          else { this.sacX = (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.4); this.sacY = (Math.random() - 0.6) * 0.5; }
+          if (Math.abs(this.sacX) > 0.5) this.blinkReq = Math.random() < 0.3;
+        }
+        ex += this.sacX; ey += this.sacY;
+      } else { this.sacX = 0; this.sacY = 0; }
+      this.gazeX = Math.max(-1, Math.min(1, ex)); this.gazeY = Math.max(-1, Math.min(1, ey));
     }
     // 歩き方：踏み出している足の進み具合 t から、上下・ひねり・傾き・腕の振りを作る（片足で立つ中ほどがいちばん大きい）
     let gs = 0, gSwing = 0;
