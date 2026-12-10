@@ -193,6 +193,7 @@ export class Diver {
   }
   // 安静の姿勢（MakeHuman の標準の姿勢）は腕を斜め下に開いている。構えの補正に使う
   static ARM_DOWN = 0.62;
+  static SIDE_YAW = 0.9; static SIDE_T = 0.6; static SIDE_SIGN = 1; sideY = 0;
   static TWIST_WALK = 0.25; static TWIST_RUN = 0.8; static TWIST_SIGN = 1; private twA = new THREE.Vector3(); private twB = new THREE.Vector3(); private hipM = NaN;
   static SLIDE_DROP = 0.05; static SLIDE_LEAN = 0.1; static SLIDE_ARM = 0.5;
   /** つるつるの床で滑っている度合い（0〜1、main.ts が決める） */ slide = 0; private slideS = 0;
@@ -425,6 +426,11 @@ export class Diver {
     this.hitT += dt;
     if (this.hitT < 0.9) { const e = Math.min(1, this.hitT / 0.08) * Math.pow(1 - (this.hitT - Math.min(this.hitT, 0.08)) / 0.82, 2) * this.hitK;
       this.addRot('chest', Diver.HIT_X * this.hitF * e, 0, Diver.HIT_Z * this.hitS * e); this.addRot('head', Diver.HIT_X * 0.6 * this.hitF * e, 0, Diver.HIT_Z * 0.5 * this.hitS * e);
+      // 横へ押されたとき（動き㉗ 2026-12-10）：腰から下を押された向きへ回して、その向きへ足を運ぶ（前歩きの足運びのまま横へ滑っていた）。
+      //   胸は逆へ回して、上半身と顔は前を向いたまま。押された向きの横の割合に応じて、0.6 秒の山なりで
+      const side = Math.max(0, Math.min(1, (Math.abs(this.hitS) - 0.3) / 0.5));
+      if (side > 0 && this.hitT < Diver.SIDE_T) { const y = Diver.SIDE_SIGN * Math.sign(this.hitS) * Diver.SIDE_YAW * side * Math.sin(Math.PI * this.hitT / Diver.SIDE_T) * (1 - this.swimOn);
+        this.addRot('pelvis', 0, y, 0); this.addRot('chest', 0, -y, 0); this.sideY = y; } else this.sideY = 0;
       this.blendTo('upperArmL', -0.3, 0, Diver.HIT_ARM, 0.85 * e); this.blendTo('upperArmR', Diver.HIT_ARM_RX, 0, Diver.HIT_ARM_R, 0.85 * e); }
     // 見回す（動き⑦）：頭と胸をゆっくり左→右→正面へ（最大 頭 50°・胸 15°）、少し上も見る
     { const on = this.idAct === 2 && !aiming && this.gzA < 0.3 && !this.swimming && !this.faceCam; this.lookS += ((on ? 1 : 0) - this.lookS) * Math.min(1, dt * 2.5);
@@ -480,7 +486,7 @@ export class Diver {
     const A = this.aimS.step(aiming ? 1 : 0, dt);
     // 肩と腰のねじれ（動き⑧ 2026-12-10）：歩く・走るとき、肩は腰と逆へねじれる（本物：腰に対して 歩き約5割・走り約9割）。
     //   測ると腰は ±10.5° ねじれるのに、肩は ±1° だった（上半身が固まって見える）。腰の左右の線の向き（体の向きから見た）を毎コマ測り、その逆へ胸をねじる
-    { const wv = (this.w.walk + this.w.run) * (1 - this.swimOn) * (1 - A);
+    { const wv = (this.w.walk + this.w.run) * (1 - this.swimOn) * (1 - A) * (1 - Math.min(1, Math.abs(this.sideY) / Diver.SIDE_YAW));   // 横へよろける間は、腰を回しているのでねじれは足さない
       if (wv > 0.01 && this.b.thighL && this.b.thighR) {
         this.root.updateMatrixWorld(true); this.b.thighL.bone.getWorldPosition(this.twA); this.b.thighR.bone.getWorldPosition(this.twB); this.twA.sub(this.twB);
         const ry = this.root.rotation.y, h = Math.atan2(this.twA.x * Math.sin(ry) + this.twA.z * Math.cos(ry), this.twA.x * Math.cos(ry) - this.twA.z * Math.sin(ry));
