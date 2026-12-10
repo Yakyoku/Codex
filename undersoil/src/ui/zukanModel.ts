@@ -364,7 +364,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     await glb('models/plants/clover_seedling.glb', (n) => (n === 'clover_seedling' ? physical(0x7fa24a, { roughness: 0.6, side: THREE.DoubleSide }) : n === 'clover_leaf1' ? physical(0x4f8a3e, { roughness: 0.7, side: THREE.DoubleSide }) : null));
   } else if (id === 'acanthamoeba') {
     // ステージ2：活動している姿（とげ状の突起つき）。体の流れ（シェイプキー flow）を動かす
-    const body = physical(0xe2d3a8, { roughness: 0.65, sheen: 0.4, transparent: true, opacity: 0.55, depthWrite: false });
+    // 76回目の採点（3人）：体も粒もベージュ一色で、粒・核・とげが体にとけると言われた。本物はほぼ無色なので、カードの見分け用の色を、すきとおったうすい青緑にし、内質とうすい色のとげも同じ系統にする（3 人の前後比較で 3 対 0 で採用）
+    const body = physical(0xc4dcd2, { roughness: 0.65, sheen: 0.4, transparent: true, opacity: 0.55, depthWrite: false });
     const inner = physical(0xb8ad86, { roughness: 0.5, emissive: 0x2a2414 }), nuc = physical(0x9a957f, { roughness: 0.4 });
     const ms = await glb('models/creatures/acanthamoeba.glb', (n) => (n === 'acanthamoeba_body_LOD0' || n === 'acanthamoeba_spines' ? body : n === 'acanthamoeba_vacuoles' || n === 'acanthamoeba_granules' ? inner : n === 'acanthamoeba_nucleus' || n === 'acanthamoeba_cv' ? nuc : null));
     // アカントアメーバの見分けどころ：細胞の約 6 分の 1 の大きさの核が 1 つ、そのまん中に濃い大きな核小体（Khan 2006 ほか）。
@@ -398,7 +399,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         bm.visible = false;
         // 24回目の採点：真ん中の濃い部分（内質）と外側の透明な部分（外質）の区別がないと言われた。体の内側に、ひとまわり小さい、すこし濃い粒っぽい層を重ねる（本物は、粒の多い内質のまわりを透明な外質が囲む）
         // 74回目の採点（3人）：とげが前の縁から出て見えず、体がベージュ一色だと言われた。粒の多い内質を少し濃くし、とげの出る前の側から大きく引いて、前にすきとおった外質の帯を広く見せる（3 人の前後比較で 3 対 0 で採用）
-        { const en = new THREE.Mesh(sm.geometry.clone(), physical(0xa8935e, { roughness: 0.8, transparent: true, opacity: 0.5, depthWrite: false })); const cc = c.clone(); en.geometry.translate(-cc.x, -cc.y, -cc.z); en.scale.setScalar(0.7); en.position.copy(cc).addScaledVector(U, -ru * 0.2); en.renderOrder = 1; g.add(en); }
+        { const en = new THREE.Mesh(sm.geometry.clone(), physical(0x7f9c8e, { roughness: 0.8, transparent: true, opacity: 0.5, depthWrite: false })); const cc = c.clone(); en.geometry.translate(-cc.x, -cc.y, -cc.z); en.scale.setScalar(0.7); en.position.copy(cc).addScaledVector(U, -ru * 0.2); en.renderOrder = 1; g.add(en); }
         // 28回目の採点（3人）：透明な前の縁（仮足・ラメリポディア）がなく、とげがそこから出ていないと言われた。本物は、進む側に粒のないすきとおった薄い縁が広がり、とげ状の突起はそこから出る（Khan 2006）。体の外側に、進む側（とげの出る側）ほど広がる、うすく透明な縁を重ね、とげの根元をその縁に置く
         // 29回目の採点（3人）：透明な縁がうすすぎて、とげが宙に浮いて見えると言われた。縁を少し濃く明るくし、とげは縁のある進む側（約 165°）だけから出す
         // 31〜33回目の採点（3人）：とげが体の下から出る針に見え、透明な前の縁が読めないと言われた。前の縁を広げ（体の 1.3 倍まで）、粒のある体と色を分けて、うす青白くすきとおった帯にする
@@ -427,7 +428,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 51回目の採点（3人）：とげが細く均一なひげ・繊毛に見えると言われた。本数を 15 本にへらし、根元を約 2.4 倍に太くして、長さに幅をもたせ、すきとおった縁から立ち上がる先細りの円すいにする
         // 49回目の採点（3人）：全周と体の上から出したとげが「針山・ウニ」「刺した金色の毛」に見えると言われた。とげは進む側のすきとおった縁だけから出す形にもどし（26 本、長さはそのまま 1.35 倍）、色を縁と同じすきとおった青白い色にして、細胞そのものがのびた突起に見せる
         // 62〜65回目の採点（3人）：白く長いとげが「ガラスの針」で、体から離れた別の物に見えると言われた。とげ状の突起は細胞の膜がのびたものなので、体の縁と同じ淡い黄土色にしてうすく透かし、長さを 3 分の 2 ほどに短く、根元を少し太くして、縁から生えた先細りの突起に見せる
-        const spM = physical(0xd6c89a, { roughness: 0.55, sheen: 0.3, emissive: 0x2a2414, transparent: true, opacity: 0.8 }), rr = makeRngZ(17), rf = makeRngZ(18);
+        const spM = physical(0xd2e4dc, { roughness: 0.55, sheen: 0.3, emissive: 0x2a2414, transparent: true, opacity: 0.8 }), rr = makeRngZ(17), rf = makeRngZ(18);
         // 31回目の採点（3人）：とげが下と横の縁だけに並ぶ硬い棘に見えると言われた。本物のとげ状の突起は、細く先細りで、体のまわりのあちこちから不ぞろいに出る（進む側にやや多く長い）。32 本を縁の約 280° に散らし、細くする。32回目の採点（3人）で「縁じゅうに刺した針」と言われたので、進む側のすきとおった縁（約 150°）だけから、少ない 16 本の細い先細りにする。36回目の採点（3人）で「小さく体の下に隠れる」と言われたので、20 本にして長さを体の 10〜26% にのばし、不透明な明るい色にして、縁からはっきり突き出す
         // 45回目の採点（3人）：とげが縁のまわりに均等に並ぶ毛（繊毛）に見えると言われた。本数を 20 本にへらし、進む側のすきとおった縁を中心に、不規則な間隔（中心ほど多い）で出す
         // 47回目の採点（3人）：3人そろって、とげが下の縁だけから出て貼りつけたように見えると言われた。とげ状の突起は進む側の縁に多いが、体の表面のあちこちからも立ち上がる（Khan 2006）。26 本のうち 16 本は進む側に、10 本は輪郭のまわり全体に散らし、上向き（体の厚みの方向）の成分を強めて立体に出す
