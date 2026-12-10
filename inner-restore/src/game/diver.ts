@@ -245,7 +245,8 @@ export class Diver {
   //   そのあと脚をのばしながら KICK_T2 秒までに本来の位置へ追いつく
   static KICK_T1 = 0.13; static KICK_T2 = 0.45; static FOOT_H = 0.083;   // 立っているときの足首の骨の床からの高さ（7cm 相当）
   private kickT = 9; private kickY0 = 0;
-  kick() { this.pulseT = 0; this.pulseLen = 0.26; this.pulseAmp = 0.75; this.kickT = 0; this.kickY0 = this.root.position.y; }
+  /** けり出しの強さ（0〜1、押しつづけた長さ。main.ts が決める）。強いほど、けり切るときに足先までのばす */ kickPow = 0; static KICK_POINT = 0.6; static KICK_PSIGN = 1;
+  kick() { this.pulseT = 0; this.pulseLen = 0.26; this.pulseAmp = 0.75; this.kickT = 0; this.kickY0 = this.root.position.y; this.kickPow = 0; }
   /** けり出しの見た目の遅れ（体の位置から見た高さ）。足を床に残す分だけ下げ、のびる間に 0 へ戻す */
   private kickOff() { const t = this.kickT, T1 = Diver.KICK_T1, T2 = Diver.KICK_T2; if (t >= T2) return 0;
     const rise = Math.max(0, this.root.position.y - this.kickY0); if (t < T1) return -rise;
@@ -385,6 +386,8 @@ export class Diver {
     const br = (1 - Math.cos(this.brPh * Math.PI * 2)) / 2;
     this.breathY = 0.007 * br * idleW; this.swayX = 0.035 * Math.sin(this.swPh * Math.PI * 2) * idleW;
     this.addRot('chest', -0.04 * br * idleW, 0, -this.swayX * 1.2); this.addRot('head', 0.025 * br * idleW, 0, this.swayX * 0.8);
+    if (this.kickT < 0.9 && this.kickPow > 0.01) { const u = this.kickT < Diver.KICK_T1 ? 0 : Math.sin(Math.PI * Math.min(1, (this.kickT - Diver.KICK_T1) / (0.9 - Diver.KICK_T1))); const a = Diver.KICK_PSIGN * Diver.KICK_POINT * this.kickPow * u;
+      this.addRot('footL', a, 0, 0); this.addRot('footR', a, 0, 0); }   // 強くけるほど、足首をのばして足先で床を押し切る（動き⑤）
     if (this.abdS > 0.01) { const a = Diver.CUT_SIGN * Diver.CUT_ABD * this.abdS; if (this.cutSide < 0) this.addRot('thighL', 0, 0, a); else this.addRot('thighR', 0, 0, -a); }   // 外側の脚を開く
     if (this.slideS > 0.01) { const a = Diver.SLIDE_ARM * this.slideS; this.addRot('upperArmL', 0, 0, a); this.addRot('upperArmR', 0, 0, -a); }   // 滑る間は両腕を少し広げて釣り合いをとる
     // 上乗せ：加速で前に傾き、曲がるときは内側へ傾く

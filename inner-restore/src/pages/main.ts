@@ -46,6 +46,7 @@ const nb = (t: string) => t.replace(/([^、。！？<>]{1,9}[、。！？])/g, '
 import { startPadNav } from '../core/padnav';
 import { Parade, preloadParade, sizeInfo, motionOf, MOTION_JA } from '../game/parade';
 // 床の手ざわり（動き⑪ 2026-12-10）：[動き出しの速さの倍率, 止まるときの倍率]
+const KICK_TAP = 0.6, KICK_FULL = 1.3, KICK_WIN = 0.25;   // けり出しの強さ（動き⑤）
 const GROUND_DEF: [number, number] = [1, 1];
 const GROUND: Record<string, [number, number]> = {
   mucus: [0.55, 1.35], villi: [0.7, 1.2], colon: [0.6, 1.3], clot: [0.55, 1.4],   // ねばる
@@ -239,7 +240,7 @@ async function main() {
   const camCol = new THREE.Vector3(), camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), tmp = new THREE.Vector3(), dir = new THREE.Vector3(), hit = new THREE.Vector3(), focus = new THREE.Vector3();
   let moS = -1, blT = 3, blOn = false, blTwice = false;   // 似顔絵の口の開き・まばたき（動き㉑）
   let gzT = 1.5, gzX = 0, gzY = 0, gazes = 0;   // 似顔絵の目線（動き㉑ 2026-12-10）
-  let patientDone = false; let edgeT = 0; let swimming = stage.start.swimming, arrived = !stage.start.swimming; const swimVel = new THREE.Vector3(); let scanWas = false, diagT = 0;
+  let kickHold = 0, kickOn = false; let patientDone = false; let edgeT = 0; let swimming = stage.start.swimming, arrived = !stage.start.swimming; const swimVel = new THREE.Vector3(); let scanWas = false, diagT = 0;
   const F = tuning.feel; let hitStop = 0, shake = 0, rumbleT = 0, wasHitting = false, lastStep = -1;
   let winAmt = 0, winT = -1; const winP = new THREE.Vector3(), winL = new THREE.Vector3();   // 治しきったときの正面カメラ（キャラクター④）
   let focusAmt = 0; let focusOn = false; let scanT = 0; let curSpeed = 0; let shotReq = false; let glow = 0, gradeH = 0, lastFoot = -1, prefetched = false, rtT = 0, retT = 0, fovKick = 0, guideT = 0; const lookS = { x: 0, y: 0 }, guideP = new THREE.Vector3(), hitS = new THREE.Vector3(); let guideOn = false, hitSOk = false;
@@ -659,7 +660,11 @@ async function main() {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     let turnRate = 0;
     // 床から上へ泳ぎ出す（上へボタン）。床に向かって泳いで着くと、歩きに戻る
-    if (!swimming && input.swimUp && !finished) { swimming = true; swimVel.set(vel.x, P.swimLift, vel.z); audio.swimOff(); diver.kick(); bubbles.burst(pos); parade.react(1); }
+    // けり出しの強さ（動き⑤ 2026-12-10）：押した瞬間に軽くけり（KICK_TAP）、押しつづけた長さ（KICK_WIN 秒まで）だけ強くけり足す（最大 KICK_FULL）。
+    //   ちょんと押せば小さく浮き、長く押せば大きく飛び出す。動き出しは遅らせない。けり切ると泡がもう一度出て、潜行士は足先までのばす
+    if (!swimming && input.swimUp && !finished) { swimming = true; swimVel.set(vel.x, P.swimLift * KICK_TAP, vel.z); kickHold = 0; kickOn = true; audio.swimOff(); diver.kick(); bubbles.burst(pos); parade.react(1); }
+    if (kickOn) { if (!swimming || !input.swimUp) kickOn = false; else { const d = Math.min(dt, KICK_WIN - kickHold); kickHold += d; swimVel.y += P.swimLift * (KICK_FULL - KICK_TAP) / KICK_WIN * d; diver.kickPow = kickHold / KICK_WIN;
+      if (kickHold >= KICK_WIN - 1e-6) { kickOn = false; bubbles.burst(pos); } } }
     if (swimming) {
       // 体液の中：視点の向き（上下も含む）へ進む。上へ／下へボタンで浮き沈み。水の抵抗で、ゆっくり加速しゆっくり止まる
       const S = P.swimSpeed * (input.dash ? P.swimDash : 1) * (input.fire ? 0.5 : 1) * (input.scan ? 0.5 : 1);
