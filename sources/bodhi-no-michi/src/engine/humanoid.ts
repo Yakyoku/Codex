@@ -113,19 +113,26 @@ export class Humanoid {
       if (f.stepping) {
         // 行き先が一コマで大きく変わったら（段の上の置き場所が隣の段へ移るなど）、今の足の位置がそのままつながるように出発点を置き直す
         { const e0 = f.t * f.t * (3 - 2 * f.t), jump = Math.hypot(_v.x - f.to.x, _v.z - f.to.z) > 0.08 * sc || Math.abs(_v.y - f.to.y) > 0.05 * sc;
-          if (jump && e0 > 0.02 && e0 < 0.9) { const k = e0 / (1 - e0); f.from.set(f.from.x + (f.to.x - _v.x) * k, f.from.y, f.from.z + (f.to.z - _v.z) * k); }
+          if (jump && e0 >= 0.6) _v.copy(f.to);   // 下ろしかけの足は、置き場所が隣の段へ移っても前の行き先に下ろす（一つの段に載ることは前の行き先で確かめ済み）
+          else if (jump && e0 > 0.02) { const k = e0 / (1 - e0); f.from.set(f.from.x + (f.to.x - _v.x) * k, f.from.y, f.from.z + (f.to.z - _v.z) * k); }
           if (Math.abs(_v.y - f.to.y) > 0.01 * sc) f.yo += this.swingY(f, f.to.y) - this.swingY(f, _v.y);   // 高さも、今の足の高さから続ける（差は0.1秒ほどでならす）
           f.yo *= Math.exp(-fdt * 12); }
         f.t = Math.min(1, f.t + fdt / stT * (1 + Math.min(1.5, this.overLast * 25)));   // 着いた脚が伸びきりそうなら、宙の足を急いで下ろす（引きずらせない）
         f.to.copy(_v);
         const e = f.t * f.t * (3 - 2 * f.t);
+        const px0 = f.pos.x, py0 = f.pos.y, pz0 = f.pos.z;
         f.pos.lerpVectors(f.from, f.to, e);
         // 段を上り下りするときは、高い方の段の高さを先に越えてから下ろす（上りは前半で上げ、下りは後半で下げる）
         f.pos.y = this.swingY(f, f.to.y) + f.yo * (1 - sm01((f.t - 0.75) / 0.25));
         { // つま先・かかとが段の角にめり込まないように
           const fs = Math.sin(this.yaw), fc = Math.cos(this.yaw);
           const need = Math.max(this.groundY(f.pos.x + fs * 0.14 * sc, f.pos.z + fc * 0.14 * sc), this.groundY(f.pos.x - fs * 0.08 * sc, f.pos.z - fc * 0.08 * sc)) + 0.02 * sc;
-          if (f.t < 0.92) f.pos.y = Math.max(f.pos.y, need);
+          if (f.t < 0.92 && need > f.pos.y) {
+            // つま先が上の段の蹴上げにかかったら、一コマで持ち上げず、先に足を上げてから前へ出す（めり込ませず、飛ばさない）
+            const cap = py0 + 3 * sc * fdt;
+            if (need > cap && f.t > 0.02) { f.pos.x = px0; f.pos.z = pz0; f.pos.y = Math.max(f.pos.y, Math.min(cap, Math.max(py0, this.groundY(px0 + fs * 0.14 * sc, pz0 + fc * 0.14 * sc) + 0.02 * sc, this.groundY(px0 - fs * 0.08 * sc, pz0 - fc * 0.08 * sc) + 0.02 * sc))); }
+            else f.pos.y = need;
+          }
         }
         { let dy = this.yaw - f.yw0; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); f.yw = f.yw0 + dy * e; }   // 宙にある足は、体の向きへ回りながら下ろす
         if (f.t >= 1) { f.stepping = false; f.pos.copy(f.to); f.planted = 0; f.yw = this.yaw; this.onStep?.(f.side);
