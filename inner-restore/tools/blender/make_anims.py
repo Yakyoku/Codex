@@ -400,6 +400,31 @@ def add_finger_bones(body):
         print("FINGERS", side, n_f)
 add_finger_bones(bpy.data.objects["body"])
 
+# つま先の骨（動き⑲ 2026-12-10）：足の指の付け根（母趾球）で曲がる骨を片足に1本。付け根より先の重みを、前後 1cm でなめらかに足の骨から移す
+#   （指で人さし指だけを横に分けたときは、境目の頂点が片方だけに付いて模型が裂けた。前後になめらかに分ける形なら裂けない）
+def add_toe_bones(body):
+    mwr = rig.matrix_world.inverted(); mw = body.matrix_world; info = {}
+    for pre, side in (("l-", "L"), ("r-", "R")):
+        ball = sum((_J[f"{pre}toe-{n}-2"] for n in (2, 3, 4, 5)), Vector()) / 4; tip = (_J[f"{pre}toe-2-4"] + _J[f"{pre}toe-3-4"]) / 2
+        along = tip - ball; along.z = 0; along.normalize(); info[side] = (ball, ball + along * max(0.02, (tip - ball).length), along)
+    bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode="EDIT")
+    for side, (h, t, along) in info.items():
+        eb = rig.data.edit_bones.new("toe" + side); eb.head = mwr @ h; eb.tail = mwr @ t
+        eb.parent = rig.data.edit_bones["foot" + side]; eb.use_connect = False; eb.roll = rig.data.edit_bones["foot" + side].roll
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for side, (h, t, along) in info.items():
+        gfo = body.vertex_groups["foot" + side]; gt = body.vertex_groups.new(name="toe" + side); n = 0
+        for v in body.data.vertices:
+            wf = 0.0
+            for g in v.groups:
+                if g.group == gfo.index: wf = g.weight
+            if wf <= 0: continue
+            p = mw @ v.co; w = max(0.0, min(1.0, ((p - h).dot(along) + 0.01) / 0.02))
+            if w <= 0: continue
+            gfo.add([v.index], wf * (1 - w), "REPLACE"); gt.add([v.index], wf * w, "REPLACE"); n += 1
+        print("TOES", side, n, tuple(round(x, 3) for x in h), tuple(round(x, 3) for x in along))
+add_toe_bones(bpy.data.objects["body"])
+
 # ---------------- 書き出し ----------------
 rig.animation_data.action = None
 for pb in rig.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)

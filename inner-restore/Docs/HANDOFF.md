@@ -247,3 +247,4 @@
 - 指の骨（2026-12-09）：`make_anims.py` の `add_finger_bones()` が、curl_hands の後に片手1本の指の骨（fingersL/R、人さし指〜小指）を足し、付け根より先の重みを移す。ゲームでは `diver.ts` の FG_AX_L/R の軸で付け根を曲げる（FG_GRIP・FG_OPEN）。
 - 2026-12-01：主人公の模型は量子化版（`node tools/pack-diver-q.mjs public/static/models/diver.glb`）。make_anims.py で作り直したら、pack-glb ではなくこちらで書き出す。
 - 2026-12-02：公開物の模型（dist/static/models/*.glb）は postbuild で brotli 圧縮済み（_headers で Content-Encoding: br）。dist の .glb を直接読む道具は、先頭が glTF でなければ brotli を戻すこと（lib-browser.mjs が例）。
+- 足の指の骨（2026-12-10）：`make_anims.py` の `add_toe_bones()` が母趾球で曲がる骨（toeL/R）を足し、付け根より先の重みを前後1cmでなめらかに移す。ゲームでは足のIKの最後に、指先が床より下なら指だけを上へ曲げる（`Diver.TOE_LEN`・`TOE_MAX`）。骨を横に分ける形（人さし指だけ等）は境目で模型が裂けるので使わない。
