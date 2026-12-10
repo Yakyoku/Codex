@@ -13,6 +13,7 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 
 interface Foot { pos: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; t: number; stepping: boolean; side: 1 | -1; planted: number; pitch: number; yo: number; yw: number; yw0: number }
 
+const SWING_K = 1.8, SWING_V = 2.5;   // 宙の足の水平の速さの上限：体の速さ×SWING_K＋SWING_V（m/秒）
 const HOP_OVER = 0.003, RUN_BOB = 0.05, RUN_TWIST = 0.9, RUN_ARM = 0.6;   // 走りの腰の上下（片側の振れ幅、基本の大きさあたり）
 const ACC_LOOK = -0.5;   // 加速の見越し：速さが増えている間は踏み出す先を手前に（置いた足に脚が届かず、かかとが着いた直後に足首が引きずられるのを防ぐ）
 const _fp = new THREE.Vector3();
@@ -130,6 +131,10 @@ export class Humanoid {
         const e = f.t * f.t * (3 - 2 * f.t);
         const px0 = f.pos.x, py0 = f.pos.y, pz0 = f.pos.z;
         f.pos.lerpVectors(f.from, f.to, e);
+        { // 宙の足の水平の速さに上限（体の速さの1.8倍＋2.5m/秒）：行き先が前へ逃げ続けても、最後の一コマで足が飛ばないように。届くまでは下ろさない
+          const cap = (SWING_K * speed + SWING_V * sc) * fdt, hx = f.pos.x - px0, hz = f.pos.z - pz0, hd = Math.hypot(hx, hz);
+          if (hd > cap) { f.pos.x = px0 + hx * cap / hd; f.pos.z = pz0 + hz * cap / hd; if (f.t >= 1 && Math.hypot(f.to.x - f.pos.x, f.to.z - f.pos.z) > 0.01 * sc) f.t = 0.995; }
+        }
         // 段を上り下りするときは、高い方の段の高さを先に越えてから下ろす（上りは前半で上げ、下りは後半で下げる）
         f.pos.y = this.swingY(f, f.to.y) + f.yo * (1 - sm01((f.t - 0.75) / 0.25));
         { // つま先・かかとが段の角にめり込まないように
