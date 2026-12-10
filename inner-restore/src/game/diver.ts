@@ -276,7 +276,7 @@ export class Diver {
   private recT = 9; private recK = 0;
   recoil(k: number) { this.recT = 0; this.recK = Math.max(0, Math.min(1, k)); }
   private gateS = 0;   // 泳ぎへのつなぎの切りかえ量（ならした値。着地の一瞬で飛ばないように）
-  private ptT = 9; private ptYaw = 0; private chT = 9;
+  private ptT = 9; private ptYaw = 0; private chT = 9; static PT_LEN = 1.9; static PT_IN = 0.6; static PT_OUT = 0.55;
   /** その場所（ワールドの x・z）を左手で指さす */
   point(x: number, z: number) { this.ptYaw = Math.atan2(x - this.root.position.x, z - this.root.position.z); this.ptT = 0; }
   /** 両手を上げて喜ぶ */
@@ -318,7 +318,7 @@ export class Diver {
       let r = Math.random() * (wts[1] + wts[2] + wts[3]); this.idAct = r < wts[1] ? 1 : (r -= wts[1]) < wts[2] ? 2 : 3;
       this.idPrev = [this.idPrev[1], this.idAct]; this.idEnd = this.still + (this.idAct === 1 ? 3 : 3.5) + Math.random() * (this.idAct === 1 ? 2 : this.idAct === 2 ? 1.5 : 1); this.idT0 = this.still; this.idLog.push([this.idAct, +this.still.toFixed(2)]); if (this.idLog.length > 40) this.idLog.shift(); }
     else if (this.idAct && this.still > this.idEnd) { this.idAct = 0; this.idAt = this.still + 6 + Math.random() * 8; }
-    const squat = !crouch && this.idAct === 1 && this.ptT > 1.6 && this.chT > 1.6 && this.waveT > 1.8 ? 1 : 0;   // 仕草の間はしゃがまない
+    const squat = !crouch && this.idAct === 1 && this.ptT > Diver.PT_LEN && this.chT > 1.6 && this.waveT > 1.8 ? 1 : 0;   // 仕草の間はしゃがまない
     // その場で向きを変えるとき：足を小さく踏みかえる（体だけが回って、足が床の上を滑って見えるのを防ぐ。操作の第2ラウンド⑪）
     const turnStep = sp < 0.4 && !this.swimming ? k(Math.abs(turn), 1.2, 4.5) : 0;
     this.turnStepS += (turnStep - this.turnStepS) * Math.min(1, dt * 8);
@@ -454,7 +454,7 @@ export class Diver {
       if (this.lookS > 0.001) { const u = Math.max(0, this.still - this.idT0), yw = Math.sin(u * 1.6) * 0.85 * Math.min(1, u / 0.8), E = this.lookS * this.lookS * (3 - 2 * this.lookS);
         this.addRot('head', -0.12 * E, yw * 0.75 * E * Diver.YAW, 0); this.addRot('chest', 0, yw * 0.25 * E * Diver.YAW, 0); } }
     // 視線（動き⑭）
-    { const on = this.gzW > 0 && !aiming && this.ptT > 1.6 && !this.swimming && !this.faceCam;
+    { const on = this.gzW > 0 && !aiming && this.ptT > Diver.PT_LEN && !this.swimming && !this.faceCam;
       if (on) { const r = this.root.position, dx = this.gzP.x - r.x, dz = this.gzP.z - r.z;
         let rel = Math.atan2(dx, dz) - this.root.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
         const ty = Math.max(-1.1, Math.min(1.1, rel)), tx = Math.max(-0.5, Math.min(0.5, -Math.atan2(this.gzP.y - (r.y + 1.75), Math.hypot(dx, dz))));
@@ -474,7 +474,7 @@ export class Diver {
         this.addRot('chest', 0, this.gzY * 0.25 * A * Diver.YAW, 0); this.addRot('head', this.gzX * 1.1 * A, this.gzY * 0.7 * A * Diver.YAW, 0); } }
     // 指さす・喜ぶ（動き⑱）
     this.ptT += dt; this.chT += dt; this.recT += dt;
-    if (this.ptT < 1.6 && !aiming) { const e = Math.min(1, this.ptT / 0.25, (1.6 - this.ptT) / 0.35);
+    if (this.ptT < Diver.PT_LEN && !aiming) { const e0 = Math.min(1, this.ptT / Diver.PT_IN, (Diver.PT_LEN - this.ptT) / Diver.PT_OUT), e = e0 * e0 * (3 - 2 * e0);   // 上げ下げは山なり（動き⑦ 2026-12-10。前は 0.25 秒の一直線で、腕が1コマ 8.5° 跳ねていた）
       let rel = this.ptYaw - this.root.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel)); const tw = Math.max(-0.9, Math.min(0.9, rel));
       this.addRot('chest', 0, tw * 0.55 * e * Diver.YAW, 0); this.addRot('head', 0, tw * 0.45 * e * Diver.YAW, 0);
       // 目標が横にあるほど腕を外へ開く。右側なら右腕で指す
@@ -486,7 +486,7 @@ export class Diver {
       this.blendTo('foreArmL', 0, 0, -0.5, e); this.blendTo('foreArmR', 0, 0, 0.5, e); this.addRot('chest', -0.12 * e, 0, 0); }
     // 伸び（動き⑦ 2026-12-10）：長く立ち止まると、ときどき両腕を頭の上へまっすぐのばし、胸を反らせて上を見上げ、のびきったまま左右へゆっくり体を倒す。
     //   ほかの仕草（手を振る・喜ぶ・拍手・指さす）や構え・泳ぎの間はしない。ゆっくり上げて（約0.8秒）ゆっくり下ろす
-    { const on = this.idAct === 3 && !aiming && !this.swimming && this.waveT > 1.8 && this.chT > 1.6 && this.clT > Diver.CL_LEN && this.ptT > 1.6 && !this.faceCam;
+    { const on = this.idAct === 3 && !aiming && !this.swimming && this.waveT > 1.8 && this.chT > 1.6 && this.clT > Diver.CL_LEN && this.ptT > Diver.PT_LEN && !this.faceCam;
       this.stS += ((on ? 1 : 0) - this.stS) * Math.min(1, dt * (on ? 1.8 : 2.4));
       if (this.stS > 0.001) { const e = this.stS * this.stS * (3 - 2 * this.stS), u = Math.max(0, this.still - this.idT0 - 0.8), side = Diver.ST_SIDE * Math.sin(u * 1.6) * e;
         this.blendTo('upperArmL', Diver.CH_L[0], 0, Diver.CH_L[2] - Diver.ST_UP, e); this.blendTo('upperArmR', Diver.CH_R[0], 0, Diver.CH_R[2] + Diver.ST_UP, e);
@@ -529,7 +529,7 @@ export class Diver {
     // 指（動き⑱ 2026-12-09）：人さし指〜小指の骨を、付け根の関節で曲げる（0＝ふだんの軽く曲げた形、正で握る、負で開く）。
     //   右手は構えると道具を握る。手を振る・喜ぶ・拍手・泳ぐ・ひるむときは開く。指さす手は軽く握る
     { const open = Diver.FG_OPEN, wv = this.waveT < 1.8 && !aiming, ch = this.chT < 1.6 && !aiming, cl = this.clT < Diver.CL_LEN && !aiming, sw = this.swimOn > 0.5, hit = this.hitT < 0.5;
-      const pt = this.ptT < 1.6 && !aiming; let rel = this.ptYaw - this.root.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+      const pt = this.ptT < Diver.PT_LEN && !aiming; let rel = this.ptYaw - this.root.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
       const pL = !(wv || ch || hit || cl || sw) && pt && rel >= 0, pR = !(ch || hit || cl || A > 0.3 || sw) && pt && rel < 0;   // 指さす手
       const st = this.stS > 0.3; const tL = wv || ch || hit || st ? open : cl ? open * 0.8 : sw ? open * 0.7 : pL ? Diver.FG_GRIP : 0;
       const tR = ch || hit || st ? open : cl ? open * 0.8 : A > 0.3 ? Diver.FG_GRIP : sw ? open * 0.7 : pR ? Diver.FG_GRIP : 0;
