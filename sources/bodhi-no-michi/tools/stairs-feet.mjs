@@ -31,12 +31,12 @@ const res = await page.evaluate(mv => {
     mk.place(pathXz(z0), z0, cy === Math.PI ? 0 : Math.PI); mk.vel.set(0, 0, 0); g.camYaw = cy; g.vrYaw = cy;
     for (let i = 0; i < 30; i++) { g.mode = 'explore'; g.update(1 / 60, inp); }
     let n = 0, over = 0, maxD = 0, steps = 0, lean = [], va = new V(), vb = new V(); const prevS = mk.onStep; mk.onStep = s => { steps++; prevS?.(s); };
-    for (let i = 0; i < 480; i++) { g.mode = 'explore'; g.update(1 / 60, { ...inp, moveY: 0.6 }); mk.root.updateMatrixWorld(true);
+    for (let i = 0; i < 480; i++) { g.mode = 'explore'; g.update(1 / 60, { ...inp, moveY: 0.6 }); if (i === 300) window.__spd = Math.hypot(mk.vel.x, mk.vel.z); mk.root.updateMatrixWorld(true);
       if (i > 90 && i < 400) { mk.boneWorld('hips', va); mk.boneWorld('head', vb); const sp = Math.hypot(mk.vel.x, mk.vel.z) || 1; lean.push(Math.atan2(((vb.x - va.x) * mk.vel.x + (vb.z - va.z) * mk.vel.z) / sp, vb.y - va.y) * 57.3); }
       mk.feet.forEach(f => { if (f.stepping || f.planted < 0.05) return; const s = Math.sin(f.yw), c = Math.cos(f.yw);
         const d = Math.abs(mk.groundY(f.pos.x + s * 0.14, f.pos.z + c * 0.14) - mk.groundY(f.pos.x - s * 0.08, f.pos.z - c * 0.08)); n++; if (d > 0.05) over++; maxD = Math.max(maxD, d); }); }
     mk.onStep = prevS;
-    out[nm] = { steps, rise: +(mk.pos.y).toFixed(2), plantedFrames: n, overEdgePct: +(over / n * 100).toFixed(1), maxDiffCm: +(maxD * 100).toFixed(1), trunkLeanDeg: +(lean.reduce((a, b) => a + b, 0) / lean.length).toFixed(1) };
+    out[nm] = { speedMs: +window.__spd.toFixed(2), steps, rise: +(mk.pos.y).toFixed(2), plantedFrames: n, overEdgePct: +(over / n * 100).toFixed(1), maxDiffCm: +(maxD * 100).toFixed(1), trunkLeanDeg: +(lean.reduce((a, b) => a + b, 0) / lean.length).toFixed(1) };
   }
   // (2) 仁王の足の転がり（骨組みを直に歩かせる）
   const d = g.nio?.[0]?.h;

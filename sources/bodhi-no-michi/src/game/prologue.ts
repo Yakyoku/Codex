@@ -357,6 +357,8 @@ export class Prologue {
     switch (this.ps) {
       case 'free': {
         speed = wl > 0.12 ? 4.4 * Math.min(1, wl) : 0;
+        if (speed > 0) { const l0 = Math.hypot(wx, wz) || 1, ux = wx / l0, uz = wz / l0, gr = (mk.groundY(mk.pos.x + ux * 0.9, mk.pos.z + uz * 0.9) - mk.groundY(mk.pos.x - ux * 0.9, mk.pos.z - uz * 0.9)) / 1.8;
+          speed *= 1 - Math.min(0.22, Math.abs(gr) * (gr > 0 ? 1.3 : 0.6)); }   // 石段の上りは一段ずつ踏みしめて遅く、下りも少しだけ慎重に
         if (speed > 0) face(Math.atan2(wx, wz), 10); else if (tgt && this.mode === 'trial') face(Math.atan2(tgt.h.pos.x - mk.pos.x, tgt.h.pos.z - mk.pos.z), 3);
         this.runPh += dt * speed * 2.3;
         mk.target = speed > 0.3 ? P_RUN(mk.gait + ARM_PH) : MONK_IDLE;   // 腕振りは足の踏み出しに合わせる（右足と左手が同じ向き）
