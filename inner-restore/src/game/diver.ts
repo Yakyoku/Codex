@@ -279,7 +279,9 @@ export class Diver {
   private recT = 9; private recK = 0;
   recoil(k: number) { this.recT = 0; this.recK = Math.max(0, Math.min(1, k)); }
   private gateS = 0;   // 泳ぎへのつなぎの切りかえ量（ならした値。着地の一瞬で飛ばないように）
-  private ptT = 9; private ptYaw = 0; private chT = 9; static PT_LEN = 1.9; static PT_IN = 0.6; static PT_OUT = 0.55;
+  private ptT = 9; private ptYaw = 0; private chT = 9;
+  /** 通信を聞く（動き⑭ 2026-12-10）：オペレーターが話し始めると、左手をヘルメットの横へ当て、頭を少し左へかしげて聞く。続けて話すときは LS_GAP 秒あける */
+  static LS_LEN = 1.8; static LS_GAP = 9; static LS_UA = [1.24, -2.7, -3.48]; static LS_FA = -3.56; static LS_TILT = 0.18; private lsT = 9; private lsLast = -99; private commWas = 0; listens = 0; static PT_LEN = 1.9; static PT_IN = 0.6; static PT_OUT = 0.55;
   /** その場所（ワールドの x・z）を左手で指さす */
   point(x: number, z: number) { this.ptYaw = Math.atan2(x - this.root.position.x, z - this.root.position.z); this.ptT = 0; }
   /** 両手を上げて喜ぶ */
@@ -487,6 +489,13 @@ export class Diver {
     if (this.chT < 1.6 && !aiming) { const e = Math.min(1, this.chT / 0.2, (1.6 - this.chT) / 0.4), bob = Math.sin(this.chT * 9) * 0.25;
       this.blendTo('upperArmL', Diver.CH_L[0], Diver.CH_L[1], Diver.CH_L[2] + bob, e); this.blendTo('upperArmR', Diver.CH_R[0], Diver.CH_R[1], Diver.CH_R[2] - bob, e);
       this.blendTo('foreArmL', 0, 0, -0.5, e); this.blendTo('foreArmR', 0, 0, 0.5, e); this.addRot('chest', -0.12 * e, 0, 0); }
+    // 通信を聞く（動き⑭ 2026-12-10）：話し始め（通信の灯りが半分を超えた瞬間）に、歩き以下の速さで、ほかの仕草・構え・泳ぎをしていなければ
+    { const cv = Diver.comm.value; this.lsT += dt;
+      if (cv > 0.5 && this.commWas <= 0.5 && this.t - this.lsLast > Diver.LS_GAP && !aiming && !this.swimming && sp < Diver.WALK_SPEED * 1.2 && this.waveT > 1.8 && this.chT > 1.6 && this.clT > Diver.CL_LEN && this.ptT > Diver.PT_LEN && this.idAct !== 3) { this.lsT = 0; this.lsLast = this.t; this.listens++; }
+      this.commWas = cv;
+      if (this.lsT < Diver.LS_LEN && !aiming && !this.swimming) { const e0 = Math.min(1, this.lsT / 0.45, (Diver.LS_LEN - this.lsT) / 0.5), e = e0 * e0 * (3 - 2 * e0);
+        this.blendTo('upperArmL', Diver.LS_UA[0], Diver.LS_UA[1], Diver.LS_UA[2], e); this.blendTo('foreArmL', 0, 0, Diver.LS_FA, e);
+        this.addRot('head', 0.06 * e, 0, Diver.LS_TILT * e); } }
     // 伸び（動き⑦ 2026-12-10）：長く立ち止まると、ときどき両腕を頭の上へまっすぐのばし、胸を反らせて上を見上げ、のびきったまま左右へゆっくり体を倒す。
     //   ほかの仕草（手を振る・喜ぶ・拍手・指さす）や構え・泳ぎの間はしない。ゆっくり上げて（約0.8秒）ゆっくり下ろす
     { const on = this.idAct === 3 && !aiming && !this.swimming && this.waveT > 1.8 && this.chT > 1.6 && this.clT > Diver.CL_LEN && this.ptT > Diver.PT_LEN && !this.faceCam;
