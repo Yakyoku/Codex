@@ -348,7 +348,7 @@ export class Prologue {
     }
     if (this.ps !== 'free') mk.fidget = 0;
     // 蓮の顔：崩されると眉を寄せ、見事に受けるとほほえみ、坐る・祈るときは目を閉じる
-    mk.mood = this.ps === 'hurt' ? 'stern' : this.time - this.smileT < 1.6 ? 'smile' : 'calm';
+    mk.mood = this.ps === 'hurt' ? (this.pt < 0.5 ? 'pain' : 'stern') : this.time - this.smileT < 1.6 ? 'smile' : 'calm';
     mk.eyesShut = this.ps === 'sit' || this.ps === 'pray' || this.ps === 'breathe';
     // 指：祈りでは左手を伸ばして合わせ、打つ瞬間は錫杖を握り込み左手もこぶしに、受けでは握りを固める。強く崩されると手が開く
     { const ps = this.ps, heavy = ps === 'heavy', hitAt = heavy ? 0.58 : 0.22, near = (ps === 'light' || heavy) && this.pt > hitAt - (heavy ? 0.3 : 0.12) && this.pt < hitAt + 0.25;

@@ -132,7 +132,7 @@ void main(){
     float fb = (1.0 - smoothstep(0.5, 1.0, length(vec2(db.x / uFaceBrow.w, db.y / (uFaceBrow.w * 0.5))))) * step(-0.02, db.z);
     float inner = clamp(1.0 - (abs(transformed.x) - (uFaceBrow.x - uFaceBrow.w)) / (2.0 * uFaceBrow.w), 0.0, 1.0);
     transformed.y += fb * (uFace.y - uFace.z * inner);
-    transformed.x -= sx * fb * uFace.z * 0.6;
+    transformed.x -= sx * fb * abs(uFace.z) * 0.6;   // 怒りでも痛みでも眉は中へ寄る
   }
   // 話す口（顔を描いた造形）：口の位置に、開きに応じた暗い楕円（口の中）を描き、下唇から顎を少し下げる。uFaceMouth = (高さ, 前後, 半幅, 開き)
   vMouth = 0.0; vGlow = 0.0;

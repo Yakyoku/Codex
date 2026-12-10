@@ -114,7 +114,7 @@ export function paintedFace(h: Humanoid, mat: THREE.ShaderMaterial, eye: [number
   const F = mat.uniforms.uFace.value as THREE.Vector4;
   // 口：描かれた目の位置から（目の大きさの3.9倍下、0.021前）。顔を描いた造形はどれも同じ割合だった（唇の色とくぼみから測った）
   const M = mat.uniforms.uFaceMouth.value as THREE.Vector4, mY = eye[1] - 3.9 * eye[3], mZ = eye[2] + 0.021, mW = 0.9 * eye[3];
-  let blinkIn = 1 + Math.random() * 3, blinkT = -1, shut = 0, smile = 0, stern = 0, talkT = 0, mouth = 0, mouthW = 0, surp = 0;
+  let blinkIn = 1 + Math.random() * 3, blinkT = -1, shut = 0, smile = 0, stern = 0, talkT = 0, mouth = 0, mouthW = 0, surp = 0, pain = 0;
   h.face = (dt: number): void => {
     if (dt > 0.5) return;
     blinkIn -= dt;
@@ -126,12 +126,13 @@ export function paintedFace(h: Humanoid, mat: THREE.ShaderMaterial, eye: [number
     smile += ((h.mood === 'smile' ? 1 : 0) - smile) * (1 - Math.exp(-dt * 4));
     stern += ((h.mood === 'stern' ? 1 : 0) - stern) * (1 - Math.exp(-dt * 8));
     surp += ((h.mood === 'surprise' ? 1 : 0) - surp) * (1 - Math.exp(-dt * (h.mood === 'surprise' ? 18 : 5)));   // 驚き：すばやく目を見開き眉を上げ、口を丸く開ける。ゆっくり戻る
-    F.set(Math.max(close * (1 - surp), shut, smile * 0.4, stern * 0.35) * (1 - surp * 0.8), (smile * 0.005 - stern * 0.004 + surp * 0.009) * amp, stern * 0.008 * amp * (1 - surp), (smile - stern * 0.9) * (1 - surp));   // w：口角（ほほえみで上げ、厳しいと下げる）   // amp は顔の大きさ（眉の動く量）   // ほほえむと目が細くなる
+    pain += ((h.mood === 'pain' ? 1 : 0) - pain) * (1 - Math.exp(-dt * (h.mood === 'pain' ? 25 : 4)));   // 痛み：目をぎゅっとつぶり、眉の内側を上げて寄せ、口角を下げて歯をくいしばるように横へ開く
+    F.set(Math.max(close * (1 - surp), shut, smile * 0.4, stern * 0.35, pain * 0.8) * (1 - surp * 0.8), (smile * 0.005 - stern * 0.004 + surp * 0.009 - pain * 0.003) * amp, (stern * 0.008 * (1 - surp) - pain * 0.009) * amp, (smile - stern * 0.9) * (1 - surp) - pain * 1.1);   // w：口角（ほほえみで上げ、厳しいと下げる）   // amp は顔の大きさ（眉の動く量）   // ほほえむと目が細くなる
     talkT += dt; const [mo, mw] = speakMouth(name, talkT);
     mouth += (mo - mouth) * (1 - Math.exp(-dt * 22)); mouthW += (mw - mouthW) * (1 - Math.exp(-dt * 18));
-    const mo2 = Math.max(mouth, surp * 0.6), mw2 = mouthW - surp * 0.5;   // 驚きの口は縦に丸く
+    const mo2 = Math.max(mouth, surp * 0.6, pain * 0.22), mw2 = mouthW - surp * 0.5 + pain * 0.6;   // 驚きの口は縦に丸く
     M.set(mY, mZ, mW * (1 + mw2 * 0.35), mo2);
-    h.faceState = { close: Math.max(close, shut), mouth: mo2, smile, stern, width: mw2, surprise: surp };
+    h.faceState = { close: Math.max(close, shut, pain * 0.8), mouth: mo2, smile, stern, width: mw2, surprise: surp, pain };
     { const G = mat.uniforms.uFaceGaze?.value as THREE.Vector2 | undefined, k = 1 - Math.exp(-dt * 30); if (G) G.set(G.x + (h.gazeX - G.x) * k, G.y + (h.gazeY - G.y) * k); }   // 目は頭より先に、すばやく見る先へ
   };
 }
