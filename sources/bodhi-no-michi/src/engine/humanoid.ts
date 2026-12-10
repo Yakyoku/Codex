@@ -97,6 +97,8 @@ export class Humanoid {
   /** 目で追う先（世界座標）。null なら正面。首と胸が分けて向き、ばねで遅れて付く */
   look: THREE.Vector3 | null = null;
   private lookY = 0; private lookP = 0; private lookWY = 0; private lookWP = 0; blinkReq = false;
+  /** 目が先に動く：見る先と、まだ追いついていない頭の向きの差（-1..1）。描いた瞳を寄せるのに使う */
+  gazeX = 0; gazeY = 0;
 
   update(dt: number): void {
     const sc = this.scale;
@@ -211,6 +213,7 @@ export class Humanoid {
       if (Math.hypot(wy - this.lookWY, wp - this.lookWP) > 0.3) this.blinkReq = true;
       this.lookWY = wy; this.lookWP = wp;
       const k = 1 - Math.exp(-5 * dt); this.lookY += (wy - this.lookY) * k; this.lookP += (wp - this.lookP) * k;
+      this.gazeX = Math.max(-1, Math.min(1, (wy - this.lookY) * 2.2)); this.gazeY = Math.max(-1, Math.min(1, (wp - this.lookP) * 3));   // 頭が追いつくまで、目が先に見る先へ寄る
     }
     // 歩き方：踏み出している足の進み具合 t から、上下・ひねり・傾き・腕の振りを作る（片足で立つ中ほどがいちばん大きい）
     let gs = 0, gSwing = 0;

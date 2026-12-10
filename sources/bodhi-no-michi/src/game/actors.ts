@@ -132,6 +132,7 @@ export function paintedFace(h: Humanoid, mat: THREE.ShaderMaterial, eye: [number
     const mo2 = Math.max(mouth, surp * 0.6), mw2 = mouthW - surp * 0.5;   // 驚きの口は縦に丸く
     M.set(mY, mZ, mW * (1 + mw2 * 0.35), mo2);
     h.faceState = { close: Math.max(close, shut), mouth: mo2, smile, stern, width: mw2, surprise: surp };
+    { const G = mat.uniforms.uFaceGaze?.value as THREE.Vector2 | undefined, k = 1 - Math.exp(-dt * 30); if (G) G.set(G.x + (h.gazeX - G.x) * k, G.y + (h.gazeY - G.y) * k); }   // 目は頭より先に、すばやく見る先へ
   };
 }
 export async function createMonk(): Promise<Humanoid & { staff: THREE.Mesh }> {

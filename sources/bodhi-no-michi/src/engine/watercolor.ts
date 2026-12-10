@@ -96,7 +96,7 @@ const VERT = /* glsl */`
 #include <skinning_pars_vertex>
 uniform float uTime; uniform vec3 uWind;
 uniform vec3 uSwayVec; uniform vec3 uSwayVec2; uniform float uSway; uniform float uWindAmt; uniform float uNoiseScale;
-uniform vec4 uFace; uniform vec4 uFaceEye; uniform vec4 uFaceBrow; uniform vec4 uFaceMouth;
+uniform vec2 uFaceGaze; uniform vec4 uFace; uniform vec4 uFaceEye; uniform vec4 uFaceBrow; uniform vec4 uFaceMouth;
 #ifdef USE_HAND
 // 指の形の切り替え：A は左手を開く・右手を握り込む、B は左手を握る（基本の形からの差）。uHand = (左開く, 左握る, 右握り込む)
 attribute vec3 aHandA; attribute vec3 aHandB; uniform vec4 uHand;
@@ -118,10 +118,14 @@ void main(){
     vCol = vec3(1.0); vLoose = 0.0;
   #endif
   // 描いた顔を動かす（基本姿勢の座標で）：目のまわりを横線へ縮めてまばたき、眉を上げ下げ・寄せる
-  if (uFaceEye.w > 0.0 && (uFace.x > 0.001 || abs(uFace.y) + abs(uFace.z) > 0.0001)) {
+  if (uFaceEye.w > 0.0 && (uFace.x > 0.001 || abs(uFace.y) + abs(uFace.z) > 0.0001 || abs(uFaceGaze.x) + abs(uFaceGaze.y) > 0.01)) {
     float sx = sign(transformed.x);
     vec3 de = transformed - vec3(sx * uFaceEye.x, uFaceEye.y, uFaceEye.z);
-    float fe = (1.0 - smoothstep(0.55, 1.0, length(vec2(de.x / uFaceEye.w, de.y / (uFaceEye.w * 0.85))))) * step(-0.02, de.z);
+    float er = length(vec2(de.x / uFaceEye.w, de.y / (uFaceEye.w * 0.85)));
+    float fe = (1.0 - smoothstep(0.55, 1.0, er)) * step(-0.02, de.z);
+    // 瞳を見る先へ寄せる：目の内側ほど大きく動かし、ふち（輪郭）は動かさない
+    float fg = (1.0 - smoothstep(0.15, 0.95, er)) * step(-0.02, de.z);
+    transformed.x += uFaceGaze.x * uFaceEye.w * 0.38 * fg; transformed.y += uFaceGaze.y * uFaceEye.w * 0.22 * fg;
     transformed.y -= de.y * uFace.x * fe;
     vec3 db = transformed - vec3(sx * uFaceBrow.x, uFaceBrow.y, uFaceBrow.z);
     float fb = (1.0 - smoothstep(0.5, 1.0, length(vec2(db.x / uFaceBrow.w, db.y / (uFaceBrow.w * 0.5))))) * step(-0.02, db.z);
@@ -322,7 +326,7 @@ export function wcMaterial(o: WcOpts = {}): THREE.ShaderMaterial {
       uFlag: { value: new THREE.Vector4(...(o.flag ?? [0, 0, 0, 1])) },
       uSwayVec: { value: new THREE.Vector3() },
       uSwayVec2: { value: new THREE.Vector3() },
-      uFace: { value: new THREE.Vector4() }, uFaceEye: { value: new THREE.Vector4() }, uFaceBrow: { value: new THREE.Vector4() }, uFaceMouth: { value: new THREE.Vector4() }, uHand: { value: new THREE.Vector4() },
+      uFace: { value: new THREE.Vector4() }, uFaceEye: { value: new THREE.Vector4() }, uFaceGaze: { value: new THREE.Vector2() }, uFaceBrow: { value: new THREE.Vector4() }, uFaceMouth: { value: new THREE.Vector4() }, uHand: { value: new THREE.Vector4() },
       uSway: { value: o.sway ?? 0 },
       uWindAmt: { value: o.wind ?? 0 },
     },
