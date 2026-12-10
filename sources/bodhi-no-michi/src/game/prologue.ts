@@ -116,7 +116,6 @@ export class Prologue {
       const home = this.scene.nioHome[i];
       const d: Deity = { h, st: 'rest', t: 0, active: false, home, homeYaw: i === 0 ? -0.12 : 0.12, move: 'smash', impactIn: 0, struck: false, ring, ringMat, lastCycle: -1, big: false, bigOpen: false, chargeT: 0, pincer: false, wind: 1, cool: 2, combo: 1, feint: 0, grace: 0, waveR: 0, waveHit: false, pat: 0, spam: 0, push: 0, recv: 0 };
       h.place(home.x, home.z, d.homeYaw); h.target = i === 0 ? NIO_A_STAND : NIO_UN_STAND; h.rate = 5;
-      h.onStep = () => { if (d.st === 'approach') this.audio.sfx('stomp', { pos: this.p3(h.pos), gain: 0.35 }); };
       this.nio.push(d);
     });
     this.burst = [0x2b3350, 0xb5432e, 0xd9a441].map(col => {
@@ -765,6 +764,9 @@ export class Prologue {
   }
 
   protected updateDeity(d: Deity, dt: number): void {
+    // 尊格の足音：その尊格らしい声（強さ・高さ・重さ）で、歩く速さに合わせて鳴らす（どの章の尊格も）
+    if (!d.h.onStep) { const h = d.h; h.onStep = () => { const v = h.stepVoice, sp = Math.hypot(h.vel.x, h.vel.z) / h.scale; if (!v || sp < 0.15) return;
+      const k = Math.min(1.3, 0.55 + sp * 0.45) * (d.st === 'approach' ? 1.15 : 1); this.audio.sfx(v.heavy ? 'stomp' : 'step', { pos: this.p3(h.pos), gain: v.gain * k, pitch: v.pitch * (0.97 + Math.random() * 0.06) }); }; }
     const h = d.h, mk = this.monk, isA = h.kind === 'a';
     d.t += dt; d.spam = Math.max(0, d.spam - dt * 0.7);
     const dx = mk.pos.x - h.pos.x, dz = mk.pos.z - h.pos.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz);

@@ -314,6 +314,9 @@ export class Humanoid {
   squash(amp: number): void { if (this.sqT < 0.12 && this.sqA > amp) return; this.sqT = 0; this.sqA = amp; }
   /** 足音の強さと高さ：速いほど強く、少し高く（そろりと歩けば小さく鈍い） */
   stepSound(): { gain: number; pitch: number } { const k = Math.min(1, Math.hypot(this.vel.x, this.vel.z) / (4.4 * this.scale)); return { gain: 0.45 + 0.75 * k, pitch: 0.9 + 0.2 * k }; }
+  /** 足音の声：その者らしい足音（強さ・高さ・重い踏みしめか軽い足音か）。尊格の足音に使う */
+  stepVoice: { gain: number; pitch: number; heavy: boolean } | null = null;
+  voice(gain: number, pitch: number, heavy: boolean): this { this.stepVoice = { gain, pitch, heavy }; return this; }
   walkStyle(bob: number, twist: number, roll: number, arm: number): this { this.gaitBob = bob; this.gaitTwist = twist; this.gaitRoll = roll; this.gaitArm = arm; return this; }
   persona(rate: number, amp: number, fid: number, every: number, wind = 1): this { this.windCurve = wind; this.breathRate = rate * (0.95 + Math.random() * 0.1); this.breathAmp = amp; this.fidAmp = fid; this.fidEvery = every; return this; }
   /** 待つ仕草の強さ（0〜1）。止まって待つ状態のときに 1 を入れる */

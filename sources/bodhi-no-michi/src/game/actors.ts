@@ -133,7 +133,7 @@ export async function createNio(kind: NioKind): Promise<Humanoid & { vajra?: THR
   const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
   const h = new Humanoid(J, NIO_SCALE) as Humanoid & { vajra?: THREE.Mesh; kind: NioKind };
   h.persona(kind === 'a' ? 0.85 : 0.72, 1.6, 0.6, 1.4, kind === 'a' ? 0.65 : 1.5);   // 門を守る像：深くゆっくり息をし、あまり身じろぎしない
-  h.walkStyle(kind === 'a' ? 0.03 : 0.02, kind === 'a' ? 0.12 : 0.06, kind === 'a' ? 0.06 : 0.04, kind === 'a' ? 0.16 : 0.07);   // 阿形は肩を揺すって踏みしめ、吽形は抑えて歩く
+  h.walkStyle(kind === 'a' ? 0.03 : 0.02, kind === 'a' ? 0.12 : 0.06, kind === 'a' ? 0.06 : 0.04, kind === 'a' ? 0.16 : 0.07).voice(kind === 'a' ? 0.42 : 0.3, kind === 'a' ? 0.72 : 0.82, true);   // 阿形は肩を揺すって踏みしめ、吽形は抑えて歩く（足音も阿形は重く低く、吽形は控えめ）
   h.kind = kind;
   const nioMat = wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.06, dens: [1.6, 1.05, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.8, sway: 1, wind: 0.22, emph: 1 });
   h.add(body, nioMat);
@@ -170,7 +170,7 @@ export async function createAshura(): Promise<Humanoid> {
   const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
   const h = new Humanoid(J, ASHURA_SCALE);
   h.persona(1.25, 1.2, 1.3, 0.65, 1.7);   // 阿修羅：息が速く、落ち着きなく重心を移す
-  h.walkStyle(0.035, 0.18, 0.03, 0.26);   // 阿修羅：弾むように軽く、腕を大きく振る
+  h.walkStyle(0.035, 0.18, 0.03, 0.26).voice(0.32, 1.2, false);   // 阿修羅（足音は軽く高い）：弾むように軽く、腕を大きく振る
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.07, dens: [1.45, 1.0, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.7, sway: 1, wind: 0.12, emph: 1 }));
   paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.158, 0.022], [0.042, 1.905, 0.163, 0.034], 2.2, '阿修羅');   // 阿修羅：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
   h.stride = 0.45; h.stepTime = 0.32; h.wide = 0.3; h.hipDrop = 0.02;
@@ -230,7 +230,7 @@ export async function createTenno(kind: TennoKind): Promise<Tenno> {
   const body = await loadMesh('tenno-' + kind);
   const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
   const h = new Humanoid(J, TENNO_SCALE) as Tenno;
-  { const i = (['jikoku', 'zocho', 'komoku', 'tamon'] as const).indexOf(kind); h.persona(0.85 + ((i + 4) % 4) * 0.1, 1.1 + ((i + 4) % 4) * 0.12, [0.9, 1.2, 0.6, 0.8][(i + 4) % 4], [1, 0.8, 1.3, 1.1][(i + 4) % 4], [0.8, 1.35, 0.65, 1.1][(i + 4) % 4]); h.walkStyle(0.022, [0.1, 0.14, 0.06, 0.09][(i + 4) % 4], 0.045, [0.12, 0.16, 0.06, 0.1][(i + 4) % 4]); }   // 四天王：四体で息と仕草をずらす
+  { const i = (['jikoku', 'zocho', 'komoku', 'tamon'] as const).indexOf(kind); h.persona(0.85 + ((i + 4) % 4) * 0.1, 1.1 + ((i + 4) % 4) * 0.12, [0.9, 1.2, 0.6, 0.8][(i + 4) % 4], [1, 0.8, 1.3, 1.1][(i + 4) % 4], [0.8, 1.35, 0.65, 1.1][(i + 4) % 4]); h.walkStyle(0.022, [0.1, 0.14, 0.06, 0.09][(i + 4) % 4], 0.045, [0.12, 0.16, 0.06, 0.1][(i + 4) % 4]).voice([0.3, 0.36, 0.24, 0.32][(i + 4) % 4], [0.92, 0.84, 1.0, 0.88][(i + 4) % 4], true); }   // 四天王：四体で息と仕草をずらす
   h.kind = kind;
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.06, dens: [1.55, 1.03, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.8, sway: 1, wind: 0.15, emph: 1 }));
   paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.163, 0.022], [0.042, 1.905, 0.168, 0.034], 2.2, TENNO_INFO[kind].name);   // 四天王：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
@@ -316,7 +316,7 @@ export async function createFudo(): Promise<Fudo> {
   const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
   const h = new Humanoid(J, FUDO_SCALE) as Fudo;
   h.persona(0.65, 1.8, 0.35, 2, 0.55);   // 不動：その名のとおりほとんど動かず、深く重い息
-  h.walkStyle(0.015, 0.035, 0.07, 0.03);   // 不動：上体を揺らさず、腰で重く踏む
+  h.walkStyle(0.015, 0.035, 0.07, 0.03).voice(0.48, 0.62, true);   // 不動（足音は最も重く低い）：上体を揺らさず、腰で重く踏む
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.06, dens: [1.55, 1.03, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.2, emph: 1 }));
   paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.163, 0.022], [0.042, 1.905, 0.168, 0.034], 2.2, '不動明王');   // 不動：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
   fingerRig(h, body, h.mats[h.mats.length - 1], J, [0.01, 0.01], [1.4, -0.3], [0.01, 1.2]);   // 指：造形の手の形（剣と羂索）を基本に、打つ瞬間は右手を握り込み、掌打で左手を開き、受けで左手を握る
@@ -351,7 +351,7 @@ export async function createSenju(): Promise<Humanoid> {
   const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
   const h = new Humanoid(J, SENJU_SCALE);
   h.persona(0.8, 0.9, 0.7, 1.2, 1.15);
-  h.walkStyle(0.008, 0.03, 0.012, 0.04);   // 千手：すべるように進む
+  h.walkStyle(0.008, 0.03, 0.012, 0.04).voice(0.1, 1.05, false);   // 千手（足音はほとんどしない）：すべるように進む
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.08, dens: [1.4, 1.0, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.14, emph: 1 }));
   paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.158, 0.022], [0.042, 1.905, 0.163, 0.034], 2.2, '千手観音');   // 千手：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
   h.stride = 0.45; h.stepTime = 0.4; h.wide = 0.3; h.hipDrop = 0.02;
@@ -678,7 +678,7 @@ export async function createBodhi(kind: BodhiKind): Promise<Bodhi> {
   const body = kind === 'dainichi' ? goldBody(raw) : raw;
   const J = (body.userData.joints as Joints | undefined) ?? NIO_J;
   const h = new Humanoid(J, BODHI_SCALE) as Bodhi;
-  h.persona(kind === 'monju' ? 0.55 : kind === 'fugen' ? 0.72 : 0.62, kind === 'fugen' ? 0.85 : 0.7, kind === 'monju' ? 0.8 : 0.5, kind === 'monju' ? 1.2 : 1.7, kind === 'monju' ? 1.3 : kind === 'fugen' ? 0.7 : 0.9); h.walkStyle(0.006, kind === 'monju' ? 0.05 : 0.035, 0.015, kind === 'monju' ? 0.07 : 0.04);   // 菩薩・如来：ほとんど上下せず、静かに   // 菩薩・如来：浅く静かな息。文殊は智慧の仏として、よく周りを観る
+  h.persona(kind === 'monju' ? 0.55 : kind === 'fugen' ? 0.72 : 0.62, kind === 'fugen' ? 0.85 : 0.7, kind === 'monju' ? 0.8 : 0.5, kind === 'monju' ? 1.2 : 1.7, kind === 'monju' ? 1.3 : kind === 'fugen' ? 0.7 : 0.9); h.walkStyle(0.006, kind === 'monju' ? 0.05 : 0.035, 0.015, kind === 'monju' ? 0.07 : 0.04).voice(0.14, kind === 'monju' ? 1.1 : 1.0, false);   // 菩薩・如来：ほとんど上下せず、静かに   // 菩薩・如来：浅く静かな息。文殊は智慧の仏として、よく周りを観る
   h.kind = kind;
   const bodyMat = wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.08, dens: [1.4, 1.0, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.14, emph: 1 });
   const bodyMesh = h.add(body, bodyMat);
