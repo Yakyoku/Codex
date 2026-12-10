@@ -16,7 +16,7 @@ for (const [qi, q] of qs.entries()) {
   await page.waitForFunction(() => window.__game && window.__game.game.monk && window.__game.game.nio?.length, null, { timeout: 120000 });
   await page.waitForTimeout(2000);
   await page.setViewportSize({ width: 200, height: 200 }); await page.addStyleTag({ content: 'body > *:not(canvas) { display: none !important; }' });
-  for (const who of ['nio', 'monk']) for (const [k, gx, gy] of [['left', -1, 0], ['center', 0, 0], ['right', 1, 0], ['up', 0, 1]]) {
+  for (const who of ['nio', 'monk']) for (const [k, gx, gy] of (process.env.DOWN ? [['center', 0, 0], ['down', 0, -1]] : [['left', -1, 0], ['center', 0, 0], ['right', 1, 0], ['up', 0, 1]])) {
     await page.evaluate(([who, gx, gy]) => { const g = window.__game.game, h = who === 'monk' ? g.monk : g.nio[0].h, cam = g.stage.camera; g.updateCamera = () => {}; g.cine = null; if (g.nio[0]) g.nio[0].st = 'rest';
       window.__gx = gx; window.__gy = gy; if (!h.__gz) { h.__gz = 1; Object.defineProperty(h, 'gazeX', { get: () => window.__gx, set() {} }); Object.defineProperty(h, 'gazeY', { get: () => window.__gy, set() {} }); }
       h.eyesShut = false; h.blinkReq = false;

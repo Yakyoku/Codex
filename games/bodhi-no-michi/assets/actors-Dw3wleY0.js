@@ -4261,6 +4261,7 @@ void main(){
     float fg = (1.0 - smoothstep(0.15, 0.95, er)) * step(-0.02, de.z);
     transformed.x += uFaceGaze.x * uFaceEye.w * 0.38 * fg; transformed.y += uFaceGaze.y * uFaceEye.w * 0.22 * fg;
     transformed.y -= de.y * uFace.x * fe;
+    transformed.y -= max(de.y, 0.0) * max(-uFaceGaze.y, 0.0) * 0.45 * fe;   // 下を見ると上まぶたが瞳に付いて下がる
     vec3 db = transformed - vec3(sx * uFaceBrow.x, uFaceBrow.y, uFaceBrow.z);
     float fb = (1.0 - smoothstep(0.5, 1.0, length(vec2(db.x / uFaceBrow.w, db.y / (uFaceBrow.w * 0.5))))) * step(-0.02, db.z);
     float inner = clamp(1.0 - (abs(transformed.x) - (uFaceBrow.x - uFaceBrow.w)) / (2.0 * uFaceBrow.w), 0.0, 1.0);
