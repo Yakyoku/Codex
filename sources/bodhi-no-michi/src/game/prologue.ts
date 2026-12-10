@@ -459,7 +459,7 @@ export class Prologue {
         this.landT = 0;
         this.staffEuler.set(0.9, 0, 0);
         // 着地：衣は跳んだ向きへ流れ、ふわりと沈む
-        if (this.pt >= 0.4 && this.pt - dt < 0.4) { mk.squash(0.07); mk.kick(this.dodgeDir.x * 2.4, -2.2, this.dodgeDir.z * 2.4); mk.onStep?.(1); this.audio.sfx('step', { pos: this.p3(mk.pos), gain: 0.5, pitch: 0.8 }); }   // 着地は両足がそろって鳴る（いつもの足音に、低い音を重ねる）
+        if (this.pt >= 0.4 && this.pt - dt < 0.4) { mk.squash(0.07); mk.kick(this.dodgeDir.x * 2.4, -2.2, this.dodgeDir.z * 2.4); mk.onStep?.(1); this.audio.sfx('step', { pos: this.p3(mk.pos), gain: 0.5, pitch: 0.8 }); this.dust(mk.pos, 10); }   // 着地は両足がそろって鳴る（いつもの足音に、低い音を重ねる）
         if (this.pt > 0.45) this.ps = 'free';
         break;
       }
@@ -584,7 +584,33 @@ export class Prologue {
       b.p.set([at.x, at.y, at.z, Math.cos(a) * Math.cos(e) * sp, Math.sin(e) * sp + 1.5, Math.sin(a) * Math.cos(e) * sp, 1, 0.12 + Math.random() * 0.3], i * 8);
     }
   }
+  /** 土ぼこり：着地で足もとから低く広がる、薄い砂色の粒（墨しぶきとは別。ゆっくり舞い上がって消える） */
+  protected dustFx: { mesh: THREE.InstancedMesh; p: Float32Array; seed: Float32Array; n: number } | null = null;
+  protected dust(at: THREE.Vector3, n: number, power = 1): void {
+    if (!this.dustFx) { const par = this.monk.root.parent; if (!par) return;
+      const N = 24, mat = blotMaterial({ color: 0xa8916c, opacity: 0.75, soft: 0.6, edge: 0.4, billboard: true }), mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), mat, N);
+      const seed = new Float32Array(N * 4); for (let i = 0; i < N; i++) seed.set([Math.random(), Math.random(), Math.random(), 0], i * 4);
+      mesh.geometry.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 4)); mesh.frustumCulled = false; mesh.renderOrder = 20; mesh.visible = false; par.add(mesh);
+      this.dustFx = { mesh, p: new Float32Array(N * 8), seed, n: N }; }
+    const b = this.dustFx;
+    for (let k = 0; k < n; k++) {
+      let i = 0, best = 9; for (let j = 0; j < b.n; j++) { const life = b.p[j * 8 + 6]; if (life < best) { best = life; i = j; } if (life <= 0) { i = j; break; } }
+      const a = (k / n) * 6.28 + Math.random() * 0.6, sp = power * (1.1 + Math.random() * 1.1), r = 0.12 + Math.random() * 0.1;
+      b.p.set([at.x + Math.cos(a) * r, at.y + 0.05, at.z + Math.sin(a) * r, Math.cos(a) * sp, 0.25 + Math.random() * 0.45, Math.sin(a) * sp, 1, 0.16 + Math.random() * 0.14], i * 8);
+    }
+  }
+  protected updateDust(dt: number): void {
+    const b = this.dustFx; if (!b) return;
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), tr = new THREE.Vector3(); let any = false;
+    for (let i = 0; i < b.n; i++) { const o = i * 8; let life = b.p[o + 6];
+      if (life > 0) { any = true; life -= dt * 1.4; b.p[o + 6] = life; b.p[o + 4] -= 0.4 * dt; for (let a = 0; a < 3; a++) { b.p[o + 3 + a] *= Math.exp(-4 * dt); b.p[o + a] += b.p[o + 3 + a] * dt; } }
+      const sz = b.p[o + 7] * (2.6 - Math.max(0, life) * 1.6);   // 広がるほど大きく薄く
+      m4.compose(tr.set(b.p[o], b.p[o + 1], b.p[o + 2]), q, sc.set(sz, sz, 1)); b.mesh.setMatrixAt(i, m4); b.seed[i * 4 + 3] = Math.max(0, life) * 0.5; }
+    b.mesh.visible = any;
+    if (any) { b.mesh.instanceMatrix.needsUpdate = true; (b.mesh.geometry.getAttribute('aSeed') as THREE.BufferAttribute).needsUpdate = true; }
+  }
   protected updateBursts(dt: number): void {
+    this.updateDust(dt);
     if (!this.burst) return;
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), tr = new THREE.Vector3();
     for (const b of this.burst) {
