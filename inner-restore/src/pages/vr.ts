@@ -199,7 +199,7 @@ async function main() {
       session.addEventListener('end', () => { session = null; btn.textContent = 'VR で遊ぶ'; W.__irXR = false; });
       await renderer.xr.setSession(session);
       btn.textContent = 'VR を終了'; W.__irXR = true; recalib(); audio.start(); void audio.bed(`/static/audio/${M.id}.m4a`);
-      if (!started) { started = true; say(M.arrive, 12, undefined, 'worry2'); }
+      if (!started) { started = true; say(M.arrive, 12, undefined, /止ま|途切れ|傷|濁|たま|弱|苦し|ふさ|詰ま|こわれ|壊れ|枯/.test(M.arrive) ? 'sad2' : 'worry2'); }   // 傷んだ組織を話す語りは悲しい顔（動き⑳ 2026-12-10。画面版はページごと）
     } catch (e) { msg.textContent = 'VR を開始できませんでした：' + String(e); errors.push(String(e)); }
   });
   // 右手・左手は、つながったコントローラーの種類（handedness）で決める

@@ -357,13 +357,20 @@ async function main() {
   // オペレーターの表情（キャラクター⑫）：知らせの中身で似顔絵の顔が変わる（joy：治った・回復した／worry：病のようす・塊に初めて当たった）
   let sayN = 0;
   // 動き⑳：surprise（驚き）を追加し、lv＝2 で強い表情（区域を治しきった喜び・病んだ区域に着いた心配）
+  // 動き⑳（2026-12-10）：悲しみ。心配（worry）の語りのうち、傷んだ組織を話す文（止まった・途切れた・傷あと…）の字幕のページでは、
+  //   悲しい顔（まぶたを伏せ、口の端を下げ、強い段階は涙）に変え、次のページで心配の顔に戻る
+  const SAD_RE = /止ま|途切れ|傷|濁|たま|弱|苦し|ふさ|詰ま|こわれ|壊れ|枯|stopp|broken|scar|cloud|built up|weak|block|clog|damag/i;
+  let subMood = '';
+  const pageMood = (p: string) => (subMood === 'worry' && SAD_RE.test(p) ? 'sad' : subMood);
+  const setPageMood = (p: string) => { const m = pageMood(p); if (subs.dataset.mood !== m) { subs.dataset.mood = m; subs.classList.remove('hop'); if (m) requestAnimationFrame(() => subs.classList.add('hop')); } };
   const say = (ja: string, dur = 6, voice = true, mood: '' | 'joy' | 'worry' | 'surprise' = '', lv = 1) => {
-    subs.dataset.mood = mood; subs.dataset.lv = String(lv);
+    subMood = mood; subs.dataset.mood = mood; subs.dataset.lv = String(lv);
     // キャラクター（2026-12-09）：区域の始まりの語りと、治った・回復したお祝い（joy）のときは、オペレーターの似顔絵を大きく出す（ふだんは字幕の小さな似顔絵だけで、顔が見えなかった）
     subs.classList.toggle('big', sayN++ === 0 || mood === 'joy');
     const text = tr(ja);   // 英語のときは字幕だけ訳す（声は日本語のまま＝持ち主の決定 2026-12-03）
     sayLog.push(text); if (sayLog.length > 30) sayLog.shift();
     subs.classList.add('on'); subPages = paginate(text);
+    subs.dataset.mood = pageMood(subPages[0] ?? text);
     if (subPages.length > 1) { subTx.textContent = subPages[0]; subPageT = pageTime(subPages[0]); subT = Math.max(dur, subPages.reduce((a, p) => a + pageTime(p), 0) + 0.5); subPages.shift(); }
     else { subTx.textContent = text; subT = dur; subPages = []; }
     if (voice) speak(ja, ttsSel.value === 'on' && sim === null);   // 声は日本語の台本で（録音した声と合う）
@@ -893,7 +900,7 @@ async function main() {
         if (nx !== gzX || ny !== gzY) { gzX = nx; gzY = ny; gazes++; document.documentElement.style.setProperty('--gx', String(gzX)); document.documentElement.style.setProperty('--gy', String(gzY)); }
         gzT = 0.7 + Math.random() * 2.1; } }
     { const talk = isSpeaking(); subs.classList.toggle('talk', talk); diver.comm.value += ((talk ? 1 : 0) - diver.comm.value) * Math.min(1, dt * 6); diver.moodT -= dt; Diver.mood.value += ((diver.moodT > 0 ? 1 : 0) - Diver.mood.value) * Math.min(1, dt * 8); }   // 話している間：しるしが脈打ち、ヘルメットの通信の灯りがともる
-    if (subT > 0) { subT -= dt; if (subPages.length && (subPageT -= dt) <= 0) { const p = subPages.shift()!; subTx.textContent = p; subPageT = pageTime(p); } if (subT <= 0) { subs.classList.remove('on'); subs.dataset.mood = ''; }; }
+    if (subT > 0) { subT -= dt; if (subPages.length && (subPageT -= dt) <= 0) { const p = subPages.shift()!; subTx.textContent = p; subPageT = pageTime(p); setPageMood(p); } if (subT <= 0) { subs.classList.remove('on'); subs.dataset.mood = ''; subMood = ''; }; }
     const prog = stage.progress();
     // 道しるべ：いちばん近い、まだ病んでいる所を 0.5秒ごとに探し、画面の外なら縁に矢印と距離を出す（迷わないように）
     if ((guideT -= dt) <= 0 && started && !finished) { guideT = 0.5; guideOn = false;

@@ -16,6 +16,8 @@ ${BADGE(33, 41)}
 <g class="ej" fill="none" stroke="#2a1d18" stroke-width="1.2" stroke-linecap="round"><path d="M19 23.2q1.2-1.5 2.4 0M26.6 23.2q1.2-1.5 2.4 0"/></g>
 <path class="sweat" d="M32.2 17.2c.9 1.3 1.4 2.1 1.4 2.8a1.4 1.4 0 0 1-2.8 0c0-.7.5-1.5 1.4-2.8z" fill="#9fe3ff"/>
 <path class="smile" d="M21.4 26.9q2.6 2.3 5.2 0" fill="none" stroke="#9a4a3e" stroke-width="1.2" stroke-linecap="round"/>
+<path class="frown" d="M21.9 28.7q2.1-1.5 4.2 0" fill="none" stroke="#9a4a3e" stroke-width="1.2" stroke-linecap="round"/>
+<path class="tear" d="M19.5 24.6c.6.9.9 1.4.9 1.9a.9.9 0 0 1-1.8 0c0-.5.3-1 .9-1.9z" fill="#9fe3ff"/>
 <g class="spk2" fill="#ffe7a8"><path d="M37.5 11l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/><path d="M9.8 14.5l.5 1.4 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5z"/></g>
 <path d="M12.6 22a11.4 11.4 0 0 1 22.8 0" fill="none" stroke="#7fe0d2" stroke-width="1.7"/><rect x="11" y="19.5" width="3.6" height="6.6" rx="1.8" fill="#7fe0d2"/><path d="M13.2 26q.8 4.6 6 4.8" fill="none" stroke="#7fe0d2" stroke-width="1.3"/><circle cx="19.6" cy="30.8" r="1.1" fill="#7fe0d2"/></svg>`;
 // 灯先生の顔の窓（キャラクター⑯）：全身マップの模型の顔は小さいので、横に大きな顔を出す。AKARI_SVG に、開いた目（.eo）・閉じたまぶた（.ez）・
@@ -41,10 +43,10 @@ export const AKARI_FACE_SVG = AKARI_SVG.replace('</svg>', `${AK_FACE}</svg>`);
 //   独立した SVG を作る（mood：normal／worry／joy、blink：目を閉じた一瞬）。灯先生はいつもの にっこり顔
 const rm = (s: string, cls: string) => s.replace(new RegExp(`<g class="${cls}"[\\s\\S]*?</g>`), '').replace(new RegExp(`<(path|ellipse)[^>]*class="${cls}"[^>]*/>`), '');
 // 話している間の口（キャラクター㉒）：mouth は口の縦の大きさ（1＝閉じぎみのふだん。画面版の avTalk と同じ 0.5〜1.9 で開け閉めする）
-export type Mood = 'normal' | 'worry' | 'joy' | 'surprise' | 'worry2' | 'joy2';   // 2 がつくのは強い段階
+export type Mood = 'normal' | 'worry' | 'joy' | 'surprise' | 'sad' | 'worry2' | 'joy2' | 'sad2';   // 2 がつくのは強い段階。sad（悲しみ）は動き⑳ 2026-12-10
 // 目線（動き㉑ 2026-12-10・VR）：gx・gy は画面版の --gx・--gy と同じ -1〜1。目の部品だけをずらす（灯先生は閉じた目なので使わない）
 export function portraitSVG(who: 'op' | 'akari', moodIn: Mood = 'normal', blink = false, mouth = 1, gx = 0, gy = 0) {
-  const strong = moodIn.endsWith('2'), mood = moodIn.replace('2', '') as 'normal' | 'worry' | 'joy' | 'surprise';
+  const strong = moodIn.endsWith('2'), mood = moodIn.replace('2', '') as 'normal' | 'worry' | 'joy' | 'surprise' | 'sad';
   let s = who === 'akari' ? AKARI_SVG : OP_SVG;
   if (mouth !== 1) {
     const m = mouth.toFixed(2);
@@ -54,12 +56,20 @@ export function portraitSVG(who: 'op' | 'akari', moodIn: Mood = 'normal', blink 
   }
   if (who === 'op' && (gx || gy)) s = s.replace('<g class="eyes">', `<g class="eyes" transform="translate(${(gx * 1.8).toFixed(2)} ${(gy * 1.6).toFixed(2)})">`);
   if (who === 'op') {
+    if (mood !== 'sad') s = rm(rm(s, 'frown'), 'tear');
     if (!(mood === 'joy' && strong)) s = rm(s, 'spk2');
     if (mood === 'joy' && strong) s = s.replace('<g class="ck">', '<g class="ck" transform="translate(24 26) scale(1.3) translate(-24 -26)">').replace(/opacity="\.55"/g, 'opacity=".95"');
     if (mood === 'joy') { s = rm(rm(rm(s, 'eyes'), 'mouth'), 'sweat'); }
     else if (mood === 'surprise') {   // 驚き：目を大きく、まゆを上げ、口を丸く
       s = rm(rm(rm(s, 'ej'), 'smile'), 'sweat').replace(/rx="1\.25" ry="1\.45"/g, 'rx="1.6" ry="1.95"').replace('class="brows"', 'class="brows" transform="translate(0 -1.6)"').replace('rx="2.1" ry=".9"', 'rx="1.5" ry="1.7"');
       if (blink) s = rm(s, 'eyes').replace('</svg>', '<path d="M19 22.8h2.4M26.6 22.8h2.4" stroke="#2a1d18" stroke-width="1.1" stroke-linecap="round"/></svg>');
+    }
+    else if (mood === 'sad') {   // 悲しみ：まゆの内側を上げて下げ、まぶたを半分に伏せ、口の端を下げる（話す間は小さな口）。強い段階は涙
+      s = rm(rm(rm(s, 'ej'), 'smile'), 'sweat').replace('class="brL"', 'class="brL" transform="translate(0 .5) rotate(-14 20.2 19.5)"').replace('class="brR"', 'class="brR" transform="translate(0 .5) rotate(14 27.8 19.5)"');
+      if (!strong) s = rm(s, 'tear');
+      s = mouth !== 1 ? rm(s, 'frown').replace(/(<ellipse class="mouth" cx="24" cy="27.6" )rx="2.1"/, '$1rx="1.3"') : rm(s, 'mouth');
+      s = blink ? rm(s, 'eyes').replace('</svg>', '<path d="M19 23.2h2.4M26.6 23.2h2.4" stroke="#2a1d18" stroke-width="1.1" stroke-linecap="round"/></svg>')
+        : s.replace(/<ellipse cx="(20\.2|27\.8)" cy="22\.6" rx="1\.25" ry="1\.45"/g, '<ellipse cx="$1" cy="23.1" rx="1.25" ry=".88"');
     }
     else {
       s = rm(rm(s, 'ej'), 'smile'); if (mood !== 'worry') s = rm(s, 'sweat');

@@ -345,7 +345,18 @@ body.calm #patient { transition-duration:.25s; }
 @media (prefers-reduced-motion: reduce) { #rbub.on, #rbub .av { animation:none; } }
 
 /* オペレーターの表情（キャラクター⑫）：ふだん／joy（治った・回復した＝目を細めてにっこり、まゆが上がる）／worry（病のようす・塊＝まゆが八の字、口が小さく） */
-.av .ej, .av .smile, .av .sweat, .av .spk2 { display:none; }
+.av .ej, .av .smile, .av .sweat, .av .spk2, .av .frown, .av .tear { display:none; }
+/* 動き⑳（2026-12-10）：悲しみ（sad）＝まゆの内側を上げて下げ、まぶたを半分に伏せ（目を下へ）、口の端を下げる。話す間は小さな口。強い段階（lv2）は涙がつたう */
+#subs[data-mood="sad"] .av .brL { transform:translateY(.5px) rotate(-18deg); }
+#subs[data-mood="sad"] .av .brR { transform:translateY(.5px) rotate(18deg); }
+#subs[data-mood="sad"] .av .eyes ellipse { transform:translateY(.5px) scaleY(.6); }
+#subs[data-mood="sad"] .av .mouth { display:none; }
+#subs[data-mood="sad"] .av .frown { display:inline; }
+#subs.talk[data-mood="sad"] .av .mouth { display:inline; transform:scale(calc(.5 + var(--mw, .5) * .2), calc(.35 + var(--mo, .5) * 1.1)); }
+#subs.talk[data-mood="sad"] .av .frown { display:none; }
+#subs[data-mood="sad"][data-lv="2"] .av .tear { display:inline; transform-box:fill-box; animation:avTear 2.8s ease-in infinite; }
+@keyframes avTear { 0% { opacity:0; transform:translateY(-.8px) scale(.6); } 25% { opacity:1; transform:none; } 85% { opacity:.9; transform:translateY(3px); } 100% { opacity:0; transform:translateY(3.6px); } }
+@media (prefers-reduced-motion: reduce) { #subs[data-mood="sad"][data-lv="2"] .av .tear { animation:none; } }
 .av .eyes ellipse, .av .ck { transform-box:fill-box; transform-origin:center; transition:transform .25s, opacity .25s; }
 .av .brows path { transform-box:fill-box; transform-origin:center; transition:transform .3s; }
 #subs[data-mood="joy"] .av .eyes, #subs[data-mood="joy"] .av .mouth { display:none; }
@@ -512,6 +523,8 @@ body { text-wrap: pretty; word-break: auto-phrase; }
 #subs.hop[data-mood="joy"][data-lv="2"] .spk .av { animation:avHop .5s ease-out 4; }
 #subs.hop[data-mood="worry"][data-lv="2"] .spk .av { animation:avShiver .12s linear 10; }
 #subs.hop[data-mood="surprise"] .spk .av { animation:avJump .32s cubic-bezier(.2,1.6,.4,1) 1; }
+#subs.hop[data-mood="sad"] .spk .av { animation:avSink 1.6s ease-in-out 1 forwards; }   /* 悲しみ：ゆっくり沈んでうつむく（動き⑳ 2026-12-10） */
+@keyframes avSink { 0% { translate:0 0; rotate:0deg; } 45%, 100% { translate:0 .12em; rotate:-4deg; } }
 @keyframes avJump { 35% { translate:0 -.45em; scale:1.12; } }
 @keyframes avHop { 40% { translate:0 -.35em; } 70% { translate:0 .05em; } }
 @keyframes avShiver { 25% { translate:-.08em 0; } 75% { translate:.08em 0; } }
