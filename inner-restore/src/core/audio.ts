@@ -110,6 +110,7 @@ export class GameAudio {
     this.slideG.gain.setTargetAtTime(this.paused ? 0 : 0.05 * k, c.currentTime, 0.12); this.slideBP.frequency.setTargetAtTime(700 + 600 * k, c.currentTime, 0.12); }
   /** ねばる床（粘液・腸・血のかたまり）：足を上げるときに「ぬちゃ」と小さく鳴らす（動き⑪ 2026-12-10） */
   sticky = false; stickyN = 0;
+  /** つるつるの膜の床（水晶体・肺胞。main.ts が決める）：足音に、膜の上で靴がこすれる小さな「きゅっ」を重ねる（動き㉖ 2026-12-10） */ slick = false; slickN = 0;
   private noise(sec: number) {
     const c = this.ctx!; const b = c.createBuffer(1, c.sampleRate * sec, c.sampleRate); const d = b.getChannelData(0); let last = 0;
     for (let i = 0; i < d.length; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
@@ -276,6 +277,7 @@ export class GameAudio {
     const pan = c.createStereoPanner(); this.foot = -this.foot; pan.pan.value = this.mono ? 0 : 0.18 * this.foot;   // 左右の足で、わずかに左右に振る
     src.connect(bp); bp.connect(lpf); lpf.connect(e); e.connect(pan); pan.connect(this.sfx); src.start(t, Math.random() * 0.5); src.stop(t + 0.2);
     if (this.sticky) { this.squish(t + 0.09, 0.035 * Math.min(1, strength / (real ? 0.45 : 1))); this.stickyN++; }   // 足が床からはがれる「ぬちゃ」
+    if (this.slick) { this.squeak(t + 0.03, 0.022 * Math.min(1, strength / (real ? 0.45 : 1))); this.slickN++; }
   }
   private stepBank?: AudioBuffer; private stepLast = -1;
   /** 録音した水の中の1歩を鳴らす。床の柔らかい器官（心臓・血管）ほど低く・こもらせ、肺や目は明るく */
@@ -344,6 +346,15 @@ export class GameAudio {
     s.connect(lp); lp.connect(lp2); lp2.connect(e); e.connect(out ?? this.sfx); s.start(t, at, Math.min(len, 0.22));
   }
   /** 湿った「じゅわっ」：雑音を、共鳴させながら高い音から低い音へ流す（濡れた組織に光が触れた感じ） */
+  /** 膜の床の「きゅっ」：高めの正弦波を少し上げながら 0.07 秒。立ち上がり 12ms・2.4kHz より上を落とす（「プツッ」にならないように） */
+  private squeak(t: number, g: number) {
+    const c = this.ctx!; const o = c.createOscillator(); o.type = 'sine'; const f0 = 980 + Math.random() * 160;
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 1.35, t + 0.06);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.Q.value = 0.5;
+    const e = c.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + 0.012); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+    const pan = c.createStereoPanner(); pan.pan.value = this.mono ? 0 : 0.18 * this.foot;
+    o.connect(lp); lp.connect(e); e.connect(pan); pan.connect(this.sfx); o.start(t); o.stop(t + 0.09);
+  }
   private squish(t: number, g: number, out?: AudioNode) {
     const c = this.ctx!;
     // 録音のごぼごぼの粒があれば、それを主にして（高い音から低い音へ、こもらせていく）、合成の流れる雑音は小さく重ねる（音の第2ラウンド㉛）

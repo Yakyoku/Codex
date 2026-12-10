@@ -161,7 +161,7 @@ async function main() {
   // 仕上げ（浅いピント・光のにじみ・色調）。?post=off で切れる
   // 映像の仕上げは設定で切れる（ir.post=off）。失敗したら自動で切って、そのまま描き続ける
   let post = Q.get('post') === 'off' || (store.get('ir.post') === 'off' && !Q.has('post')) ? null : createPost(renderer, stage.scene, camera, Q.get('post') === 'full' ? 'pc-high' : tier, { ao: Q.get('ao') !== '0' && (tier === 'pc-high' || Q.has('ao')) });
-  const audio = new GameAudio(); audio.theme = ZONES[zi].stage; audio.speaking = isSpeaking; audio.sticky = (GROUND[M.id] ?? GROUND_DEF)[0] < 0.8;   // ねばる床では足音に「ぬちゃ」を重ねる（動き⑪）
+  const audio = new GameAudio(); audio.theme = ZONES[zi].stage; audio.speaking = isSpeaking; audio.sticky = (GROUND[M.id] ?? GROUND_DEF)[0] < 0.8; audio.slick = (GROUND[M.id] ?? GROUND_DEF)[1] < 0.8;   // ねばる床では足音に「ぬちゃ」を重ねる（動き⑪）
   audio.mono = store.get('ir.mono') === '1'; { const mo = $('o-mono') as HTMLSelectElement; mo.value = audio.mono ? '1' : '0'; mo.onchange = () => { store.set('ir.mono', mo.value); toast('次に読み込んだときから反映されます'); }; }
   audio.musicVol = Number(store.get('ir.mvol') ?? 1); audio.sfxVol = Number(store.get('ir.svol') ?? 1);
   for (const [id, k, key] of [['o-mvol', 'musicVol', 'ir.mvol'], ['o-svol', 'sfxVol', 'ir.svol']] as const) { const r = $(id) as HTMLInputElement; r.value = String(audio[k]); $(id + '-v').textContent = `×${audio[k].toFixed(2)}`;
