@@ -245,8 +245,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 80回目の採点（3人、本物の特徴の資料つき）：3人そろって、細長い楕円の咽頭球と中の板のすじが「目」に見えると言われた（この種には目がない）。本物の咽頭球はほぼ丸い（Sugiura et al. 2022）。球を丸く小さめにし、中の板をうすく短くして、口の管を少し太く長くして球へつながる形を見せる
     // 83回目の採点（資料つき・5人）：5人中4人が、まだ頭に『目のような輪と点』があると言った。丸い球が頭の目の位置にあり、陰の縁どりが輪に見えていた。球を陰のないうすい色にして縁どりを消し、頭から少し奥（首のあたり）へ下げ、口の管をのばして球までつなぐ（84回目の採点で『目』の指摘は消えたが、5人中4人が『球が見えない』と言ったので、縁どりのないまま色を少し濃くする）
     { const tubeM = physical(0xffe9c4, { roughness: 0.3, emissive: 0x4a3418, transparent: true, opacity: 0.6, depthTest: false });
-      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.17, 12), tubeM); tube.rotation.z = Math.PI / 2; tube.position.set(-L / 2 + 0.11, -0.02, 0); tube.renderOrder = 6; g.add(tube);
-      const bc = new THREE.Vector3(-L / 2 + 0.235, -0.015, 0), bulb = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xd8b27a, transparent: true, opacity: 0.6, depthTest: false, depthWrite: false })); bulb.scale.set(0.046, 0.037, 0.036); bulb.position.copy(bc); bulb.renderOrder = 6; g.add(bulb);
+      // 88回目の採点（5人中4人）：まだ『のどの球が見えない』と言われた。球だけを大きくすると目の円盤に見えるので、やり方を変えて、口の管・丸い球・食道を 1 本のつながった器官（回転体）として描き、管が丸くふくらんで球になり、また細くなって中腸へつながる形にする
+      { const op: THREE.Vector2[] = [], x0 = -L / 2 + 0.03, x1 = -L / 2 + 0.33, bx = -L / 2 + 0.235, br = 0.04;
+        for (let i = 0; i <= 60; i++) { const x = x0 + (x1 - x0) * i / 60, dx = (x - bx) / br, r = Math.abs(dx) < 1 ? Math.max(0.012, br * Math.sqrt(1 - dx * dx)) : (x < bx ? 0.011 + 0.002 * (x - x0) / (bx - x0) : 0.01); op.push(new THREE.Vector2(r, x)); }
+        const org = new THREE.Mesh(new THREE.LatheGeometry(op, 20), tubeM); org.rotation.z = -Math.PI / 2; org.scale.set(1, 1, 0.92); org.position.set(0, -0.018, 0); org.renderOrder = 6; g.add(org); }
       // 86回目の採点（5人）：『目』の指摘は 1 人に減ったが、4 人が『のどの球が見えない』と言った。球を約 1.3 倍にしたが、87回目の採点で 5 人中 4 人がまた『頭の目のような円盤』と言ったので、元の大きさにもどした
       // 85回目の採点（5人）：2人が、頭に『すじの入った平たい棒と点』があり目や口針に見えると言った。球の中の板（大板・小板）は本物にあるが、カードの大きさでは機械の部品のすじに見えるので描かない。口のまわりの暗い円も、うすい色にして『点』に見せない
     }
