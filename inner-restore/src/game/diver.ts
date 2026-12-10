@@ -19,7 +19,7 @@ class Spring {
     return this.v;
   }
 }
-const JOINTS = ['pelvis', 'chest', 'head', 'upperArmL', 'foreArmL', 'handL', 'upperArmR', 'foreArmR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'fingersL', 'fingersR', 'toeL', 'toeR'];   // fingers：人さし指〜小指をまとめた骨（2026-12-09 動き⑱）、toe：足の指（付け根で曲がる。2026-12-10 動き⑲）
+const JOINTS = ['pelvis', 'chest', 'head', 'upperArmL', 'foreArmL', 'handL', 'upperArmR', 'foreArmR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'fingersL', 'fingersR', 'toeL', 'toeR', 'thumbL', 'thumbR'];   // fingers：人さし指〜小指をまとめた骨（2026-12-09 動き⑱）、toe：足の指（付け根で曲がる。2026-12-10 動き⑲）
 export class Diver {
   root = new THREE.Group();
   // 泳ぐときは、腰を中心に体を前へ倒す（root＝足もと → pivot＝腰の高さ → holder＝模型）
@@ -486,7 +486,9 @@ export class Diver {
       const tR = ch || hit ? open : cl ? open * 0.8 : A > 0.3 ? Diver.FG_GRIP : sw ? open * 0.7 : pt && rel < 0 ? 0.35 : 0;
       const k = Math.min(1, dt * 12); this.fgL += (tL - this.fgL) * k; this.fgR += (tR - this.fgR) * k;
       for (const [S, c] of [['L', this.fgL], ['R', this.fgR]] as const) { const r = this.b['fingers' + S]; if (!r) continue;
-        this.qa.setFromAxisAngle(S === 'L' ? Diver.FG_AX_L : Diver.FG_AX_R, c); r.bone.quaternion.copy(r.rest).multiply(this.qa); } }
+        this.qa.setFromAxisAngle(S === 'L' ? Diver.FG_AX_L : Diver.FG_AX_R, c); r.bone.quaternion.copy(r.rest).multiply(this.qa);
+        // 親指（2026-12-10）：握ると人さし指の方へ寄り、開くと外へ広がる
+        const t = this.b['thumb' + S]; if (t) { this.qa.setFromAxisAngle(S === 'L' ? Diver.TH_AX_L : Diver.TH_AX_R, c * Diver.TH_K); t.bone.quaternion.copy(t.rest).multiply(this.qa); } } }
     // 動き㉘（2026-12-09）：けり出しと着地の間だけ、腕は前のコマの形から ARM_FOLLOW/秒 の速さで追う（タメと余韻）。
     //   陸と泳ぎの動きが急に入れかわる瞬間に、前腕が1コマで走りより大きく飛んでいた（⑨の残り）。追従を少し遅らせ、腕があとから付いてくる
     // 着地は、ぶつかる最初の 0.3 秒だけ追わせ、少し速めに離す（しゃがんだ姿の腕が残ったまま体が起き上がり、着地の0.4秒後に手が25cm
@@ -500,6 +502,8 @@ export class Diver {
   static FG_OPEN = -0.45; static FG_GRIP = 0.5;
   // 指を握る向きに曲げる軸（骨の中の向き）。指の骨に重みの付いた頂点の重心（指先が曲がっている手のひら側）へ、骨の向きを倒す軸を実測で求めた
   static FG_AX_L = new THREE.Vector3(-0.787, 0, 0.617).normalize(); static FG_AX_R = new THREE.Vector3(-0.787, 0, -0.617).normalize();
+  // 親指を人さし指の先へ寄せる軸（骨の中の向き）。指を握った形で、骨に直角な軸を30°おきに回して、親指の先が人さし指〜小指の先へいちばん近づく向き（左240°・右120°）
+  static TH_AX_L = new THREE.Vector3(-0.5, 0, -0.866); static TH_AX_R = new THREE.Vector3(-0.5, 0, 0.866); static TH_K = 0.9;
   private fgL = 0; private fgR = 0;
   /** いまの指の曲げ（左・右）。測定用 */
   fingers() { return [this.fgL, this.fgR]; }

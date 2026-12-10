@@ -400,6 +400,42 @@ def add_finger_bones(body):
         print("FINGERS", side, n_f)
 add_finger_bones(bpy.data.objects["body"])
 
+# 親指の骨（動き⑱ 2026-12-10）：親指の付け根の関節（finger-1-2）より先を、片手に1本の骨へ。
+#   人さし指を横に分けたときは境目で裂けた（12/10 01:52）。親指は、指ごとの近さのなめらかな割合（curl_hands と同じ式）×付け根からの前後の距離
+#   で重みを分けるので、境目でも 0→1 がなめらかにつながる
+def add_thumb_bones(body):
+    mwr = rig.matrix_world.inverted(); mw = body.matrix_world; info = {}
+    for pre, side in (("l-", "L"), ("r-", "R")):
+        ch = {n: [_J[f"{pre}finger-{n}-{k}"] for k in (1, 2, 3, 4)] for n in range(1, 6)}
+        c = ch[1]; info[side] = (c[1], c[3] + (c[3] - c[2]).normalized() * 0.01, (c[2] - c[1]).normalized(), ch)
+    bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode="EDIT")
+    for side, (h, t, along, ch) in info.items():
+        eb = rig.data.edit_bones.new("thumb" + side); eb.head = mwr @ h; eb.tail = mwr @ t
+        eb.parent = rig.data.edit_bones["hand" + side]; eb.use_connect = False; eb.roll = rig.data.edit_bones["hand" + side].roll
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for side, (h, t, along, ch) in info.items():
+        gh = body.vertex_groups["hand" + side]; gt = body.vertex_groups.new(name="thumb" + side); n = 0
+        for v in body.data.vertices:
+            wh = 0.0
+            for g in v.groups:
+                if g.group == gh.index: wh = g.weight
+            if wh <= 0: continue
+            p = mw @ v.co
+            r = max(0.0, min(1.0, ((p - h).dot(along) + 0.008) / 0.016))
+            if r <= 0: continue
+            ds = {}
+            for k2, c in ch.items():
+                ext = c[3] + (c[3] - c[2]).normalized() * 0.05
+                ds[k2] = min(_seg_t(p, a2, b2)[1] for a2, b2 in ((c[0], c[1]), (c[1], c[2]), (c[2], c[3]), (c[3], ext)))
+            dmin = min(ds.values())
+            if dmin > 0.045: continue
+            ws = {k2: _m.exp(-((d - dmin) / 0.006) ** 2) for k2, d in ds.items()}; sh = ws[1] / sum(ws.values())
+            w = r * sh
+            if w < 0.002: continue
+            gh.add([v.index], wh * (1 - w), "REPLACE"); gt.add([v.index], wh * w, "REPLACE"); n += 1
+        print("THUMB", side, n)
+add_thumb_bones(bpy.data.objects["body"])
+
 # つま先の骨（動き⑲ 2026-12-10）：足の指の付け根（母趾球）で曲がる骨を片足に1本。付け根より先の重みを、前後 1cm でなめらかに足の骨から移す
 #   （指で人さし指だけを横に分けたときは、境目の頂点が片方だけに付いて模型が裂けた。前後になめらかに分ける形なら裂けない）
 def add_toe_bones(body):
