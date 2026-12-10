@@ -675,6 +675,11 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 54回目の採点のあと：起点の胞子を少し離し、それぞれから外向きに 2 本ずつ伸ばして、糸どうしが重なる山にならないようにする。胞子の鎖が 1 か所に固まらないよう、起点ごとに 3 本まで
     for (const [oi, [ox, oz]] of ([[-1.1, -0.5], [1.0, -0.7], [0.1, 1.0]] as const).entries()) { const o = new THREE.Vector3(ox, 0, oz); { const sm = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), spM); sm.position.copy(o); g.add(sm); } const a0 = Math.atan2(oz, ox); orig = oi;
       for (let k = 0; k < 2; k++) { const a = a0 + (k - 0.5) * 1.5 + (r() - 0.5) * 0.4; branch(o, new THREE.Vector3(Math.cos(a), (r() - 0.5) * 0.06, Math.sin(a)).normalize(), 2.8, 0); } }
+    // 93回目の採点（5人中4人）：地をはう糸がまばらな小枝で、コロニーの敷物に見えないと言われた。胞子の鎖はそのままに、起点ごとに外向きの糸を 2 本足して網を密にする（足した糸からは鎖を立てない）
+    { const keep = chains; chains = 99;
+      for (const [oi, [ox, oz]] of ([[-1.1, -0.5], [1.0, -0.7], [0.1, 1.0]] as const).entries()) { const o = new THREE.Vector3(ox, 0, oz), a0 = Math.atan2(oz, ox); orig = oi;
+        for (const s of [-1, 1]) { const a = a0 + s * (1.55 + (r() - 0.5) * 0.3); branch(o, new THREE.Vector3(Math.cos(a), (r() - 0.5) * 0.06, Math.sin(a)).normalize(), 2.3, 0); } }
+      chains = keep; }
     // 31回目の採点（3人）：基底菌糸が宙に浮いたわらの山に見え、地をはう糸と立ち上がる糸の 2 段が分からないと言われた。基底菌糸の下に、ふちのぼやけた土の面をうすく敷き（33回目の採点で黄色い光に見えると言われたので、背景より暗い土の色にする）、地をはう網と、そこから白く立ち上がる気中菌糸を分けて見せる
     { const bb = new THREE.Box3().setFromObject(g), rr0 = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) * 0.5, cv = document.createElement('canvas'); cv.width = cv.height = 128; const cx = cv.getContext('2d');
       if (cx) { const gd = cx.createRadialGradient(64, 64, 0, 64, 64, 64); gd.addColorStop(0, 'rgba(58,48,36,0.55)'); gd.addColorStop(0.6, 'rgba(50,42,32,0.35)'); gd.addColorStop(1, 'rgba(30,25,20,0)'); cx.fillStyle = gd; cx.fillRect(0, 0, 128, 128);
