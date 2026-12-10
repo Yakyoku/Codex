@@ -211,7 +211,7 @@ export class ShitennoChapter extends Prologue {
     const ts = await Promise.all(KINDS.map(k => createTenno(k)));
     const root = this.stage.scene; root.add(this.scene.group, this.flash);
     this.monk.groundY = shitennoGroundY; root.add(this.monk.root, this.monk.shadow);
-    this.monk.onStep = () => this.audio.sfx('step', { pos: [this.monk.pos.x, this.monk.pos.y + 1, this.monk.pos.z], surface: 'stone', gain: 0.6 });
+    this.monk.onStep = () => this.audio.sfx('step', { pos: [this.monk.pos.x, this.monk.pos.y + 1, this.monk.pos.z], surface: 'stone', ...this.monk.stepSound(), gain: 0.6 * this.monk.stepSound().gain });
     this.D = ts.map((h, i) => {
       const g = sc.gates[i], at = g.home.clone();
       h.groundY = shitennoGroundY;

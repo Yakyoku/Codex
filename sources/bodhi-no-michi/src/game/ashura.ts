@@ -179,7 +179,7 @@ export class AshuraChapter extends Prologue {
     const spare = await createNio('un');
     const root = this.stage.scene; root.add(this.scene.group, this.flash);
     this.monk.groundY = ashuraGroundY; root.add(this.monk.root, this.monk.shadow);
-    this.monk.onStep = () => this.audio.sfx('step', { pos: [this.monk.pos.x, this.monk.pos.y + 1, this.monk.pos.z], surface: 'earth', gain: 0.6 });
+    this.monk.onStep = () => this.audio.sfx('step', { pos: [this.monk.pos.x, this.monk.pos.y + 1, this.monk.pos.z], surface: 'earth', ...this.monk.stepSound(), gain: 0.6 * this.monk.stepSound().gain });
     const mk = (h: Deity['h'], at: THREE.Vector3, show: boolean): Deity => {
       h.groundY = ashuraGroundY;
       const ringMat = blotMaterial({ color: 0x3f4a66, opacity: 0, soft: 0.25, edge: 0.9 });

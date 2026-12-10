@@ -170,7 +170,7 @@ export class AmidaChapter extends Prologue {
     const spare = await createNio('un');   // 序章の仕組みは二尊が前提。二人目は舞台に出さない控え
     const root = this.stage.scene; root.add(this.scene.group, this.flash);
     this.monk.groundY = amidaGroundY; root.add(this.monk.root, this.monk.shadow);
-    this.monk.onStep = () => this.audio.sfx('step', { pos: [this.monk.pos.x, this.monk.pos.y + 1, this.monk.pos.z], surface: 'stone', gain: 0.5 });
+    this.monk.onStep = () => this.audio.sfx('step', { pos: [this.monk.pos.x, this.monk.pos.y + 1, this.monk.pos.z], surface: 'stone', ...this.monk.stepSound(), gain: 0.5 * this.monk.stepSound().gain });
     const mk = (h: Deity['h'], at: THREE.Vector3, show: boolean): Deity => {
       h.groundY = amidaGroundY;
       const ringMat = blotMaterial({ color: 0x4f5a5a, opacity: 0, soft: 0.25, edge: 0.9 });

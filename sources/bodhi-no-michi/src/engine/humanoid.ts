@@ -312,6 +312,8 @@ export class Humanoid {
   /** つぶし：着地や受けの瞬間に、体を一瞬だけ縦につぶして横へふくらませ、すぐ戻す（アニメの誇張。体積はほぼ保つ） */
   private sqT = 9; private sqA = 0;
   squash(amp: number): void { if (this.sqT < 0.12 && this.sqA > amp) return; this.sqT = 0; this.sqA = amp; }
+  /** 足音の強さと高さ：速いほど強く、少し高く（そろりと歩けば小さく鈍い） */
+  stepSound(): { gain: number; pitch: number } { const k = Math.min(1, Math.hypot(this.vel.x, this.vel.z) / (4.4 * this.scale)); return { gain: 0.45 + 0.75 * k, pitch: 0.9 + 0.2 * k }; }
   walkStyle(bob: number, twist: number, roll: number, arm: number): this { this.gaitBob = bob; this.gaitTwist = twist; this.gaitRoll = roll; this.gaitArm = arm; return this; }
   persona(rate: number, amp: number, fid: number, every: number, wind = 1): this { this.windCurve = wind; this.breathRate = rate * (0.95 + Math.random() * 0.1); this.breathAmp = amp; this.fidAmp = fid; this.fidEvery = every; return this; }
   /** 待つ仕草の強さ（0〜1）。止まって待つ状態のときに 1 を入れる */

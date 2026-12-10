@@ -168,7 +168,7 @@ export class MonjuChapter extends Prologue {
     const bs = await Promise.all((['monju', 'fugen'] as const).map(k => createBodhi(k)));
     const root = this.stage.scene; root.add(this.scene.group, this.flash);
     this.monk.groundY = monjuGroundY; root.add(this.monk.root, this.monk.shadow);
-    this.monk.onStep = () => this.audio.sfx('step', { pos: [this.monk.pos.x, this.monk.pos.y + 1, this.monk.pos.z], surface: 'earth', gain: 0.5 });
+    this.monk.onStep = () => this.audio.sfx('step', { pos: [this.monk.pos.x, this.monk.pos.y + 1, this.monk.pos.z], surface: 'earth', ...this.monk.stepSound(), gain: 0.5 * this.monk.stepSound().gain });
     const ds = bs.map((h, i) => {
       const at = sc.homes[i].clone(); h.groundY = monjuGroundY;
       const ringMat = blotMaterial({ color: 0x3f4a66, opacity: 0, soft: 0.25, edge: 0.9 });

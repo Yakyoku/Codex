@@ -108,7 +108,7 @@ export class Prologue {
     const [a, u] = await Promise.all([createNio('a'), createNio('un')]);
     const root = this.stage.scene; root.add(this.scene.group, this.flash);
     this.monk.groundY = groundY; root.add(this.monk.root, this.monk.shadow);
-    this.monk.onStep = () => this.audio.sfx('step', { pos: this.p3(this.monk.pos), surface: this.monk.pos.z > STEP_Z0 || Math.hypot(this.monk.pos.x, this.monk.pos.z) < COURT_R ? 'stone' : 'earth', gain: 0.6 });
+    this.monk.onStep = () => this.audio.sfx('step', { pos: this.p3(this.monk.pos), surface: this.monk.pos.z > STEP_Z0 || Math.hypot(this.monk.pos.x, this.monk.pos.z) < COURT_R ? 'stone' : 'earth', ...this.monk.stepSound(), gain: 0.6 * this.monk.stepSound().gain });
     [a, u].forEach((h, i) => {
       h.groundY = groundY; root.add(h.root, h.shadow);
       const ringMat = blotMaterial({ color: 0x3f4a66, opacity: 0, soft: 0.25, edge: 0.9 });
