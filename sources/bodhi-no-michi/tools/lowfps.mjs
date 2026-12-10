@@ -19,6 +19,18 @@ const res = await page.evaluate(() => {
   const keys = ['light', 'heavy', 'guard', 'dodge', 'breathe', 'pause', 'interact'];
   const inp = (my = 0, press = {}) => ({ moveX: 0, moveY: my, lookX: 0, lookY: 0, usingTouch: false, held: Object.fromEntries(keys.map(k => [k, false])), pressed: Object.fromEntries(keys.map(k => [k, !!press[k]])) });
   const R = {};
+  // 引っかかり：60コマで走りながら、ときどき1コマが0.2・0.45・1.0秒に伸びる（重い機械・裏の処理）。ゲームの一コマは boot.ts で最大0.05秒に切り詰められるので、
+  // 同じく切り詰めて回し、進んだ距離、足のすべり、体から見た骨の飛び（引っかかりの前後のコマ）、数値の破綻を見る
+  { const spikes = { 40: 0.2, 90: 0.45, 140: 1.0, 190: 0.2 }; g.mode = 'explore'; g.cine = null; mk.place(0, 6, Math.PI); mk.vel.set(0, 0, 0); g.ps = 'free'; g.camYaw = 0;
+    for (let i = 0; i < 60; i++) { g.mode = 'explore'; g.update(1 / 60, inp()); }
+    const z0 = mk.pos.z; let T = 0, nan = false, slide = 0, after = 0, base = 0; const anchor = [null, null]; let lastLoc = null; const B = ['head', 'handL', 'handR', 'footL', 'footR'];
+    const loc = () => B.map(n => { mk.boneWorld(n, v); return [v.x - mk.pos.x, v.y - mk.pos.y, v.z - mk.pos.z]; });
+    for (let i = 0; i < 150; i++) { const dt = Math.min(0.05, spikes[i] ?? 1 / 60); T += dt; g.mode = 'explore'; g.update(dt, inp(1)); mk.root.updateMatrixWorld(true);
+      const L = loc(); if (L.flat().some(x => !isFinite(x))) nan = true;
+      if (lastLoc) for (let k = 0; k < B.length; k++) { const d = Math.hypot(L[k][0] - lastLoc[k][0], L[k][1] - lastLoc[k][1], L[k][2] - lastLoc[k][2]); if (spikes[i] || spikes[i - 1]) after = Math.max(after, d); else if (i > 20) base = Math.max(base, d); }
+      lastLoc = L;
+      ['footL', 'footR'].forEach((n, k) => { mk.boneWorld(n, v); const f = mk.feet[k]; if (f.stepping) anchor[k] = null; else if (!anchor[k]) anchor[k] = [v.x, v.z]; else slide = Math.max(slide, Math.hypot(v.x - anchor[k][0], v.z - anchor[k][1])); }); }
+    R.spike = { simSec: +T.toFixed(2), distM: +Math.abs(mk.pos.z - z0).toFixed(2), boneMoveAtSpikeCm: +(after * 100).toFixed(1), boneMoveNormalMaxCm: +(base * 100).toFixed(1), stanceSlideCm: +(slide * 100).toFixed(1), nan }; }
   for (const fps of [60, 30, 20, 15, 10]) {
     const dt = 1 / fps, r = {};
     for (const [nm, my] of [['walk', 0.4], ['run', 1]]) {
