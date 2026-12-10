@@ -96,7 +96,7 @@ const VERT = /* glsl */`
 #include <skinning_pars_vertex>
 uniform float uTime; uniform vec3 uWind;
 uniform vec3 uSwayVec; uniform float uSway; uniform float uWindAmt; uniform float uNoiseScale;
-uniform vec4 uFace; uniform vec4 uFaceEye; uniform vec4 uFaceBrow;
+uniform vec4 uFace; uniform vec4 uFaceEye; uniform vec4 uFaceBrow; uniform vec4 uFaceMouth;
 #ifdef USE_HAND
 // 指の形の切り替え：A は左手を開く・右手を握り込む、B は左手を握る（基本の形からの差）。uHand = (左開く, 左握る, 右握り込む)
 attribute vec3 aHandA; attribute vec3 aHandB; uniform vec4 uHand;
@@ -108,7 +108,7 @@ attribute vec4 color;
 // 一つにまとめた群像の、像ごとの息：aBreath = (位相, 像の足もとの高さ, 像の大きさ, 中心へ向く角度)
 attribute vec4 aBreath;
 #endif
-varying vec3 vCol; varying vec3 vRest; varying vec3 vWorld; varying vec3 vN; varying vec3 vVN; varying float vViewZ; varying float vLoose;
+varying vec3 vCol; varying vec3 vRest; varying vec3 vWorld; varying vec3 vN; varying vec3 vVN; varying float vViewZ; varying float vLoose; varying float vMouth;
 ${NOISE_GLSL}
 void main(){
   vec3 transformed = position; vec3 objectNormal = normal;
@@ -128,6 +128,16 @@ void main(){
     float inner = clamp(1.0 - (abs(transformed.x) - (uFaceBrow.x - uFaceBrow.w)) / (2.0 * uFaceBrow.w), 0.0, 1.0);
     transformed.y += fb * (uFace.y - uFace.z * inner);
     transformed.x -= sx * fb * uFace.z * 0.6;
+  }
+  // 話す口（顔を描いた造形）：口の位置に、開きに応じた暗い楕円（口の中）を描き、下唇から顎を少し下げる。uFaceMouth = (高さ, 前後, 半幅, 開き)
+  vMouth = 0.0;
+  if (uFaceMouth.w > 0.001) {
+    vec3 dm = position - vec3(0.0, uFaceMouth.x, uFaceMouth.y);
+    float hw = uFaceMouth.z, front = step(-0.012, dm.z);
+    float e = 1.0 - smoothstep(0.55, 1.0, length(vec2(dm.x / hw, dm.y / (hw * (0.12 + 0.3 * uFaceMouth.w)))));
+    vMouth = e * front * min(1.0, uFaceMouth.w * 1.6);
+    float jaw = (1.0 - smoothstep(hw * 0.4, hw * 2.2, abs(dm.x))) * smoothstep(0.0, -hw * 0.15, dm.y) * (1.0 - smoothstep(hw * 1.2, hw * 3.0, -dm.y)) * front;
+    transformed.y -= jaw * uFaceMouth.w * hw * 0.22;
   }
   #ifdef USE_HAND
     float sideL = step(0.0, position.x * uHand.w);   // w は左手の側の x の符号
@@ -176,7 +186,7 @@ uniform float uLightLow;
 uniform float uAerialK, uClarity, uAerialAmt, uSoft, uMottle, uGrain, uRim, uDry, uLine, uFlat, uOpacity, uEmph;
 uniform vec4 uArt, uArt2, uFocus;
 uniform vec2 uBands, uFadeY; uniform vec3 uDens; uniform vec4 uFlag;
-varying vec3 vCol; varying vec3 vRest; varying vec3 vWorld; varying vec3 vN; varying vec3 vVN; varying float vViewZ; varying float vLoose;
+varying vec3 vCol; varying vec3 vRest; varying vec3 vWorld; varying vec3 vN; varying vec3 vVN; varying float vViewZ; varying float vLoose; varying float vMouth;
 ${NOISE_GLSL}
 void main(){
   vec3 N = normalize(vN); if(!gl_FrontFacing) N = -N;
@@ -254,6 +264,7 @@ void main(){
   vec3 mud = mix(vec3(lum), col, 0.45) * vec3(0.93, 0.88, 0.8);
   col = mix(col, mud, unclear * 0.8);
 
+  col = mix(col, vec3(0.3, 0.13, 0.12), vMouth * 0.85);   // 口の中
   // 空気遠近：遠いほど淡く青く
   float dist = length(cameraPosition - vWorld);
   float aer = (1.0 - exp(-dist * uAerialK)) * uAerialAmt;
@@ -300,7 +311,7 @@ export function wcMaterial(o: WcOpts = {}): THREE.ShaderMaterial {
       uFadeY: { value: new THREE.Vector2(...(o.fadeY ?? [0, 0])) },
       uFlag: { value: new THREE.Vector4(...(o.flag ?? [0, 0, 0, 1])) },
       uSwayVec: { value: new THREE.Vector3() },
-      uFace: { value: new THREE.Vector4() }, uFaceEye: { value: new THREE.Vector4() }, uFaceBrow: { value: new THREE.Vector4() }, uHand: { value: new THREE.Vector4() },
+      uFace: { value: new THREE.Vector4() }, uFaceEye: { value: new THREE.Vector4() }, uFaceBrow: { value: new THREE.Vector4() }, uFaceMouth: { value: new THREE.Vector4() }, uHand: { value: new THREE.Vector4() },
       uSway: { value: o.sway ?? 0 },
       uWindAmt: { value: o.wind ?? 0 },
     },

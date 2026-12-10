@@ -36,10 +36,21 @@ function curlFingers(g: THREE.BufferGeometry, J: Joints, side: 'L' | 'R', angle:
  * 造形に描かれた顔を動かす：まばたき（2〜6秒ごと）、瞑想・祈りでは目を閉じる、表情で眉を上げ下げ・寄せる。
  * eye・brow は基本姿勢での左右の中心（x は絶対値）と半径
  */
-export function paintedFace(h: Humanoid, mat: THREE.ShaderMaterial, eye: [number, number, number, number], brow: [number, number, number, number], amp = 1): void {
+/** 字幕の話し手がこの像なら、台本に合わせた口の開きと横の広がりを返す（台本がなければ音節ほどの速さで開け閉め） */
+function speakMouth(name: string, talkT: number): [number, number] {
+  if (!name || document.body.dataset.speaker !== name) return [0, 0];
+  const sp = (window as unknown as { __speech?: { t0: number; seq: [number, number][] } }).__speech;
+  if (!sp) return [Math.max(0, Math.sin(talkT * 13) * 0.6 + Math.sin(talkT * 7.3) * 0.4), 0];
+  let t = (performance.now() - sp.t0) / 1000;
+  for (const [v, d] of sp.seq) { if (t < d) return [v * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, t / d))), MOUTH_W[v] ?? 0]; t -= d; }
+  return [0, 0];
+}
+export function paintedFace(h: Humanoid, mat: THREE.ShaderMaterial, eye: [number, number, number, number], brow: [number, number, number, number], amp = 1, name = ''): void {
   (mat.uniforms.uFaceEye.value as THREE.Vector4).set(...eye); (mat.uniforms.uFaceBrow.value as THREE.Vector4).set(...brow);
   const F = mat.uniforms.uFace.value as THREE.Vector4;
-  let blinkIn = 1 + Math.random() * 3, blinkT = -1, shut = 0, smile = 0, stern = 0;
+  // 口：描かれた目の位置から（目の大きさの3.9倍下、0.021前）。顔を描いた造形はどれも同じ割合だった（唇の色とくぼみから測った）
+  const M = mat.uniforms.uFaceMouth.value as THREE.Vector4, mY = eye[1] - 3.9 * eye[3], mZ = eye[2] + 0.021, mW = 0.9 * eye[3];
+  let blinkIn = 1 + Math.random() * 3, blinkT = -1, shut = 0, smile = 0, stern = 0, talkT = 0, mouth = 0, mouthW = 0;
   h.face = (dt: number): void => {
     if (dt > 0.5) return;
     blinkIn -= dt;
@@ -51,7 +62,10 @@ export function paintedFace(h: Humanoid, mat: THREE.ShaderMaterial, eye: [number
     smile += ((h.mood === 'smile' ? 1 : 0) - smile) * (1 - Math.exp(-dt * 4));
     stern += ((h.mood === 'stern' ? 1 : 0) - stern) * (1 - Math.exp(-dt * 8));
     F.set(Math.max(close, shut, smile * 0.4, stern * 0.35), (smile * 0.005 - stern * 0.004) * amp, stern * 0.008 * amp, 0);   // amp は顔の大きさ（眉の動く量）   // ほほえむと目が細くなる
-    h.faceState = { close: Math.max(close, shut), mouth: 0, smile, stern };
+    talkT += dt; const [mo, mw] = speakMouth(name, talkT);
+    mouth += (mo - mouth) * (1 - Math.exp(-dt * 22)); mouthW += (mw - mouthW) * (1 - Math.exp(-dt * 18));
+    M.set(mY, mZ, mW * (1 + mouthW * 0.35), mouth);
+    h.faceState = { close: Math.max(close, shut), mouth, smile, stern, width: mouthW };
   };
 }
 export async function createMonk(): Promise<Humanoid & { staff: THREE.Mesh }> {
@@ -72,7 +86,7 @@ export async function createMonk(): Promise<Humanoid & { staff: THREE.Mesh }> {
   const h = new Humanoid(J, 1) as Humanoid & { staff: THREE.Mesh };
   const monkMat = wcMaterial({ vertexColors: true, bands: [0.36, 0.66], soft: 0.08, dens: [1.3, 0.92, 0.45], mottle: 0.22, grain: 0.08, dry: 0.05, rim: 0.6, noiseScale: 1.4, sway: 1, wind: 0.05, emph: 0.6 });
   h.add(body, monkMat);
-  paintedFace(h, monkMat, [0.033, 1.588, 0.133, 0.017], [0.031, 1.614, 0.135, 0.03]);   // 目と眉の位置は造形の色から測った
+  paintedFace(h, monkMat, [0.033, 1.588, 0.133, 0.017], [0.031, 1.614, 0.135, 0.03], 1, '蓮');   // 目と眉の位置は造形の色から測った
   monkMat.defines = { ...(monkMat.defines ?? {}), USE_HAND: '' }; monkMat.needsUpdate = true;
   { // 手の形は h.hand（目標）へなめらかに寄せる。握る・開くは素早く、ゆるめるのはゆっくり
     const U = monkMat.uniforms.uHand.value as THREE.Vector4, face = h.face;
@@ -101,7 +115,7 @@ export async function createNio(kind: NioKind): Promise<Humanoid & { vajra?: THR
   const nioMat = wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.06, dens: [1.6, 1.05, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.8, sway: 1, wind: 0.22, emph: 1 });
   h.add(body, nioMat);
   // 描かれた瞳（tools/eye-find.mjs で色から測った：y 1.870・z 0.163）と、彫られた眉の盛り上がり。まばたき・打つ前に目をすがめて眉を寄せる・受け止めたあと眉が開く
-  paintedFace(h, nioMat, [0.038, 1.870, 0.163, 0.022], [0.042, 1.905, 0.168, 0.034], 2.2);
+  paintedFace(h, nioMat, [0.038, 1.870, 0.163, 0.022], [0.042, 1.905, 0.168, 0.034], 2.2, kind === 'a' ? '阿形' : '吽形');
   if (kind === 'a') {
     h.vajra = new THREE.Mesh(vj, wcMaterial({ vertexColors: true, noiseScale: 4, dens: [1.7, 1.0, 0.3], mottle: 0.5, grain: 0.4, dry: 0.2, emph: 1 }));
     h.vajra.scale.set(1.35, 0.72, 1.35); h.vajra.position.set(-0.08, -0.02, 0); h.vajra.rotation.set(Math.PI / 2, 0, 0);
@@ -133,7 +147,7 @@ export async function createAshura(): Promise<Humanoid> {
   h.persona(1.25, 1.2, 1.3, 0.65, 1.7);   // 阿修羅：息が速く、落ち着きなく重心を移す
   h.walkStyle(0.035, 0.18, 0.03, 0.26);   // 阿修羅：弾むように軽く、腕を大きく振る
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.07, dens: [1.45, 1.0, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.7, sway: 1, wind: 0.12, emph: 1 }));
-  paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.158, 0.022], [0.042, 1.905, 0.163, 0.034], 2.2);   // 阿修羅：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
+  paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.158, 0.022], [0.042, 1.905, 0.163, 0.034], 2.2, '阿修羅');   // 阿修羅：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
   h.stride = 0.45; h.stepTime = 0.32; h.wide = 0.3; h.hipDrop = 0.02;
   return h;
 }
@@ -194,7 +208,7 @@ export async function createTenno(kind: TennoKind): Promise<Tenno> {
   { const i = (['jikoku', 'zocho', 'komoku', 'tamon'] as const).indexOf(kind); h.persona(0.85 + ((i + 4) % 4) * 0.1, 1.1 + ((i + 4) % 4) * 0.12, [0.9, 1.2, 0.6, 0.8][(i + 4) % 4], [1, 0.8, 1.3, 1.1][(i + 4) % 4], [0.8, 1.35, 0.65, 1.1][(i + 4) % 4]); h.walkStyle(0.022, [0.1, 0.14, 0.06, 0.09][(i + 4) % 4], 0.045, [0.12, 0.16, 0.06, 0.1][(i + 4) % 4]); }   // 四天王：四体で息と仕草をずらす
   h.kind = kind;
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.06, dens: [1.55, 1.03, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.8, sway: 1, wind: 0.15, emph: 1 }));
-  paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.163, 0.022], [0.042, 1.905, 0.168, 0.034], 2.2);   // 四天王：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
+  paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.163, 0.022], [0.042, 1.905, 0.168, 0.034], 2.2, TENNO_INFO[kind].name);   // 四天王：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
   const p = tennoProps(kind);
   if (p.r) { h.propR = p.r; h.rig.b('handR').add(p.r); }
   if (p.l) { h.propL = p.l; h.rig.b('handL').add(p.l); }
@@ -278,7 +292,7 @@ export async function createFudo(): Promise<Fudo> {
   h.persona(0.65, 1.8, 0.35, 2, 0.55);   // 不動：その名のとおりほとんど動かず、深く重い息
   h.walkStyle(0.015, 0.035, 0.07, 0.03);   // 不動：上体を揺らさず、腰で重く踏む
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.06, dens: [1.55, 1.03, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.2, emph: 1 }));
-  paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.163, 0.022], [0.042, 1.905, 0.168, 0.034], 2.2);   // 不動：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
+  paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.163, 0.022], [0.042, 1.905, 0.168, 0.034], 2.2, '不動明王');   // 不動：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
   const p = fudoProps();
   h.propR = p.r; h.rig.b('handR').add(p.r);
   h.propL = p.l; h.rig.b('handL').add(p.l);
@@ -312,7 +326,7 @@ export async function createSenju(): Promise<Humanoid> {
   h.persona(0.8, 0.9, 0.7, 1.2, 1.15);
   h.walkStyle(0.008, 0.03, 0.012, 0.04);   // 千手：すべるように進む
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.08, dens: [1.4, 1.0, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.14, emph: 1 }));
-  paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.158, 0.022], [0.042, 1.905, 0.163, 0.034], 2.2);   // 千手：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
+  paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.158, 0.022], [0.042, 1.905, 0.163, 0.034], 2.2, '千手観音');   // 千手：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
   h.stride = 0.45; h.stepTime = 0.4; h.wide = 0.3; h.hipDrop = 0.02;
   return h;
 }
