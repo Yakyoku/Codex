@@ -34,14 +34,55 @@ function curlFingers(g: THREE.BufferGeometry, J: Joints, side: 'L' | 'R', angle:
   P.needsUpdate = true; if (N) N.needsUpdate = true;
 }
 /**
+ * 形から指を選んで曲げる（阿修羅・千手）：手の骨は手首の近くにしか付いておらず、指は前腕の骨に付いている造形向け。
+ * 手首の先の頂点（前腕・手の骨のもの）を集め、指の向き＝手首→頂点の重心、掌の向き＝頂点の広がりがいちばん薄い軸（体の中心側）として円弧に曲げる
+ */
+function curlFingersGeo(g: THREE.BufferGeometry, J: Joints, side: 'L' | 'R', angle: number): void {
+  if (Math.abs(angle) < 1e-4) return;
+  const P = g.getAttribute('position') as THREE.BufferAttribute, N = g.getAttribute('normal') as THREE.BufferAttribute | undefined;
+  const SI = g.getAttribute('skinIndex') as THREE.BufferAttribute, SW = g.getAttribute('skinWeight') as THREE.BufferAttribute;
+  const sx = side === 'R' ? -1 : 1, fb = side === 'R' ? 11 : 7, hb = side === 'R' ? 12 : 8;
+  const W = new THREE.Vector3(...J[side === 'R' ? 'handR' : 'handL']), E = new THREE.Vector3(...J[side === 'R' ? 'foreR' : 'foreL']);
+  const df = W.clone().sub(E).normalize(), r = new THREE.Vector3(), sel: number[] = [], cen = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) {
+    let wf = 0; for (let k = 0; k < 4; k++) { const b = SI.getComponent(i, k); if (b === fb || b === hb) wf += SW.getComponent(i, k); }
+    if (wf < 0.6 || P.getX(i) * sx < 0.004) continue;
+    r.set(P.getX(i), P.getY(i), P.getZ(i)).sub(W); if (r.length() > 0.17 || r.dot(df) < 0) continue;
+    sel.push(i); cen.add(r);
+  }
+  if (sel.length < 20) return;
+  cen.multiplyScalar(1 / sel.length); const d = cen.clone().normalize();
+  // 掌の向き：d に直交する面で、頂点の広がりのいちばん薄い軸
+  const u0 = new THREE.Vector3(1, 0, 0).addScaledVector(d, -d.x).normalize(), v0 = d.clone().cross(u0);
+  let cuu = 0, cvv = 0, cuv = 0, mu = 0, mv = 0;
+  for (const i of sel) { r.set(P.getX(i), P.getY(i), P.getZ(i)).sub(W); mu += r.dot(u0); mv += r.dot(v0); }
+  mu /= sel.length; mv /= sel.length;
+  for (const i of sel) { r.set(P.getX(i), P.getY(i), P.getZ(i)).sub(W); const a = r.dot(u0) - mu, b = r.dot(v0) - mv; cuu += a * a; cvv += b * b; cuv += a * b; }
+  const th = 0.5 * Math.atan2(2 * cuv, cuu - cvv) + Math.PI / 2;   // 小さい方の固有軸
+  const n = u0.clone().multiplyScalar(Math.cos(th)).addScaledVector(v0, Math.sin(th));
+  if (n.x * sx > 0) n.negate();   // 掌は体の中心側
+  let tip = 0, tLo = 9, tHi = -9;
+  for (const i of sel) { r.set(P.getX(i), P.getY(i), P.getZ(i)).sub(W); tip = Math.max(tip, r.dot(d)); const t = r.dot(n); tLo = Math.min(tLo, t); tHi = Math.max(tHi, t); }
+  const knuckle = tip * 0.45, L = tip - knuckle, tc = (tLo + tHi) / 2; if (L <= 1e-3) return;
+  const kk = angle / L, nn = new THREE.Vector3();
+  for (const i of sel) {
+    r.set(P.getX(i), P.getY(i), P.getZ(i)).sub(W); const sd = r.dot(d), t = r.dot(n), s0 = sd - knuckle; if (s0 <= 0) continue;
+    const a = kk * s0, o = r.clone().addScaledVector(d, -sd).addScaledVector(n, -t);
+    const uu = knuckle + Math.sin(a) / kk - (t - tc) * Math.sin(a), tn = tc + (1 - Math.cos(a)) / kk + (t - tc) * Math.cos(a);
+    P.setXYZ(i, W.x + d.x * uu + n.x * tn + o.x, W.y + d.y * uu + n.y * tn + o.y, W.z + d.z * uu + n.z * tn + o.z);
+    if (N) { nn.set(N.getX(i), N.getY(i), N.getZ(i)); const nd = nn.dot(d), nt = nn.dot(n); nn.addScaledVector(d, -nd).addScaledVector(n, -nt).addScaledVector(d, nd * Math.cos(a) - nt * Math.sin(a)).addScaledVector(n, nd * Math.sin(a) + nt * Math.cos(a)); N.setXYZ(i, nn.x, nn.y, nn.z); }
+  }
+  P.needsUpdate = true; if (N) N.needsUpdate = true;
+}
+/**
  * 指の形の切り替えを持たせる（僧と同じ仕組み）：基本の形に曲げ、別の形 A・B を基本との差として持たせ、影の計算の段階で h.hand へ寄せる。
  * A＝右手を強く握り込む・左手を開く、B＝左手を握りこぶしに。h.hand = [左を開く, 左を握る, 右を握り込む]
  */
-function fingerRig(h: Humanoid, body: THREE.BufferGeometry, mat: THREE.ShaderMaterial, J: Joints, base: [number, number], a: [number, number], b: [number, number]): void {
-  const orig = body.clone();
-  curlFingers(body, J, 'R', base[0]); curlFingers(body, J, 'L', base[1]);
+function fingerRig(h: Humanoid, body: THREE.BufferGeometry, mat: THREE.ShaderMaterial, J: Joints, base: [number, number], a: [number, number], b: [number, number], geo = false): void {
+  const orig = body.clone(), curl = geo ? curlFingersGeo : curlFingers;
+  curl(body, J, 'R', base[0]); curl(body, J, 'L', base[1]);
   const shape = (r: number, l: number): THREE.BufferAttribute => {
-    const g = orig.clone(); curlFingers(g, J, 'R', r); curlFingers(g, J, 'L', l);
+    const g = orig.clone(); curl(g, J, 'R', r); curl(g, J, 'L', l);
     const x = g.getAttribute('position').array as ArrayLike<number>, y = body.getAttribute('position').array as ArrayLike<number>;
     const d = new Float32Array(y.length); for (let i = 0; i < y.length; i++) d[i] = x[i] - y[i];
     g.dispose(); return new THREE.BufferAttribute(d, 3);
@@ -175,6 +216,7 @@ export async function createAshura(): Promise<Humanoid> {
   h.walkStyle(0.035, 0.18, 0.03, 0.26).voice(0.32, 1.2, false);   // 阿修羅（足音は軽く高い）：弾むように軽く、腕を大きく振る
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.07, dens: [1.45, 1.0, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.7, sway: 1, wind: 0.12, emph: 1 }));
   paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.158, 0.022], [0.042, 1.905, 0.163, 0.034], 2.2, '阿修羅');   // 阿修羅：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
+  fingerRig(h, body, h.mats[h.mats.length - 1], J, [0.01, 0.01], [1.5, -0.3], [0.01, 1.5], true);   // 指：合掌の手を形から選んで曲げる。打つ瞬間に右手を握り、掌打で左手を開き、受けで左手を握る
   h.stride = 0.45; h.stepTime = 0.32; h.wide = 0.3; h.hipDrop = 0.02;
   return h;
 }
@@ -356,6 +398,7 @@ export async function createSenju(): Promise<Humanoid> {
   h.walkStyle(0.008, 0.03, 0.012, 0.04).voice(0.1, 1.05, false);   // 千手（足音はほとんどしない）：すべるように進む
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.08, dens: [1.4, 1.0, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.14, emph: 1 }));
   paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.158, 0.022], [0.042, 1.905, 0.163, 0.034], 2.2, '千手観音');   // 千手：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
+  fingerRig(h, body, h.mats[h.mats.length - 1], J, [0.01, 0.01], [1.1, -0.35], [0.01, 1.0], true);   // 指：千手は静かに。打つ瞬間に右手を握り、受けで左手を軽く握る
   h.stride = 0.45; h.stepTime = 0.4; h.wide = 0.3; h.hipDrop = 0.02;
   return h;
 }
