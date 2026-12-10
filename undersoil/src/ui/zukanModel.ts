@@ -61,8 +61,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 2026-12-07：灰色で背景にとけていたので、明るい色に。シュードモナスは、出す色素（ピオベルジン）が紫外線で黄緑に光るのにちなみ、かすかに光らせる
     // 32回目の採点（3人）：細胞そのものが緑に見えるが、本物の細胞は無色に近く、黄緑に光るのは外へ出す色素（ピオベルジン）だと言われた。細胞はうすいクリーム色にし、光は体のまわりの黄緑のふち（外へ出た色素の見立て）だけにする
     // 55回目の採点（3人）：どの生き物も同じベージュに見えると言われた。シュードモナス・フルオレッセンスは、名前のとおり黄緑に光る色素（ピオベルジン）を出すので、見分け用の色を、うすい黄緑にする
-    // 76回目の採点（3人）：どの生き物も同じベージュで見分けにくいと言われた。枯草菌はグラム陽性菌で、グラム染色で紫に染まるので、見分け用の色をうすい紫にする（芽胞をつくる細胞も同じ色。3 人の前後比較で 3 対 0 で採用）
-    const cellM = physical(bac ? 0xcbbce0 : 0xc6dca0, { roughness: 0.45, transmission: 0.3, thickness: 0.6, transparent: true, opacity: 0.88, clearcoat: 0.4 });
+    const cellM = physical(bac ? 0xe2d2a2 : 0xc6dca0, { roughness: 0.45, transmission: 0.3, thickness: 0.6, transparent: true, opacity: 0.88, clearcoat: 0.4 });
     const flagM = new THREE.MeshStandardMaterial({ color: 0xece4cc, roughness: 0.45, emissive: 0x2a2620 });
     // 2026-12-08（10回目の採点）：枯草菌の鞭毛が短く少ないと言われた。本物は体のまわりから 1 細胞に 10 本前後、体の 2〜3 倍の長さ（5〜10 µm）。毛が多いと 3 つの細胞では絡まって見えるので、2 つつながった姿にして、1 細胞 7 本・体の約 1.5 倍の長さにする。泳ぐときは毛が後ろへなびいて束になるので、どの毛も後ろ向きに傾ける（図鑑の枠に細胞が小さくならないように）
     // 35回目の採点（3人）：2 つの細胞が離れて浮き、鎖に見えないと言われた。分裂したあとの細胞は端どうしがつながっている（しきり＝隔壁で接する）ので、すき間をなくして端を少し重ねる
@@ -114,7 +113,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 55回目の採点（3人）：芽胞がうすく、カードの大きさでは見えにくいと言われた。位相差顕微鏡では芽胞は「暗い縁どりの中で白く光る」ので、光を強め、まわりの暗い縁を濃くする
     if (bac) { const sp = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0xfbfff2, { roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0xc8ccb0, emissiveIntensity: 1.1 })); sp.scale.set(0.5, 0.27, 0.27); sp.position.set(L * 0.95 + L * 0.17, 2.3, 0.3); sp.renderOrder = 2; g.add(sp);
       // 34回目の採点（3人）：芽胞だけが宙に浮いて「迷子の卵」に見えると言われた。芽胞は、泳ぐのをやめた細胞（芽胞をつくる細胞＝胞子のう）の中の、やや端寄りにできる。べん毛のない細胞を 1 つ、鎖から離して置き、その中に芽胞を入れて「別の段階」として見せる
-      { const mc = new THREE.Mesh(new THREE.CapsuleGeometry(R, L - 2 * R, 8, 20), physical(0xcbbce0, { roughness: 0.45, transmission: 0.3, thickness: 0.6, transparent: true, opacity: 0.6, clearcoat: 0.4, depthWrite: false })); mc.rotation.z = Math.PI / 2; mc.position.set(L * 0.95, 2.3, 0.3); mc.renderOrder = 4; g.add(mc);
+      { const mc = new THREE.Mesh(new THREE.CapsuleGeometry(R, L - 2 * R, 8, 20), physical(0xe2d2a2, { roughness: 0.45, transmission: 0.3, thickness: 0.6, transparent: true, opacity: 0.6, clearcoat: 0.4, depthWrite: false })); mc.rotation.z = Math.PI / 2; mc.position.set(L * 0.95, 2.3, 0.3); mc.renderOrder = 4; g.add(mc);
         const mw = new THREE.Mesh(new THREE.CapsuleGeometry(R * 1.035, L - 2 * R, 8, 20), new THREE.MeshBasicMaterial({ color: 0x5a4a2a, transparent: true, opacity: 0.55, side: THREE.BackSide, depthWrite: false })); mw.rotation.z = Math.PI / 2; mw.position.copy(mc.position); g.add(mw); }
       const coat = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0x241c10, { roughness: 0.5, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.BackSide })); coat.scale.set(0.58, 0.36, 0.36); coat.position.copy(sp.position); coat.renderOrder = 3; g.add(coat); }
     // 31回目の採点（3人）：細菌が縦長の図鑑の枠で横向きに置かれ、小さく見えると言われた。体の長い軸を枠の縦に近い向き（少しななめ）に立て、枠いっぱいに大きく見せる
@@ -364,8 +363,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     await glb('models/plants/clover_seedling.glb', (n) => (n === 'clover_seedling' ? physical(0x7fa24a, { roughness: 0.6, side: THREE.DoubleSide }) : n === 'clover_leaf1' ? physical(0x4f8a3e, { roughness: 0.7, side: THREE.DoubleSide }) : null));
   } else if (id === 'acanthamoeba') {
     // ステージ2：活動している姿（とげ状の突起つき）。体の流れ（シェイプキー flow）を動かす
-    // 76回目の採点（3人）：体も粒もベージュ一色で、粒・核・とげが体にとけると言われた。本物はほぼ無色なので、カードの見分け用の色を、すきとおったうすい青緑にし、内質とうすい色のとげも同じ系統にする（3 人の前後比較で 3 対 0 で採用）
-    const body = physical(0xc4dcd2, { roughness: 0.65, sheen: 0.4, transparent: true, opacity: 0.55, depthWrite: false });
+    const body = physical(0xe2d3a8, { roughness: 0.65, sheen: 0.4, transparent: true, opacity: 0.55, depthWrite: false });
     const inner = physical(0xb8ad86, { roughness: 0.5, emissive: 0x2a2414 }), nuc = physical(0x9a957f, { roughness: 0.4 });
     const ms = await glb('models/creatures/acanthamoeba.glb', (n) => (n === 'acanthamoeba_body_LOD0' || n === 'acanthamoeba_spines' ? body : n === 'acanthamoeba_vacuoles' || n === 'acanthamoeba_granules' ? inner : n === 'acanthamoeba_nucleus' || n === 'acanthamoeba_cv' ? nuc : null));
     // アカントアメーバの見分けどころ：細胞の約 6 分の 1 の大きさの核が 1 つ、そのまん中に濃い大きな核小体（Khan 2006 ほか）。
@@ -399,7 +397,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         bm.visible = false;
         // 24回目の採点：真ん中の濃い部分（内質）と外側の透明な部分（外質）の区別がないと言われた。体の内側に、ひとまわり小さい、すこし濃い粒っぽい層を重ねる（本物は、粒の多い内質のまわりを透明な外質が囲む）
         // 74回目の採点（3人）：とげが前の縁から出て見えず、体がベージュ一色だと言われた。粒の多い内質を少し濃くし、とげの出る前の側から大きく引いて、前にすきとおった外質の帯を広く見せる（3 人の前後比較で 3 対 0 で採用）
-        { const en = new THREE.Mesh(sm.geometry.clone(), physical(0x7f9c8e, { roughness: 0.8, transparent: true, opacity: 0.5, depthWrite: false })); const cc = c.clone(); en.geometry.translate(-cc.x, -cc.y, -cc.z); en.scale.setScalar(0.7); en.position.copy(cc).addScaledVector(U, -ru * 0.2); en.renderOrder = 1; g.add(en); }
+        { const en = new THREE.Mesh(sm.geometry.clone(), physical(0xa8935e, { roughness: 0.8, transparent: true, opacity: 0.5, depthWrite: false })); const cc = c.clone(); en.geometry.translate(-cc.x, -cc.y, -cc.z); en.scale.setScalar(0.7); en.position.copy(cc).addScaledVector(U, -ru * 0.2); en.renderOrder = 1; g.add(en); }
         // 28回目の採点（3人）：透明な前の縁（仮足・ラメリポディア）がなく、とげがそこから出ていないと言われた。本物は、進む側に粒のないすきとおった薄い縁が広がり、とげ状の突起はそこから出る（Khan 2006）。体の外側に、進む側（とげの出る側）ほど広がる、うすく透明な縁を重ね、とげの根元をその縁に置く
         // 29回目の採点（3人）：透明な縁がうすすぎて、とげが宙に浮いて見えると言われた。縁を少し濃く明るくし、とげは縁のある進む側（約 165°）だけから出す
         // 31〜33回目の採点（3人）：とげが体の下から出る針に見え、透明な前の縁が読めないと言われた。前の縁を広げ（体の 1.3 倍まで）、粒のある体と色を分けて、うす青白くすきとおった帯にする
@@ -428,7 +426,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 51回目の採点（3人）：とげが細く均一なひげ・繊毛に見えると言われた。本数を 15 本にへらし、根元を約 2.4 倍に太くして、長さに幅をもたせ、すきとおった縁から立ち上がる先細りの円すいにする
         // 49回目の採点（3人）：全周と体の上から出したとげが「針山・ウニ」「刺した金色の毛」に見えると言われた。とげは進む側のすきとおった縁だけから出す形にもどし（26 本、長さはそのまま 1.35 倍）、色を縁と同じすきとおった青白い色にして、細胞そのものがのびた突起に見せる
         // 62〜65回目の採点（3人）：白く長いとげが「ガラスの針」で、体から離れた別の物に見えると言われた。とげ状の突起は細胞の膜がのびたものなので、体の縁と同じ淡い黄土色にしてうすく透かし、長さを 3 分の 2 ほどに短く、根元を少し太くして、縁から生えた先細りの突起に見せる
-        const spM = physical(0xd2e4dc, { roughness: 0.55, sheen: 0.3, emissive: 0x2a2414, transparent: true, opacity: 0.8 }), rr = makeRngZ(17), rf = makeRngZ(18);
+        const spM = physical(0xd6c89a, { roughness: 0.55, sheen: 0.3, emissive: 0x2a2414, transparent: true, opacity: 0.8 }), rr = makeRngZ(17), rf = makeRngZ(18);
         // 31回目の採点（3人）：とげが下と横の縁だけに並ぶ硬い棘に見えると言われた。本物のとげ状の突起は、細く先細りで、体のまわりのあちこちから不ぞろいに出る（進む側にやや多く長い）。32 本を縁の約 280° に散らし、細くする。32回目の採点（3人）で「縁じゅうに刺した針」と言われたので、進む側のすきとおった縁（約 150°）だけから、少ない 16 本の細い先細りにする。36回目の採点（3人）で「小さく体の下に隠れる」と言われたので、20 本にして長さを体の 10〜26% にのばし、不透明な明るい色にして、縁からはっきり突き出す
         // 45回目の採点（3人）：とげが縁のまわりに均等に並ぶ毛（繊毛）に見えると言われた。本数を 20 本にへらし、進む側のすきとおった縁を中心に、不規則な間隔（中心ほど多い）で出す
         // 47回目の採点（3人）：3人そろって、とげが下の縁だけから出て貼りつけたように見えると言われた。とげ状の突起は進む側の縁に多いが、体の表面のあちこちからも立ち上がる（Khan 2006）。26 本のうち 16 本は進む側に、10 本は輪郭のまわり全体に散らし、上向き（体の厚みの方向）の成分を強めて立体に出す
@@ -545,8 +543,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 17回目の採点：溝が深すぎて「ねじ・いも虫」に見え、端のふくらみも大きいと言われた。溝の深さを約 1/3 にして巻きを細かく（12 巻き）し、ばらばらの小じわを重ね、体を少し曲げる。長さの違う 3 つの細胞が寄り集まった姿にする（この菌は小さなかたまりで見つかる）
     // 31・32回目の採点（3人）：細いばね（金属や電話のコード）に見えると言われた。本物は太さ 0.3〜0.8 µm の細胞が、すき間の少ないらせんに巻く。管を約 1.3 倍に太くして、巻きのすき間を詰め、細胞の体に見えるようにする
     // 62回目の採点（3人）：氷のような青白い色で、金属のばねに見え、3 つがばらばらに浮いて見どころがないと言われた。色を、生きた細胞らしいうすい黄みの灰色にし、少し透かす。3 つを寄せて 1 つのかたまりにする
-    // 76回目の採点（3人）：どの生き物も同じベージュで見分けにくいと言われた。本物のニトロソスピラにめだつ色はないが、カードの色は見分け用なので、うすいさんご色にする（3 人の前後比較で 3 対 0 で採用）
-    const m = physical(0xdcb4a2, { roughness: 0.6, sheen: 0.6, sheenColor: 0xfff0e0, transmission: 0.25, thickness: 0.1, emissive: 0x2c1a14 }), rz = makeRngZ(9), fM = new THREE.MeshStandardMaterial({ color: 0xe2dcc8, roughness: 0.5 });
+    const m = physical(0xcdc8b0, { roughness: 0.75, sheen: 0.5, transmission: 0.2, thickness: 0.1, emissive: 0x24221a }), rz = makeRngZ(9), fM = new THREE.MeshStandardMaterial({ color: 0xe2dcc8, roughness: 0.5 });
     // 33回目の採点（3人）：3 つの細胞が同じ型の、規則正しすぎるばねに見えると言われた。生きた細胞らしく、巻きの間隔を細胞ごとに少し変え、1 つの細胞の中でも半径と巻きのリズムをわずかにゆらす
     // 70回目の採点（3人）：69回目のあと前後比較で表面のしわを 2.5 倍に強めたが、3人とも「帯を巻いたリボン・パスタ」と見て点が下がったので、元の弱いしわにもどした
     const cellGeo = (len: number, bend: number, seed: number) => { const pts: THREE.Vector3[] = [];
