@@ -451,8 +451,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 75回目の採点（3人）：とげが縁に刺したとげで、体から生えて見えないと言われた。とげの根元を広げ、体からなめらかに立ち上がって先へ細くなる形にする（3 人の前後比較で 2 対 1 で採用）
         // 78回目の採点（3人）：広げた根元が「画びょう」に見えると言われた。根元の広がりを弱め、細く先細りのとげに戻す（根元はわずかに太いだけ。3 人の前後比較で 2 対 1 で採用）
         // 81回目の採点（資料つき・3人）：とげが少なくまばらで、前の縁に集まって見えないと言われた（資料：細く先細りのとげが多数、おもに進む側の縁から出る）。とげを 30 本から 46 本にふやし、前の縁へ寄せ（広がりを約 4 分の 3 に）、根元を 2 割細くする
+        // 89・90回目の採点（5人）：とげが『ハリネズミのように体の上と横から立つ』と言われた。とげを上（体の厚みの方向）へ大きく立てていたので、体の上に重なって全体から生えて見えていた。上向きの傾きを 4 割ほどにし、前の縁から平面に沿って扇形に出す
         const spA: number[] = [], rq = makeRngZ(19); for (let k = 0; k < 46; k++) spA.push((rq() + rq() - 1) * 0.38 * Math.PI);
-        for (let i = 0; i < spA.length; i++) { const a = spA[i] + (rr() + rr() - 1) * 0.0, L = ax[long] * (0.04 + Math.pow(rr(), 0.7) * 0.13), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, 0.05 + rr() * 0.8).normalize();
+        for (let i = 0; i < spA.length; i++) { const a = spA[i] + (rr() + rr() - 1) * 0.0, L = ax[long] * (0.04 + Math.pow(rr(), 0.7) * 0.13), dir = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a)).addScaledVector(N, 0.05 + rr() * 0.3).normalize();
           // 横向きのとげは、見下ろす角度のせいで縁の外に根元が見えるので、根元を縁の少し内側（0.82 倍）へ寄せる
           const eh = edge(a) * (Math.abs(Math.sin(a)) > 0.5 ? 0.82 : 1), base = c.clone().addScaledVector(U, Math.cos(a) * eh * (0.94 + rr() * 0.03)).addScaledVector(V, Math.sin(a) * eh * (0.94 + rr() * 0.03));
           // 25回目の採点：とげが同じ太さの細い直線で、針に見えると言われた。本物のとげ状の突起は、根元が太く先へ細くなり、ときどき先が二またに分かれる（Khan 2006 の電顕写真）。根元を太くし、3 本に 1 本ほど、6 割の所から短い枝を出す
