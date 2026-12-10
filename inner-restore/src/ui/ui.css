@@ -35,8 +35,8 @@
 .av .mouth { transform-box:fill-box; transform-origin:center; }
 #subs.talk .av { box-shadow:0 0 0 1px #ffc890aa, 0 0 .6em #ffc89066; }
 /* 口（動き㉑）：声の大きさ（main.ts が html の --mo に 0〜1 を入れる）で開く */
-#subs.talk .av .mouth { transform:scaleY(calc(.45 + var(--mo, .5) * 1.5)); transition:transform .06s linear; }
-#subs.talk[data-mood="worry"] .av .mouth { transform:scale(.6, calc(.45 + var(--mo, .5) * 1.5)); }
+#subs.talk .av .mouth { transform:scale(calc(.72 + var(--mw, .5) * .56), calc(.45 + var(--mo, .5) * 1.5)); transition:transform .06s linear; }
+#subs.talk[data-mood="worry"] .av .mouth { transform:scale(calc(.5 + var(--mw, .5) * .2), calc(.45 + var(--mo, .5) * 1.5)); }
 #ending .av.talk .mouth { animation:avTalk .26s ease-in-out infinite alternate; }
 @keyframes avBlink { 0%, 95%, 100% { transform:scaleY(1); } 97% { transform:scaleY(.12); } }
 @keyframes avTalk { from { transform:scaleY(.5); } to { transform:scaleY(1.9); } }
@@ -360,7 +360,7 @@ body.calm #patient { transition-duration:.25s; }
 #subs[data-mood="surprise"] .av .eyes ellipse { transform:scale(1.3, 1.35); }
 #subs[data-mood="surprise"] .av .brows path { transform:translateY(-1.6px); }
 #subs[data-mood="surprise"] .av .mouth { transform:scale(.7, 1.9); }
-#subs.talk[data-mood="surprise"] .av .mouth { transform:scale(.75, calc(1.2 + var(--mo, .5) * 1.2)); }
+#subs.talk[data-mood="surprise"] .av .mouth { transform:scale(calc(.62 + var(--mw, .5) * .26), calc(1.2 + var(--mo, .5) * 1.2)); }
 #subs[data-mood="joy"][data-lv="2"] .av .ck { transform:scale(1.3); opacity:1; }
 #subs[data-mood="joy"][data-lv="2"] .av .ck circle { opacity:.95; }
 #subs[data-mood="joy"][data-lv="2"] .av .spk2 { display:inline; animation:avTwinkle .7s ease-in-out infinite alternate; }

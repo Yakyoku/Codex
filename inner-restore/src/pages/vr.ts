@@ -156,11 +156,12 @@ async function main() {
   // 字幕の板の頭に、話し手の似顔絵（キャラクター⑰：画面版と同じ絵。オペレーターは知らせの中身で表情が変わり、4 秒あまりごとにまばたき）
   const faceImg = new Map<string, HTMLImageElement>();
   const faceOf = (key: string, svg: string) => { let im = faceImg.get(key); if (!im) { im = new Image(); im.onload = () => drawSub(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); faceImg.set(key, im); } return im; };
-  let subCur = { text: '', who: '', mood: 'normal' as Mood }, subBlink = false, subMouth = 1, vbT = 3, vbOn = false, vbTwice = false;   // subMouth：話している間の口の開き（キャラクター㉒）
+  let subCur = { text: '', who: '', mood: 'normal' as Mood }, subBlink = false, subMouth = 1, vbT = 3, vbOn = false, vbTwice = false, vgT = 1.5, vgX = 0, vgY = 0;   // subMouth：話している間の口の開き（キャラクター㉒）
+  let lastFace: HTMLImageElement | null = null;
   function drawSub() {
     if (!subCur.text) return; const c = subP.ctx; subP.clear('rgba(4,7,9,0.72)');
-    const ak = subCur.who.includes('灯'), key = ak ? `akari-${subMouth}` : `op-${subCur.mood}-${subBlink ? 1 : 0}-${subMouth}`, im = faceOf(key, ak ? portraitSVG('akari', 'normal', false, subMouth) : portraitSVG('op', subCur.mood, subBlink, subMouth));
-    c.save(); c.beginPath(); c.arc(92, 96, 64, 0, Math.PI * 2); c.closePath(); c.fillStyle = '#123039'; c.fill(); c.clip(); if (im.complete && im.naturalWidth) c.drawImage(im, 28, 32, 128, 128); c.restore();
+    const ak = subCur.who.includes('灯'), key = ak ? `akari-${subMouth}` : `op-${subCur.mood}-${subBlink ? 1 : 0}-${subMouth}-${vgX}-${vgY}`, im = faceOf(key, ak ? portraitSVG('akari', 'normal', false, subMouth) : portraitSVG('op', subCur.mood, subBlink, subMouth, vgX, vgY));
+    c.save(); c.beginPath(); c.arc(92, 96, 64, 0, Math.PI * 2); c.closePath(); c.fillStyle = '#123039'; c.fill(); c.clip(); const ok = im.complete && !!im.naturalWidth; if (ok) lastFace = im; if (ok || lastFace) c.drawImage(ok ? im : (lastFace as HTMLImageElement), 28, 32, 128, 128); c.restore();   // 新しい絵（目線・口）が読みこみ中の一瞬は、前の絵のまま（ちらつき防止）
     c.strokeStyle = subCur.mood.startsWith('joy') ? '#ffc890' : '#7fe0d2aa'; c.lineWidth = 3; c.beginPath(); c.arc(92, 96, 65, 0, Math.PI * 2); c.stroke();
     if (subMouth !== 1) { c.strokeStyle = '#ffc89066'; c.lineWidth = 8; c.beginPath(); c.arc(92, 96, 72, 0, Math.PI * 2); c.stroke(); }   // 話している間：似顔絵のまわりが灯の色にともる（画面版と同じ）
     c.fillStyle = '#ffc890'; c.font = `26px ${FONT}`; c.textAlign = 'center'; c.fillText(tr(subCur.who.replace('● ', '')), 92, 196); c.textAlign = 'left';
@@ -168,8 +169,8 @@ async function main() {
   }
   function say(text: string, dur = 7, who = '● オペレーター', mood: Mood = 'normal') {
     speak(text);   // 読み上げ（声・速さは画面版の「設定」で選んだもの）
-    subP.mesh.userData.off = !voiceSettings.subs; subCur = { text, who, mood }; subBlink = false; subMouth = 1; drawSub();
-    { const ak = who.includes('灯'); for (const mo of [0.5, 1.2, 1.9]) faceOf(ak ? `akari-${mo}` : `op-${mood}-0-${mo}`, ak ? portraitSVG('akari', 'normal', false, mo) : portraitSVG('op', mood, false, mo)); }   // 口の開いた絵を先に読みこむ（ちらつき防止）
+    subP.mesh.userData.off = !voiceSettings.subs; if (subCur.who !== who) lastFace = null; subCur = { text, who, mood }; subBlink = false; subMouth = 1; vgX = vgY = 0; drawSub();
+    { const ak = who.includes('灯'); for (const mo of [0.5, 1.2, 1.9]) faceOf(ak ? `akari-${mo}` : `op-${mood}-0-${mo}-0-0`, ak ? portraitSVG('akari', 'normal', false, mo) : portraitSVG('op', mood, false, mo)); }   // 口の開いた絵を先に読みこむ（ちらつき防止）
     subP.mesh.visible = voiceSettings.subs; if (subT <= 0) subFresh = true; subT = dur; }
   function drawWrist(prog: number, scan: boolean) {
     const c = wrist.ctx; wrist.clear('rgba(4,9,11,0.94)'); c.fillStyle = '#8fa3ad'; c.font = `30px ${FONT}`; c.fillText(M.hud.slice(0, 16), 28, 56);
@@ -386,6 +387,11 @@ async function main() {
     camera.getWorldPosition(v); camera.getWorldDirection(d);
     tickPalm(dt);
     if (subT > 0 && !subCur.who.includes('灯')) { vbT -= dt; if (vbT <= 0) { vbOn = !vbOn; vbT = vbOn ? 0.13 : vbTwice ? 0.16 : 2.2 + Math.random() * 4.3; if (!vbOn) vbTwice = !vbTwice && Math.random() < 0.2; } if (vbOn !== subBlink) { subBlink = vbOn; drawSub(); } }   // まばたき（動き㉑：間隔を毎回変え、2割は2回続ける）
+    // 目線（動き㉑ 2026-12-10）：画面版と同じ決め方。0.7〜2.8 秒ごと（まばたきの間に移すことが多い）、話している間は 7 割がこちら。
+    //   値は5通り×上下の3段にそろえて、絵の作りおきが増えすぎないようにする
+    if (subT > 0 && !subCur.who.includes('灯')) { vgT -= dt; if (vgT <= 0 || (vbOn && vgT < 0.5 && Math.random() < dt * 8)) { const c = Math.random() < (isSpeaking() ? 0.7 : 0.5), a = Math.random();
+      const nx = c ? 0 : a < 0.4 ? -0.6 : a < 0.8 ? 0.6 : (Math.random() < 0.5 ? -0.35 : 0.35), ny = c ? 0 : a < 0.8 ? (Math.random() < 0.5 ? -0.1 : 0.1) : 0.4;
+      vgT = 0.7 + Math.random() * 2.1; if (nx !== vgX || ny !== vgY) { vgX = nx; vgY = ny; drawSub(); } } }
     if (subT > 0) { const m0 = mouthOpen(), mo = isSpeaking() ? (m0 < 0.25 ? 0.5 : m0 < 0.6 ? 1.2 : 1.9) : 1; if (mo !== subMouth) { subMouth = mo; drawSub(); } }   // 話している間は、声の大きさで口を3段に開け閉め（動き㉑。画像は表情ごとに作りおき）
     // 字幕の板（VR 酔い③）：これまでは頭の向きに毎コマついて回り（上下の向き・小さな揺れまで）、視界の中で板がいつも動いていた。
     //   頭の左右の向きが板から 25° 以上ずれたときだけ、ゆっくり正面へ回りこむ（遊び＝不感帯）。高さは頭の上下の小さな揺れを拾わないようゆっくり合わせ、板は傾けずまっすぐ立てる

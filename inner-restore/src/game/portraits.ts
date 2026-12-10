@@ -42,7 +42,8 @@ export const AKARI_FACE_SVG = AKARI_SVG.replace('</svg>', `${AK_FACE}</svg>`);
 const rm = (s: string, cls: string) => s.replace(new RegExp(`<g class="${cls}"[\\s\\S]*?</g>`), '').replace(new RegExp(`<(path|ellipse)[^>]*class="${cls}"[^>]*/>`), '');
 // 話している間の口（キャラクター㉒）：mouth は口の縦の大きさ（1＝閉じぎみのふだん。画面版の avTalk と同じ 0.5〜1.9 で開け閉めする）
 export type Mood = 'normal' | 'worry' | 'joy' | 'surprise' | 'worry2' | 'joy2';   // 2 がつくのは強い段階
-export function portraitSVG(who: 'op' | 'akari', moodIn: Mood = 'normal', blink = false, mouth = 1) {
+// 目線（動き㉑ 2026-12-10・VR）：gx・gy は画面版の --gx・--gy と同じ -1〜1。目の部品だけをずらす（灯先生は閉じた目なので使わない）
+export function portraitSVG(who: 'op' | 'akari', moodIn: Mood = 'normal', blink = false, mouth = 1, gx = 0, gy = 0) {
   const strong = moodIn.endsWith('2'), mood = moodIn.replace('2', '') as 'normal' | 'worry' | 'joy' | 'surprise';
   let s = who === 'akari' ? AKARI_SVG : OP_SVG;
   if (mouth !== 1) {
@@ -51,6 +52,7 @@ export function portraitSVG(who: 'op' | 'akari', moodIn: Mood = 'normal', blink 
       .replace('<path class="smile" ', `<path class="smile" transform="translate(0 26.9) scale(1 ${m}) translate(0 -26.9)" `)
       .replace('<path class="mouth" d="M21.6 28.4', `<path class="mouth" transform="translate(0 28.4) scale(1 ${m}) translate(0 -28.4)" d="M21.6 28.4`);
   }
+  if (who === 'op' && (gx || gy)) s = s.replace('<g class="eyes">', `<g class="eyes" transform="translate(${(gx * 1.8).toFixed(2)} ${(gy * 1.6).toFixed(2)})">`);
   if (who === 'op') {
     if (!(mood === 'joy' && strong)) s = rm(s, 'spk2');
     if (mood === 'joy' && strong) s = s.replace('<g class="ck">', '<g class="ck" transform="translate(24 26) scale(1.3) translate(-24 -26)">').replace(/opacity="\.55"/g, 'opacity=".95"');

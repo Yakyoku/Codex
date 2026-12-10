@@ -31,7 +31,7 @@ import { Diagnosis } from '../game/diagnosis';
 import { tunePanel } from '../game/tune';
 import { bindSettings } from '../game/settings';
 import { LINES } from '../data/lines';
-import { voiceSettings, setVoice, isSpeaking, preloadLine, mouthOpen } from '../core/voice';
+import { voiceSettings, setVoice, isSpeaking, preloadLine, mouthOpen, mouthWide } from '../core/voice';
 import { AtlasViewer, hasModel } from '../game/viewer';
 import { HubView, organs, vitals } from '../game/hub';
 import { resetSave } from '../core/save';
@@ -238,7 +238,7 @@ async function main() {
   const checkBadges = () => { const nb = newBadges(BADGES, achState(), badgeHad); nb.forEach((b, i) => { badgeHad.add(b.id); setTimeout(() => { toast(`実績「${b.name}」を手に入れました（${b.desc}）`); audio.chime(); }, 900 + i * 2800); }); if (nb.length) store.set('ir.badges', [...badgeHad].join(',')); };
   const leadPrev = new THREE.Vector3(), leadVel = new THREE.Vector3(); let leadLat = 0;   // 動き⑯ カメラの先読み
   const camCol = new THREE.Vector3(), camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), tmp = new THREE.Vector3(), dir = new THREE.Vector3(), hit = new THREE.Vector3(), focus = new THREE.Vector3();
-  let moS = -1, blT = 3, blOn = false, blTwice = false;   // 似顔絵の口の開き・まばたき（動き㉑）
+  let moS = -1, mwS = -1, blT = 3, blOn = false, blTwice = false;   // 似顔絵の口の開き・横の広がり・まばたき（動き㉑）
   let gzT = 1.5, gzX = 0, gzY = 0, gazes = 0;   // 似顔絵の目線（動き㉑ 2026-12-10）
   let kickHold = 0, kickOn = false; let patientDone = false; let edgeT = 0; let swimming = stage.start.swimming, arrived = !stage.start.swimming; const swimVel = new THREE.Vector3(); let scanWas = false, diagT = 0;
   const F = tuning.feel; let hitStop = 0, shake = 0, rumbleT = 0, wasHitting = false, lastStep = -1;
@@ -884,6 +884,7 @@ async function main() {
     { stillT = curSpeed < 0.4 && !firing ? stillT + dt : 0; const q = (tut < 2 && t - recT0 < 40) || stillT < 1.2; if (q !== hudQuiet) { hudQuiet = q; $('hud').classList.toggle('quiet', q); } }
     // 似顔絵の口と目（動き㉑）：口は声の大きさで開き、まばたきは 2.2〜6.5 秒の間で毎回変え、2割は2回続ける
     { const mo = mouthOpen(); if (Math.abs(mo - moS) > 0.04) { moS = mo; document.documentElement.style.setProperty('--mo', mo.toFixed(2)); }
+      const mw = mouthWide(); if (Math.abs(mw - mwS) > 0.06) { mwS = mw; document.documentElement.style.setProperty('--mw', mw.toFixed(2)); }
       blT -= dt; if (blT <= 0) { if (blOn) { blOn = false; blT = blTwice ? 0.16 : 2.2 + Math.random() * 4.3; if (blTwice) blTwice = false; else blTwice = Math.random() < 0.2; } else { blOn = true; blT = 0.13; } document.documentElement.classList.toggle('avbl', blOn); }
       // 目線（動き㉑ 2026-12-10）：0.7〜2.8 秒ごとに、すばやく（0.06秒）目を動かす。話している間は 7 割がこちら（まん中）、黙っている間は半分。
       //   それ以外は左右・ななめ下を見る（考える・手もとを見る）。まばたきと同時に動かすことが多い（本物も まばたきで目線を移すことが多い）
