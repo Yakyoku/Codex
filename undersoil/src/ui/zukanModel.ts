@@ -561,7 +561,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 25回目の採点：太く平たいパスタのジグザグに見え、本物（細く固く巻いたコルク抜きのようならせん。Bergey's Manual：tightly coiled spirals）と違うと言われた。管を 6 割の細さに、らせんの半径を 7 割に、巻きの間隔を詰めて、細胞ごとに 3〜4 巻きのコルク抜きにする
     // 27回目の採点（3人）：5つの細胞が重なって結び目に見え、1つの細胞の形が読めないと言われた。細胞を 3 つにし、重ならないよう離して置く
     // 38回目の採点（3人）：同じ形の 3 つを貼りつけたように見え、管が太くばねやパスタに見えると言われた。細胞の長さ（巻きの数）を大きくちがえ（約 3〜6 巻き）、管を 2 割細くする
-    for (const [len, bend, x, y, rot] of [[0.95, 0, -0.4, 0.46, 0.2], [0.45, 0, 0.46, 0.08, 1.1], [0.72, 0, -0.18, -0.5, -0.5]] as const) {
+    for (const [len, bend, x, y, rot] of [[0.95, 0, -0.32, 0.38, 0.2], [0.45, 0, 0.4, 0.06, 1.1], [0.72, 0, -0.14, -0.42, -0.5]] as const) {
       const c = new THREE.Mesh(cellGeo(len, bend, rz() * 6), m); c.rotation.set(0.35 + rot * 0.4, Math.PI / 2 + rot * 0.6, 0.15); c.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), rot); c.position.set(x, y, (rot - 0.7) * 0.15); g.add(c);
       // 26回目の採点：べん毛がないと言われた。この仲間は体のまわりから 1〜6 本のべん毛を出して泳ぐ（Bergey's Manual：peritrichous）。細胞ごとに細いべん毛を 2 本、体の長さの 0.8〜1.1 倍で（本物はもっと長いが、27回目の採点で毛が体より目立つと言われたので図鑑では短めに）、ゆるく波打たせて出す
       // 31回目の採点（3人）：両端の長い波打つ毛が目立ちすぎると言われた。べん毛は本種にあるが（1〜6 本、体のまわりから）、図鑑では細胞の巻きが主役なので、長さを体の 0.5〜0.75 倍、太さを 7 割にする
@@ -577,6 +577,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         // 59回目の採点（3人）：細かいらせんに巻いたべん毛が「二重にねじれた糸（DNA）」に見えると言われた。べん毛は 1 本の細い糸で、泳ぐときはゆるい波を描く。巻きの回数を約 3 分の 1 にして、ゆるい波の 1 本の糸にする
         for (let i = 0; i <= 40; i++) { const u = i / 40, am = 0.05 * Math.min(1, u * 3); fp.push(o.clone().addScaledVector(d, u * fl).addScaledVector(s1, Math.sin(u * fl * 9 + a0) * am).addScaledVector(s2, Math.cos(u * fl * 9 + a0) * am * 0.3)); }
         c.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fp), 80, 0.008, 6), fM)); } }
+    // 77回目の採点（3人）：3 つの細胞が、空いた画面に小さくばらばらに浮かぶと言われた。細胞どうしを少し寄せ（べん毛はとなりに届かない間隔）、カードの中で大きく見せる（3 人の前後比較で 3 対 0 で採用）
+    g.userData.zoom = 1.2;
   } else if (id === 'streptomyces') {
     // 枝分かれした糸（太さ 0.7µm）と、先から立ち上がる胞子の数珠
     const hy = physical(0xdcc89c, { roughness: 0.5, transmission: 0.1, thickness: 0.2, emissive: 0x3a3020 }), spM = physical(0xa597c4, { roughness: 0.5 }); const spGeo = new THREE.SphereGeometry(0.062, 12, 10), spMs = [0xd4cce4, 0xbcb0d4, 0xa597c4, 0x8e80b0, 0x7a6c9c].map((c) => physical(c, { roughness: 0.4, clearcoat: 0.6 })); const r = makeRngZ(23), r2 = makeRngZ(91);
