@@ -20,6 +20,22 @@ ${BADGE(33, 41)}
 <path class="tear" d="M19.5 24.6c.6.9.9 1.4.9 1.9a.9.9 0 0 1-1.8 0c0-.5.3-1 .9-1.9z" fill="#9fe3ff"/>
 <g class="spk2" fill="#ffe7a8"><path d="M37.5 11l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/><path d="M9.8 14.5l.5 1.4 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5z"/></g>
 <path d="M12.6 22a11.4 11.4 0 0 1 22.8 0" fill="none" stroke="#7fe0d2" stroke-width="1.7"/><rect x="11" y="19.5" width="3.6" height="6.6" rx="1.8" fill="#7fe0d2"/><path d="M13.2 26q.8 4.6 6 4.8" fill="none" stroke="#7fe0d2" stroke-width="1.3"/><circle cx="19.6" cy="30.8" r="1.1" fill="#7fe0d2"/></svg>`;
+// オペレーターの全身（キャラクター③ 2026-12-10）：今までは字幕の似顔絵（顔と肩）だけで、全身の姿が無かった。区域を治しきった画面に、
+//   白衣・ヘッドセット・手もとの記録板（タブレット）を持った全身の姿で出て、片手を大きく振って喜ぶ（腕は .wv、CSS で振る）。顔は似顔絵と同じ形のにっこり顔
+export const OP_FULL_SVG = `<svg viewBox="0 0 64 128" aria-hidden="true">
+<path d="M25 82h6l-.6 31h-4.8zM33 82h6l-.6 31h-4.8z" fill="#34495e"/><ellipse cx="27.6" cy="114.4" rx="4.8" ry="2.3" fill="#1d2731"/><ellipse cx="36.4" cy="114.4" rx="4.8" ry="2.3" fill="#1d2731"/>
+<path d="M20.5 38.5q-4.5 10-3.8 21.5" fill="none" stroke="#e3ecf0" stroke-width="5.4" stroke-linecap="round"/>
+<path d="M20 36q12-5 24 0l4 50q-16 4-32 0z" fill="#eef4f6"/><path d="M32 45v40" stroke="#c9d6dc" stroke-width=".9"/><path d="M27.5 35.5l4.5 9 4.5-9" fill="none" stroke="#9fb3bc" stroke-width="1.1"/>
+${BADGE(38.5, 50)}
+<g transform="rotate(-14 16.5 60)"><rect x="11.5" y="53.5" width="10" height="13" rx="1.3" fill="#123039" stroke="#7fe0d2" stroke-width=".8"/><path d="M13.5 57.5h6M13.5 60h4.5M13.5 62.5h5.2" stroke="#7fe0d2" stroke-width=".7" opacity=".8"/></g><circle cx="17.6" cy="61" r="2.4" fill="#f0c7a2"/>
+<g class="wv"><path d="M43.5 38.5q6.2-6 7.2-17" fill="none" stroke="#eef4f6" stroke-width="5.4" stroke-linecap="round"/><circle cx="50.9" cy="18.6" r="2.7" fill="#f0c7a2"/></g>
+<rect x="29" y="28" width="6" height="7" fill="#e9b892"/>
+<g transform="translate(8 -2)"><circle cx="24" cy="22" r="10" fill="#f0c7a2"/><path d="M13.6 21.5c0-7.4 4.6-11.4 10.4-11.4s10.4 4 10.4 11.4c-1.6-3.6-5.2-5.6-10.4-5.6s-8.8 2-10.4 5.6z" fill="#3b2a22"/>
+<circle cx="18.6" cy="26" r="1.6" fill="#f2a29a" opacity=".75"/><circle cx="29.4" cy="26" r="1.6" fill="#f2a29a" opacity=".75"/>
+<g fill="none" stroke="#2a1d18" stroke-width="1.2" stroke-linecap="round"><path d="M19 23.2q1.2-1.5 2.4 0M26.6 23.2q1.2-1.5 2.4 0"/></g>
+<g stroke="#3b2a22" stroke-width="1.1" stroke-linecap="round"><path d="M18.7 18.8h3M26.3 18.8h3"/></g>
+<path d="M21.2 26.6q2.8 2.8 5.6 0z" fill="#9a4a3e"/>
+<path d="M12.6 22a11.4 11.4 0 0 1 22.8 0" fill="none" stroke="#7fe0d2" stroke-width="1.7"/><rect x="11" y="19.5" width="3.6" height="6.6" rx="1.8" fill="#7fe0d2"/><path d="M13.2 26q.8 4.6 6 4.8" fill="none" stroke="#7fe0d2" stroke-width="1.3"/><circle cx="19.6" cy="30.8" r="1.1" fill="#7fe0d2"/></g></svg>`;
 // 灯先生の顔の窓（キャラクター⑯）：全身マップの模型の顔は小さいので、横に大きな顔を出す。AKARI_SVG に、開いた目（.eo）・閉じたまぶた（.ez）・
 //   結んだ口（.mf）・眠りの「z」（.zz）を足したもの。どれを見せるかは #akf[data-st]（sleep／peek／awake）と .bl（まばたき）・.pk（まぶたが少し開く）で CSS が決める
 const AK_FACE = `<g class="eo"><ellipse cx="20.2" cy="23.2" rx="1.35" ry="1.6" fill="#3a2a22"/><ellipse cx="27.8" cy="23.2" rx="1.35" ry="1.6" fill="#3a2a22"/><circle cx="20.7" cy="22.6" r=".45" fill="#fff"/><circle cx="28.3" cy="22.6" r=".45" fill="#fff"/></g>

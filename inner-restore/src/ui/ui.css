@@ -541,10 +541,24 @@ body.padnav :is(button, select, input, a):focus { outline:3px solid #7fe0d2; out
 /* その他（2026-12-09）：区域を治しきった画面の大きな題名が、左上の表示（「あとは まわりを治しきろう」など）にかかっていた。
    治しきった画面を出している間は、左上の表示を消す（同じことは治療の記録に書いてある） */
 body:has(#done:not(.hide)) :is(#hud, #touch, #stick, #topbtns, #reticle, #guide, #tut) { visibility:hidden; }
+/* キャラクター③（2026-12-10）：オペレーターの全身。区域を治しきった画面の左（治療の記録の横）に、ぽんと出て2回跳ね、片手を振りつづける。
+   スマホ縦は題名の上に小さく、高さの低い横向きの画面は出さない（記録とボタンで埋まる）。動きを減らす・おだやか表示では止めたまま */
+#opfull { position:absolute; right:calc(100% + .3em); bottom:3.6em; width:6.4em; height:12.8em; pointer-events:none; filter:drop-shadow(0 .3em .6em #0008); }
+#opfull svg { width:100%; height:100%; overflow:visible; display:block; }
+#done:not(.hide) #opfull { animation:opIn .5s cubic-bezier(.3,1.5,.5,1) both, opHop .5s ease-out .55s 2; }
+#opfull .wv { transform-box:view-box; transform-origin:43.5px 38.5px; animation:opWave .55s ease-in-out .4s infinite alternate; }
+@keyframes opWave { from { rotate:-12deg; } to { rotate:20deg; } }
+@keyframes opIn { from { opacity:0; translate:0 1.4em; scale:.85; } }
+@keyframes opHop { 40% { translate:0 -.7em; } 70% { translate:0 .05em; } }
+@media (max-width: 960px) { #opfull { position:static; margin:0 auto .2em; width:3.6em; height:7.2em; } }   /* 左に置く場所が無い幅では、題名の上に小さく */
+@media (max-height: 520px), (max-width: 960px) and (max-height: 700px) { #opfull { display:none; } }   /* 題名の上に置くと画面の高さに収まらないときは出さない */
+@media (prefers-reduced-motion: reduce) { #done:not(.hide) #opfull, #opfull .wv { animation:none; } }
+body.calm #done:not(.hide) #opfull, body.calm #opfull .wv { animation:none; }
 /* スマホ縦では、遊ぶためのボタン（上へ・浄化…）が「全身マップへ」に、題名が右上のボタンに、字幕が治療の記録に重なっていた。
    治しきった画面の間は、遊ぶためのボタンを隠し、題名を小さくして画面の幅いっぱいに、字幕は画面の下へ */
 @media (orientation: portrait) and (max-width: 600px) {
   #done { width:calc(100vw - 24px); }
   #done h2 { font-size:1.25em; letter-spacing:.12em; }
+  #opfull { position:static; margin:0 auto .2em; width:3.6em; height:7.2em; }
   body.tch:has(#done:not(.hide)) #subs { top:auto; bottom:max(12px, env(safe-area-inset-bottom)); }
 }

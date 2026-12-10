@@ -2,7 +2,7 @@ import atlasData from '../data/atlas.json';
 import sources from '../data/sources.json';
 import realphotos from '../data/realphotos.json';
 import { tr, getLang } from '../core/i18n';
-import { OP_SVG } from './portraits';
+import { OP_SVG, OP_FULL_SVG } from './portraits';
 const REAL = realphotos as Record<string, { src: string; ja: string; credit: string }[]>;
 const SRC = sources as Record<string, { kind: string; urls: string[] }>;
 const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
@@ -60,7 +60,7 @@ export function buildUI() {
   <div id="touch" class="hide"><div id="stick" class="hide"><i></i></div><button class="tb" id="tb-fire">浄化</button><button class="tb tb-s" id="tb-dash">速く</button><button class="tb" id="tb-scan">スキャン</button><button class="tb tb-s" id="tb-up">上へ</button><button class="tb tb-s" id="tb-down">下へ</button></div>
   <div id="topbtns" class="hide"><button id="b-atlas">図鑑</button><button id="b-pause">一時停止</button><button id="b-full">全画面</button></div>
   <div id="rotate"><div><b>横向きにすると遊びやすくなります</b><span>画面を横にしてください（このままでも遊べます）</span><button class="btn" id="rot-ok">このまま遊ぶ</button></div></div><div id="errline" class="hide"></div><div id="fade"></div><div id="toast" role="status" aria-live="polite"></div>
-  <div id="done" class="hide"><h2>区域の血流が戻りました</h2><p id="donetext"></p><button class="btn" id="b-next">次の区域へ</button> <button class="btn" id="b-dhub">全身マップへ</button> <button class="btn" id="b-cont">探索を続ける</button></div>
+  <div id="done" class="hide"><div id="opfull" aria-hidden="true">${OP_FULL_SVG}</div><h2>区域の血流が戻りました</h2><p id="donetext"></p><button class="btn" id="b-next">次の区域へ</button> <button class="btn" id="b-dhub">全身マップへ</button> <button class="btn" id="b-cont">探索を続ける</button></div>
   <div id="pause" class="sheet hide" role="dialog" aria-modal="true" aria-label="一時停止"><h2 style="font-weight:300;letter-spacing:.3em">一時停止</h2><button class="btn" id="p-resume">再開する</button><button class="btn" id="p-atlas">図鑑</button><button class="btn" id="p-full">全画面表示</button>
     <div style="font-size:.88em;color:#b7c6cc;max-width:34em;line-height:1.8;text-align:center">セーブはこのブラウザの中に保存され、別のブラウザや端末には引き継がれません。</div><button class="btn" id="p-help">操作の一覧</button><button class="btn" id="p-log">語りの履歴</button><button class="btn" id="p-shot">写真を撮る</button><div id="p-panel" class="hide"></div><button class="btn" id="p-hub">全身マップ</button><button class="btn" id="p-settings">設定</button><a class="btn" href="/vr/" style="text-decoration:none">VR 版へ</a></div>
   <div id="settings" class="sheet hide" role="dialog" aria-modal="true" aria-label="設定"><h2 style="font-weight:300;letter-spacing:.3em">設定</h2>
