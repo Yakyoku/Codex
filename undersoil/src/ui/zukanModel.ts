@@ -328,7 +328,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const gx = end.x + 2.625, ip: THREE.Vector3[] = []; for (let k = 0; k <= 16; k++) { const t = k / 16; ip.push(new THREE.Vector3(gx + Math.sin(t * 7) * 0.025, end.y + 0.1 - 2.6 + t * 5.2, end.z + Math.cos(t * 5) * 0.12)); }
         const feed: THREE.Vector3[] = []; for (let k = 0; k <= 8; k++) { const t = k / 8; feed.push(new THREE.Vector3(end.x + 2.1 + t * 0.525, end.y - 0.55 + t * 0.15, end.z + 0.4 * (1 - t))); }
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ip), 48, 0.055, 8), hy)); g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(feed), 16, 0.05, 8), hy));
-        const ves = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), physical(0xe8d9a0, { roughness: 0.4, transparent: true, opacity: 0.85 })); ves.scale.set(0.24, 0.42, 0.24); ves.position.set(gx, end.y + 0.1 - 1.5, end.z + 0.05); g.add(ves); }
+        // 88〜92回目の採点（5人）：嚢状体が『菌糸の上の小さなビーズ』で読めないと言われ続けた。嚢状体は、細胞のすき間の菌糸の先や途中にできる楕円の袋（長さ 50〜100 µm）で、中は油滴でいっぱい（Smith & Read 2008）。袋を約 1.5 倍にして 2 つにし、中に油滴の粒を透かす
+        const vesM = physical(0xf0dc9a, { roughness: 0.35, emissive: 0x3a2c10, transparent: true, opacity: 0.8, clearcoat: 0.6 }), oilM = physical(0xffe9a8, { roughness: 0.2, emissive: 0x5a4618, transparent: true, opacity: 0.9, depthTest: false }), ro2 = makeRngZ(57);
+        for (const vy of [-1.5, 1.15]) { const ves = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), vesM); ves.scale.set(0.36, 0.62, 0.34); ves.position.set(gx, end.y + 0.1 + vy, end.z + 0.05); g.add(ves);
+          for (let q = 0; q < 9; q++) { const od = new THREE.Mesh(new THREE.SphereGeometry(0.05 + ro2() * 0.05, 10, 8), oilM); od.position.copy(ves.position).add(new THREE.Vector3((ro2() - 0.5) * 0.36, (ro2() - 0.5) * 0.8, 0.12)); od.renderOrder = 6; g.add(od); } } }
       // 25回目の採点：主役の樹枝状体が、うすい緑の上の小さな白い線で目立たないと言われた。樹枝状体だけを明るいクリーム色にしてかすかに光らせ、細胞の壁より手前に描く。細胞の中の濃い色もうすくする
       // 28回目の採点（3人）：樹枝状体がまだ小さいと言われた。枝の縮み方をゆるめ（0.76 → 0.8）、最初の枝を長くして、細胞いっぱいに広げる
       const arbM = physical(0xffe49a, { roughness: 0.35, emissive: 0x7a5a18, emissiveIntensity: 0.9 });
