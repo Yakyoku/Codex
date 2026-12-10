@@ -53,12 +53,25 @@ export async function sizeInfo(id: string) {
 
 export class Parade {
   group = new THREE.Group();
-  private items: { m: THREE.Mesh; ph: number; a: number; sp: number; u: number; qT: number; qD: number; rm: number; lk: number; lkW: number; lag: number }[] = [];
+  private items: { m: THREE.Mesh; ph: number; a: number; sp: number; u: number; qT: number; qD: number; rm: number; lk: number; lkW: number; lag: number; gw: number; gp: number }[] = [];
   // 種ごとの癖（動き㉔ 第2版、2026-12-10）：泳ぐ住人は ときどき急に速く泳ぐ（ダッシュ）、はう住人は ときどき止まってためらう、
   //   跳ねる住人は種ごとに「ためらう」か「きょろきょろ見回す」。ころがる赤血球は流れのまま（癖なし）。数秒ごとに1体ずつばらばらに起こる
   quirk: 'steady' | 'pause' | 'burst' | 'look' = 'steady';
   /** 試験用：癖が起きた回数 */
   quirks = 0;
+  /** 顔を見合わせた回数（動き⑬ 2026-12-10、測定用） */ glances = 0;
+  private glT = 2.5; private glD = 0;
+  /** 見合わせ：となりの住人の方へ顔を向ける（gw の分だけ）。yaw は今の向き */
+  /** 見合わせの間は、相手の方へ少し寄る（左右対称の住人でも、向き合ったのが分かるように）。k：寄る距離（大きさに合わせる） */
+  private glanceShift(it: Parade['items'][number], k: number) {
+    if (it.gw < 0.001 || it.gp < 0) return; const o = this.items[it.gp]; if (!o) return;
+    const dx = o.m.position.x - it.m.position.x, dz = o.m.position.z - it.m.position.z, d = Math.hypot(dx, dz) || 1, m = Math.min(k, d * 0.2) * it.gw;
+    it.m.position.x += (dx / d) * m; it.m.position.z += (dz / d) * m;
+  }
+  private glance(it: Parade['items'][number], yaw: number) {
+    if (it.gw < 0.001 || it.gp < 0) return yaw; const o = this.items[it.gp]; if (!o) return yaw;
+    const to = Math.atan2(o.m.position.x - it.m.position.x, o.m.position.z - it.m.position.z); let d = to - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); return yaw + d * it.gw;
+  }
   private tempo = 1;   // 個性（動き㉔）：大きい住人ほどゆっくり、小さい住人ほどせかせか（身長の何倍の大きさかで決める）
   private mat: THREE.MeshPhysicalNodeMaterial | null = null;
   private t = 0; private life = 0; private size = 1; private kind: Motion = 'hop'; private tier: Tier = 'ring'; private half = 1;
@@ -77,7 +90,7 @@ export class Parade {
       emissive: new THREE.Color(0x3fa894), emissiveIntensity: 0.3 });   // ほのかな青緑の光：まわりの同じ住人と見分けて数えられるように
     // 数は毎回少し変える（数あてクイズの答えを覚えないように）
     const base = this.size < 1.5 ? 6 : this.size < 4 ? 5 : 4, n = this.tier === 'giant' ? 1 : this.tier === 'arc' ? 2 + Math.floor(Math.random() * 2) : base - 1 + Math.floor(Math.random() * 3);
-    for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo, this.mat); m.frustumCulled = false; m.renderOrder = 7; this.group.add(m); this.items.push({ m, ph: i * 1.7, a: (i / n) * Math.PI * 2, sp: 0.86 + Math.random() * 0.28, u: 0, qT: 1.2 + Math.random() * 3, qD: 0, rm: 1, lk: 0, lkW: 0, lag: 0 }); }   // sp：1体ごとのテンポの違い（±14%）
+    for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo, this.mat); m.frustumCulled = false; m.renderOrder = 7; this.group.add(m); this.items.push({ m, ph: i * 1.7, a: (i / n) * Math.PI * 2, sp: 0.86 + Math.random() * 0.28, u: 0, qT: 1.2 + Math.random() * 3, qD: 0, rm: 1, lk: 0, lkW: 0, lag: 0, gw: 0, gp: -1 }); }   // sp：1体ごとのテンポの違い（±14%）
     { let hsh = 0; for (const ch of id) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0; const K = this.kind; this.quirk = K === 'swim' ? 'burst' : K === 'crawl' ? 'pause' : K === 'roll' ? 'steady' : hsh % 2 ? 'pause' : 'look'; }
     this.tempo = Math.min(1.45, Math.max(0.55, Math.pow(2 / Math.max(0.2, this.size), 0.3)));
     this.at.copy(at); this.ctr.copy(at); this.t = -delay; this.life = this.tier === 'giant' ? 8 : 7; this.hold = false; this.off = null;
@@ -126,6 +139,13 @@ export class Parade {
     // 集まる先：潜行士のすぐ前（ほぐれた場所の側）。遠くでほぐしても、潜行士のまわりへやってくる
     // 群衆（動き⑬）：輪は、隣どうしが重ならない半径にする（大きい住人が5〜7体のとき重なっていた）。列は、住人の大きさ（突起も含む）に合わせて間をあける
     const n = this.items.length, h = this.half, s = this.size, K = this.kind;
+    // 見合わせ（動き⑬ 2026-12-10）：3.5〜6.5 秒ごとに、となり合う2体が 1.2 秒だけ顔を見合わせ、また前を向く（泳ぐ・ころがる・はう住人は顔の向きが無いので除く）
+    if (n >= 2 && t > 2 && (this.tier !== 'ring' || K === 'hop')) {
+      this.glT -= dt; this.glD -= dt;
+      if (this.glD <= 0) for (const it of this.items) it.gp = -1;
+      if (this.glT <= 0 && this.glD <= 0 && (this.hold || t < this.life - 2)) { const i = Math.floor(Math.random() * (n - 1)); this.items[i].gp = i + 1; this.items[i + 1].gp = i; this.glD = 1.2; this.glT = 3.5 + Math.random() * 3; this.glances++; }
+      for (const it of this.items) it.gw += ((it.gp >= 0 ? 1 : 0) - it.gw) * Math.min(1, dt * 6);
+    }
     const R = Math.max(s * 1.4 + 1.1, n > 1 ? (1.15 * s) / Math.sin(Math.PI / n) : 0);
     let dx = this.at.x - diver.x, dz = this.at.z - diver.z; const d = Math.hypot(dx, dz) || 1;
     const gap = Math.max(2.3 * h, 1.9 * s), rowW = (n - 1) * gap + 2 * h;
@@ -175,7 +195,8 @@ export class Parade {
         const st = K === 'crawl' ? 1 + 0.12 * Math.sin(u * 2.4 + it.ph) : 1 + 0.05 * Math.sin(u * 2.6 + it.ph);   // のびちぢみ（はう細胞は大きく）
         it.m.position.set(x, THREE.MathUtils.lerp(fy - h * 1.1, fy - h * (this.tier === 'giant' ? 0.5 : 0.3), rise) + bob, z);   // 大きな細胞は組織に埋まった姿で、上の部分だけが床から顔を出す（画面に収まるように）
         it.m.scale.set(st, 1 / Math.sqrt(st), 1 / Math.sqrt(st));
-        it.m.rotation.set(Math.sin(u * 0.9 + it.ph) * 0.1, face + it.lk + Math.sin(u * 0.6 + it.ph) * 0.25, Math.sin(u * (moving ? 5 : 1.1) + it.ph) * (moving ? 0.12 : 0.08), 'YXZ');
+        it.m.rotation.set(Math.sin(u * 0.9 + it.ph) * 0.1, this.glance(it, face + it.lk + Math.sin(u * 0.6 + it.ph) * 0.25 * (1 - it.gw)), Math.sin(u * (moving ? 5 : 1.1) + it.ph) * (moving ? 0.12 : 0.08), 'YXZ');
+        this.glanceShift(it, h * 0.35);
         it.m.position.y += this.bump(i, this.tier === 'giant' ? 0.4 : Math.min(1.0, h * 0.22));   // いっしょに跳ねる（動き⑬）。大きな住人は少しだけ
       }
       this.mat!.opacity = Math.min(1, t / 0.6) * Math.min(1, (this.life - t) / (this.tier === 'giant' ? 1.2 : 0.5));
@@ -209,8 +230,9 @@ export class Parade {
         const squash = 1 + 0.14 * Math.cos(u * 8.4 + it.ph * 2);   // 跳ねるたびに、つぶれて伸びる
         it.m.position.set(x, fy + s * 0.9 * rise + hop, z);
         it.m.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash)).multiplyScalar(0.35 + 0.65 * rise);
-        it.m.rotation.set(Math.sin(u * 1.3 + it.ph) * 0.4, Math.atan2(diver.x - x, diver.z - z) + it.lk + Math.sin(u * 1.3 + it.ph * 2) * 0.6, 0);   // 跳ねながら、潜行士の方を見る（左右に少しゆれる）
+        it.m.rotation.set(Math.sin(u * 1.3 + it.ph) * 0.4, this.glance(it, Math.atan2(diver.x - x, diver.z - z) + it.lk + Math.sin(u * 1.3 + it.ph * 2) * 0.6 * (1 - it.gw)), 0);   // 跳ねながら、潜行士の方を見る（左右に少しゆれる）
       }
+      if (K === 'hop') this.glanceShift(it, s * 0.35);
       it.m.position.y += this.bump(i, Math.max(0.35, Math.min(1.2, s * 0.4)));   // いっしょに跳ねる（動き⑬）
     }
     this.mat!.opacity = Math.min(1, t / 0.4) * Math.min(1, (this.life - t) / 0.9);
