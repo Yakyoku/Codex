@@ -61,7 +61,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 2026-12-07：灰色で背景にとけていたので、明るい色に。シュードモナスは、出す色素（ピオベルジン）が紫外線で黄緑に光るのにちなみ、かすかに光らせる
     // 32回目の採点（3人）：細胞そのものが緑に見えるが、本物の細胞は無色に近く、黄緑に光るのは外へ出す色素（ピオベルジン）だと言われた。細胞はうすいクリーム色にし、光は体のまわりの黄緑のふち（外へ出た色素の見立て）だけにする
     // 55回目の採点（3人）：どの生き物も同じベージュに見えると言われた。シュードモナス・フルオレッセンスは、名前のとおり黄緑に光る色素（ピオベルジン）を出すので、見分け用の色を、うすい黄緑にする
-    const cellM = physical(bac ? 0xe2d2a2 : 0xd4e2c0, { roughness: 0.45, transmission: 0.3, thickness: 0.6, transparent: true, opacity: 0.88, clearcoat: 0.4 });
+    const cellM = physical(bac ? 0xe2d2a2 : 0xe4e6dc, { roughness: 0.45, transmission: 0.3, thickness: 0.6, transparent: true, opacity: 0.88, clearcoat: 0.4 });
     const flagM = new THREE.MeshStandardMaterial({ color: 0xece4cc, roughness: 0.45, emissive: 0x2a2620 });
     // 2026-12-08（10回目の採点）：枯草菌の鞭毛が短く少ないと言われた。本物は体のまわりから 1 細胞に 10 本前後、体の 2〜3 倍の長さ（5〜10 µm）。毛が多いと 3 つの細胞では絡まって見えるので、2 つつながった姿にして、1 細胞 7 本・体の約 1.5 倍の長さにする。泳ぐときは毛が後ろへなびいて束になるので、どの毛も後ろ向きに傾ける（図鑑の枠に細胞が小さくならないように）
     // 35回目の採点（3人）：2 つの細胞が離れて浮き、鎖に見えないと言われた。分裂したあとの細胞は端どうしがつながっている（しきり＝隔壁で接する）ので、すき間をなくして端を少し重ねる
@@ -71,13 +71,14 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       // 28回目の採点（3人）：シュードモナスがどこにでもいる緑の棒で、この種らしさがないと言われた。名前（fluorescens＝蛍光を出す）のもとの色素ピオベルジンが紫外線で黄緑に光るのにちなみ、体のまわりにうすい黄緑の光のふちをつける（図鑑の見せ方。ふだんの光では光らない。35回目の採点で細胞の膜に見えると言われ、さらにうすく）
       // 37回目の採点（3人）：緑の光の輪が、莢膜やぬめりの層に見えてまぎらわしいと言われた。蛍光（ピオベルジン）のほのめかしとして、ごくうすく残す
       // 81回目の採点（資料つき・3人）：体が緑にぬられていると言われた（本物の細胞は無色で、黄緑の色素はまわりへ出る）。無色にした案は前後比較で『色あせる』と負けたので、中間：体を少しだけ淡くし、まわりのもやを 2 重にして少し広げる
-      if (!bac) for (const [hs, ho] of [[1.18, 0.08], [1.6, 0.04]] as const) { const halo = new THREE.Mesh(new THREE.CapsuleGeometry(R * hs, L - 2 * R, 8, 20), new THREE.MeshBasicMaterial({ color: 0xb4ff9c, transparent: true, opacity: ho, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending })); halo.rotation.z = Math.PI / 2; halo.position.copy(c.position); halo.renderOrder = 1; g.add(halo); }
+      // 88回目の採点（5人全員）：まだ体が緑にぬられていると言われた。体と中身を無色に近い灰白にし、色あせないよう、まわりの黄緑のもやを 3 重にして濃く広くする（色は外へ出た色素ピオベルジンの見立て）
+      if (!bac) for (const [hs, ho] of [[1.22, 0.16], [1.75, 0.08], [2.4, 0.035]] as const) { const halo = new THREE.Mesh(new THREE.CapsuleGeometry(R * hs, L - 2 * R, 8, 20), new THREE.MeshBasicMaterial({ color: 0xb4ff9c, transparent: true, opacity: ho, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending })); halo.rotation.z = Math.PI / 2; halo.position.copy(c.position); halo.renderOrder = 1; g.add(halo); }
       // 30回目の採点（3人）：細菌が平板で、体の中の陰影がないと言われた。細胞の外側に、すこし暗い細胞壁の輪郭（裏側だけ描く殻）をつけて体の丸みを出し、細胞質の中に、リボソームの集まりを思わせる細かな粒を透かして散らす（電顕写真で細胞質が細かくざらついて見えるのにならう）
-      { const wall = new THREE.Mesh(new THREE.CapsuleGeometry(R * 1.035, L - 2 * R, 8, 20), new THREE.MeshBasicMaterial({ color: bac ? 0x5a4a2a : 0x3e5a3a, transparent: true, opacity: 0.55, side: THREE.BackSide, depthWrite: false })); wall.rotation.z = Math.PI / 2; wall.position.copy(c.position); wall.renderOrder = 0; g.add(wall);
-        const gr = makeRngZ(61 + k), gm = physical(bac ? 0x8a7650 : 0x6a8a5e, { roughness: 0.7, transparent: true, opacity: 0.5, depthWrite: false }), gg = new THREE.SphereGeometry(R * 0.045, 6, 4);
+      { const wall = new THREE.Mesh(new THREE.CapsuleGeometry(R * 1.035, L - 2 * R, 8, 20), new THREE.MeshBasicMaterial({ color: bac ? 0x5a4a2a : 0x4a4e46, transparent: true, opacity: 0.55, side: THREE.BackSide, depthWrite: false })); wall.rotation.z = Math.PI / 2; wall.position.copy(c.position); wall.renderOrder = 0; g.add(wall);
+        const gr = makeRngZ(61 + k), gm = physical(bac ? 0x8a7650 : 0x7a7e74, { roughness: 0.7, transparent: true, opacity: 0.5, depthWrite: false }), gg = new THREE.SphereGeometry(R * 0.045, 6, 4);
         for (let q = 0; q < 70; q++) { const x = (gr() - 0.5) * (L - 2 * R) * 1.05, a = gr() * Math.PI * 2, rr = R * 0.78 * Math.sqrt(gr()), d = new THREE.Mesh(gg, gm); d.position.set(c.position.x + x, Math.cos(a) * rr, Math.sin(a) * rr); d.renderOrder = 2; g.add(d); } }
       // 26回目の採点：細胞が中身のないのっぺりしたカプセルに見えると言われた。細菌の細胞の中には、DNA が集まったすこし濃い領域（核様体）が見える（位相差顕微鏡でうすく暗い部分）。芽胞のない細胞の中に、ふちのぼやけたやや濃い核様体を透かして置く
-      { const sk = bac && k === 1, nd = new THREE.Mesh(new THREE.CapsuleGeometry(R * 0.45, (L - 2 * R) * (sk ? 0.35 : 0.7), 6, 14), physical(bac ? 0x6e5e3a : 0x4e6a46, { roughness: 0.8, transparent: true, opacity: 0.45, depthWrite: false })); nd.rotation.z = Math.PI / 2; nd.position.copy(c.position); if (sk) nd.position.x -= (L - 2 * R) * 0.3; nd.renderOrder = 2; g.add(nd); c.renderOrder = 4; }
+      { const sk = bac && k === 1, nd = new THREE.Mesh(new THREE.CapsuleGeometry(R * 0.45, (L - 2 * R) * (sk ? 0.35 : 0.7), 6, 14), physical(bac ? 0x6e5e3a : 0x5e625a, { roughness: 0.8, transparent: true, opacity: 0.45, depthWrite: false })); nd.rotation.z = Math.PI / 2; nd.position.copy(c.position); if (sk) nd.position.x -= (L - 2 * R) * 0.3; nd.renderOrder = 2; g.add(nd); c.renderOrder = 4; }
       // 25回目の採点：芽胞が表面に描いた平たい楕円に見えると言われた。本物の芽胞は、細胞の中のやや端寄り（亜端在）にある、光を強くはね返す明るい楕円（位相差顕微鏡で白く光って見える）。細胞の中に、明るくかすかに光る芽胞と、それを包むうすい殻（芽胞殻）を置き、細胞を透かして見せる
       // 20回目の採点：芽胞をつくっている細胞にもべん毛があるのはおかしいと言われた（芽胞をつくり始めた細胞は泳ぐのをやめ、べん毛をつくらなくなる）。芽胞のある 2 つ目の細胞にはべん毛をつけない
       // 23回目の採点：べん毛が片側からだけ出て「周毛性」に見えないと言われた。後ろへのなびきを弱め、体のまわり全体から生えているのが分かるようにする
