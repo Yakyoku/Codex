@@ -326,9 +326,9 @@ export class Humanoid {
   /** 顔の動き（まばたき・口・表情）。顔を描いた像だけが持つ */
   face?: (dt: number) => void;
   /** 顔の今の値（測定用） */
-  faceState?: { close: number; mouth: number; smile: number; stern: number; width?: number };
+  faceState?: { close: number; mouth: number; smile: number; stern: number; width?: number; surprise?: number };
   /** 表情：calm 静か / smile ほほえみ / stern 厳しい */
-  mood: 'calm' | 'smile' | 'stern' = 'calm';
+  mood: 'calm' | 'smile' | 'stern' | 'surprise' = 'calm';
   /** 目を閉じる（瞑想・祈り） */
   eyesShut = false;
   /** 揺れに一押し（腕を振った時など） */

@@ -17,7 +17,7 @@ type Mode = 'explore' | 'cutscene' | 'trial' | 'done';
 
 interface Deity {
   h: Nio; st: DState; t: number; active: boolean; home: THREE.Vector3; homeYaw: number;
-  move: 'smash' | 'palm' | 'stomp' | 'sweep'; impactIn: number; struck: boolean; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; lastCycle: number;
+  move: 'smash' | 'palm' | 'stomp' | 'sweep'; impactIn: number; surpT?: number; struck: boolean; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; lastCycle: number;
   big: boolean; bigOpen: boolean; chargeT: number; pincer: boolean;
   wind: number; cool: number; combo: number; feint: number; grace: number; waveR: number; waveHit: boolean; pat: number; spam: number; push: number; recv?: number;
 }
@@ -185,7 +185,7 @@ export class Prologue {
     for (const d of this.nio) this.updateDeity(d, dt);
     this.monk.update(dt);
     this.updateStaff(dt);
-    for (const d of this.nio) { d.h.fidget = d.st === 'calm' || d.st === 'rest' || d.st === 'acknowledge' ? 0.8 : 0; d.h.mood = d.st === 'windup' || d.st === 'strike' || d.st === 'wave' ? 'stern' : d.st === 'acknowledge' || d.st === 'receive' ? 'smile' : 'calm'; d.h.update(dt); }
+    for (const d of this.nio) { d.h.fidget = d.st === 'calm' || d.st === 'rest' || d.st === 'acknowledge' ? 0.8 : 0; d.h.mood = this.time - (d.surpT ?? -9) < 0.6 ? 'surprise' : d.st === 'windup' || d.st === 'strike' || d.st === 'wave' ? 'stern' : d.st === 'acknowledge' || d.st === 'receive' ? 'smile' : 'calm'; d.h.update(dt); }
     this.scene.update(dt, this.time, this.stage.camera);
     // 心の澄み具合 → 絵と音
     G.uClarity.value = damp(G.uClarity.value, 0.25 + this.mind * 0.75, 3, dt);
@@ -945,6 +945,7 @@ export class Prologue {
     _v.copy(mk.pos).lerp(d.h.pos, 0.25).setY(mk.pos.y + 1.6);
     this.flash.position.copy(_v); this.flashT = 0;
     if (perfect) {
+      d.surpT = this.time;   // 見事に受けられた尊格は、一瞬目を見開いて驚く（そのあと受け止めてほほえむ）
       this.stats.perfect++; this.chain++;
       this.audio.sfx('perfectGuard', { pos: this.p3(mk.pos) });
       this.mind = Math.min(1, this.mind + (this.has('fuse') ? 0.22 : 0.15)); this.inka = Math.min(1, this.inka + 0.1 * df.inka);   // 徳「布施」：見事のたびに心が澄む
