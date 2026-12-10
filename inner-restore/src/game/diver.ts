@@ -194,6 +194,7 @@ export class Diver {
   // 安静の姿勢（MakeHuman の標準の姿勢）は腕を斜め下に開いている。構えの補正に使う
   static ARM_DOWN = 0.62;
   static SIDE_YAW = 0.9; static SIDE_T = 0.6; static SIDE_SIGN = 1; sideY = 0;
+  /** 走りの切り返し（動き③）：外側の脚を開いて踏んばる量・腰を落とす量・上体を起こす量 */ static CUT_ABD = 0.3; static CUT_DROP = 0.045; static CUT_BACK = 0.12; static CUT_SIGN = 1; cutS = 0; private cutSide = 1; private abdS = 0; private static tmpV = new THREE.Vector3();
   static TWIST_WALK = 0.25; static TWIST_RUN = 0.8; static TWIST_SIGN = 1; private twA = new THREE.Vector3(); private twB = new THREE.Vector3(); private hipM = NaN;
   static SLIDE_DROP = 0.05; static SLIDE_LEAN = 0.1; static SLIDE_ARM = 0.5;
   /** つるつるの床で滑っている度合い（0〜1、main.ts が決める） */ slide = 0; private slideS = 0;
@@ -384,6 +385,7 @@ export class Diver {
     const br = (1 - Math.cos(this.brPh * Math.PI * 2)) / 2;
     this.breathY = 0.007 * br * idleW; this.swayX = 0.035 * Math.sin(this.swPh * Math.PI * 2) * idleW;
     this.addRot('chest', -0.04 * br * idleW, 0, -this.swayX * 1.2); this.addRot('head', 0.025 * br * idleW, 0, this.swayX * 0.8);
+    if (this.abdS > 0.01) { const a = Diver.CUT_SIGN * Diver.CUT_ABD * this.abdS; if (this.cutSide < 0) this.addRot('thighL', 0, 0, a); else this.addRot('thighR', 0, 0, -a); }   // 外側の脚を開く
     if (this.slideS > 0.01) { const a = Diver.SLIDE_ARM * this.slideS; this.addRot('upperArmL', 0, 0, a); this.addRot('upperArmR', 0, 0, -a); }   // 滑る間は両腕を少し広げて釣り合いをとる
     // 上乗せ：加速で前に傾き、曲がるときは内側へ傾く
     const accel = (sp - this.lastSpeed) / dt;
@@ -402,7 +404,16 @@ export class Diver {
     this.brakeDrop = this.brakeT < Diver.BRAKE_T ? Diver.BRAKE_DROP * this.brakeK * Math.sin(Math.PI * this.brakeT / Diver.BRAKE_T) : 0;
     if (this.startT < Diver.START_T) this.brakeDrop += Diver.START_DROP * this.startK * Math.sin(Math.PI * this.startT / Diver.START_T);
     this.brakeDrop += Diver.SLIDE_DROP * this.slideS;   // 滑る間はひざを曲げて腰を落とす
-    const lean = this.leanS.step(Math.max(-0.1, Math.min(0.14, accel * 0.02)) * (1 - this.slideS) + brakeLean * (1 - this.slideS) - Diver.SLIDE_LEAN * this.slideS, dt);
+    // 走りの切り返し（動き③ 2026-12-10）：走りながら大きく向きを変える（毎秒 3〜5 ラジアンより速く回る）間は、腰を落として上体を少し起こし、
+    //   曲がる外側の脚を開いて床を踏んばる（前は足を体の真下に運んだまま、体だけがくるりと回っていた）。足の高さは footIK で床に残す
+    const cutW = this.swimming ? 0 : k(Math.abs(turn), 3, 5) * k(sp, Diver.WALK_SPEED * 1.1, Diver.RUN_SPEED * 0.7);
+    // 外側の足が床に着いている間は開いたまま保つ（着いた足を横へ引きずらない）。開くのも戻すのも、その足が浮いている間に
+    this.cutS += (cutW - this.cutS) * Math.min(1, dt * (cutW > this.cutS ? 12 : 6));
+    if (this.abdS < 0.01) this.cutSide = turn < 0 ? -1 : 1;
+    let planted = false; { const f = this.b[this.cutSide < 0 ? 'footL' : 'footR']; if (f) { f.bone.getWorldPosition(Diver.tmpV); planted = Diver.tmpV.y - this.root.position.y < 0.12; } }
+    if (!planted) this.abdS += (this.cutS - this.abdS) * Math.min(1, dt * 12);
+    this.brakeDrop += Diver.CUT_DROP * this.cutS;
+    const lean = this.leanS.step(Math.max(-0.1, Math.min(0.14, accel * 0.02)) * (1 - this.slideS) + brakeLean * (1 - this.slideS) - Diver.SLIDE_LEAN * this.slideS - Diver.CUT_BACK * this.cutS, dt);
     const bank = this.bankS.step(Math.max(-0.22, Math.min(0.22, -turn * 0.07 * Math.min(1, sp / 2))), dt);
     // 傾きは胸から上だけに掛ける（骨盤に掛けると脚ごと傾き、足が地面から浮く・横へずれる）
     // 振り向き：曲がる方へ、頭が先に向き、胸が少し遅れてついていく（人は目で先を見てから体を回す）
