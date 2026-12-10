@@ -77,7 +77,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
         const gr = makeRngZ(61 + k), gm = physical(bac ? 0x8a7650 : 0x6a8a5e, { roughness: 0.7, transparent: true, opacity: 0.5, depthWrite: false }), gg = new THREE.SphereGeometry(R * 0.045, 6, 4);
         for (let q = 0; q < 70; q++) { const x = (gr() - 0.5) * (L - 2 * R) * 1.05, a = gr() * Math.PI * 2, rr = R * 0.78 * Math.sqrt(gr()), d = new THREE.Mesh(gg, gm); d.position.set(c.position.x + x, Math.cos(a) * rr, Math.sin(a) * rr); d.renderOrder = 2; g.add(d); } }
       // 26回目の採点：細胞が中身のないのっぺりしたカプセルに見えると言われた。細菌の細胞の中には、DNA が集まったすこし濃い領域（核様体）が見える（位相差顕微鏡でうすく暗い部分）。芽胞のない細胞の中に、ふちのぼやけたやや濃い核様体を透かして置く
-      { const nd = new THREE.Mesh(new THREE.CapsuleGeometry(R * 0.45, (L - 2 * R) * 0.7, 6, 14), physical(bac ? 0x6e5e3a : 0x4e6a46, { roughness: 0.8, transparent: true, opacity: 0.45, depthWrite: false })); nd.rotation.z = Math.PI / 2; nd.position.copy(c.position); nd.renderOrder = 2; g.add(nd); c.renderOrder = 4; }
+      { const sk = bac && k === 1, nd = new THREE.Mesh(new THREE.CapsuleGeometry(R * 0.45, (L - 2 * R) * (sk ? 0.35 : 0.7), 6, 14), physical(bac ? 0x6e5e3a : 0x4e6a46, { roughness: 0.8, transparent: true, opacity: 0.45, depthWrite: false })); nd.rotation.z = Math.PI / 2; nd.position.copy(c.position); if (sk) nd.position.x -= (L - 2 * R) * 0.3; nd.renderOrder = 2; g.add(nd); c.renderOrder = 4; }
       // 25回目の採点：芽胞が表面に描いた平たい楕円に見えると言われた。本物の芽胞は、細胞の中のやや端寄り（亜端在）にある、光を強くはね返す明るい楕円（位相差顕微鏡で白く光って見える）。細胞の中に、明るくかすかに光る芽胞と、それを包むうすい殻（芽胞殻）を置き、細胞を透かして見せる
       // 20回目の採点：芽胞をつくっている細胞にもべん毛があるのはおかしいと言われた（芽胞をつくり始めた細胞は泳ぐのをやめ、べん毛をつくらなくなる）。芽胞のある 2 つ目の細胞にはべん毛をつけない
       // 23回目の採点：べん毛が片側からだけ出て「周毛性」に見えないと言われた。後ろへのなびきを弱め、体のまわり全体から生えているのが分かるようにする
@@ -113,10 +113,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 38回目の採点（3人）：芽胞が平たい「シール」に見えると言われた。自ら光る色を弱めて丸みの陰とつやを出し、殻を裏側だけの暗い縁にして、位相差顕微鏡で見る「暗い縁どりの中に明るく光る楕円」にする
     // 55回目の採点（3人）：芽胞がうすく、カードの大きさでは見えにくいと言われた。位相差顕微鏡では芽胞は「暗い縁どりの中で白く光る」ので、光を強め、まわりの暗い縁を濃くする
     // 81・82回目の採点（資料つき・3人）：芽胞が細胞の表面の明るい『窓・シール』に見えると言われた（資料：細胞の中にある楕円の粒で、細胞をふくらませない）。光を半分に、粒と暗い縁を少し小さく・うすくして、細胞の皮ごしにすけて見える中の粒にする
-    if (bac) { const sp = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0xfbfff2, { roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0xc8ccb0, emissiveIntensity: 0.55 })); sp.scale.set(0.44, 0.24, 0.24); sp.position.set(L * 0.95 + L * 0.17, 2.3, 0.3); sp.renderOrder = 2; g.add(sp);
-      // 34回目の採点（3人）：芽胞だけが宙に浮いて「迷子の卵」に見えると言われた。芽胞は、泳ぐのをやめた細胞（芽胞をつくる細胞＝胞子のう）の中の、やや端寄りにできる。べん毛のない細胞を 1 つ、鎖から離して置き、その中に芽胞を入れて「別の段階」として見せる
-      { const mc = new THREE.Mesh(new THREE.CapsuleGeometry(R, L - 2 * R, 8, 20), physical(0xe2d2a2, { roughness: 0.45, transmission: 0.3, thickness: 0.6, transparent: true, opacity: 0.6, clearcoat: 0.4, depthWrite: false })); mc.rotation.z = Math.PI / 2; mc.position.set(L * 0.95, 2.3, 0.3); mc.renderOrder = 4; g.add(mc);
-        const mw = new THREE.Mesh(new THREE.CapsuleGeometry(R * 1.035, L - 2 * R, 8, 20), new THREE.MeshBasicMaterial({ color: 0x5a4a2a, transparent: true, opacity: 0.55, side: THREE.BackSide, depthWrite: false })); mw.rotation.z = Math.PI / 2; mw.position.copy(mc.position); g.add(mw); }
+    // 84回目の採点（5人）：芽胞がまだ細胞の表面の『窓』に見え、離れた別の細胞も別の生き物に見えると言われた。芽胞は細胞の中でつくられる（亜端在）ので、離れた細胞をやめ、鎖の 2 つ目の細胞の中の端寄りに芽胞を置く（細胞の皮が上にかぶり、中の粒として見える）
+    if (bac) { const sx = (L - 0.14) / 2 + L / 2 - R - 0.3, sp = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0xfbfff2, { roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0xc8ccb0, emissiveIntensity: 0.55 })); sp.scale.set(0.44, 0.24, 0.24); sp.position.set(sx, 0, 0); sp.renderOrder = 2; g.add(sp);
       const coat = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0x241c10, { roughness: 0.5, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.BackSide })); coat.scale.set(0.5, 0.29, 0.29); coat.position.copy(sp.position); coat.renderOrder = 3; g.add(coat); }
     // 31回目の採点（3人）：細菌が縦長の図鑑の枠で横向きに置かれ、小さく見えると言われた。体の長い軸を枠の縦に近い向き（少しななめ）に立て、枠いっぱいに大きく見せる
     g.rotation.z = Math.PI / 2 - 0.25;
