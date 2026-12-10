@@ -1055,19 +1055,22 @@ async function main() {
   const tick = (dt: number) => { if (hitStop > 0) { hitStop -= dt; step(dt * F.hitStopScale); } else step(dt); };
   renderer.setAnimationLoop(() => {
     const now = performance.now(); if (view.saver && now - last < 30) return;   // 省電力：1秒に30コマまで
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    // 動き㉙（2026-12-10）：前は1コマを最大 0.05 秒で切っていたので、1秒20コマを下回る機械ではゲーム全体がスローモーションになった
+    //   （1秒2.5コマで、走っても実際の時間では 6分の1 しか進まない）。遊びの更新は 0.05 秒以下に分けて、実際の時間に追いつかせる。
+    //   ただし 0.25 秒（1秒4コマ）より長い間（タブを裏にしていた等）は追わない。描画・後処理は1コマに1回のまま
+    const el = Math.min(0.25, (now - last) / 1000), nSub = Math.max(1, Math.ceil(el / 0.05 - 1e-6)), dt = el / nSub; last = now;
     if (ending) return;
     // 1コマの更新で思わぬ失敗が起きても、止まらずに続ける（失敗は画面の右下と __irErrors に残す）
-    try { if (!debugCam && sim === null && !paused) { if (started) tick(dt); else { t += dt; stage.update(dt, t, camera); } if (!view.saver) dyn?.tick(dt); } }
+    try { if (!debugCam && sim === null && !paused) { if (started) { for (let i = 0; i < nSub; i++) tick(dt); } else { t += el; stage.update(el, t, camera); } if (!view.saver) dyn?.tick(el); } }
     catch (e) { report('update', e); }
-    try { real?.update(paused ? 0 : dt, now / 1000, diver.root.position, camera.position); } catch (e) { report('real', e); }
+    try { real?.update(paused ? 0 : el, now / 1000, diver.root.position, camera.position); } catch (e) { report('real', e); }
     // 顕微鏡の映像らしさ：手持ちでない機材でもわずかに揺れ、ピントがかすかに前後し、明るさが心拍に合わせて息づく（確認用の固定撮影では止める）
     const live = !debugCam && sim === null && !Q.has('frames') && !Q.has('still') && !view.calm;
     const tt = now / 1000;
     if (live) { sway.set(Math.sin(tt * 0.73) + 0.5 * Math.sin(tt * 1.91 + 1), Math.sin(tt * 0.61 + 2) + 0.4 * Math.sin(tt * 1.37), Math.sin(tt * 0.53 + 4)).multiplyScalar(0.012 * camera.position.distanceTo(diver.root.position)); camera.position.add(sway); }
-    if (hub.active) { hub.render(renderer, dt); tickFace(); } else if (viewer.active) { viewer.render(renderer, dt); } else if (post) {
+    if (hub.active) { hub.render(renderer, el); tickFace(); } else if (viewer.active) { viewer.render(renderer, el); } else if (post) {
       if (post.useDof) post.focus.value += (camera.position.distanceTo(debugCam ? dbgTarget : diver.root.position) + 0.3 + (live ? 0.35 * Math.sin(tt * 0.45) : 0) - post.focus.value) * (debugCam ? 1 : 0.2);
-      gradeH += (Math.min(1, stage.progress() * 1.1) - gradeH) * Math.min(1, dt * 0.8); post.health.value = Q.has('grade') ? Number(Q.get('grade')) : gradeH; post.pulse.value = glow; post.vig.value = focusAmt; glow = Math.max(0, glow - dt * 1.4);
+      gradeH += (Math.min(1, stage.progress() * 1.1) - gradeH) * Math.min(1, el * 0.8); post.health.value = Q.has('grade') ? Number(Q.get('grade')) : gradeH; post.pulse.value = glow; post.vig.value = focusAmt; glow = Math.max(0, glow - el * 1.4);
       // 区域ごとの明るさのばらつきをそろえる係数（scripts/measure-exposure.mjs で測った値。?expo で切る）
       post.clarity.value = Q.has('clar') ? Number(Q.get('clar')) : (M.id === 'retina' ? 0.45 * (1 - gradeH) : 0) + (({ retina: 0.7, lens: 0.5, cilia: 0.65, mucus: 0.65, olfactory: 0.65, bronchiole: 0.55, alveolus: 0.45, alvwall: 0.45 } as Record<string, number>)[M.id] ?? 0.35);
       const ex0 = Q.has('expo') ? 1 : (tuning as unknown as { exposure?: Record<string, number> }).exposure?.[M.id] ?? 1;
