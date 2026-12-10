@@ -81,7 +81,8 @@ export async function buildDainichi(): Promise<DainichiScene> {
     const ring = (n: number, d: number, y: number, s0: number, c: number) => {
       for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + (rh() - 0.5) * 0.02, x0 = Math.cos(a) * d, z0 = Math.sin(a) * d, sc = s0 * (0.9 + rh() * 0.2), face = Math.PI / 2 - a;  // 中心を向く
         const kind = i % 4 === 0 ? 2 : i % 4 === 2 ? 0 : 1;   // 0 明王・1 菩薩・2 如来（曼荼羅の三つの部をゆるく混ぜる）
-        const add = (g: THREE.BufferGeometry, col: [number, number, number]) => { g.rotateY(face); g.translate(x0, y, z0); colorize(g, () => [col[0] * c, col[1] * c, col[2] * c, 0]); parts.push(g.index ? g.toNonIndexed() : g); };
+        const ph = rh() * 6.283;
+        const add = (g: THREE.BufferGeometry, col: [number, number, number]) => { g.rotateY(face); g.translate(x0, y, z0); colorize(g, () => [col[0] * c, col[1] * c, col[2] * c, 0]); const ng = g.index ? g.toNonIndexed() : g, n = ng.getAttribute('position').count, B = new Float32Array(n * 4); for (let v = 0; v < n; v++) B.set([ph, y, sc, a + Math.PI], v * 4); ng.setAttribute('aBreath', new THREE.BufferAttribute(B, 4)); parts.push(ng); };   // 像ごとに息の位相を変える
         const lotus = new THREE.CylinderGeometry(1.4 * sc, 0.6 * sc, 0.5 * sc, 10); lotus.translate(0, 0.45 * sc, 0); add(lotus, [0.92, 0.78, 0.8]);
         const legs = new THREE.SphereGeometry(1.25 * sc, 10, 6); legs.scale(1, 0.38, 0.75); legs.translate(0, 1.05 * sc, 0); add(legs, [0.58, 0.56, 0.72]);
         const body = new THREE.CylinderGeometry(0.36 * sc, 0.7 * sc, 2.0 * sc, 8); body.translate(0, 2.05 * sc, 0); add(body, BODY[kind]);
@@ -92,7 +93,7 @@ export async function buildDainichi(): Promise<DainichiScene> {
         halo.translate(0, 3.0 * sc, -0.35 * sc); add(halo, [0.93, 0.86, 0.7]); } };
     ring(24, 60, -2.5, 1.4, 1.12); ring(36, 80, 2.5, 1.6, 1.18);
     const g = mergeGeometries(parts, false)!; g.computeVertexNormals();
-    hosts.add(new THREE.Mesh(g, wcMaterial({ vertexColors: true, worldAnchor: true, noiseScale: 0.9, flat: 0.6, bands: [0.45, 0.78], dens: [1.2, 1.0, 0.7], mottle: 0.5, grain: 0.2, dry: 0.2, line: 0.2, rim: 0.5, aerial: 0.8, side: THREE.DoubleSide }))); }
+    const hm = wcMaterial({ vertexColors: true, worldAnchor: true, noiseScale: 0.9, flat: 0.6, bands: [0.45, 0.78], dens: [1.2, 1.0, 0.7], mottle: 0.5, grain: 0.2, dry: 0.2, line: 0.2, rim: 0.5, aerial: 0.8, side: THREE.DoubleSide }); hm.defines = { ...(hm.defines ?? {}), USE_BREATH: '' }; hosts.add(new THREE.Mesh(g, hm)); }
   group.add(hosts);
   const starMat = blotMaterial({ color: 0xfbf0d0, opacity: 0.85, soft: 0.5, edge: 0.3, billboard: true, white: 0.5 });
   const NS = 60, stars = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), starMat, NS), ss = new Float32Array(NS * 4), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), tr = new THREE.Vector3();

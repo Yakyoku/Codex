@@ -104,6 +104,10 @@ attribute vec3 aHandA; attribute vec3 aHandB; uniform vec4 uHand;
 #ifdef USE_VC
 attribute vec4 color;
 #endif
+#ifdef USE_BREATH
+// 一つにまとめた群像の、像ごとの息：aBreath = (位相, 像の足もとの高さ, 像の大きさ, 中心へ向く角度)
+attribute vec4 aBreath;
+#endif
 varying vec3 vCol; varying vec3 vRest; varying vec3 vWorld; varying vec3 vN; varying vec3 vVN; varying float vViewZ; varying float vLoose;
 ${NOISE_GLSL}
 void main(){
@@ -128,6 +132,11 @@ void main(){
   #ifdef USE_HAND
     float sideL = step(0.0, position.x * uHand.w);   // w は左手の側の x の符号
     transformed += aHandA * mix(uHand.z, uHand.x, sideL) + aHandB * (uHand.y * sideL);
+  #endif
+  #ifdef USE_BREATH
+  { float hh = clamp((transformed.y - aBreath.y) / (3.6 * aBreath.z), 0.0, 1.2);
+    transformed.y += sin(uTime * 1.1 + aBreath.x) * 0.07 * aBreath.z * hh;   // 息で胸と頭がかすかに上下する
+    transformed.xz += vec2(cos(aBreath.w), sin(aBreath.w)) * sin(uTime * 0.37 + aBreath.x * 1.7) * 0.2 * aBreath.z * hh * hh; }   // 中心へゆっくり身を傾ける
   #endif
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
