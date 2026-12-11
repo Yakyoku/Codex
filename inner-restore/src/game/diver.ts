@@ -608,7 +608,7 @@ export class Diver {
     const po = g >= hOn && g < off ? sm((g - hOn) / (off - hOn)) : g >= off && g < off + back ? 1 - sm((g - off) / back) : 0;
     return [hs, po];
   }
-  static IK_RATE = 8; private ikOff = 0; private preY = [0, 0]; private ikD = [0, 0]; private ikF = [NaN, NaN]; private ikW = 0;   // ikF：足の下の床の高さ（なめらかにした世界の高さ。体の上下は遅らせない）
+  static IK_RATE = 8; private ikOff = 0; private prevRootY = NaN; static STEP_JUMP = 0.05; private preY = [0, 0]; private ikD = [0, 0]; private ikF = [NaN, NaN]; private ikW = 0;   // ikF：足の下の床の高さ（なめらかにした世界の高さ。体の上下は遅らせない）
   private brPh = 0; private brLen = 3.7; private swPh = 0.3; private swLen = 7.5; private swayX = 0; private breathY = 0;
   private iv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   private iq = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
@@ -632,12 +632,12 @@ export class Diver {
         const phi = Math.atan2(d.dot(fw), -d.y); if (this.w.run + this.w.walk < 0.5 || this.swimOn > 0.2) this.legMean[i] = phi; else this.legMean[i] += (phi - this.legMean[i]) * Math.min(1, dt * 0.7);
         const ex = (this.strideK - 1) * (phi - this.legMean[i]) * this.ikW; if (Math.abs(ex) < 1e-4) return;
         this.iq[0].setFromAxisAngle(lat, -ex); th.getWorldQuaternion(this.iq[1]).premultiply(this.iq[0]); th.parent!.getWorldQuaternion(this.iq[2]); th.quaternion.copy(this.iq[2].invert().multiply(this.iq[1])); th.updateMatrixWorld(true); }); }
-    if (this.ikW < 0.01) { this.ikOff = 0; this.ikD[0] = this.ikD[1] = 0; this.ikF[0] = this.ikF[1] = NaN; return; }
+    if (this.ikW < 0.01) { this.ikOff = 0; this.prevRootY = NaN; this.ikD[0] = this.ikD[1] = 0; this.ikF[0] = this.ikF[1] = NaN; return; }
     const [hip, knee, ank, tgt, tmp] = this.iv; const [qa, qb, qc, qf] = this.iq;
     const sides = ['L', 'R'] as const; const ankY = [0, 0], ankP: THREE.Vector3[] = [new THREE.Vector3(), new THREE.Vector3()];
     sides.forEach((s, i) => { this.b['foot' + s].bone.getWorldPosition(ankP[i]); ankP[i].y = this.preY[i]; ankY[i] = ankP[i].y;
       // 動き④：なめらかにするのは床の高さだけで、それも1秒に IK_RATE までの速さ制限（坂なら遅れず、急な段差だけゆっくり）。体の高さとの差をなめらかにすると、坂を下る間は体が下がるぶん遅れて、着いた足首が床へ沈む（下り 2.7cm／平ら 5.8cm だった）
-      const fh = floor(ankP[i].x, ankP[i].z); this.ikF[i] = Number.isNaN(this.ikF[i]) ? fh : this.ikF[i] + Math.max(-dt * Diver.IK_RATE, Math.min(dt * Diver.IK_RATE, fh - this.ikF[i]));
+      const fh = floor(ankP[i].x, ankP[i].z); this.ikF[i] = Number.isNaN(this.ikF[i]) || fh > this.ikF[i] ? fh : this.ikF[i] + Math.max(-dt * Diver.IK_RATE, fh - this.ikF[i]);   // 上りの段は遅らせない（遅らせると、段の角に足がめりこんだ：17cm の段で -4.8cm）
       this.ikD[i] = Math.max(-0.7, Math.min(0.7, this.ikF[i] - rootY));
       // 足のころがり（動き⑲）：けり出しは母趾球を軸に足を前へ倒す（足首の目標が上がって前へ出る）。かかと着地は足首を軸につま先を上げる（下で向きだけ回す）
       const rs = this.runShare, [hs, po] = this.rollEnv(((this.gait - (i ? 0.5 : 0)) % 1 + 1) % 1, rs), rw = this.rollW * this.ikW;
@@ -646,7 +646,11 @@ export class Diver {
         if (ax.lengthSq() > 1e-8) { const ball = this.iv[4].copy(ankP[i]).addScaledVector(d, Diver.TOE); this.iq[0].setFromAxisAngle(ax.normalize(), -this.rollB[i] * Diver.ROLL_SIGN);
           ankP[i].sub(ball).applyQuaternion(this.iq[0]).add(ball); ankY[i] = ankP[i].y; } } });
     const want = Math.min(0, this.ikD[0], this.ikD[1]) * this.ikW;
-    this.ikOff += (want - this.ikOff) * Math.min(1, dt * 10);
+    // 段差（動き④ 2026-12-11）：体の位置（root）は床の高さへ1コマで跳ぶので、段に乗った瞬間に腰が 14cm 跳ね上がっていた。
+    //   1コマに 4cm を超える上下の跳びは ikOff で打ち消して、見た目の腰を続けて動かし、そこから ikOff を want へゆっくり戻す
+    if (!Number.isNaN(this.prevRootY)) { const jump = rootY - this.prevRootY; if (Math.abs(jump) > Diver.STEP_JUMP && this.ikW > 0.5) this.ikOff = Math.max(-0.7, Math.min(0.7, this.ikOff - jump)); }
+    this.prevRootY = rootY;
+    this.ikOff += (want - this.ikOff) * Math.min(1, dt * (this.ikOff > want ? 6 : 10));
     this.holder.position.set(this.swayX * this.ikW, -Diver.HIP + this.ikOff + (this.breathY - this.brakeDrop) * this.ikW + kOff, 0); this.root.updateMatrixWorld(true);   // 待機の重心移動・呼吸（足は下の IK で元の場所に残す）
     sides.forEach((s, i) => {
       const th = this.b['thigh' + s].bone, sh = this.b['shin' + s].bone, ft = this.b['foot' + s].bone;
