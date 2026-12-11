@@ -19,7 +19,7 @@ interface Deity {
   h: Nio; st: DState; t: number; active: boolean; home: THREE.Vector3; homeYaw: number;
   move: 'smash' | 'palm' | 'stomp' | 'sweep'; impactIn: number; surpT?: number; sadT?: number; struck: boolean; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; lastCycle: number;
   big: boolean; bigOpen: boolean; chargeT: number; pincer: boolean;
-  wind: number; cool: number; combo: number; feint: number; grace: number; waveR: number; waveHit: boolean; pat: number; spam: number; push: number; recv?: number;
+  wind: number; cool: number; combo: number; feint: number; grace: number; waveR: number; waveHit: boolean; pat: number; spam: number; push: number; recv?: number; peerT?: number; pst?: DState; pv?: THREE.Vector3;
 }
 type Judge = { text: string; sub: string; kind: 'great' | 'good' | 'bad' | 'counter' };
 
@@ -296,7 +296,7 @@ export class Prologue {
   // ───────── 蓮 ─────────
   private lookM = new THREE.Vector3(); private lookD = new THREE.Vector3();
   /** 目で追う：試練の間、修行者はいちばん近い師の顔を、師は修行者を見る */
-  protected updateGaze(): void {
+  protected updateGaze(dt = 0): void {
     const mk = this.monk, t = this.mode === 'trial' ? this.nearestActive() : null;
     // 技の溜め・打ち込みの間は、技に応じて見る所を変える：振り下ろしは金剛杵の手、掌打は打ってくる左手、地を踏む波と薙ぎ払いは足もと
     if (t && (t.st === 'windup' || t.st === 'strike' || t.st === 'wave')) {
@@ -307,10 +307,28 @@ export class Prologue {
     else if (this.touchD && this.contact > 0.3) { this.touchD.h.boneWorld('head', this.lookD); mk.look = this.lookD; }   // 尊格に行き当たったら、その顔を見上げる
     else mk.look = null;
     mk.boneWorld('head', this.lookM);
-    for (const d of this.nio) d.h.look = this.mode === 'trial' && d.active ? this.lookM : null;
+    // 二尊の目のやりとり：相方が溜めに入ったら、待つ側はちらりと相方を見て息を合わせ、相方が返しを受けたら、そちらを見て案じる
+    const [na, nu] = this.nio;
+    for (const d of this.nio) {
+      const o = d === na ? nu : na;
+      if (o.st !== o.pst) {
+        const busy = d.st === 'windup' || d.st === 'strike' || d.st === 'wave' || d.st === 'receive';
+        if (o.st === 'receive' && !busy) d.peerT = 1.1;
+        else if (o.st === 'windup' && !busy && o.active) d.peerT = d.active ? 0.85 : 1.4;
+        o.pst = o.st;
+      }
+    }
+    for (const d of this.nio) {
+      const o = d === na ? nu : na;
+      d.peerT = Math.max(0, (d.peerT ?? 0) - dt);
+      if (d.st === 'windup' || d.st === 'strike' || d.st === 'wave') d.peerT = 0;
+      if (this.mode === 'trial' && d.peerT > 0) { d.pv ??= new THREE.Vector3(); o.h.boneWorld('head', d.pv); d.h.look = d.pv; }
+      else d.h.look = this.mode === 'trial' && d.active ? this.lookM : null;
+    }
+    (window as any).__peer = this.nio.map(d => +(d.peerT ?? 0).toFixed(2));
   }
   protected updatePlayer(dt: number, inp: InputState): void {
-    this.updateGaze();
+    this.updateGaze(dt);
     const mk = this.monk, tgt = this.mode === 'trial' ? this.nearestActive() : null;
     this.pt += dt;
     const baseYaw = this.vrYaw ?? this.camYaw;
