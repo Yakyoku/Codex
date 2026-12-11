@@ -209,7 +209,7 @@ export class Diver {
   // ---- Blender で作ったアニメーション（idle・walk・run・squat・crouch）を、重みで滑らかに混ぜる ----
   mixer?: THREE.AnimationMixer; private act: Record<string, THREE.AnimationAction> = {};
   private w: Record<string, number> = { idle: 1, walk: 0, run: 0, squat: 0, crouch: 0, swim: 0, float: 0 };
-  static WALK_SPEED = 0.82; static RUN_SPEED = 3.17; static STRIDE_UP = 0.26; static RUN_FROM = 1.5; static RUN_TO = 2.9; static WALK_K_MAX = 2.4; strideK = 1; private legMean = [0, 0];   // それぞれの動きが、足が滑らずに見える速さ（µm/s）
+  static WALK_SPEED = 0.82; static RUN_SPEED = 3.17; static STRIDE_UP = 0.26; static RUN_FROM = 1.4; static RUN_TO = 2.6; static WALK_K_MAX = 2.4; strideK = 1; private legMean = [0, 0];   // それぞれの動きが、足が滑らずに見える速さ（µm/s）
   private animQ: Record<string, THREE.Quaternion> = {};
   private idAct = 0; private idAt = 9; private idEnd = 0; private idT0 = 0; private idPrev: number[] = [0, 0]; private lookS = 0;
   /** 待機の動きの記録（[1＝しゃがむ・2＝見回す, 始まった時の立ち止まり秒]）。測定用 */
