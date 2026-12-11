@@ -1,5 +1,5 @@
 // トウキョウチョウメイムシ（Paramacrobiotus metropolitanus）。モデルは assets/blender/creatures/tardigrade.py。
-// GLB は −Z が前、+Y が上、1 単位 = 10 µm（体長 約 56）。シェイプキー：tun（乾眠の樽）、walk_a〜d（歩き）。
+// GLB は −Z が前、+Y が上、1 単位 = 10 µm（体長 約 56）。シェイプキー：tun（乾眠の樽）、walk_a〜f（歩き）。
 // 見た目（写真で確認）：乳白色がかった青白い半透明の体（#B6BED4）に、腸の中身の橙褐色（#DDC8C0）が透け、丸い貯蔵細胞がたくさん見える。眼はない。
 import * as THREE from 'three/webgpu';
 import { attribute, dot, float, mix, mx_noise_float, normalView, oneMinus, positionLocal, positionViewDirection, pow, saturate, sin, smoothstep, vec3 } from 'three/tsl';
@@ -44,7 +44,9 @@ export async function buildTardigrade(base: string, world: World, lod: 0 | 1): P
   group.position.set(C.x, floorY, C.z);
   const cellIdx = world.cellAt(C);
   let wake = 0, walkPh = 0, ang = 0, feedT = 0, nextFeed = 7, feedW = 0;
-  const KEYS = ['walk_a', 'walk_b', 'walk_c', 'walk_d'];
+  // 歩きのコマ。2026-12-11 に 4 つ→6 つ（脚どうしの 1/3 周期のずれを表すため。assets/blender/creatures/tardigrade.py）
+  const KEYS = ['walk_a', 'walk_b', 'walk_c', 'walk_d', 'walk_e', 'walk_f'];
+  const NK = KEYS.length;
   // 口（体の前の端の腹寄り。GLB は −Z が前）から、いちばん近い粒（当たり判定の球）の表面までの距離
   const bodyMesh = meshes.find((m) => m.name.startsWith('tardigrade_body')) ?? meshes[0];
   bodyMesh.geometry.computeBoundingBox(); const mbb = bodyMesh.geometry.boundingBox!;
@@ -53,8 +55,8 @@ export async function buildTardigrade(base: string, world: World, lod: 0 | 1): P
   const setKeys = (tun: number, ph: number) => {
     for (const m of meshes) {
       const d = m.morphTargetDictionary!, inf = m.morphTargetInfluences!; inf.fill(0);
-      const x = ((ph % 4) + 4) % 4, i = Math.floor(x), f = x - i, w = 1 - tun;
-      inf[d[KEYS[i]]] = (1 - f) * w; inf[d[KEYS[(i + 1) % 4]]] = f * w; inf[d['tun']] = tun;
+      const x = ((ph % NK) + NK) % NK, i = Math.floor(x), f = x - i, w = 1 - tun;
+      inf[d[KEYS[i]]] = (1 - f) * w; inf[d[KEYS[(i + 1) % NK]]] = f * w; inf[d['tun']] = tun;
     }
   };
   setKeys(1, 0);
@@ -87,7 +89,8 @@ export async function buildTardigrade(base: string, world: World, lod: 0 | 1): P
         // 1 歩を約 4.5 秒にし、体の速さ（約 22µm/秒）を接地中の脚先の動きに合わせる。円は空洞の底に収まる範囲で少し大きくする（半径の 1.2 割→1.6 割。3 割にすると粒の中に入った）
         // 2026-12-11（評価観点「動き」）：体の速さが体長の 0.05 倍/秒で、本物のゆっくり歩き（体長の 約 0.1〜0.5 倍/秒。Nirody et al. 2021）より遅かった。脚の 1 歩の速さと体の速さを同じ割合（2 倍）で上げ、脚先が滑らないまま体長の 約 0.1 倍/秒にする
         const R = world.cavern.radius * 0.16, vWalk = 4.4;
-        walkPh += dt * 1.76 * (1 - feedW); ang += dt * (vWalk / R) * (1 - feedW);
+        // 1 周期 約 2.3 秒のまま（コマが 6 つになったので、1 秒に進むコマの数を 1.76×6/4 にする）
+        walkPh += dt * 2.64 * (1 - feedW); ang += dt * (vWalk / R) * (1 - feedW);
         const pump = Math.sin(performance.now() / 1000 * 2 * Math.PI * 2.2) * 0.35 * feedW;   // 咽頭のポンプ（毎秒 約 2 回）に合わせて、頭が小さく前後する
         group.position.set(C.x + Math.cos(ang) * R, floorY - feedW * 0.8, C.z + Math.sin(ang) * R);
         group.rotation.set(0, -ang + Math.PI, 0);   // 進む向き（円の接線）へ頭を向ける

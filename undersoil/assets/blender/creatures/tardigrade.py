@@ -1,4 +1,4 @@
-"""トウキョウチョウメイムシ（Paramacrobiotus metropolitanus）：活動中の成体、乾眠の樽、歩きの4コマ。
+"""トウキョウチョウメイムシ（Paramacrobiotus metropolitanus）：活動中の成体、乾眠の樽、歩きの6コマ。
 形の根拠は Docs/REFERENCE/species/tardigrade.md（△ は仮の値）。単位：1 = 10µm（体長 54）。
 向き：+Y が頭、+Z が上、+X が体の右。足の先（立っている姿勢）が z = 0。
 実行: python3 assets/blender/creatures/tardigrade.py [--no-bake] [--no-preview]
@@ -7,8 +7,8 @@ GLB の中身（LOD0 と LOD1。どちらも同じ式から、細かさだけ変
   tardigrade_body_LOD0/1   体＋脚8本＋爪（脚1本に、Y字に分かれた爪が2本）。頂点色 R=厚み、G=爪は1、B=脚の重み
   tardigrade_inner_LOD0/1  透けて見える中身：口の管、口針1対、咽頭、（LOD0 だけ）咽頭の中の棒、腸。
                            頂点色 R=1、G=硬い部品（管・口針・棒）は1／咽頭 0.6／腸 0.3
-シェイプキー（両方の物体、両方の LOD に同じ名前で入る）: tun、walk_a、walk_b、walk_c、walk_d
-  基本の形＝立っている姿勢。walk_a→b→c→d→a の順に、重みを1つずつ入れ替えて（隣どうしをなめらかに混ぜて）歩かせる。
+シェイプキー（両方の物体、両方の LOD に同じ名前で入る）: tun、walk_a〜walk_f
+  基本の形＝立っている姿勢。walk_a→b→c→d→e→f→a の順に、重みを1つずつ入れ替えて（隣どうしをなめらかに混ぜて）歩かせる。
 眼は作らない（本種の生きた個体に眼はない）。触角、とげ、板も作らない。"""
 import bpy, sys, os, math, time
 import numpy as np
@@ -31,6 +31,7 @@ RF, RF_HIND = 4.5, 4.3            # 脚のつけ根の広がり（半径）。�
 CLAW, CLAW_HIND = 2.6, 2.8        # 爪：写真で見える大きさ（20µm、4対目 22µm △。Paramacrobiotus の爪は 15〜25µm）
 TUN_L, TUN_RX, TUN_RZT, TUN_RZB = 22.0, 8.6, 6.3, 4.7   # 樽：長さ 220µm × 幅 172µm × 高さ 110µm（△ 写真の縦横比 170:140 から）
 TUN_FOLDS = 7                     # 樽のふくらみの数（横じわは 6本。仕様：5〜7本 △）
+GAIT_FIX = float(os.environ.get('GAIT_FIX', 1.4))   # 脚がいちばんうしろに傾いたときに伸ばす長さ（単位）。check-gait で、接地中の足の高さの差が最小になる値
 STRIDE_DEG = 30.0                 # 脚の振れ幅（前後 ±30° △）
 DUTY = 0.67                       # 1周期のうち、足が地面についている割合
 
@@ -119,16 +120,25 @@ def leg_w(t):
 
 def walk_leg(lg, phase):
     """歩きの1コマでの、脚の (回転角, 長さの倍率)。phase は 0..1"""
-    off = {'R3': 0.0, 'R2': 1 / 3, 'R1': 2 / 3, 'L3': 0.5, 'L2': 5 / 6, 'L1': 1 / 6}     # 後ろ→前へ順に出て、左右は半周期ずれる
+    # 後ろ→前へ順に出て、左右は半周期ずれる（Nirody et al. 2021 PNAS：1〜3 対目は後ろの脚から前の脚へ順に踏み出す）。
+    # 2026-12-11：前は R2 に 1/3、R1 に 2/3 を足していて、位相を足すほど早く浮くので、前→後ろの逆向きの波になっていた（scripts/check-gait.mjs で測って分かった）。
+    # 1 つ前の脚ほど 1/3 周期おくれて浮くよう、足す値を入れ替える
+    off = {'R3': 0.0, 'R2': 2 / 3, 'R1': 1 / 3, 'L3': 0.5, 'L2': 1 / 6, 'L1': 5 / 6}
     if lg['hind']:   # 4対目は歩きのリズムにあまり合わせず、足場をつかむ。小さく動かすだけ
         th = math.radians(7) * math.sin(2 * math.pi * (phase + (0.0 if lg['side'] > 0 else 0.5))); return th, 1.0 + 0.04 * math.cos(2 * math.pi * phase + lg['side'])
     p = (phase + off[lg['name']]) % 1.0; th0 = math.radians(STRIDE_DEG)
+    # 2026-12-11：爪はうしろ向きに曲がっているので、脚がうしろへ傾くほど、足のいちばん低い所（爪の先）が上がり、地面についているはずの間に約 12µm 浮いていた（scripts/check-gait.mjs）。
+    # 脚がうしろへ傾いた分だけ、脚を少し伸ばして（前の端で 0、うしろの端で GAIT_FIX 単位）、足の裏の高さをそろえる
+    ext = lambda th: 1.0 + GAIT_FIX * (th0 - th) / (2 * th0) / (lg['len'] * 0.87)
     if p < DUTY:
-        th = th0 * (1 - 2 * p / DUTY); return th, 1.0 / math.cos(th) ** 0.9          # 地面についている間：前→後ろ。伸び縮みで足の高さを保つ
+        th = th0 * (1 - 2 * p / DUTY); return th, ext(th) / math.cos(th) ** 0.9          # 地面についている間：前→後ろ。伸び縮みで足の高さを保つ
     q = (p - DUTY) / (1 - DUTY); th = -th0 * math.cos(math.pi * q)                    # 浮かせて前へ戻す
-    return th, (1.0 / math.cos(th) ** 0.9) * (1 - 0.26 * math.sin(math.pi * q))
+    return th, (ext(th) / math.cos(th) ** 0.9) * (1 - 0.26 * math.sin(math.pi * q))
 
-POSES = {'Basis': ('active', None), 'tun': ('tun', None), 'walk_a': ('walk', 0.0), 'walk_b': ('walk', 0.25), 'walk_c': ('walk', 0.5), 'walk_d': ('walk', 0.75)}
+# 2026-12-11（評価観点「動き」の 30 脚の順番）：歩きのコマが 4 つ（位相 0・1/4・1/2・3/4）だと、脚どうしの 1/3 周期のずれを表せず、
+# ゲームで隣どうしを直線で混ぜると、足を上げる時刻が 1/4 刻みに寄って、前の脚から後ろの脚へ進む逆向きの波に見えていた（scripts/check-gait.mjs）。
+# コマを 6 つ（1/6 刻み）にし、脚どうしのずれ（1/3・1/2・1/6）がちょうどコマに乗るようにする
+POSES = {'Basis': ('active', None), 'tun': ('tun', None), **{f'walk_{c}': ('walk', k / 6) for k, c in enumerate('abcdef')}}
 
 def pose_setup(key):
     kind, ph = POSES[key]

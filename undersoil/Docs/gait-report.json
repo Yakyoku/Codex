@@ -1,0 +1,72 @@
+{
+ "at": "2026-12-11T05:15:44.745Z",
+ "file": "public/models/creatures/tardigrade.glb",
+ "keys": [
+  "walk_a",
+  "walk_b",
+  "walk_c",
+  "walk_d",
+  "walk_e",
+  "walk_f"
+ ],
+ "legs": [
+  {
+   "name": "R1",
+   "duty": 0.7,
+   "lift_um": 21.4,
+   "stride_um": 94.8,
+   "swingPeak": 0.5
+  },
+  {
+   "name": "L1",
+   "duty": 0.7,
+   "lift_um": 21.5,
+   "stride_um": 94.8,
+   "swingPeak": 0
+  },
+  {
+   "name": "R2",
+   "duty": 0.72,
+   "lift_um": 22.1,
+   "stride_um": 98,
+   "swingPeak": 0.167
+  },
+  {
+   "name": "L2",
+   "duty": 0.72,
+   "lift_um": 22.2,
+   "stride_um": 98,
+   "swingPeak": 0.667
+  },
+  {
+   "name": "R3",
+   "duty": 0.7,
+   "lift_um": 20.8,
+   "stride_um": 98.2,
+   "swingPeak": 0.833
+  },
+  {
+   "name": "L3",
+   "duty": 0.7,
+   "lift_um": 20.8,
+   "stride_um": 98.2,
+   "swingPeak": 0.333
+  }
+ ],
+ "contralateral_1to3": [
+  0.5,
+  0.5,
+  0.5
+ ],
+ "ipsilateralBackToFront": [
+  0.334,
+  0.333,
+  0.334,
+  0.333
+ ],
+ "ok": {
+  "contra": true,
+  "ipsiWave": true,
+  "liftAll": true
+ }
+}
