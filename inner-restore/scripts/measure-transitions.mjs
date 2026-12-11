@@ -56,6 +56,16 @@ const res = await page.evaluate(() => {
   const sw3 = seg({ x: 0, y: 1, yaw, up: true }, 90);
   const sw3s = seg({ x: 0, y: 0, up: true }, 90);
   out.swim_stop = { tr: maxIn(sw3s - 6, sw3s + W), before: maxIn(sw3 + 40, sw3 + 40 + W), after: maxIn(sw3s + 50, sw3s + 50 + W) };
+  // 水中のつなぎ（2026-12-12 ㉜）：泳ぎながら向きを180°変える・上る→下る・前へ泳ぐ→上る。前後は「落ち着いて泳ぐ」窓
+  const sw4 = seg({ x: 0, y: 1, yaw }, 60);
+  const turn = seg({ x: 0, y: 1, yaw: -yaw }, 90);
+  out.swim_turn = { tr: maxIn(turn - 6, turn + W), before: maxIn(sw4 + 20, sw4 + 20 + W), after: maxIn(turn + 50, turn + 50 + W) };
+  const rise = seg({ x: 0, y: 0, up: true }, 60);
+  const dive = seg((i) => ({ x: 0, y: 0, down: hh[hh.length - 1] > 1.2 }), 60);
+  out.swim_up_down = { tr: maxIn(dive - 6, dive + W), before: maxIn(rise + 20, rise + 20 + W), after: maxIn(dive + 20, dive + 20 + W) };
+  const fw5 = seg({ x: 0, y: 1, yaw }, 70);
+  const fwUp = seg({ x: 0, y: 1, yaw, up: true }, 70);
+  out.swim_fwd_up = { tr: maxIn(fwUp - 6, fwUp + W), before: maxIn(fw5 + 30, fw5 + 30 + W), after: maxIn(fwUp + 30, fwUp + 30 + W) };
   // 合格の線：ふだんの歩き・走りの落ち着いた動きの最大（足が着く・離れるときの加速）。つなぎがこれを超えると「飛び」として目に見える
   const base = Math.max(out.walk_run.before.m, out.walk_run.after.m);
   for (const k of Object.keys(out)) { const o = out[k]; if (o.tr) o.ok = o.tr.m <= base + 0.05; }

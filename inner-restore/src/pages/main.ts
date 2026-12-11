@@ -244,7 +244,7 @@ async function main() {
   const camCol = new THREE.Vector3(), camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), tmp = new THREE.Vector3(), dir = new THREE.Vector3(), hit = new THREE.Vector3(), focus = new THREE.Vector3();
   let moS = -1, mwS = -1, blT = 3, blOn = false, blTwice = false;   // 似顔絵の口の開き・横の広がり・まばたき（動き㉑）
   let gzT = 1.5, gzX = 0, gzY = 0, gazes = 0;   // 似顔絵の目線（動き㉑ 2026-12-10）
-  let kickHold = 0, kickOn = false; let patientDone = false; let edgeT = 0; let swimming = stage.start.swimming, arrived = !stage.start.swimming; const swimVel = new THREE.Vector3(); let scanWas = false, diagT = 0;
+  let kickHold = 0, kickOn = false, swimTurnV = 0; let patientDone = false; let edgeT = 0; let swimming = stage.start.swimming, arrived = !stage.start.swimming; const swimVel = new THREE.Vector3(); let scanWas = false, diagT = 0;
   const F = tuning.feel; let hitStop = 0, shake = 0, rumbleT = 0, wasHitting = false, lastStep = -1;
   let winAmt = 0, winT = -1; const winP = new THREE.Vector3(), winL = new THREE.Vector3();   // 治しきったときの正面カメラ（キャラクター④）
   let idleCamT = 0, idleZ = 0;   // キャラクター① 立ち止まると寄るカメラ
@@ -675,7 +675,7 @@ async function main() {
     // 床から上へ泳ぎ出す（上へボタン）。床に向かって泳いで着くと、歩きに戻る
     // けり出しの強さ（動き⑤ 2026-12-10）：押した瞬間に軽くけり（KICK_TAP）、押しつづけた長さ（KICK_WIN 秒まで）だけ強くけり足す（最大 KICK_FULL）。
     //   ちょんと押せば小さく浮き、長く押せば大きく飛び出す。動き出しは遅らせない。けり切ると泡がもう一度出て、潜行士は足先までのばす
-    if (!swimming && input.swimUp && !finished) { swimming = true; swimVel.set(vel.x, P.swimLift * KICK_TAP, vel.z); kickHold = 0; kickOn = true; audio.swimOff(); diver.kick(); bubbles.burst(pos); parade.react(1); }
+    if (!swimming && input.swimUp && !finished) { swimming = true; swimTurnV = 0; swimVel.set(vel.x, P.swimLift * KICK_TAP, vel.z); kickHold = 0; kickOn = true; audio.swimOff(); diver.kick(); bubbles.burst(pos); parade.react(1); }
     if (kickOn) { if (!swimming || !input.swimUp) kickOn = false; else { const d = Math.min(dt, KICK_WIN - kickHold); kickHold += d; swimVel.y += P.swimLift * (KICK_FULL - KICK_TAP) / KICK_WIN * d; diver.kickPow = kickHold / KICK_WIN;
       if (kickHold >= KICK_WIN - 1e-6) { kickOn = false; bubbles.burst(pos); } } }
     if (swimming) {
@@ -697,7 +697,10 @@ async function main() {
       const hs = Math.hypot(swimVel.x, swimVel.z), vs = swimVel.length();
       const wantFace = hs > 0.35 ? Math.atan2(swimVel.x, swimVel.z) : input.fire ? yaw : facing;
       let df = wantFace - facing; df = Math.atan2(Math.sin(df), Math.cos(df));
-      const dFace = df * Math.min(1, dt * 3.2); facing += dFace; turnRate = dt > 0 ? dFace / dt : 0;
+      // 動き㉜（2026-12-12）：泳いで向きを逆にすると、速さが0を通ったあと向きの目標が一度に 180° 変わり、回る速さが1コマで 0→毎秒 9.6rad（1コマ 9.6°）に跳ねて、
+      //   指先の1コマの加速が 14.6cm（ふだんの歩きの約2倍）になっていた。回る速さ（swimTurnV）そのものを 0.12 秒ほどでなめらかに追わせる
+      const wantV = dt > 0 ? df * Math.min(1, dt * 3.2) / dt : 0; swimTurnV += (wantV - swimTurnV) * Math.min(1, dt * 8.5);
+      const dFace = Math.abs(swimTurnV * dt) > Math.abs(df) ? df : swimTurnV * dt; facing += dFace; turnRate = dt > 0 ? dFace / dt : 0;
       // 体は進む向きに沿わせる（水平に進むときは水平、まっすぐ上なら立つ）。ただよう間は、ほぼ立ち姿
       // 下へ進むときは、頭から逆さまに潜らず、足から沈む（まっすぐ下なら立ち姿のまま。横へも進むほど前へ倒れる）
       const along = swimVel.y >= 0 ? Math.min(2.3, Math.atan2(hs, swimVel.y)) : Math.min(1.5, Math.atan2(hs, -swimVel.y) * 1.15);
