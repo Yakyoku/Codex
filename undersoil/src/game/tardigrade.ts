@@ -76,8 +76,9 @@ export async function buildTardigrade(base: string, world: World, lod: 0 | 1): P
         feedW += ((feedT > 0 ? 1 : 0) - feedW) * (1 - Math.exp(-dt * 3));
         // 2026-12-09（評価観点「動き」の 1 歩き）：脚は 1.6 秒で 1 歩、接地中の脚先は体に対して約 70µm 後ろへ動くのに、体は 1 歩で約 13µm しか進まず、脚先が地面の上を滑っていた（scripts/check-motion.mjs）。
         // 1 歩を約 4.5 秒にし、体の速さ（約 22µm/秒）を接地中の脚先の動きに合わせる。円は空洞の底に収まる範囲で少し大きくする（半径の 1.2 割→1.6 割。3 割にすると粒の中に入った）
-        const R = world.cavern.radius * 0.16, vWalk = 2.2;
-        walkPh += dt * 0.88 * (1 - feedW); ang += dt * (vWalk / R) * (1 - feedW);
+        // 2026-12-11（評価観点「動き」）：体の速さが体長の 0.05 倍/秒で、本物のゆっくり歩き（体長の 約 0.1〜0.5 倍/秒。Nirody et al. 2021）より遅かった。脚の 1 歩の速さと体の速さを同じ割合（2 倍）で上げ、脚先が滑らないまま体長の 約 0.1 倍/秒にする
+        const R = world.cavern.radius * 0.16, vWalk = 4.4;
+        walkPh += dt * 1.76 * (1 - feedW); ang += dt * (vWalk / R) * (1 - feedW);
         const pump = Math.sin(performance.now() / 1000 * 2 * Math.PI * 2.2) * 0.35 * feedW;   // 咽頭のポンプ（毎秒 約 2 回）に合わせて、頭が小さく前後する
         group.position.set(C.x + Math.cos(ang) * R, floorY - feedW * 0.8, C.z + Math.sin(ang) * R);
         group.rotation.set(0, -ang + Math.PI, 0);   // 進む向き（円の接線）へ頭を向ける
