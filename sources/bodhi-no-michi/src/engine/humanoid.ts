@@ -241,6 +241,9 @@ export class Humanoid {
       { const rk = sm01((speed / sc - 2.8) / 1.2), want = sf ? Math.cos(2 * Math.PI * (sf.t - 0.86)) * rk : this.runBob * 0.9; this.runBob += (want - this.runBob) * (1 - Math.exp(-dt * 30)); }
       this.gaitS += (gs - this.gaitS) * (1 - Math.exp(-dt * 14)); this.gaitUp += (gSwing - this.gaitUp) * (1 - Math.exp(-dt * 14)); }
     const G = this.gaitS, rkA = sm01((speed / sc - 2.8) / 1.2), GT = this.gaitTwist * G * (1 + RUN_TWIST * rkA), GR = this.gaitRoll * G, GA = this.gaitArm * G * (1 + RUN_ARM * rkA);   // 走りは胸のひねりと腕の振りを大きく
+    { const m = this.mw; for (const k of Object.keys(m) as (keyof typeof m)[]) { const on = this.mood === k ? this.moodBody : 0; m[k] += (on - m[k]) * (1 - Math.exp(-dt * (k === 'surprise' || k === 'pain' ? (on > m[k] ? 14 : 3) : 3.5))); } }
+    const MW = this.mw, moodX = (n: string) => n === 'head' ? 0.28 * MW.sad - 0.2 * MW.surprise - 0.05 * MW.smile + 0.12 * MW.pain + 0.1 * MW.stern : n === 'chest' ? 0.12 * MW.sad - 0.1 * MW.surprise - 0.04 * MW.smile + 0.16 * MW.pain + 0.05 * MW.stern : n === 'spine' ? 0.05 * MW.sad - 0.03 * MW.surprise + 0.08 * MW.pain : 0;   // 悲しみはうなだれ、驚きはのけぞり、痛みは身を縮め、厳しさは顎を引いて上目に見据え、ほほえみは胸を開く
+    const moodZ = (n: string) => n === 'head' ? 0.08 * MW.smile : 0;   // ほほえむと首を少しかしげる
     for (const n of BONES) {
       if (n === 'thighL' || n === 'thighR' || n === 'shinL' || n === 'shinR' || n === 'footL' || n === 'footR') continue;
       const t = this.target[n];
@@ -254,7 +257,7 @@ export class Humanoid {
       const fy2 = this.look ? 0 : (n === 'head' ? 0.65 : n === 'chest' ? 0.25 : 0) * this.glance;
       const gx = n === 'armL' ? GA : n === 'armR' ? GA : 0, gy = n === 'chest' ? GT : n === 'hips' ? -GT * 0.5 : 0, gz = n === 'hips' ? GR : n === 'chest' ? -GR * 0.6 : 0;
       const sl = this.slopeLean, slx = n === 'spine' ? (sl > 0 ? 0.75 : 0.45) * sl : n === 'chest' ? (sl > 0 ? 0.45 : 0.25) * sl : n === 'head' ? (sl < 0 ? -1.4 * sl : 0.3 * sl) : 0;   // 上りは前へかがみ、下りは胴を起こして足もとへ目を落とす
-      const tgt = [tx + lookX + gx + slx, (t ? t[1] : 0) + lookYw + fy2 + gy, (t ? t[2] : 0) + fz + gz];
+      const tgt = [tx + lookX + gx + slx + moodX(n), (t ? t[1] : 0) + lookYw + fy2 + gy, (t ? t[2] : 0) + fz + gz + moodZ(n)];
       for (let s2 = 0; s2 < sub; s2++) for (let i = 0; i < 3; i++) {
         const acc = w * w * (tgt[i] - cur[i]) - 2 * zeta * w * vel![i];
         vel![i] += acc * h; cur[i] += vel![i] * h;
@@ -262,6 +265,13 @@ export class Humanoid {
       this.rig.bones[n].quaternion.setFromEuler(_e.set(cur[0], cur[1], cur[2], 'XYZ'));
     }
     // 走りの肩：弾みに合わせて肩を直接上下させる（骨のばねを通すと細かい上下がならされるため）。着地で沈み、浮いている間に上がる。錫杖を持つ右の肩ほど大きい
+    { const MW = this.mw, sh = 0.14 * MW.sad - 0.13 * MW.surprise - 0.07 * MW.pain - 0.04 * MW.stern;   // 肩：悲しみで落ち、驚き・痛み・厳しさで上がってこわばる
+      if (Math.abs(sh) > 1e-3) {
+        if (!this.clavSgn) {   // 骨の向きは造形ごとに違うので、肩（腕の付け根）が下がる回し方を一度だけ測る
+          const sg = (c: THREE.Bone, a: THREE.Bone) => { this.root.updateMatrixWorld(true); const y0 = _v.setFromMatrixPosition(a.matrixWorld).y; c.rotateZ(0.1); c.updateMatrixWorld(true); const y1 = _v.setFromMatrixPosition(a.matrixWorld).y; c.rotateZ(-0.1); c.updateMatrixWorld(true); return y1 < y0 ? 1 : -1; };
+          this.clavSgn = [sg(this.rig.bones.clavR, this.rig.bones.armR), sg(this.rig.bones.clavL, this.rig.bones.armL)];
+        }
+        this.rig.bones.clavR.rotateZ(sh * this.clavSgn[0]); this.rig.bones.clavL.rotateZ(sh * this.clavSgn[1]); } }
     if (rkA > 0.01) { const k = this.runBob * rkA * CLAV_K; this.rig.bones.clavR.rotateZ(-k * CLAV_R); this.rig.bones.clavL.rotateZ(k * CLAV_L); }
     // 腰：歩幅に応じた沈み＋姿勢の沈み
     const hips = this.rig.bones.hips, rest = this.rig.rest.hips;
@@ -367,6 +377,8 @@ export class Humanoid {
   faceState?: { close: number; mouth: number; smile: number; stern: number; width?: number; surprise?: number; pain?: number };
   /** 表情：calm 静か / smile ほほえみ / stern 厳しい */
   mood: 'calm' | 'smile' | 'stern' | 'surprise' | 'pain' | 'sad' = 'calm';
+  /** 気持ちを体でも見せる強さ（顔は遊ぶ距離では20〜50ピクセルしかないため、頭・胸・肩の構えで伝える） */
+  moodBody = 1; private clavSgn: [number, number] | null = null; private mw = { sad: 0, surprise: 0, smile: 0, pain: 0, stern: 0 };
   /** 目を閉じる（瞑想・祈り） */
   eyesShut = false;
   /** 揺れに一押し（腕を振った時など） */
