@@ -102,6 +102,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'B' 
   const t2m = new THREE.InstancedMesh(geos.type2, t2Mat, t2.length); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sv = new THREE.Vector3();
   t2.forEach((p, i) => { const n = room ? new THREE.Vector3(-p.x, R - p.y, -p.z).normalize() : new THREE.Vector3(0, 1, 0); q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n); t2m.setMatrixAt(i, m4.compose(p, q, sv.set(1, 1, 1))); });
   scene.add(t2m);
+  const T2_R = 4.3;   // 当たりの半径：半径 4.8µm の丸みの、床から 0.5µm の高さでの横の広がり（√(4.8²−1.7²)≈4.5 より少し内側）
   const macMat = new THREE.MeshPhysicalNodeMaterial({ transparent: true }); macMat.colorNode = color(0xece0d8); macMat.roughnessNode = float(0.4); macMat.opacityNode = float(0.85); macMat.clearcoatNode = float(0.3);
   const macs = Array.from({ length: room ? 3 : 2 }, () => ({ p: new THREE.Vector3((rnd() - 0.5) * W * 0.6, 0, (rnd() - 0.5) * D * 0.6), ang: rnd() * 6.28, eaten: 0 }));
   { const sx = room ? -26 : -W / 2 + 10, sz = room ? 10 : 0; for (const m of macs) if (Math.hypot(m.p.x - sx, m.p.z - sz) < 34) { m.p.x = sx + 40; m.p.z = sz + (m.p.z > sz ? 24 : -24); } }   // スタート地点とカメラのあいだをふさがないよう、マクロファージを離す
@@ -156,6 +157,14 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'B' 
       for (const m of macs) if (m.p.distanceTo(pos) < 22) out.push({ id: 'alveolar_macrophage', at: m.p.clone() });
       for (const pl of plugs) if (!pl.cleared && pl.p.distanceTo(pos) < 18) out.push({ id: 'particle_pm', at: pl.p.clone() });
       return out;
+    },
+    // 動き⑩（2026-12-11 15:22）：Ⅱ型肺胞上皮細胞（半径 約4.8µm の丸い細胞。中心は床から 1.2µm 下）を、潜行士が通り抜けていた。足もとの高さで押し戻す（ぶつかる反応・手をつく動きも出る）。
+    //   動かない細胞なので VR でも押されることはないが、VR は自分の体が見えず、見えない壁で止まると酔いやすいので通り抜けのまま。
+    //   マクロファージ（幅 約21µm）は、治ると閉塞点の 8µm 手前まで這ってくるので、当たりにすると閉塞点に近づけなくなる。当たりは付けない
+    collide(p: THREE.Vector3, rad: number) {
+      if (vr) return;
+      for (const c of t2) { if (p.y - c.y > 5) continue; const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), min = T2_R + rad;
+        if (d < min && d > 1e-4) { p.x = c.x + (dx / d) * min; p.z = c.z + (dz / d) * min; } }
     },
     heal(x, z, dt) {
       const exh = breath(u.time.value) > 0.4 ? 2 : 1;   // 吐く息のときに、はがれやすい
