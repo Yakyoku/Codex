@@ -192,6 +192,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
   // ---- 区域C：アミロイドβのかたまり、ふくれた神経突起、ミクログリア ----
   let haloM: THREE.InstancedMesh | null = null, plM: THREE.InstancedMesh | null = null, dyM: THREE.InstancedMesh | null = null, maM: THREE.InstancedMesh | null = null;
   const amoeba: { p: THREE.Vector3; plug: number }[] = [];
+  const MA_R = 3.3;   // 当たりの半径：形（大きさ 0.6 倍）の、潜行士の体の高さ（床から 0.5〜2µm）での横の広がりの最大 3.6µm より少し内側
   if (variant === 'C') {
     const pm = new THREE.MeshPhysicalNodeMaterial(); pm.colorNode = color(0xd8c8a8); pm.roughnessNode = float(0.5);   // 生きた色は分からないので、淡い黄みの灰白色（染色の茶色は使わない）
     pm.emissiveNode = color(0xc89a60).mul(sin(u.time.mul(1.2)).mul(0.04).add(0.08));
@@ -238,6 +239,13 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
       if (variant === 'B') { if (t > 3) out.push({ id: 'neuron', at: null }); if (walked > 8) out.push({ id: 'dendritic_spine', at: null }); if (walked > 16) out.push({ id: 'synapse', at: null }); if (walked > 24) out.push({ id: 'myelin', at: null }); if (walked > 32) out.push({ id: 'oligodendrocyte', at: null }); if (walked > 40) out.push({ id: 'microglia', at: null }); }
       if (variant === 'C') { if (t > 3) out.push({ id: 'amyloid_plaque', at: null }); if (walked > 10) out.push({ id: 'microglia', at: null }); if (walked > 18) out.push({ id: 'tau_tangle', at: null }); }
       return out;
+    },
+    // 動き⑩（2026-12-11 16:22）：アミロイドの区域で、沈着物を囲むアメーバ状のミクログリア（半径 約3.3µm、中心は床から 3µm）を潜行士が通り抜けていた。
+    //   体の高さで押し戻す（ぶつかる反応・手をつく動きも出る）。治って消えるときは小さくする。VR 版は通り抜けのまま（見えない壁で体が止まると酔いやすい）
+    collide(p: THREE.Vector3, rad: number) {
+      if (vr || !amoeba.length) return;
+      for (const a of amoeba) { const k = 1 - plugs[a.plug].gone; if (k < 0.1 || p.y - floorAt(a.p.x, a.p.z) > 4) continue; const dx = p.x - a.p.x, dz = p.z - a.p.z, d = Math.hypot(dx, dz), min = MA_R * k + rad;
+        if (d < min && d > 1e-4) { p.x = a.p.x + (dx / d) * min; p.z = a.p.z + (dz / d) * min; } }
     },
     heal(x, z, dt) {
       plugs.forEach((pl, i) => {
