@@ -209,7 +209,7 @@ export class Diver {
   // ---- Blender で作ったアニメーション（idle・walk・run・squat・crouch）を、重みで滑らかに混ぜる ----
   mixer?: THREE.AnimationMixer; private act: Record<string, THREE.AnimationAction> = {};
   private w: Record<string, number> = { idle: 1, walk: 0, run: 0, squat: 0, crouch: 0, swim: 0, float: 0 };
-  static WALK_SPEED = 0.82; static RUN_SPEED = 3.17; static STRIDE_UP = 0.26; strideK = 1; private legMean = [0, 0];   // それぞれの動きが、足が滑らずに見える速さ（µm/s）
+  static WALK_SPEED = 0.82; static RUN_SPEED = 3.17; static STRIDE_UP = 0.26; static RUN_FROM = 1.95; static RUN_TO = 2.8; static WALK_K_MAX = 2.4; strideK = 1; private legMean = [0, 0];   // それぞれの動きが、足が滑らずに見える速さ（µm/s）
   private animQ: Record<string, THREE.Quaternion> = {};
   private idAct = 0; private idAt = 9; private idEnd = 0; private idT0 = 0; private idPrev: number[] = [0, 0]; private lookS = 0;
   /** 待機の動きの記録（[1＝しゃがむ・2＝見回す, 始まった時の立ち止まり秒]）。測定用 */
@@ -327,7 +327,7 @@ export class Diver {
     // その場で向きを変えるとき：足を小さく踏みかえる（体だけが回って、足が床の上を滑って見えるのを防ぐ。操作の第2ラウンド⑪）
     const turnStep = sp < 0.4 && !this.swimming ? k(Math.abs(turn), 1.2, 4.5) : 0;
     this.turnStepS += (turnStep - this.turnStepS) * Math.min(1, dt * 8);
-    const move = Math.max(k(sp, 0.08, 0.5), this.turnStepS * 0.45), run = k(sp, Diver.WALK_SPEED * 1.15, Diver.RUN_SPEED * 0.8);
+    const move = Math.max(k(sp, 0.08, 0.5), this.turnStepS * 0.45), run = k(sp, Diver.RUN_FROM, Diver.RUN_TO);   // 動き②（2026-12-11）：本物は秒速約2m まで歩く。前は 0.94〜2.54µm/s で混ぜていて、秒速1.3m で小走りの足運びになっていた
     // 泳ぎ：地上の動きから、体液の中の動き（かき進む／ただよう）へ移る
     this.lpS += (this.lpWant - this.lpS) * Math.min(1, dt * 8);
     // 着地でしゃがむ間（landHit の山）は、泳ぐ姿の残りを速く消す（動き⑨㉘、2026-12-09）。しゃがむ重みが泳ぐ姿の残りを一時的に押しのけ、
@@ -365,7 +365,12 @@ export class Diver {
     // 動き⑰：走りの速さ（RUN_SPEED）より速い（ダッシュ）ときは、歩数を増やすより歩幅を広げる。本物の人も速く走るときは主に歩幅が伸びる。
     //   太もも・すねの振りを最大 STRIDE_UP 倍に広げ、そのぶん1周期で進む距離も伸ばす（足は滑らない）
     const over = Math.max(0, Math.min(1, (sp - Diver.RUN_SPEED * 1.02) / (Diver.RUN_SPEED * 0.3))) * run * (1 - this.swimOn);
-    this.strideK += (1 + Diver.STRIDE_UP * over - this.strideK) * Math.min(1, dt * 12);   // 速さにすぐ合わせる（dt*4 では歩幅の伸びが遅れ、加速の間だけ歩数が 190歩/分まで上がっていた）
+    // 歩きの歩幅（動き②）：歩きの動きは秒速0.7m の短い歩幅（1歩 0.38m）なので、速く歩くほど本物の歩幅（1歩 ≒ 0.26＋0.33×速さ m）まで脚の振りをのばす
+    //   歩きと走りが混ざる間は、ほしい1周期の距離（歩きの本物の歩幅と、走りの歩幅の混ぜ）を、混ぜた動きの1周期の距離で割った倍率にする（歩数が途中で落ちこまない）
+    const vms = sp * 0.85, base = (1 - run) * Diver.WALK_SPEED * wd + run * Diver.RUN_SPEED * rd;
+    const desired = (1 - run) * Math.max(Diver.WALK_SPEED * wd, (0.26 + 0.33 * vms) * 2 / 0.85) + run * Diver.RUN_SPEED * rd * (1 + Diver.STRIDE_UP * over);
+    const wantK = Math.max(1, Math.min(Diver.WALK_K_MAX, desired / base));
+    this.strideK += (wantK - this.strideK) * Math.min(1, dt * 12);   // 速さにすぐ合わせる（dt*4 では歩幅の伸びが遅れ、加速の間だけ歩数が 190歩/分まで上がっていた）
     const stride = ((1 - run) * Diver.WALK_SPEED * wd + run * Diver.RUN_SPEED * rd) * this.strideK;      // 1周期（2歩）で進む距離
     const cadence = Math.max(0.55 / wd * 0.0 + 0.4, sp / stride);                       // 1秒あたりの周期
     // 止まるとき：足が宙に浮いたまま止まらないよう、次に足が床に着く所（周期の 0 か 0.5）まで歩を進めてから止める
@@ -603,7 +608,7 @@ export class Diver {
     const po = g >= hOn && g < off ? sm((g - hOn) / (off - hOn)) : g >= off && g < off + back ? 1 - sm((g - off) / back) : 0;
     return [hs, po];
   }
-  static IK_RATE = 8; private ikOff = 0; private ikD = [0, 0]; private ikF = [NaN, NaN]; private ikW = 0;   // ikF：足の下の床の高さ（なめらかにした世界の高さ。体の上下は遅らせない）
+  static IK_RATE = 8; private ikOff = 0; private preY = [0, 0]; private ikD = [0, 0]; private ikF = [NaN, NaN]; private ikW = 0;   // ikF：足の下の床の高さ（なめらかにした世界の高さ。体の上下は遅らせない）
   private brPh = 0; private brLen = 3.7; private swPh = 0.3; private swLen = 7.5; private swayX = 0; private breathY = 0;
   private iv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   private iq = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
@@ -620,15 +625,17 @@ export class Diver {
     // 歩幅を広げる（動き⑰）：腰から足首への脚の前後の角度を、走っている間の平均（1.5秒ほどでならす）を中心に strideK 倍にのばす。
     //   脚全体を腰のまわりに回すので、足の前後の動きがそのまま strideK 倍になり、1周期で進む距離を strideK 倍にしても足は滑らない
     //   （太ももの回転だけをのばすと、ひざの曲がりのせいで足の動きが比例せず、着いている間に足が前後へ動いた）
+    // 脚の振りをのばすと、脚が腰のまわりに回るぶん足首が上がる（歩きで 2倍にのばすと、着いているはずの足が浮いた）。高さはのばす前のまま使う
+    this.preY[0] = this.b.footL.bone.getWorldPosition(this.iv[0]).y; this.preY[1] = this.b.footR.bone.getWorldPosition(this.iv[0]).y;
     if (this.ikW > 0.01) { const lat = this.iv[3].set(1, 0, 0).applyQuaternion(this.root.quaternion), fw = this.iv[4].set(0, 0, 1).applyQuaternion(this.root.quaternion);
       (['L', 'R'] as const).forEach((s, i) => { const th = this.b['thigh' + s].bone, hp = th.getWorldPosition(this.iv[0]), d = this.b['foot' + s].bone.getWorldPosition(this.iv[1]).sub(hp);
-        const phi = Math.atan2(d.dot(fw), -d.y); if (this.w.run < 0.5 || this.swimOn > 0.2) this.legMean[i] = phi; else this.legMean[i] += (phi - this.legMean[i]) * Math.min(1, dt * 0.7);
+        const phi = Math.atan2(d.dot(fw), -d.y); if (this.w.run + this.w.walk < 0.5 || this.swimOn > 0.2) this.legMean[i] = phi; else this.legMean[i] += (phi - this.legMean[i]) * Math.min(1, dt * 0.7);
         const ex = (this.strideK - 1) * (phi - this.legMean[i]) * this.ikW; if (Math.abs(ex) < 1e-4) return;
         this.iq[0].setFromAxisAngle(lat, -ex); th.getWorldQuaternion(this.iq[1]).premultiply(this.iq[0]); th.parent!.getWorldQuaternion(this.iq[2]); th.quaternion.copy(this.iq[2].invert().multiply(this.iq[1])); th.updateMatrixWorld(true); }); }
     if (this.ikW < 0.01) { this.ikOff = 0; this.ikD[0] = this.ikD[1] = 0; this.ikF[0] = this.ikF[1] = NaN; return; }
     const [hip, knee, ank, tgt, tmp] = this.iv; const [qa, qb, qc, qf] = this.iq;
     const sides = ['L', 'R'] as const; const ankY = [0, 0], ankP: THREE.Vector3[] = [new THREE.Vector3(), new THREE.Vector3()];
-    sides.forEach((s, i) => { this.b['foot' + s].bone.getWorldPosition(ankP[i]); ankY[i] = ankP[i].y;
+    sides.forEach((s, i) => { this.b['foot' + s].bone.getWorldPosition(ankP[i]); ankP[i].y = this.preY[i]; ankY[i] = ankP[i].y;
       // 動き④：なめらかにするのは床の高さだけで、それも1秒に IK_RATE までの速さ制限（坂なら遅れず、急な段差だけゆっくり）。体の高さとの差をなめらかにすると、坂を下る間は体が下がるぶん遅れて、着いた足首が床へ沈む（下り 2.7cm／平ら 5.8cm だった）
       const fh = floor(ankP[i].x, ankP[i].z); this.ikF[i] = Number.isNaN(this.ikF[i]) ? fh : this.ikF[i] + Math.max(-dt * Diver.IK_RATE, Math.min(dt * Diver.IK_RATE, fh - this.ikF[i]));
       this.ikD[i] = Math.max(-0.7, Math.min(0.7, this.ikF[i] - rootY));
