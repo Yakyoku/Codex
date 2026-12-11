@@ -440,7 +440,7 @@ async function main() {
     renderer.render(stage.scene, camera);
     hud.tick(); W.__irFrames = ((W.__irFrames as number) || 0) + 1;
   });
-  W.__stage = stage; W.__rig = rig; W.__blink = () => { blink(); return blinkO; }; W.__blinkO = () => blinkO; W.__blinkN = () => blinkN; W.__blinkHold = (o: number) => { blinkHold = o; };   // 確認用：まばたきの濃さを止める W.__calib = (y: number) => { autoLift = Math.max(-0.8, Math.min(0.6, 1.25 - y)); return autoLift; }; W.__palm = showPalm; W.__say = say; W.__subCanvas = subP.canvas; W.__akCanvas = akP.canvas;
+  W.__stage = stage; W.__rig = rig; W.__renderer = renderer; W.__blink = () => { blink(); return blinkO; }; W.__blinkO = () => blinkO; W.__blinkN = () => blinkN; W.__blinkHold = (o: number) => { blinkHold = o; };   // 確認用：まばたきの濃さを止める W.__calib = (y: number) => { autoLift = Math.max(-0.8, Math.min(0.6, 1.25 - y)); return autoLift; }; W.__palm = showPalm; W.__say = say; W.__subCanvas = subP.canvas; W.__akCanvas = akP.canvas;
   W.__irReady = { backend: backendLabel, supported };
 }
 main().catch((e) => { errors.push(String(e)); console.error(e); });
