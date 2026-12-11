@@ -9,6 +9,7 @@ const root = new URL('../../../games/bodhi-no-michi/', import.meta.url).pathname
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 320, height: 180 } });
+page.on('console', m => process.env.LOG && console.log(m.text()));
 await page.route('http://game.local/**', route => { let p = new URL(route.request().url()).pathname; if (p.endsWith('/')) p += 'index.html'; const f = join(root, p); if (!existsSync(f)) return route.fulfill({ status: 404, body: 'nf' }); route.fulfill({ status: 200, contentType: types[extname(f)] || 'application/octet-stream', body: readFileSync(f) }); });
 await page.goto('http://game.local/?auto=court&ui=0');
 await page.waitForFunction(() => window.__game && window.__game.game.monk, null, { timeout: 120000 });
@@ -28,6 +29,9 @@ const res = await page.evaluate((spd) => {
       mk.pos.addScaledVector(mk.vel, dt); mk.update(dt); mk.root.updateMatrixWorld(true);
       if (i < 60) continue;
       { const dd = hr - mk.rig.bones.hips.position.y; hd += dd; hdN++; hdMax = Math.max(hdMax, dd); (globalThis.__hb ??= {})[nm] ??= [0,0,0,0]; mk.dbgHip.forEach((v, i) => globalThis.__hb[nm][i] += v / 100); }   // 腰の沈み（立ち姿からの下がり）
+      if (nm === 'up' && i % 6 === 0 && i > 600 && i < 760) console.log(i, mk.feet.map(f => (f.stepping ? 'S' : 'P') + ((f.pos.y - mk.pos.y) * 100).toFixed(0) + '/' + (2 * Math.acos(Math.min(1, Math.abs(mk.rig.bones[f.side > 0 ? 'shinL' : 'shinR'].quaternion.w))) * 57.3).toFixed(0)).join(' '), 'reach', (mk.reach * 100).toFixed(1), 'over', (mk.overLast * 100).toFixed(1), 'hipY', ((mk.rig.bones.hips.position.y - hr) * 100).toFixed(1));
+      { (globalThis.__kn ??= {})[nm] ??= { s: 0, n: 0, mx: 0, sw: 0, swn: 0 }; const K = globalThis.__kn[nm];   // 膝の曲がり（見た目のかがみ方）：着いた脚と振り出し中の脚を分けて
+        mk.feet.forEach(f => { const b = mk.rig.bones[f.side > 0 ? 'shinL' : 'shinR'], a = 2 * Math.acos(Math.min(1, Math.abs(b.quaternion.w))) * 57.3; if (f.stepping) { K.sw += a; K.swn++; } else { K.s += a; K.n++; K.mx = Math.max(K.mx, a); } }); }
       mk.feet.forEach((f, k) => {
         const ground = gy(f.pos.x, f.pos.z);
         if (f.stepping && f.t > 0.02) {
@@ -42,7 +46,7 @@ const res = await page.evaluate((spd) => {
         was[k] = !f.stepping;
       });
     }
-    R[nm] = { parts: (globalThis.__hb?.[nm] ?? []).map(v => +(v * 100 * 100 / Math.max(1, hdN)).toFixed(1)), plantedSteps: planted, onEdgeRate: +(edge / Math.max(1, planted)).toFixed(2), stancePenCm: +(pen * 100).toFixed(1), stanceFloatCm: +(float * 100).toFixed(1), minSwingClearanceCm: +(minClr * 100).toFixed(1), hipDropAvgCm: +(hd / Math.max(1, hdN) * 100).toFixed(1), hipDropMaxCm: +(hdMax * 100).toFixed(1) };
+    R[nm] = { kneeStanceAvgDeg: +(globalThis.__kn[nm].s / Math.max(1, globalThis.__kn[nm].n)).toFixed(1), kneeStanceMaxDeg: +globalThis.__kn[nm].mx.toFixed(1), kneeSwingAvgDeg: +(globalThis.__kn[nm].sw / Math.max(1, globalThis.__kn[nm].swn)).toFixed(1), parts: (globalThis.__hb?.[nm] ?? []).map(v => +(v * 100 * 100 / Math.max(1, hdN)).toFixed(1)), plantedSteps: planted, onEdgeRate: +(edge / Math.max(1, planted)).toFixed(2), stancePenCm: +(pen * 100).toFixed(1), stanceFloatCm: +(float * 100).toFixed(1), minSwingClearanceCm: +(minClr * 100).toFixed(1), hipDropAvgCm: +(hd / Math.max(1, hdN) * 100).toFixed(1), hipDropMaxCm: +(hdMax * 100).toFixed(1) };
   }
   return R;
 }, spd);

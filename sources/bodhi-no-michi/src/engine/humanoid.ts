@@ -325,7 +325,7 @@ export class Humanoid {
       void legMax;
     }
     // 着いた脚が伸びきりそうなぶんだけ腰を落とし、脚にゆとりが戻れば（3cm以上）少しずつ腰も戻す（落としたまま戻らない、を防ぐ）
-    const give = planted === 0 ? 0 : over > 0 ? over : over < -0.03 ? Math.max(-0.004, over + 0.03) : 0;
+    const give = planted === 0 ? 0 : over > 0 ? over : over < -0.03 ? Math.max(-0.02, over + 0.03) : 0;
     this.reachNext = this.seat ? 0 : Math.min(0.12, Math.max(0, this.reach + give)); this.overLast = Math.max(0, over);
     // 揺れもの：根の動きに遅れて付いてくるばね
     _v.copy(this.pos).sub(this.lastPos); this.lastPos.copy(this.pos);
