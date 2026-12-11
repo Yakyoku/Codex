@@ -78,6 +78,9 @@ export class Diver {
       else { x = new THREE.Mesh(m.geometry, xm); m.add(x); }
       x.renderOrder = 60; x.frustumCulled = false; x.castShadow = false; x.receiveShadow = false; d.xray.push(x);
     }
+    // 動き⑱（2026-12-11）：握ると、人さし指・指の骨だけに重みのある頂点が、親指・手の甲の頂点と直接つながっている所（親指と人さし指の間の水かき）で
+    //   辺が最大9倍に伸び、とがって見えていた（scripts/measure-grip.mjs）。その境目の頂点だけ、指の骨の重みの半分を手の骨へ移してなめらかにする
+    for (const m of meshes) if ((m as THREE.SkinnedMesh).isSkinnedMesh) Diver.softenFingerSeams(m as THREE.SkinnedMesh);
     if (nodes.emitterTip) d.hand = nodes.emitterTip;
     d.initAnimations(g.animations, model);
     const mount = nodes.lampMount ?? nodes.head ?? model;
@@ -217,6 +220,27 @@ export class Diver {
   /** 走りの重み（歩き＋走りのうち走りの割合、0〜1）。足音を足の着く位相に合わせるのに使う */
   get runShare() { const t = this.w.walk + this.w.run; return t > 0.01 ? this.w.run / t : 0; }
   private still = 0; gait = 0; private twistS = 0; private turnStepS = 0; private settle = true; private headLeadS = 0;
+  static SEAM_K = 0.5;
+  /** 指の骨（fingers・index）と、手・親指の骨の重みの境目をなめらかにする（境目の頂点の指の重みを SEAM_K 倍にし、残りを手の骨へ） */
+  static softenFingerSeams(sm: THREE.SkinnedMesh) {
+    const g = sm.geometry, si = g.attributes.skinIndex as THREE.BufferAttribute, sw = g.attributes.skinWeight as THREE.BufferAttribute, idx = g.index; if (!si || !sw || !idx) return 0;
+    const names = sm.skeleton.bones.map((b) => b.name); let changed = 0;
+    for (const [S, grp, other, th] of [['L', ['fingers', 'index'], 'thumb', 0.9], ['R', ['fingers', 'index'], 'thumb', 0.9], ['L', ['thumb'], '', 0.8], ['R', ['thumb'], '', 0.8]] as const) {   // 親指と手の甲の境目も同じように（親指の重み 0.8 超の頂点）
+      const fi = new Set(grp.map((n) => names.findIndex((b) => b.endsWith(n + S))).filter((i) => i >= 0)), hi = names.findIndex((b) => b.endsWith('hand' + S)), ti = other ? names.findIndex((b) => b.endsWith(other + S)) : -2;
+      if (!fi.size || hi < 0) continue;
+      const fw = (v: number) => { let w = 0; for (let k = 0; k < 4; k++) if (fi.has(si.getComponent(v, k))) w += sw.getComponent(v, k); return w; };
+      const palm = (v: number) => { let w = 0; for (let k = 0; k < 4; k++) { const b = si.getComponent(v, k); if (b === hi || b === ti) w += sw.getComponent(v, k); } return w; };
+      const seam = new Set<number>(); const a = idx.array;
+      for (let t = 0; t < a.length; t += 3) for (let e = 0; e < 3; e++) { const p = a[t + e], q = a[t + (e + 1) % 3];
+        if (fw(p) > th && palm(q) > 0.5) seam.add(p); if (fw(q) > th && palm(p) > 0.5) seam.add(q); }
+      for (const v of seam) { let moved = 0, hk = -1, free = -1;
+        for (let k = 0; k < 4; k++) { const b = si.getComponent(v, k), w = sw.getComponent(v, k); if (fi.has(b)) { moved += w * (1 - Diver.SEAM_K); sw.setComponent(v, k, w * Diver.SEAM_K); } else if (b === hi && w > 0) hk = k; else if (w === 0 && free < 0) free = k; }
+        if (hk < 0) { if (free < 0) continue; hk = free; si.setComponent(v, hk, hi); sw.setComponent(v, hk, 0); }
+        sw.setComponent(v, hk, sw.getComponent(v, hk) + moved); changed++; }
+    }
+    if (changed) { si.needsUpdate = true; sw.needsUpdate = true; }
+    return changed;
+  }
   initAnimations(clips: THREE.AnimationClip[], model: THREE.Object3D) {
     this.mixer = new THREE.AnimationMixer(model);
     // 動き⑦（2026-12-09）：待機・しゃがみの動きのキーに、1コマで足首が最大 57° 回る飛びがあり、立っているだけで足と腕が 1 コマに最大 33cm 相当動いていた。
