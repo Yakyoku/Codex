@@ -41,7 +41,7 @@ export class Humanoid {
   stepHold = 0;
   /** 足を上げる高さの倍率（押されてよろめくときは低く、すり足で受け止める） */
   stepLift = 1;
-  hipDrop = 0; hipLean = 0; private gaitS = 0; private gaitUp = 0; private reach = 0; private reachNext = 0; private overLast = 0;  // 腰の沈みと前傾（姿勢から指定）
+  hipDrop = 0; hipLean = 0; private gaitS = 0; private gaitUp = 0; private reach = 0; private reachNext = 0; private overLast = 0; dbgHip = [0, 0, 0, 0];  // 腰の沈みと前傾（姿勢から指定）
   /** 腰かける姿：脚の骨の向きを直接与え（足の IK を止める）、腰の高さを seatY（造形の座標）にする。null で歩く脚に戻る */
   seat: { seatY: number; legs: Partial<Record<'thighL' | 'thighR' | 'shinL' | 'shinR' | 'footL' | 'footR', [number, number, number]>> } | null = null;
   lift = 0;                  // 体全体の浮き（跳ぶとき）
@@ -273,6 +273,7 @@ export class Humanoid {
     // 脚が届かない（踏みしめた足が遠い）ぶんだけ腰を落とす：大きな歩幅でも足が地面をすべらない
     this.reach += (this.reachNext - this.reach) * (1 - Math.exp(-dt * (this.reachNext > this.reach ? 30 : 6)));
     const hy = this.seat ? this.seat.seatY : rest[1] - drop - this.reach + (this.gaitUp - 0.5) * this.gaitBob * (1 - sm01((speed / sc - 2.8) / 1.2)) + Math.min(0, fy / sc) * 0.5 + Math.max(0, fyT / sc) * FEET_UP;   // 上りで足が体の下の地面より高い段に載っているときは、そのぶん腰も上げる（しゃがみ込まない）
+    this.dbgHip = [drop, this.reach, Math.min(0, fy / sc) * 0.5, Math.max(0, fyT / sc) * FEET_UP];
     if (!(this.hipBase > -9)) this.hipBase = hips.position.y; this.hipBase += (hy - this.hipBase) * (1 - Math.exp(-dt * 10)); hips.position.y = this.seat ? hy : this.hipBase + this.runBob * RUN_BOB;   // 走りの弾みは、なめらかにした後に足す（なめらかにすると速い上下が消える）
     hips.position.z += (rest[2] + this.hipLean - hips.position.z) * (1 - Math.exp(-dt * 10));
     hips.position.x = rest[0] + this.fidSide * this.fidW - this.turnLean * TURN_SIGN * TURN_HIP;   // 曲がるときは腰も内側へ寄せ、足から頭まで体全体を内へ傾ける
@@ -293,6 +294,8 @@ export class Humanoid {
           const proj = ((f.pos.x - this.pos.x) * this.vel.x + (f.pos.z - this.pos.z) * this.vel.z) / vl;   // 体より前ならプラス
           pitch = k * (-0.32 * Math.max(0, 1 - f.planted / 0.12) + 0.5 * sm01(-proj / (this.stride * sc * 0.55)));
         }
+        // 体の下の地面より低い段に着いている足は、かかとを上げてつま先で立つ（石段で後ろの足が伸びきって腰が沈むのを防ぐ）
+        if (!f.stepping) { const need = (this.pos.y - f.pos.y) / sc - 0.02; if (need > 0) pitch = Math.max(pitch, Math.asin(Math.min(0.6, need / 0.12))); }
         f.pitch = pitch; }
       _v.set(f.pos.x, f.pos.y + this.footH * sc + (!f.stepping && f.pitch > 0 ? Math.sin(f.pitch) * 0.12 * sc : 0), f.pos.z);   // かかとが上がるときは、つま先を支点に足首が持ち上がる
       hips.worldToLocal(_v); _v.sub(thigh.position);

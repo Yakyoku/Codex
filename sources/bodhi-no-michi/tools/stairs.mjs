@@ -27,7 +27,7 @@ const res = await page.evaluate((spd) => {
       mk.vel.set(dx / l * spd, 0, dz / l * spd); mk.yaw = Math.atan2(dx, dz);
       mk.pos.addScaledVector(mk.vel, dt); mk.update(dt); mk.root.updateMatrixWorld(true);
       if (i < 60) continue;
-      { const dd = hr - mk.rig.bones.hips.position.y; hd += dd; hdN++; hdMax = Math.max(hdMax, dd); }   // 腰の沈み（立ち姿からの下がり）
+      { const dd = hr - mk.rig.bones.hips.position.y; hd += dd; hdN++; hdMax = Math.max(hdMax, dd); (globalThis.__hb ??= {})[nm] ??= [0,0,0,0]; mk.dbgHip.forEach((v, i) => globalThis.__hb[nm][i] += v / 100); }   // 腰の沈み（立ち姿からの下がり）
       mk.feet.forEach((f, k) => {
         const ground = gy(f.pos.x, f.pos.z);
         if (f.stepping && f.t > 0.02) {
@@ -42,7 +42,7 @@ const res = await page.evaluate((spd) => {
         was[k] = !f.stepping;
       });
     }
-    R[nm] = { plantedSteps: planted, onEdgeRate: +(edge / Math.max(1, planted)).toFixed(2), stancePenCm: +(pen * 100).toFixed(1), stanceFloatCm: +(float * 100).toFixed(1), minSwingClearanceCm: +(minClr * 100).toFixed(1), hipDropAvgCm: +(hd / Math.max(1, hdN) * 100).toFixed(1), hipDropMaxCm: +(hdMax * 100).toFixed(1) };
+    R[nm] = { parts: (globalThis.__hb?.[nm] ?? []).map(v => +(v * 100 * 100 / Math.max(1, hdN)).toFixed(1)), plantedSteps: planted, onEdgeRate: +(edge / Math.max(1, planted)).toFixed(2), stancePenCm: +(pen * 100).toFixed(1), stanceFloatCm: +(float * 100).toFixed(1), minSwingClearanceCm: +(minClr * 100).toFixed(1), hipDropAvgCm: +(hd / Math.max(1, hdN) * 100).toFixed(1), hipDropMaxCm: +(hdMax * 100).toFixed(1) };
   }
   return R;
 }, spd);
