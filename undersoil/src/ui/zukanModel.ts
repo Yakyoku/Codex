@@ -283,11 +283,15 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     const hy = physical(0xf2eedc, { roughness: 0.3, transparent: true, opacity: 0.9, emissive: 0x3a3428 });
     // 42回目の採点（3人）：胞子が T 字の棒の上にのった「棒つきキャンディー」の図に見えると言われた。本物の胞子は、土の中を走る菌糸の途中から横に出た短い枝の先にできる。胞子を、根へ向かう菌糸の横に移し、短い柄で菌糸の横腹につなぐ（T 字の棒はやめる）
     const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.42, 16), wall); stub.position.set(0, -1.12, 0); g.add(stub);
-    { const S = new THREE.Vector3(2.4, 1.5, 0); for (const o of g.children) o.position.add(S); }
+    const sporeParts = [...g.children];
     // 31回目の採点（3人）：胞子が柄の上にのった風船（キノコやカビの胞子のう）に見えると言われた。本物の胞子は、土の中を走る菌糸の途中から出た短い枝（付着菌糸）の先にできる。胞子の付け根に、左右へ走る菌糸を 1 本通し、胞子が菌糸の横についている形にする
     // 31回目に付けた、胞子の付け根を左右へ走る菌糸（T 字）は、42回目に胞子を菌糸の横へ移したのでやめた
     const pts: THREE.Vector3[] = []; for (let i = 0; i <= 40; i++) { const s = i / 40; pts.push(new THREE.Vector3(-0.4 + s * 6.9, Math.sin(s * 9) * 0.18 + s * 0.3, Math.cos(s * 7) * 0.12)); }
     const main = new THREE.CatmullRomCurve3(pts); g.add(new THREE.Mesh(new THREE.TubeGeometry(main, 120, 0.09, 10), hy));
+    // 2026-12-11（95回目の前、2人の事実の指摘）：本物の胞子は、菌糸の先がふくらんでできる（付け根に短い柄の菌糸が残る）。
+    // 横の短い枝の先ではなく、走る菌糸の根から遠い側の先に、柄をはさんで直接つける
+    { const p0 = main.getPoint(0), d0 = main.getTangent(0).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), d0), S = p0.clone().addScaledVector(d0, -1.33);
+      for (const o of sporeParts) { o.position.applyQuaternion(q).add(S); o.quaternion.premultiply(q); } }
     // 2026-12-07：アーバスキュラー菌根菌の菌糸は、太い走る菌糸から細い枝を左右に出し、さらに細かく分かれて土に広がる。1 本だけだと分かりにくいので、細い枝を 4 本、その先に小枝を足す
     const twig = (o: THREE.Vector3, d: THREE.Vector3, len: number, rad: number, depth: number) => {
       const q: THREE.Vector3[] = [], p = o.clone(), dd = d.clone().normalize();
