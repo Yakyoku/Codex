@@ -41,7 +41,7 @@ const LIB = () => {
   };
   // 局所の骨の位置（体の向きを基準）：遷移で姿勢が飛ぶかを見る
   const local = () => { const out = {}; const inv = D.root.matrixWorld.clone().invert(); for (const n of Object.keys(D.b)) { const v = wp(n).applyMatrix4(inv); out[n] = v; } return out; };
-  const contact = (rec, foot) => { const h = rec.map((r) => r[foot].y - r[foot].fl); const m = Math.min(...h); return h.map((x, i) => x < m + 0.05 && (i === 0 || Math.abs(x - h[i - 1]) < 0.02)); };
+  const contact = (rec, foot) => { const h = rec.map((r) => r[foot].y - r[foot].fl); const m = Math.min(...h); return h.map((x) => x < m + 0.012); };   // 足首の高さの最低から 1cm（0.012µm）以内。2026-12-11 に 5cm 相当（0.05）から直した：下ろしてくる途中の足（床から約8cm）を「着いている」と数えていた
   const slip = (rec, foot) => { const c = contact(rec, foot), d = []; for (let i = 1; i < rec.length; i++) if (c[i] && c[i - 1]) d.push(Math.hypot(rec[i][foot].x - rec[i - 1][foot].x, rec[i][foot].z - rec[i - 1][foot].z) * CM); return d; };
   const q = (a, p) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
   const corr = (a, b) => { const n = a.length, ma = a.reduce((s, x) => s + x, 0) / n, mb = b.reduce((s, x) => s + x, 0) / n; let sab = 0, sa = 0, sb = 0; for (let i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); sa += (a[i] - ma) ** 2; sb += (b[i] - mb) ** 2; } return sab / Math.sqrt(sa * sb); };
@@ -56,7 +56,7 @@ const gaitTest = async ({ dash, dt, frames }) => {
   const rec = []; const s0 = steps.length; const p0 = { x: P.x, z: P.z };
   for (let i = 0; i < frames; i++) { adv(1, dt); rec.push(sample()); }
   const dist = Math.hypot(P.x - p0.x, P.z - p0.z), T = frames * dt, speed = dist / T;
-  const sl = [...slip(rec, 'footL'), ...slip(rec, 'footR')].map((x) => x * (dt / (1 / 60)));   // 60fps の1コマあたりに直す
+  const sl = [...slip(rec, 'footL'), ...slip(rec, 'footR')].map((x) => x * ((1 / 60) / dt));   // 60fps の1コマあたりに直す（2026-12-11 まで逆に掛けていた：30fps で4倍・10fps で36倍の値になっていた）
   // 歩の着地（接地の始まり）
   const onsets = (foot) => { const c = contact(rec, foot), o = []; for (let i = 1; i < c.length; i++) if (c[i] && !c[i - 1] && (!o.length || i - o[o.length - 1] > 4)) o.push(i); return o; };
   const oL = onsets('footL'), oR = onsets('footR'); const all = [...oL, ...oR].sort((a, b) => a - b);
