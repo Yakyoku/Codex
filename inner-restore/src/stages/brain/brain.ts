@@ -94,6 +94,14 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
 
   // ---- 区域A：毛細血管・終足・周皮細胞・アストロサイト ----
   const capZ = [-25, 15, 38]; const FS = vr ? 5.1 : 3.4;   // 終足の間隔（VR は大きめの板を少なく）
+  const CG = 0.5, CG_W = W * 1.4, CG_D = D * 1.2, CG_NX = Math.ceil(CG_W / CG), CG_NZ = Math.ceil(CG_D / CG); let capGrid: Float32Array | null = null;
+  const capH = (x: number, z: number) => { const gx = Math.floor((x + CG_W / 2) / CG), gz = Math.floor((z + CG_D / 2) / CG); return gx < 0 || gz < 0 || gx >= CG_NX || gz >= CG_NZ ? -99 : capGrid![gz * CG_NX + gx]; };
+  const capBlocked = (x: number, z: number, feet: number, r: number) => { for (let dx = -r; dx <= r + 1e-6; dx += CG) for (let dz = -r; dz <= r + 1e-6; dz += CG) { if (dx * dx + dz * dz > r * r) continue; const h = capH(x + dx, z + dz); if (h > 1 && h > feet) return true; } return false; };
+  const capPush = (p: THREE.Vector3, rad: number) => { const feet = p.y - floorAt(p.x, p.z); if (!capBlocked(p.x, p.z, feet, rad)) return;
+    // まず、近くの塞がった格子の重心と反対の向きへ押す（壁に沿って横へ滑っていかないように）。だめなら、まわり16方向で近い順に探す
+    let cx = 0, cz = 0, cn = 0; const R = rad + 1.5; for (let dx = -R; dx <= R + 1e-6; dx += CG) for (let dz = -R; dz <= R + 1e-6; dz += CG) { if (dx * dx + dz * dz > R * R) continue; const h = capH(p.x + dx, p.z + dz); if (h > 1 && h > feet) { cx += dx; cz += dz; cn++; } }
+    const cl = Math.hypot(cx, cz); if (cn && cl > 1e-6) for (let d = 0.1; d <= 8; d += 0.1) { const x = p.x - cx / cl * d, z = p.z - cz / cl * d; if (!capBlocked(x, z, feet, rad)) { p.x = x; p.z = z; return; } }
+    for (let d = 0.25; d <= 8; d += 0.25) for (let a = 0; a < 16; a++) { const x = p.x + Math.cos(a / 16 * Math.PI * 2) * d, z = p.z + Math.sin(a / 16 * Math.PI * 2) * d; if (!capBlocked(x, z, feet, rad)) { p.x = x; p.z = z; return; } } };
   const capPathZ = (k: number, x: number) => capZ[k] + 1.5 * Math.sin(x / 17) * (k === 1 ? -1 : 1);
   type Foot = { x: number; k: number; rot: number; plug: number };
   const feet: Foot[] = [];
@@ -104,6 +112,15 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
     cm.colorNode = mix(color(0xb07a80), color(0xd8a8a8), H); cm.roughnessNode = float(0.3); cm.opacityNode = float(0.55).add(fres.mul(0.4)); cm.clearcoatNode = float(0.6);
     capM = instanced(geos.capillary, cm, capZ.length);
     capZ.forEach((z, k) => capM!.setMatrixAt(k, m4.compose(v.set(0, 2.6, z), q.setFromEuler(eu.set(0, k === 1 ? Math.PI : 0, 0)), sv.set(1, 1, 1))));
+    // 当たりの格子（動き⑩ 2026-12-11）：管の三角形ごとに、xz の範囲の格子へ「床からの高さの最大」を書く（0.5µm 目）
+    { const g = geos.capillary, pa = g.attributes.position, ix = g.index, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), mm = new THREE.Matrix4();
+      capGrid = new Float32Array(CG_NX * CG_NZ).fill(-99);
+      for (let k = 0; k < capZ.length; k++) { capM.getMatrixAt(k, mm); const n = ix ? ix.count : pa.count;
+        for (let t = 0; t < n; t += 3) { const i0 = ix ? ix.getX(t) : t, i1 = ix ? ix.getX(t + 1) : t + 1, i2 = ix ? ix.getX(t + 2) : t + 2;
+          a.fromBufferAttribute(pa, i0).applyMatrix4(mm); b.fromBufferAttribute(pa, i1).applyMatrix4(mm); c.fromBufferAttribute(pa, i2).applyMatrix4(mm);
+          const top = Math.max(a.y, b.y, c.y);
+          const x0 = Math.floor((Math.min(a.x, b.x, c.x) + CG_W / 2) / CG), x1 = Math.floor((Math.max(a.x, b.x, c.x) + CG_W / 2) / CG), z0 = Math.floor((Math.min(a.z, b.z, c.z) + CG_D / 2) / CG), z1 = Math.floor((Math.max(a.z, b.z, c.z) + CG_D / 2) / CG);
+          for (let gx = Math.max(0, x0); gx <= Math.min(CG_NX - 1, x1); gx++) for (let gz = Math.max(0, z0); gz <= Math.min(CG_NZ - 1, z1); gz++) { const o = gz * CG_NX + gx; capGrid[o] = Math.max(capGrid[o], top - floorAt(gx * CG - CG_W / 2, gz * CG - CG_D / 2)); } } } }
     // 終足：管の向きに 約3.5µm おき、管をぐるりと3枚で覆う。すき間（塊）のそばは欠ける
     for (let k = 0; k < capZ.length; k++) for (let x = -W * 0.62; x < W * 0.62; x += FS) for (const rot of [0, 2.1, 4.2]) {
       let plug = -1; plugs.forEach((pl, i) => { if (Math.abs(pl.p.z - capZ[k]) < 4 && Math.abs(pl.p.x - x) < 9) plug = i; }); feet.push({ x, k, rot: rot + (x * 0.37) % 0.6, plug });
@@ -243,7 +260,12 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
     // 動き⑩（2026-12-11 16:22）：アミロイドの区域で、沈着物を囲むアメーバ状のミクログリア（半径 約3.3µm、中心は床から 3µm）を潜行士が通り抜けていた。
     //   体の高さで押し戻す（ぶつかる反応・手をつく動きも出る）。治って消えるときは小さくする。VR 版は通り抜けのまま（見えない壁で体が止まると酔いやすい）
     collide(p: THREE.Vector3, rad: number) {
-      if (vr || !amoeba.length) return;
+      if (vr) return;
+      // 動き⑩（2026-12-11 18:22）：血液脳関門の区域で、床に横たわる毛細血管（高さ 約5〜7µm、枝分かれする管。終足に覆われる）を歩いて通り抜けていた。
+      //   管の形から作った高さの格子（capGrid）で、足もとより 1µm 以上高い所に体（半径 rad）がかかる間は、いちばん近い空いた所へ押し戻す。
+      //   上へ泳いで管より高くなれば越えられる。閉塞点（終足のすき間）は管の横にあり、始まりの帯から3つとも管を越えずに届く
+      if (capGrid) capPush(p, rad);
+      if (!amoeba.length) return;
       for (const a of amoeba) { const k = 1 - plugs[a.plug].gone; if (k < 0.1 || p.y - floorAt(a.p.x, a.p.z) > 4) continue; const dx = p.x - a.p.x, dz = p.z - a.p.z, d = Math.hypot(dx, dz), min = MA_R * k + rad;
         if (d < min && d > 1e-4) { p.x = a.p.x + (dx / d) * min; p.z = a.p.z + (dz / d) * min; } }
     },
