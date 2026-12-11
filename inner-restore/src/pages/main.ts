@@ -747,7 +747,7 @@ async function main() {
       bumpCool -= dt; const touching = nm > 1e-4;
       if (touching && !wasTouch && !swimming && bumpCool <= 0) { const into = -(vel.x * nx + vel.z * nz) / nm;
         if (into > 1.0) { const k = Math.min(0.6, 0.2 + into / 8); diver.hit(nx, nz, k); curSpeed *= 0.45; bumpCool = 0.8; bumps++; audio.step(Math.min(1, 0.5 + into / 6)); rumble(0.3 * k * F.rumble, 0.15 * k * F.rumble, 120); } }
-      if (touching) touchN++; wasTouch = touching; }
+      if (touching) { touchN++; if (!swimming) diver.touchWall(-nx, -nz); } wasTouch = touching; }   // 動き⑩（2026-12-11）：触れている柱の側の手をつく
     const px0 = pos.x, pz0 = pos.z;
     // 区域の端：急に止めず、端に近づくほど押し返す（壁にぶつかる感じを和らげる）。それでも越えた分だけ戻す
     { const ex = SX / 2 - 14, ez = SZ / 2 - 12, soft = 6; const push = (v: number, e: number) => (Math.abs(v) > e - soft ? -Math.sign(v) * (Math.abs(v) - (e - soft)) * 2.2 * dt : 0);

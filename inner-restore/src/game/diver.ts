@@ -286,6 +286,14 @@ export class Diver {
   point(x: number, z: number) { this.ptYaw = Math.atan2(x - this.root.position.x, z - this.root.position.z); this.ptT = 0; }
   /** 両手を上げて喜ぶ */
   cheer() { this.chT = 0; }
+  // 動き⑩（2026-12-11）：細胞や柱に押し当たっている間、体は押し戻されるだけで、手を出さなかった。
+  //   柱の側の手を柱へのばして手のひらで触れる（入り 0.18 秒・離して 0.45 秒で戻る）。前なら前へ、横なら横へ腕を開く。ひじは少し曲げ、指は開く
+  private wlW = 0; private wlYaw = 0; private wlOn = 0;
+  /** 柱など、いま触れている物の向き（潜行士から見たワールドの x・z）。触れていないときは呼ばない。毎コマ update の前に呼ぶ */
+  touchWall(dx: number, dz: number) { this.wlYaw = Math.atan2(dx, dz); this.wlOn = 0.35; }
+  /** 壁に手をつく量（0〜1）。測定用 */
+  wallTouch() { return this.wlW; }
+  static WL_IN = 0.18; static WL_OUT = 0.45; static WL_FORE = 0.45;
   // 動き⑭（2026-12-09 14:22）：視線。近くの閉塞点・助けを求める住人の方へ、頭（7割）と胸（2割5分）を向ける。左右は ±1.1rad、上下は ±0.5rad まで。
   //   光を当てている・指さしている・泳いでいる間は使わない。見ている間は肩ごしの振り返りをしない
   private gzP = new THREE.Vector3(); private gzW = 0; private gzY = 0; private gzX = 0; private gzA = 0;
@@ -493,6 +501,13 @@ export class Diver {
       const k = Math.abs(tw) / 0.9, px = Diver.PT[0] + (Diver.PT_SIDE[0] - Diver.PT[0]) * k, pz = Diver.PT[2] + (Diver.PT_SIDE[2] - Diver.PT[2]) * k;
       if (tw >= 0) { this.blendTo('upperArmL', px, 0, pz, e); this.blendTo('foreArmL', 0, 0, 0, e); }
       else { const R = Diver.PT_R, RS = Diver.PT_RSIDE; this.blendTo('upperArmR', R[0] + (RS[0] - R[0]) * k, 0, R[2] + (RS[2] - R[2]) * k, e); this.blendTo('foreArmR', 0, 0, 0, e); } }
+    { this.wlOn -= dt; let rel = this.wlYaw - this.root.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+      const want = this.wlOn > 0 && !this.swimming && Math.abs(rel) < 2.0 && this.ptT > Diver.PT_LEN && this.chT > 1.6 && !(aiming && rel < 0) ? 1 : 0;
+      this.wlW += (want - this.wlW) * Math.min(1, dt / (want ? Diver.WL_IN : Diver.WL_OUT) * 2.2);
+      if (this.wlW > 0.002) { const e = this.wlW * this.wlW * (3 - 2 * this.wlW), k = Math.min(1, Math.abs(rel) / 1.2), fo = Diver.WL_FORE;
+        if (rel >= 0) { this.blendTo('upperArmL', Diver.PT[0] + (Diver.PT_SIDE[0] - Diver.PT[0]) * k, 0, Diver.PT[2] + (Diver.PT_SIDE[2] - Diver.PT[2]) * k, e); this.blendTo('foreArmL', 0, 0, -fo, e); }
+        else { const R = Diver.PT_R, RS = Diver.PT_RSIDE; this.blendTo('upperArmR', R[0] + (RS[0] - R[0]) * k, 0, R[2] + (RS[2] - R[2]) * k, e); this.blendTo('foreArmR', 0, 0, fo, e); }
+        this.addRot('chest', 0, Math.max(-0.5, Math.min(0.5, rel)) * 0.25 * e * Diver.YAW, 0); } }
     if (this.chT < 1.6 && !aiming) { const e = Math.min(1, this.chT / 0.2, (1.6 - this.chT) / 0.4), bob = Math.sin(this.chT * 9) * 0.25;
       this.blendTo('upperArmL', Diver.CH_L[0], Diver.CH_L[1], Diver.CH_L[2] + bob, e); this.blendTo('upperArmR', Diver.CH_R[0], Diver.CH_R[1], Diver.CH_R[2] - bob, e);
       this.blendTo('foreArmL', 0, 0, -0.5, e); this.blendTo('foreArmR', 0, 0, 0.5, e); this.addRot('chest', -0.12 * e, 0, 0); }
@@ -550,8 +565,8 @@ export class Diver {
     { const open = Diver.FG_OPEN, wv = this.waveT < 1.8 && !aiming, ch = this.chT < 1.6 && !aiming, cl = this.clT < Diver.CL_LEN && !aiming, sw = this.swimOn > 0.5, hit = this.hitT < 0.5;
       const pt = this.ptT < Diver.PT_LEN && !aiming; let rel = this.ptYaw - this.root.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
       const pL = !(wv || ch || hit || cl || sw) && pt && rel >= 0, pR = !(ch || hit || cl || A > 0.3 || sw) && pt && rel < 0;   // 指さす手
-      const st = this.stS > 0.3; const tL = wv || ch || hit || st ? open : cl ? open * 0.8 : sw ? open * 0.7 : pL ? Diver.FG_GRIP : 0;
-      const tR = ch || hit || st ? open : cl ? open * 0.8 : A > 0.3 ? Diver.FG_GRIP : sw ? open * 0.7 : pR ? Diver.FG_GRIP : 0;
+      const st = this.stS > 0.3, wlL = this.wlW > 0.3 && Math.atan2(Math.sin(this.wlYaw - this.root.rotation.y), Math.cos(this.wlYaw - this.root.rotation.y)) >= 0, wlR = this.wlW > 0.3 && !wlL; const tL = wv || ch || hit || st || wlL ? open : cl ? open * 0.8 : sw ? open * 0.7 : pL ? Diver.FG_GRIP : 0;
+      const tR = ch || hit || st || (wlR && A <= 0.3) ? open : cl ? open * 0.8 : A > 0.3 ? Diver.FG_GRIP : sw ? open * 0.7 : pR ? Diver.FG_GRIP : 0;
       const k = Math.min(1, dt * 12); this.fgL += (tL - this.fgL) * k; this.fgR += (tR - this.fgR) * k;
       // 人さし指（2026-12-10）：ふだんはほかの指と同じだけ曲げ、指さす手だけ伸ばす（ほかの指は握る）
       this.ixL += ((pL ? Diver.IX_POINT : tL) - this.ixL) * k; this.ixR += ((pR ? Diver.IX_POINT : tR) - this.ixR) * k;
