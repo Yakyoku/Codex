@@ -704,7 +704,8 @@ async function main() {
       const k = Math.min(1, Math.max(0, (vs - 0.3) / 1.2));
       diver.slide = 0; audio.slide(0);
     diver.setSwim(true, (input.fire ? 0.15 : along) * k + 0.08 * (1 - k), Math.max(-0.5, Math.min(0.5, -turnRate * 0.18)) * k);
-      curSpeed = vs; walked += vs * dt; if (Math.hypot(input.moveX, input.moveY) > 0.2 || input.swimUp || input.swimDown) moved += vs * dt;
+      // 動き⑨（2026-12-11）：着地したコマも curSpeed に沈む速さ（縦を含む）を入れていたので、まっすぐ沈んで着地しても、沈む速さ（毎秒約2.5µm）で前へ滑り出していた。着地したら水平の速さ（上の着地の処理で入れた値）のままにする
+      if (swimming) curSpeed = vs; walked += vs * dt; if (Math.hypot(input.moveX, input.moveY) > 0.2 || input.swimUp || input.swimDown) moved += vs * dt;
     } else {
     const sp = (input.dash ? P.dashSpeed : P.walkSpeed) * (input.fire ? 0.265 : 1) * (input.scan ? 0.35 : 1);
     tmp.set((fx * input.moveY - fz * input.moveX) * sp, 0, (fz * input.moveY + fx * input.moveX) * sp);

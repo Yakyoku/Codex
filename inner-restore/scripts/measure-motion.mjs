@@ -6,6 +6,10 @@ import { writeFileSync } from 'node:fs';
 
 const OUT = process.argv[2] || '';
 const init = [`try{localStorage.setItem('ir.tts','off');localStorage.setItem('ir.tut','9');localStorage.setItem('ir.intro','off')}catch{}`];
+// 乱数を決まった種で固定する（2026-12-11）：待機の仕草・呼吸の長さが Math.random で決まり、同じ測り方でも値が揺れていた（沈んで着地 12.8〜19.8cm）。
+// SEED=数字 で種を変えられる。SEED=off で固定しない
+const SEED = process.env.SEED ?? '1';
+if (SEED !== 'off') init.push(`(()=>{let a=${Number(SEED) >>> 0}||1;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};})()`);
 
 async function run(zone, fn, arg) {
   const { browser, page } = await launch({ width: 480, height: 270, initScripts: init });
