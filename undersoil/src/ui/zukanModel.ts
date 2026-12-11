@@ -598,10 +598,11 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 70回目の採点（3人）：69回目のあと前後比較で表面のしわを 2.5 倍に強めたが、3人とも「帯を巻いたリボン・パスタ」と見て点が下がったので、元の弱いしわにもどした
     // 85〜89回目の採点（5人）：毎回『巻きがゆるいバネで、巻きのすき間が細胞の太さよりずっと広い』と言われた（資料：すき間は細胞の太さほど）。らせんの半径・ピッチ・太さを 1 つずつ変えると前後比較で負けたので、3 つを同時に変え、ばねの形の比（すき間÷太さ）を約 0.7 にそろえる
     // 91回目の採点（5人）：巻きをきつくしたあと、となりの巻きどうしが接して『太い帯・パスタ』に見えると言われた。管の太さを 2 割ほど細くし、すき間を細胞の太さほどに保ったまま、1 本の細い管がらせんに巻いた形に見せる
+    // 2026-12-11（97回目の採点、全員が『太いばね・巻きのすき間が広い』）：らせんの半径を 0.075→0.03、巻きの間隔を 0.095→0.056、管を 0.022→0.016 にして、細い管が軸の近くで固く巻いた形にする。今回は見比べでなく、1 枚ずつの単独採点（3 人ずつ）で、今の形 6 に対して新しい形 6.5 だったので採用
     const cellGeo = (len: number, bend: number, seed: number) => { const pts: THREE.Vector3[] = [];
-      for (let i = 0; i <= 120; i++) { const t = i / 120, hr = 0.075 * (0.55 + 0.45 * Math.min(1, Math.min(t, 1 - t) * 8)) * (1 + 0.14 * Math.sin(t * 5 + seed)), q = t * (len / (0.095 * (0.88 + 0.22 * (0.5 + 0.5 * Math.sin(seed * 1.7))))) * Math.PI * 2 + 0.35 * Math.sin(t * 7 + seed) + seed; pts.push(new THREE.Vector3(hr * Math.cos(q) + bend * Math.sin(t * Math.PI), hr * Math.sin(q), t * len - len / 2)); }
+      for (let i = 0; i <= 120; i++) { const t = i / 120, hr = 0.03 * (0.55 + 0.45 * Math.min(1, Math.min(t, 1 - t) * 8)) * (1 + 0.14 * Math.sin(t * 5 + seed)), q = t * (len / (0.056 * (0.88 + 0.22 * (0.5 + 0.5 * Math.sin(seed * 1.7))))) * Math.PI * 2 + 0.35 * Math.sin(t * 7 + seed) + seed; pts.push(new THREE.Vector3(hr * Math.cos(q) + bend * Math.sin(t * Math.PI), hr * Math.sin(q), t * len - len / 2)); }
       // 81回目の採点（資料つき・3人）：3人とも「太くゆるいばね」と言った（資料：太さ 0.3〜0.8 µm、巻きのすき間は細胞の太さほど）。管を約 2 割細くし、巻きの間隔を約 4 分の 3 に詰める
-      const curve = new THREE.CatmullRomCurve3(pts), SEG = 520, RAD = 32, TR = 0.022, geo = new THREE.TubeGeometry(curve, SEG, TR, RAD, false);
+      const curve = new THREE.CatmullRomCurve3(pts), SEG = 760, RAD = 24, TR = 0.016, geo = new THREE.TubeGeometry(curve, SEG, TR, RAD, false);
       const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, P = new THREE.Vector3(), n = new THREE.Vector3(), L = curve.getLength();
       for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, Math.min(u, 1 - u) * L / TR), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
         for (let j = 0; j <= RAD; j++) { const k = i * (RAD + 1) + j; n.fromBufferAttribute(na, k); const ang = (j / RAD) * Math.PI * 2;
