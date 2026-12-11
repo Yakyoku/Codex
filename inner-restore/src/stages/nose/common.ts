@@ -13,7 +13,7 @@ export const PCL = 6.5;          // 線毛の層の厚み（µm）
 export const GEL = 5;            // 粘液のゲルの層の厚み（見せる分）
 export const CILIUM = 6;         // 線毛の長さ
 
-export interface CiliaOpts { W: number; D: number; density: number; Hat: (xz: N) => N; time: N; wave: N; diver: N; beatHz: number; goblet?: (x: number, z: number) => boolean; seed?: number; sickHex?: number }
+export interface CiliaOpts { /** VR：両面の半透明を1回で描く（2回に分けない。三角形が半分になる） */ singlePass?: boolean; W: number; D: number; density: number; Hat: (xz: N) => N; time: N; wave: N; diver: N; beatHz: number; goblet?: (x: number, z: number) => boolean; seed?: number; sickHex?: number }
 /** 線毛の森：1本を細い帯2枚（十字）で描き、曲げ方は頂点の計算で決める（1枚の形にまとめて描く） */
 export function ciliaField(o: CiliaOpts) {
   const n = Math.round(o.W * o.D * o.density), SEG = 6, SIDES = 5;
@@ -72,6 +72,9 @@ export function ciliaField(o: CiliaOpts) {
   m.roughnessNode = float(0.45); m.metalnessNode = float(0);
   m.opacityNode = mix(float(0.55), float(0.85), Hc).mul(smoothstep(1.2, 3.5, length(positionWorld.sub(cameraPosition))));
   m.emissiveNode = color(0xfff4e6).mul(Hc.mul(0.06).mul(s));
+  // VR 酔い（2026-12-11）：両面の半透明は、裏と表を別々に2回描くので、線毛の区域だけ三角形が他の区域の約2倍だった。
+  // 線毛は奥行きを書くので、VR では1回で描く（見た目はほぼ同じ）
+  if (o.singlePass) m.forceSinglePass = true;
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 10;
   return { mesh, count: n };
 }
