@@ -365,7 +365,7 @@ export class Diver {
     // 動き⑰：走りの速さ（RUN_SPEED）より速い（ダッシュ）ときは、歩数を増やすより歩幅を広げる。本物の人も速く走るときは主に歩幅が伸びる。
     //   太もも・すねの振りを最大 STRIDE_UP 倍に広げ、そのぶん1周期で進む距離も伸ばす（足は滑らない）
     const over = Math.max(0, Math.min(1, (sp - Diver.RUN_SPEED * 1.02) / (Diver.RUN_SPEED * 0.3))) * run * (1 - this.swimOn);
-    this.strideK += (1 + Diver.STRIDE_UP * over - this.strideK) * Math.min(1, dt * 4);
+    this.strideK += (1 + Diver.STRIDE_UP * over - this.strideK) * Math.min(1, dt * 12);   // 速さにすぐ合わせる（dt*4 では歩幅の伸びが遅れ、加速の間だけ歩数が 190歩/分まで上がっていた）
     const stride = ((1 - run) * Diver.WALK_SPEED * wd + run * Diver.RUN_SPEED * rd) * this.strideK;      // 1周期（2歩）で進む距離
     const cadence = Math.max(0.55 / wd * 0.0 + 0.4, sp / stride);                       // 1秒あたりの周期
     // 止まるとき：足が宙に浮いたまま止まらないよう、次に足が床に着く所（周期の 0 か 0.5）まで歩を進めてから止める
