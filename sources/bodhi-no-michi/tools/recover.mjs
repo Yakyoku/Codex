@@ -17,7 +17,7 @@ await page.route('http://game.local/**', route => {
 });
 await page.goto('http://game.local/?auto=jizo&ui=0');
 await page.waitForFunction(() => window.__game && window.__game.game.monk && window.__game.game.mode, null, { timeout: 120000 });
-await page.waitForTimeout(2000);
+await page.waitForFunction(() => window.__game && window.__game.game && window.__game.game.monk, null, { timeout: 180000 }); await page.waitForTimeout(2000);
 // 押されたときの立て直し：技ごとに、押されてから最初の一歩までの時間・歩数・接地した足のすべり・重心（腰）が足の間から外れた最大量
 if (process.env.STOP) await page.evaluate(() => { window.__stop = 1; });
 if (process.env.ATK) await page.evaluate(a => { window.__atk = a; }, process.env.ATK);   // ATK=light|heavy：一撃を横からコマ送りで撮る
