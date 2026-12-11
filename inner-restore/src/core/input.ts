@@ -6,7 +6,7 @@ export const stickCurve = (x: number, y: number): [number, number] => { const l 
 import { DEFAULT_KEYS, DEFAULT_PAD, type Act, type PadAct } from './keymap';
 const PAD_EDGE = { skip: 0, atlas: 1, pause: 2, view: 3 } as const;   // 押した瞬間を見分けるための、前のコマの状態の置き場所
 export type InputKind = 'kbm' | 'pad' | 'touch';
-const KEY_WALK = 0.45, KEY_WALK_T = 0.35, KEY_RAMP_T = 0.45;   // キーボードの「押し始めは歩き」の強さ・長さ・走りまで上がる時間
+const KEY_SLOW = 0.32, KEY_WALK = 0.45, KEY_WALK_T = 0.35, KEY_RAMP_T = 0.45;   // キーボードの「押し始めは歩き」の強さ・長さ・走りまで上がる時間
 export class Input {
   private keyT = 0;   // 移動キーを押し続けている時間
   moveX = 0; moveY = 0; lookDX = 0; lookDY = 0; fire = false; scan = false; dash = false; swimUp = false; swimDown = false;
@@ -39,12 +39,16 @@ export class Input {
    *  コマ数が少ない端末で、次のコマまでに離した短い押しが消えないように（スキャンの1回押し・浄化の短い1発・泳ぎ始め） */
   static HOLD = 0.12;
   private hold = { fire: 0, scan: 0, up: 0, down: 0, dash: 0 };
+  /** 動き①（2026-12-11）：ゆっくり歩く（キーボード）。切りかえ式。オンの間は、押しっぱなしでも走りに上がらず歩きのまま（走るキーを押せば走る） */
+  slowWalk = false;
+  onWalk?: (on: boolean) => void;
   bump(a: 'fire' | 'scan' | 'up' | 'down' | 'dash') { if (!this.blocked) this.hold[a] = Input.HOLD; }
   constructor(private el: HTMLElement) {
     addEventListener('keydown', (e) => {
       if (e.code === 'Space' && !this.capturing) e.preventDefault();
       if (e.repeat || this.capturing) return; this.setKind('kbm'); this.keys.add(e.code); const B = this.binds;
       for (const a of ['fire', 'scan', 'up', 'down', 'dash'] as const) if (e.code === B[a]) this.bump(a);
+      if (e.code === B.walk && this.gameActive()) { this.slowWalk = !this.slowWalk; this.onWalk?.(this.slowWalk); }
       if (e.code === B.skip) this.onAction('skip'); if (e.code === B.replay) this.onAction('replay');
       // Tab で図鑑を開くのは、遊んでいる最中（メニューもボタンも選んでいないとき）だけ。タイトルやメニューでは、Tab はボタンを順に選ぶキーとして使う
       if (e.code === 'Tab' && this.gameActive() && (document.activeElement === document.body || document.activeElement === this.el)) { e.preventDefault(); this.onAction('atlas'); }
@@ -108,7 +112,7 @@ export class Input {
     if (this.on('right') || k.has('ArrowRight')) mx += 1; if (this.on('left') || k.has('ArrowLeft')) mx -= 1;
     // キーボード（動き⑰）：押し始めは歩き（0.45＝身長の0.7倍/秒ほど）、押し続けると 0.35〜0.8 秒で走りまで上がる。
     //   短く押せば、少しずつ歩いて位置を合わせられる（スティックを少し倒すのと同じ。押しっぱなしならこれまでどおり走る）
-    if (mx || my) { this.keyT += dt; const kk = this.on('dash') ? 1 : this.keyT < KEY_WALK_T ? KEY_WALK : Math.min(1, KEY_WALK + (1 - KEY_WALK) * (this.keyT - KEY_WALK_T) / KEY_RAMP_T), l0 = Math.hypot(mx, my); mx *= kk / l0; my *= kk / l0; } else this.keyT = 0;   // 斜めでも同じ速さ。走るキーを押していれば最初から走る
+    if (mx || my) { this.keyT += dt; const kk = this.on('dash') ? 1 : this.slowWalk ? KEY_SLOW : this.keyT < KEY_WALK_T ? KEY_WALK : Math.min(1, KEY_WALK + (1 - KEY_WALK) * (this.keyT - KEY_WALK_T) / KEY_RAMP_T), l0 = Math.hypot(mx, my); mx *= kk / l0; my *= kk / l0; } else this.keyT = 0;   // 斜めでも同じ速さ。走るキーを押していれば最初から走る
     let fire = this.mouseFire || this.on('fire'), scan = this.mouseScan || this.on('scan'), dash = this.on('dash');
     let up = this.on('up') || this.touchUp, down = this.on('down') || (this.binds.down === DEFAULT_KEYS.down && k.has('ControlLeft')) || this.touchDown;
     if (this.stick.id >= 0) {

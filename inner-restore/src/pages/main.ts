@@ -219,6 +219,7 @@ async function main() {
   const noiseTex = new THREE.TextureLoader().load('/static/img/noise.webp'); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
   const purify = new PurifyBeam(noiseTex); stage.scene.add(purify.group); const healfx = new HealFX(1); stage.scene.add(healfx.group); const bubbles = new Bubbles(1); stage.scene.add(bubbles.mesh); const weak = new WeakSpot(1, weakModeFor(ZONES[zi].stage)); stage.scene.add(weak.group);
   const carry = new Carry(stage.health, stage.size as [number, number], stage.start.pos, stage.plugs, stage.floorHeight, stage.collide ? (p: THREE.Vector3, r: number) => stage.collide!(p, r) : undefined); stage.scene.add(carry.group);   // くすりの泡を運ぶ（手ごたえ②）
+  let walkTold = store.get('ir.walkTip') === '1', walkRunT = 0;
   let carryTold = store.get('ir.carry') === '1', carrySeen = store.get('ir.carry0') === '1';   // 治った瞬間の光の帯と粒
   const backlight = new BackLight(stage.scene);   // 輪郭を浮かせる逆光（カメラの向こう側から）
   const beamFrom = new THREE.Vector3(), beamTo = new THREE.Vector3();
@@ -412,6 +413,7 @@ async function main() {
   const refreshHints = () => { hints.pad = padHint(); hints.kbm = kbmHint(); TUT[0].kbm = `${K('fwd')} ${K('left')} ${K('back')} ${K('right')} で進んでみましょう`; TUT[2].kbm = `右クリック（または ${K('scan')}）でスキャン。病んでいる所がわかります`; if (input.kind === 'kbm') $('hint').textContent = hints.kbm; };
   const setKind = (k: string) => { $('hint').textContent = hints[k]; document.body.classList.toggle('tch', k === 'touch'); $('touch').classList.toggle('hide', k !== 'touch' || !started); $('reticle').classList.toggle('hide', !started); };
   input.onKind = setKind;
+  input.onWalk = (on) => toast(on ? `ゆっくり歩く：オン（もう一度 ${K('walk')} で、ふだんの走りに戻ります）` : 'ゆっくり歩く：オフ');
   input.onStick = (on, ox, oy, dx, dy) => { const s = $('stick'); s.classList.toggle('hide', !on); if (on) { s.style.left = ox + 'px'; s.style.top = oy + 'px'; (s.firstElementChild as HTMLElement).style.transform = `translate(${dx}px,${dy}px)`; } };
   const hold = (id: string, set: (v: boolean) => void) => { const b = $(id); const on = (e: Event) => { e.preventDefault(); set(true); b.classList.add('on'); }; const off = () => { set(false); b.classList.remove('on'); };
     b.addEventListener('touchstart', on, { passive: false }); b.addEventListener('touchend', off); b.addEventListener('touchcancel', off); b.addEventListener('mousedown', on); b.addEventListener('mouseup', off); };
@@ -865,6 +867,8 @@ async function main() {
       stage.heal(weak.pos.x, weak.pos.z, dt * (weak.mode === 'beat' ? 3.2 : 1.6));   // 拍に合わせるときは光っている間だけ効くので、そのぶん強く
       if (weak.justHit) { audio.hit(weak.pos); buzz(12); rumble(0.2 * F.rumble, 0.5 * F.rumble, 90); shake = Math.max(shake, 0.4); }
     }
+    // ゆっくり歩く（動き①）：キーボードで走りつづけて 8 秒たったら、1回だけ切りかえのキーを知らせる（案内の行は長くなるので足さない）
+    if (!walkTold && started && input.kind === 'kbm' && !input.slowWalk && subT <= 0) { walkRunT = speed > 2 ? walkRunT + dt : walkRunT; if (walkRunT > 8) { walkTold = true; store.set('ir.walkTip', '1'); toast(`${K('walk')} を押すと、ゆっくり歩けます（もう一度押すと、ふだんに戻ります）`); } }
     // くすりの泡（src/game/carry.ts）：拾って、濁った暗い所まで運ぶと、はじけてまわりを一気に治す
     { const ce = carry.update(dt, t, pos, speed, stage.health, stage.plugs, camera, started && !finished);
       if (!carrySeen && started && subT <= 0) { const nw = carry.nearestWaiting(pos); if (nw && nw.d < 30) { carrySeen = true; store.set('ir.carry0', '1'); toast('光の柱の所に「くすりの泡」があります。拾って、閉塞点か暗く濁った所まで運んでみよう'); } }

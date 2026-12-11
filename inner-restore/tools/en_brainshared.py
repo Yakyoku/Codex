@@ -2,6 +2,8 @@
 # 画面版の知らせ・案内（main.ts のうち en_ui.py にないもの）、読み込み中の豆知識（ui.ts の TIPS_BY）。
 # tools/en_ui.py が読み込んで src/data/en.json に足す。
 T = {
+"ゆっくり歩く：オフ": "Walk slowly: off",
+"ゆっくり歩く（切りかえ）": "Walk slowly (toggle)",
 "光の柱の所に「くすりの泡」があります。拾って、閉塞点か暗く濁った所まで運んでみよう": "There is a medicine bubble where the pillar of light stands. Pick it up and carry it to a blockage or a dark, cloudy place.",
 "くすりの泡を拾った！ 閉塞点か、暗く濁った所まで運ぶと、はじけて治します": "You picked up the medicine bubble! Carry it to a blockage or a dark, cloudy place and it will burst and heal.",
 "くすりの泡がはじけた！ まわりが一気に治りました": "The medicine bubble burst! The area around you healed all at once.",
@@ -264,6 +266,8 @@ P = [
  # 操作の案内（キーの割り当てに合わせて変わる）
  [r"(.+?)：移動　(.+?)：走る　(.+?)／(.+?)：上へ／下へ泳ぐ　マウス：視点　左クリック長押し（(.+?)）：浄化　右クリック／(.+?)：スキャン　Tab：図鑑　(.+?)：視点　Esc／(.+?)：一時停止",
   "$1: move   {2}: run   {3} / {4}: swim up / down   Mouse: look   Hold left click ({5}): cleanse   Right click / {6}: scan   Tab: atlas   {7}: view   Esc / {8}: pause"],
+ [r"(.+?) を押すと、ゆっくり歩けます（もう一度押すと、ふだんに戻ります）", "Press {1} to walk slowly (press it again to go back)"],
+ [r"ゆっくり歩く：オン（もう一度 (.+?) で、ふだんの走りに戻ります）", "Walk slowly: on (press {1} again to go back to running)"],
  [r"(.+) で進んでみましょう", "Try moving with $1"],
  # 治療の記録（区域を治しきった画面）
  [r"時間 (\d+)分(\d+)秒（めやす (\d+)分）", "Time $1 min $2 s (target $3 min)"],

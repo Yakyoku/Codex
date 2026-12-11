@@ -1,9 +1,9 @@
 // キーの割り当て（操作の第2ラウンド⑦）。設定の「キーの割り当て」で、行動ごとにキーを選び直せる。
 //   保存はこのブラウザの中（ir.keys）。矢印キーでの移動は、割り当てとは別にいつでも使える
-export const ACTS = ['fwd', 'back', 'left', 'right', 'fire', 'scan', 'dash', 'up', 'down', 'skip', 'replay', 'view', 'pause'] as const;
+export const ACTS = ['fwd', 'back', 'left', 'right', 'fire', 'scan', 'dash', 'walk', 'up', 'down', 'skip', 'replay', 'view', 'pause'] as const;
 export type Act = (typeof ACTS)[number];
-export const ACT_JA: Record<Act, string> = { fwd: '前へ', back: '後ろへ', left: '左へ', right: '右へ', fire: '浄化の光', scan: 'スキャン', dash: '走る', up: '上へ泳ぐ', down: '下へ泳ぐ', skip: '声を飛ばす', replay: '声をもう一度', view: '視点の切り替え', pause: '一時停止' };
-export const DEFAULT_KEYS: Record<Act, string> = { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', fire: 'KeyF', scan: 'KeyQ', dash: 'ShiftLeft', up: 'Space', down: 'KeyC', skip: 'KeyE', replay: 'KeyR', view: 'KeyV', pause: 'KeyP' };
+export const ACT_JA: Record<Act, string> = { fwd: '前へ', back: '後ろへ', left: '左へ', right: '右へ', fire: '浄化の光', scan: 'スキャン', dash: '走る', walk: 'ゆっくり歩く（切りかえ）', up: '上へ泳ぐ', down: '下へ泳ぐ', skip: '声を飛ばす', replay: '声をもう一度', view: '視点の切り替え', pause: '一時停止' };
+export const DEFAULT_KEYS: Record<Act, string> = { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', fire: 'KeyF', scan: 'KeyQ', dash: 'ShiftLeft', walk: 'KeyZ', up: 'Space', down: 'KeyC', skip: 'KeyE', replay: 'KeyR', view: 'KeyV', pause: 'KeyP' };
 /** 割り当てに使えないキー（メニューの操作・ブラウザの操作に使うもの） */
 export const RESERVED = new Set(['Escape', 'Tab', 'Enter', 'F5', 'F11', 'F12', 'MetaLeft', 'MetaRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 export function loadKeys(raw: string | null): Record<Act, string> {
