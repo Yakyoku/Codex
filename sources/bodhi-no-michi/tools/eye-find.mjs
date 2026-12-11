@@ -9,7 +9,7 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 200, height: 150 } });
 await page.route('http://game.local/**', route => { let p = new URL(route.request().url()).pathname; if (p.endsWith('/')) p += 'index.html'; const f = join(root, p); if (!existsSync(f)) return route.fulfill({ status: 404, body: 'nf' }); route.fulfill({ status: 200, contentType: types[extname(f)] || 'application/octet-stream', body: readFileSync(f) }); });
-await page.goto('http://game.local/' + q);
+await page.goto('http://game.local/' + q); await page.evaluate(l => { window.__L = l; }, process.env.L ?? '');
 await page.waitForFunction(() => window.__game && window.__game.game.monk && window.__game.game.nio?.length, null, { timeout: 120000 });
 await page.waitForTimeout(2000);
 console.log(await page.evaluate((actor) => {
@@ -24,7 +24,7 @@ console.log(await page.evaluate((actor) => {
     const r = C.getX(i), gg = C.getY(i), b = C.getZ(i), L = 0.3 * r + 0.59 * gg + 0.11 * b;
     const key = (Math.round(y * 200) / 200).toFixed(3);
     const R = rows[key] ??= { n: 0, dark: 0, xs: [], zs: [], col: [0, 0, 0] };
-    R.n++; if (L < 0.22) { R.dark++; R.xs.push(x); R.zs.push(z); R.col[0] += r; R.col[1] += gg; R.col[2] += b; }
+    R.n++; if (L < (+window.__L || 0.22)) { R.dark++; R.xs.push(x); R.zs.push(z); R.col[0] += r; R.col[1] += gg; R.col[2] += b; }
   }
   const out = Object.entries(rows).filter(([, R]) => R.dark > 0).sort((a, b) => +b[0] - +a[0]).map(([y, R]) => `${y} dark ${R.dark}/${R.n} x ${Math.min(...R.xs).toFixed(3)}..${Math.max(...R.xs).toFixed(3)} z ${Math.max(...R.zs).toFixed(3)} col ${R.col.map(c => (c / R.dark).toFixed(2))}`);
   return `kind ${h.kind} n ${g.nio.length} head y ${ymin.toFixed(3)}..${ymax.toFixed(3)} zmax ${zmax.toFixed(3)} verts ${ids.length}\n` + out.join('\n');

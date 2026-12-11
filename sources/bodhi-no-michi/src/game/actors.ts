@@ -400,7 +400,7 @@ export async function createSenju(): Promise<Humanoid> {
   h.persona(0.8, 0.9, 0.7, 1.2, 1.15);
   h.walkStyle(0.008, 0.03, 0.012, 0.04).voice(0.1, 1.05, false);   // 千手（足音はほとんどしない）：すべるように進む
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.08, dens: [1.4, 1.0, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.85, sway: 1, wind: 0.14, emph: 1 }));
-  paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.158, 0.022], [0.042, 1.905, 0.163, 0.034], 2.2, '千手観音');   // 千手：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
+  paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.158, 0.022], [0.042, 1.905, 0.163, 0.034], 1.4, '千手観音');   // 千手：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
   fingerRig(h, body, h.mats[h.mats.length - 1], J, [0.01, 0.01], [1.1, -0.35], [0.01, 1.0], true);   // 指：千手は静かに。打つ瞬間に右手を握り、受けで左手を軽く握る
   h.stride = 0.45; h.stepTime = 0.4; h.wide = 0.3; h.hipDrop = 0.02;
   return h;
