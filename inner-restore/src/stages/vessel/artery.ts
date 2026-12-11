@@ -119,6 +119,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
   const mm = new THREE.MeshPhysicalNodeMaterial({ transparent: true }); mm.colorNode = color(0xe8e0dc); mm.roughnessNode = float(0.4); mm.opacityNode = float(0.85);
   const mono = new THREE.InstancedMesh(geos.monocyte, mm, 3); mono.frustumCulled = false; scene.add(mono);
   const MONO_R = 7.3;   // 当たりの半径：単球の丸み（7.5µm）より少し内側
+  const TRAP_R = 3.4;   // 血栓にとらえられた赤血球の当たりの半径（円盤の半径 3.9µm より少し内側）
   const monos = Array.from({ length: 3 }, (_, i) => ({ x: -W / 2 + i * 40, z: (rnd() - 0.5) * D * 0.6 }));
 
   const capAround = (x: number, z: number) => { let cap = 1; for (const pl of plugs) if (!pl.cleared) { const d = Math.hypot(x - pl.p.x, z - pl.p.z); if (d < 18) cap = Math.min(cap, 0.3 + 0.7 * Math.max(0, (d - 9) / 9)); } return cap; };
@@ -152,9 +153,17 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
     //   流れといっしょに動くので、立っていると押しのけられる。VR 版は通り抜けのまま（自分で動いていないのに視点が動くと酔いやすい）
     collide(p: THREE.Vector3, rad: number) {
       if (vr) return;
-      for (const m of monos) { const cy = floorAt(m.x, m.z) + 7, dy = cy > p.y + 1.9 ? p.y + 1.9 - cy : cy < p.y ? p.y - cy : 0;   // 足もと〜頭（1.9µm）のうち球の中心にいちばん近い高さ if (Math.abs(dy) >= MONO_R) continue;
+      for (const m of monos) { const cy = floorAt(m.x, m.z) + 7, dy = cy > p.y + 1.9 ? p.y + 1.9 - cy : cy < p.y ? p.y - cy : 0;   // 足もと〜頭（1.9µm）のうち球の中心にいちばん近い高さ
+        if (Math.abs(dy) >= MONO_R) continue;
         const rr = Math.sqrt(MONO_R * MONO_R - dy * dy), dx = p.x - m.x, dz = p.z - m.z, d = Math.hypot(dx, dz), min = rr + rad;
         if (d < min && d > 1e-4) { p.x = m.x + (dx / d) * min; p.z = m.z + (dz / d) * min; } }
+      // 動き⑩（2026-12-11 21:22）：血栓の区域で、フィブリンの網にとらえられた赤血球（直径 約7.8µm の円盤、床から 1〜13µm）のうち、
+      //   体の高さにかかるものを通り抜けていた。向きがばらばらなので、半径 TRAP_R の球として、体のうち中心にいちばん近い高さの断面まで押し戻す。
+      //   血栓が溶け始めたら（流れ去る）当たりを切る。光は 26µm 届くので、手前で止まっても治せる
+      for (const tr of traps) { if (plugs[tr.plug].gone > 0) continue; const cy = tr.p.y, dy = cy > p.y + 1.9 ? p.y + 1.9 - cy : cy < p.y ? p.y - cy : 0;
+        if (Math.abs(dy) >= TRAP_R) continue;
+        const rr = Math.sqrt(TRAP_R * TRAP_R - dy * dy), dx = p.x - tr.p.x, dz = p.z - tr.p.z, d = Math.hypot(dx, dz), min = rr + rad;
+        if (d < min && d > 1e-4) { p.x = tr.p.x + (dx / d) * min; p.z = tr.p.z + (dz / d) * min; } }
     },
     heal(x, z, dt) {
       plugs.forEach((pl, i) => {
