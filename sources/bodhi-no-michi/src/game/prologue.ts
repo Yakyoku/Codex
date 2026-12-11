@@ -17,7 +17,7 @@ type Mode = 'explore' | 'cutscene' | 'trial' | 'done';
 
 interface Deity {
   h: Nio; st: DState; t: number; active: boolean; home: THREE.Vector3; homeYaw: number;
-  move: 'smash' | 'palm' | 'stomp' | 'sweep'; impactIn: number; surpT?: number; sadT?: number; struck: boolean; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; lastCycle: number;
+  move: 'smash' | 'palm' | 'stomp' | 'sweep'; impactIn: number; surpT?: number; sadT?: number; missT?: number; struck: boolean; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; lastCycle: number;
   big: boolean; bigOpen: boolean; chargeT: number; pincer: boolean;
   wind: number; cool: number; combo: number; feint: number; grace: number; waveR: number; waveHit: boolean; pat: number; spam: number; push: number; recv?: number; peerT?: number; pst?: DState; pv?: THREE.Vector3;
 }
@@ -185,7 +185,7 @@ export class Prologue {
     for (const d of this.nio) this.updateDeity(d, dt);
     this.monk.update(dt);
     this.updateStaff(dt);
-    for (const d of this.nio) { d.h.fidget = d.st === 'calm' || d.st === 'rest' || d.st === 'acknowledge' ? 0.8 : 0; d.h.mood = this.time - (d.surpT ?? -9) < 0.6 ? 'surprise' : this.time - (d.sadT ?? -9) > 0.35 && this.time - (d.sadT ?? -9) < 2.2 && d.st !== 'windup' ? 'sad' : d.st === 'windup' || d.st === 'strike' || d.st === 'wave' ? 'stern' : d.st === 'receive' && d.t < -0.2 ? 'pain' : d.st === 'acknowledge' || d.st === 'receive' ? 'smile' : 'calm'; d.h.update(dt); }   // 返しで打たれた瞬間だけ顔をしかめ、すぐ受け止めて微笑む
+    for (const d of this.nio) { d.h.fidget = d.st === 'calm' || d.st === 'rest' || d.st === 'acknowledge' ? 0.8 : 0; const mt = this.time - (d.missT ?? -9); d.h.mood = this.time - (d.surpT ?? -9) < 0.6 || mt < 0.4 ? 'surprise' : mt < 1.7 && d.st !== 'windup' && d.st !== 'strike' && d.st !== 'wave' ? 'smile' : this.time - (d.sadT ?? -9) > 0.35 && this.time - (d.sadT ?? -9) < 2.2 && d.st !== 'windup' ? 'sad' : d.st === 'windup' || d.st === 'strike' || d.st === 'wave' ? 'stern' : d.st === 'receive' && d.t < -0.2 ? 'pain' : d.st === 'acknowledge' || d.st === 'receive' ? 'smile' : 'calm'; d.h.update(dt); }   // 跳んで見切られた尊格は、一瞬目を見開き、それから「見切ったな」と口もとを緩める。返しで打たれた瞬間だけ顔をしかめ、すぐ受け止めて微笑む
     this.scene.update(dt, this.time, this.stage.camera);
     // 心の澄み具合 → 絵と音
     G.uClarity.value = damp(G.uClarity.value, 0.25 + this.mind * 0.75, 3, dt);
@@ -969,7 +969,7 @@ export class Prologue {
         this.stats.evade++; this.chain++; this.mind = Math.min(1, this.mind + 0.1); this.inka = Math.min(1, this.inka + 0.06 * df.inka);
         mk.squash(0.04); this.audio.sfx('perfectGuard', { pos: this.p3(mk.pos), gain: 0.8, pitch: 1.15 }); this.slow = 0.35; this.hitstop = 0.08;
         _v.copy(mk.pos).setY(mk.pos.y + 1.2); this.splash(2, _v, 10, 3);
-        this.judge('見切り', '払い抜けた ― 隙あり「攻」', 'great');
+        this.judge('見切り', '払い抜けた ― 隙あり「攻」', 'great'); d.missT = this.time;
         d.st = 'open'; d.t = 0.4; return;
       }
       if (this.ps === 'guard') {
@@ -981,7 +981,7 @@ export class Prologue {
       }
       d.grace = 0.1; return;
     }
-    if (this.ps === 'dodge' && this.pt < 0.4) { this.mind = Math.min(1, this.mind + 0.04); this.stats.evade++; this.judge('見切り', '跳ぶ間合いがよかった', 'good'); return; }
+    if (this.ps === 'dodge' && this.pt < 0.4) { this.mind = Math.min(1, this.mind + 0.04); this.stats.evade++; this.judge('見切り', '跳ぶ間合いがよかった', 'good'); d.missT = this.time; return; }
     if (this.ps === 'guard') { this.parried(d, this.time - this.guardPressT <= df.perfect); return; }
     d.grace = 0.12;                                                   // まだ間に合う
     void mk;
