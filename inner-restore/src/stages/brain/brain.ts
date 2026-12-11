@@ -130,6 +130,8 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
     const am = new THREE.MeshPhysicalNodeMaterial(); am.colorNode = mix(color(0xb8a0a8), color(0xe4d4d8), H); am.roughnessNode = float(0.35); am.clearcoatNode = float(0.4);
     const ast = instanced(geos.astrocyte, am, 5);
     [[-42, 26], [-12, -6], [24, 30], [55, 2], [-30, -38]].forEach(([x, z], i) => ast.setMatrixAt(i, m4.compose(v.set(x, 4, z), q.setFromEuler(eu.set(i, i * 1.3, 0)), sv.set(0.9, 0.9, 0.9))));
+    // 動き⑩（2026-12-11 20:22）：星形のアストロサイト（中心は床から 約4µm、突起が床まで伸びる）も同じ格子へ書き、体がかかる所で押し戻す
+    { const mm = new THREE.Matrix4(); for (let i = 0; i < 5; i++) { ast.getMatrixAt(i, mm); capGrid?.addGeometry(geos.astrocyte, mm, -1); } }
   }
 
   // ---- 区域B・C：錐体細胞の森（尖端の幹が同じ向きにそろって林立する）と、とげ ----
