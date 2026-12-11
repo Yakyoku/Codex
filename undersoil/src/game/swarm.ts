@@ -5,7 +5,7 @@ import { float, vec3, instancedBufferAttribute, time, sin, cos, positionLocal, m
 import type { Collider } from './world';
 import { makeRng } from './rng';
 
-export interface Swarm { attract(p: THREE.Vector3 | null, k: number): void; highlight(p: THREE.Vector3 | null): void; mesh: THREE.InstancedMesh; count: number; sync(microbesOfCell: (cell: number) => number): void; find(from: THREE.Vector3, fwd: THREE.Vector3): { p: THREE.Vector3; r: number } | null; /** i 番目の細菌の、置いた時の位置（動きは小さい） */ posAt(i: number, out: THREE.Vector3): THREE.Vector3; }
+export interface Swarm { /** 確かめ用（scripts/check-swarm.mjs）：1 個 12 個ずつの値（位置・向き・位相・大きさ・明るさ・泳ぎ） */ pack: Float32Array; attract(p: THREE.Vector3 | null, k: number): void; highlight(p: THREE.Vector3 | null): void; mesh: THREE.InstancedMesh; count: number; sync(microbesOfCell: (cell: number) => number): void; find(from: THREE.Vector3, fwd: THREE.Vector3): { p: THREE.Vector3; r: number } | null; /** i 番目の細菌の、置いた時の位置（動きは小さい） */ posAt(i: number, out: THREE.Vector3): THREE.Vector3; }
 
 /** 1 単位 = 10 µm。枯草菌は太さ約 0.8 µm × 長さ 2〜3 µm → 0.08 × 0.25 単位 */
 export type Species = 'bacillus' | 'pseudomonas';
@@ -21,6 +21,7 @@ export function buildSwarm(colliders: Collider[], cellOf: (p: THREE.Vector3) => 
   const p = new THREE.Vector3(), n = new THREE.Vector3(), t = new THREE.Vector3(); let k = 0, guard = 0;
   // 細菌は、水中を均一に漂うのではなく、粒の表面やくぼみに小さな集落を作って張り付いている（写真で確認）
   const c0 = new THREE.Vector3(), cn = new THREE.Vector3(), u = new THREE.Vector3(), w = new THREE.Vector3();
+  const placed = new Map<string, number[]>(); let swimNext = species === 'pseudomonas' ? rng.range(0.6, 1.4) : 0.04;
   while (k < count && guard++ < count * 40) {
     const h = hosts[rng.int(0, hosts.length - 1)];
     cn.set(rng.range(-1, 1), rng.range(-1, 0.6), rng.range(-1, 1)).normalize();
@@ -38,9 +39,19 @@ export function buildSwarm(colliders: Collider[], cellOf: (p: THREE.Vector3) => 
         p.set(h.x, h.y, h.z).addScaledVector(n, h.r).addScaledVector(t, q * 0.26);
         const sn = p.clone().sub(new THREE.Vector3(h.x, h.y, h.z)).normalize(); p.set(h.x, h.y, h.z).addScaledVector(sn, h.r + (species === 'bacillus' ? rng.range(0.03, 0.07) : rng.range(0.12, 0.45)));
         if (colliders.some((c) => c !== h && (p.x - c.x) ** 2 + (p.y - c.y) ** 2 + (p.z - c.z) ** 2 < (c.r * 0.98) ** 2)) continue;
+        // 2026-12-11（評価観点「動き」の 13 群衆。scripts/check-swarm.mjs）：枯草菌は同じ集落の中で細胞どうしが重なって置かれ（1 コマに約 190 組）、
+        // シュードモナスは泳ぐ幅（最大 約 12µm）の途中でとなりの粒を通り抜けていた（約 5.5% のコマ）。置く時点で、ほかの細胞から太さ 1 本ぶん以上はなし、
+        // シュードモナスは泳ぐ道すじ（シェーダーと同じ向き）の両端と途中が、どの粒にも入らない所だけに置く
+        { const hk = (x: number, y: number, z: number) => `${Math.floor(x / 0.2)},${Math.floor(y / 0.2)},${Math.floor(z / 0.2)}`; let hit = false;
+          for (let dx = -1; dx <= 1 && !hit; dx++) for (let dy = -1; dy <= 1 && !hit; dy++) for (let dz = -1; dz <= 1 && !hit; dz++) { const ids = placed.get(hk(p.x + dx * 0.2, p.y + dy * 0.2, p.z + dz * 0.2)); if (ids) for (const id of ids) if ((pos[id * 3] - p.x) ** 2 + (pos[id * 3 + 1] - p.y) ** 2 + (pos[id * 3 + 2] - p.z) ** 2 < 0.1 * 0.1) { hit = true; break; } }
+          if (hit) continue;
+          if (species === 'pseudomonas') { const sw = swimNext * 0.35, sd = new THREE.Vector3().crossVectors(t, new THREE.Vector3(0.3, 0.9, 0.2)).normalize(); let bad = false;
+            for (const a of [-1, -0.5, 0.5, 1]) for (const b of [-1, 0, 1]) { const q = p.clone().addScaledVector(t, a * 2.5 * sw).addScaledVector(sd, b * 0.5 * sw); if (colliders.some((c) => (q.x - c.x) ** 2 + (q.y - c.y) ** 2 + (q.z - c.z) ** 2 < (c.r * 0.98) ** 2)) { bad = true; break; } }
+            if (bad) continue; }
+          const key = hk(p.x, p.y, p.z); (placed.get(key) ?? placed.set(key, []).get(key)!).push(k); }
         pos.set([p.x, p.y, p.z], k * 3); tang.set([t.x, t.y, t.z], k * 3); cells[k] = cellOf(p); ph[k] = rng.next();
         if (species === 'bacillus' && rng.next() < 0.55) bright[k] = rng.range(0.6, 1.0);   // 芽胞：細胞の中の楕円（位置は細胞の中ほど〜端寄り）
-        swim[k] = species === 'pseudomonas' ? rng.range(0.6, 1.4) : 0.04;
+        swim[k] = swimNext; swimNext = species === 'pseudomonas' ? rng.range(0.6, 1.4) : 0.04;
         k++;
       }
     }
@@ -161,5 +172,5 @@ export function buildSwarm(colliders: Collider[], cellOf: (p: THREE.Vector3) => 
     }
     return best ? { p: best, r: 1.6 } : null;
   };
-  return { attract(p: THREE.Vector3 | null, k: number) { if (p) uSug.value.copy(p); uSugK.value = k; }, highlight(p) { if (p) { uHi.value.copy(p); uHiOn.value = 1; } else uHiOn.value = 0; }, mesh, count: n2, find, posAt: (i, out) => out.set(pack[i * PER], pack[i * PER + 1], pack[i * PER + 2]), sync(w) { const a = liveAttr.array as Float32Array; let ch = false; for (let i = 0; i < n2; i++) { const target = w(cells[i]) > (i % 97) / 97 * 0.9 + 0.05 ? 1 : 0; if (a[i] !== target) { a[i] += Math.sign(target - a[i]) * 0.2; if (Math.abs(a[i] - target) < 0.2) a[i] = target; ch = true; } } if (ch) { liveAttr.needsUpdate = true; const fa = fLive.array as Float32Array; for (let i = 0; i < n2; i++) for (let f = 0; f < NF; f++) fa[i * NF + f] = a[i] * fMask[i * NF + f]; fLive.needsUpdate = true; } } };
+  return { pack, attract(p: THREE.Vector3 | null, k: number) { if (p) uSug.value.copy(p); uSugK.value = k; }, highlight(p) { if (p) { uHi.value.copy(p); uHiOn.value = 1; } else uHiOn.value = 0; }, mesh, count: n2, find, posAt: (i, out) => out.set(pack[i * PER], pack[i * PER + 1], pack[i * PER + 2]), sync(w) { const a = liveAttr.array as Float32Array; let ch = false; for (let i = 0; i < n2; i++) { const target = w(cells[i]) > (i % 97) / 97 * 0.9 + 0.05 ? 1 : 0; if (a[i] !== target) { a[i] += Math.sign(target - a[i]) * 0.2; if (Math.abs(a[i] - target) < 0.2) a[i] = target; ch = true; } } if (ch) { liveAttr.needsUpdate = true; const fa = fLive.array as Float32Array; for (let i = 0; i < n2; i++) for (let f = 0; f < NF; f++) fa[i * NF + f] = a[i] * fMask[i * NF + f]; fLive.needsUpdate = true; } } };
 }

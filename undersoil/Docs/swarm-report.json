@@ -1,0 +1,16 @@
+{
+ "at": "2026-12-11T04:15:38.298Z",
+ "bacillus": {
+  "count": 1950,
+  "pairOverlapsPerFrame": 10.2,
+  "grainInsideFrac": 0.002,
+  "maxDriftUm": 0.4
+ },
+ "pseudomonas": {
+  "count": 1050,
+  "pairOverlapsPerFrame": 10.3,
+  "grainInsideFrac": 0.0002,
+  "maxDriftUm": 12.3
+ },
+ "errors": []
+}
