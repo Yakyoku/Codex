@@ -30,5 +30,6 @@ for (let t = 0; t < +secs; t += 5) {
   if (s && s.mode === 'done') break;
 }
 await page.screenshot({ path: `${outPrefix}-end.png` });
+console.log('cuts', JSON.stringify(await page.evaluate('window.__game && window.__game.game ? window.__game.game.cuts : null')));   // 場面の切り替え（墨のにじみ）の時刻
 if (errs.size) console.log('ERRORS:\n' + [...errs].join('\n'));
 await browser.close();

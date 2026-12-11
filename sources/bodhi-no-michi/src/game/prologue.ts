@@ -154,7 +154,7 @@ export class Prologue {
     if (this.tut) {
       if (this.tut === 'watch') this.tutT -= rdt;   // 「何もしない」を教える止め：押さずに見ているあいだ、時間をかけて読ませる
       const ok = this.tut === 'watch' ? this.tutT <= 0 : this.tut === 'parry' || this.tut === 'bigparry' ? (inp.pressed.guard || inp.held.guard) : this.tut === 'dodge' ? inp.pressed.dodge : this.tut === 'breathe' ? (inp.pressed.breathe || inp.held.breathe) : (inp.pressed.light || inp.pressed.heavy);
-      if (!ok) { this.updateBursts(rdt); if (!this.hooks.vr()) this.updateCamera(rdt, inp); return; }
+      if (!ok) { this.updateBursts(rdt); if (!this.hooks.vr()) this.camAndCut(rdt, inp); return; }
       if (this.tut === 'parry') this.tutParry = true; else if (this.tut === 'counter') this.tutCounter = true;
       if (this.tut === 'dodge') { this.ps = 'free'; this.pt = 0; }
       if (this.tut === 'watch') inp = { ...inp, pressed: Object.fromEntries(Object.keys(inp.pressed).map(k => [k, false])) as InputState['pressed'] };
@@ -196,7 +196,7 @@ export class Prologue {
     // 受けの閃き（紙の白の染み）
     this.flashT += dt; this.flashMat.uniforms.uOpacity.value = Math.max(0, 0.9 - this.flashT * 3.2);
     this.flash.scale.setScalar(0.5 + this.flashT * 4);
-    if (!this.hooks.vr()) this.updateCamera(rdt, inp);
+    if (!this.hooks.vr()) this.camAndCut(rdt, inp);
     this.hintT -= rdt;
   }
 
@@ -1116,6 +1116,25 @@ export class Prologue {
   }
 
   // ───────── カメラ（2D） ─────────
+  /** カメラを動かし、一コマで大きく飛んだ（場面の切り替え）ときは、墨が画面の縁からにじんで引く短い暗転でつなぐ */
+  cuts: number[] = []; private camPrev = new THREE.Vector3(); private camPrevOk = false; private cutEl: HTMLDivElement | null = null;
+  protected camAndCut(dt: number, inp: InputState): void {
+    this.updateCamera(dt, inp);
+    const p = this.stage.camera.position, jump = this.camPrevOk ? p.distanceTo(this.camPrev) : 0;
+    this.camPrev.copy(p); this.camPrevOk = true;
+    if (jump > 3.5) { this.inkCut(); this.cuts.push(+this.time.toFixed(1)); }
+  }
+  protected inkCut(): void {
+    if (typeof document === 'undefined') return;
+    let e = this.cutEl;
+    if (!e) { e = this.cutEl = document.createElement('div'); e.className = 'bd-inkcut';
+      Object.assign(e.style, { position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: '4', opacity: '0',
+        background: 'radial-gradient(ellipse 75% 70% at 50% 50%, rgba(38,36,44,0.35) 0%, rgba(38,36,44,0.75) 45%, rgba(38,36,44,0.96) 72%, #26242c 100%)' });
+      document.body.appendChild(e); }
+    // にじみ：縁の墨が中へ寄ってから、0.5秒で引いていく
+    e.style.transition = 'none'; e.style.opacity = '1'; e.style.transform = 'scale(1)'; void e.offsetWidth;
+    e.style.transition = 'opacity 0.5s ease-out, transform 0.5s ease-out'; e.style.opacity = '0'; e.style.transform = 'scale(1.35)';
+  }
   protected updateCamera(dt: number, inp: InputState): void {
     const cam = this.stage.camera, mk = this.monk;
     if (this.cine) {
