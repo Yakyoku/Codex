@@ -45,6 +45,11 @@ export async function buildTardigrade(base: string, world: World, lod: 0 | 1): P
   const cellIdx = world.cellAt(C);
   let wake = 0, walkPh = 0, ang = 0, feedT = 0, nextFeed = 7, feedW = 0;
   const KEYS = ['walk_a', 'walk_b', 'walk_c', 'walk_d'];
+  // 口（体の前の端の腹寄り。GLB は −Z が前）から、いちばん近い粒（当たり判定の球）の表面までの距離
+  const bodyMesh = meshes.find((m) => m.name.startsWith('tardigrade_body')) ?? meshes[0];
+  bodyMesh.geometry.computeBoundingBox(); const mbb = bodyMesh.geometry.boundingBox!;
+  const mouthL = new THREE.Vector3((mbb.min.x + mbb.max.x) / 2, mbb.min.y + (mbb.max.y - mbb.min.y) * 0.3, mbb.min.z), mw = new THREE.Vector3();
+  const mouthToGrain = () => { group.updateMatrixWorld(true); bodyMesh.localToWorld(mw.copy(mouthL)); let d = Infinity; for (const c of world.colliders) d = Math.min(d, Math.hypot(mw.x - c.x, mw.y - c.y, mw.z - c.z) - c.r); return d; };
   const setKeys = (tun: number, ph: number) => {
     for (const m of meshes) {
       const d = m.morphTargetDictionary!, inf = m.morphTargetInfluences!; inf.fill(0);
@@ -71,9 +76,13 @@ export async function buildTardigrade(base: string, world: World, lod: 0 | 1): P
       if (wake > 0.9) {
         // ゆっくり歩く：1 周期（約 1.6 秒）で約 9.4 単位進む。空洞の底を大きな円を描いて歩く
         // ときどき立ち止まり、頭を下げて口を粒の表面に当て、食べる（口の管と咽頭で吸い込む。本物の動画でよく見られるしぐさ）
-        nextFeed -= dt; if (nextFeed <= 0 && feedT <= 0) { feedT = 3.5 + Math.random() * 2; nextFeed = 8 + Math.random() * 6; }
+        // 2026-12-11（評価観点「動き」の 23 物とのやりとり）：食べるとき、口からいちばん近い粒の表面まで中央値 約 100µm、遠いと 900µm もあり、何もない所で食べていた（scripts/check-feed.mjs）。
+        // 食べる時刻になっても、口が粒の表面から 30µm（3 単位）以内に来るまで歩き続け、来たら止まって食べる
+        nextFeed -= dt; if (nextFeed <= 0 && feedT <= 0 && mouthToGrain() < 3) { feedT = 3.5 + Math.random() * 2; nextFeed = 8 + Math.random() * 6; }
         if (feedT > 0) feedT -= dt;
         feedW += ((feedT > 0 ? 1 : 0) - feedW) * (1 - Math.exp(-dt * 3));
+        // 確かめ用（scripts/check-feed.mjs）：食べているかどうかの重み
+        group.userData.feedW = feedW;
         // 2026-12-09（評価観点「動き」の 1 歩き）：脚は 1.6 秒で 1 歩、接地中の脚先は体に対して約 70µm 後ろへ動くのに、体は 1 歩で約 13µm しか進まず、脚先が地面の上を滑っていた（scripts/check-motion.mjs）。
         // 1 歩を約 4.5 秒にし、体の速さ（約 22µm/秒）を接地中の脚先の動きに合わせる。円は空洞の底に収まる範囲で少し大きくする（半径の 1.2 割→1.6 割。3 割にすると粒の中に入った）
         // 2026-12-11（評価観点「動き」）：体の速さが体長の 0.05 倍/秒で、本物のゆっくり歩き（体長の 約 0.1〜0.5 倍/秒。Nirody et al. 2021）より遅かった。脚の 1 歩の速さと体の速さを同じ割合（2 倍）で上げ、脚先が滑らないまま体長の 約 0.1 倍/秒にする

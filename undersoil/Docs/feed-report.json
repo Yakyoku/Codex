@@ -1,0 +1,13 @@
+{
+ "at": "2026-12-11T02:13:02.696Z",
+ "feedingFrames": 601,
+ "mouthToGrain_um_whileFeeding": {
+  "min": -11.2,
+  "median": -5.1,
+  "max": 113.5
+ },
+ "mouthToGrain_um_whileWalking": {
+  "median": 389.3
+ },
+ "errors": []
+}
