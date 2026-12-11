@@ -279,7 +279,7 @@ export class Humanoid {
     this.root.updateMatrixWorld(true);
     // 脚のIK（腰かけているときは、与えた向きをそのまま使う）
     if (this.seat) for (const n of ['thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR'] as const) { const e = this.seat.legs[n] ?? [0, 0, 0]; this.rig.bones[n].quaternion.setFromEuler(_e.set(e[0], e[1], e[2], 'XYZ')); }
-    let over = 0;
+    let over = -1, planted = 0;
     if (!this.seat) for (const f of this.feet) {
       const L = f.side > 0;
       const thigh = this.rig.bones[L ? 'thighL' : 'thighR'], shin = this.rig.bones[L ? 'shinL' : 'shinR'], foot = this.rig.bones[L ? 'footL' : 'footR'];
@@ -297,7 +297,7 @@ export class Humanoid {
       _v.set(f.pos.x, f.pos.y + this.footH * sc + (!f.stepping && f.pitch > 0 ? Math.sin(f.pitch) * 0.12 * sc : 0), f.pos.z);   // かかとが上がるときは、つま先を支点に足首が持ち上がる
       hips.worldToLocal(_v); _v.sub(thigh.position);
       const a = this.thighLen, b = this.shinLen;
-      let d = _v.length(); if (!f.stepping) over = Math.max(over, d - (a + b) * 0.985); d = Math.min(Math.max(d, Math.abs(a - b) + 0.02), (a + b) * 0.999);
+      let d = _v.length(); if (!f.stepping) { over = Math.max(over, d - (a + b) * 0.985); planted++; } d = Math.min(Math.max(d, Math.abs(a - b) + 0.02), (a + b) * 0.999);
       const cosK = (a * a + b * b - d * d) / (2 * a * b), bend = Math.PI - Math.acos(Math.min(1, Math.max(-1, cosK)));
       const cosA = (a * a + d * d - b * b) / (2 * a * d), A = Math.acos(Math.min(1, Math.max(-1, cosA)));
       _q.setFromUnitVectors(DOWN, _v2.copy(_v).normalize());
@@ -311,7 +311,9 @@ export class Humanoid {
       foot.quaternion.copy(_q).multiply(_q2);
       void legMax;
     }
-    this.reachNext = this.seat ? 0 : Math.min(0.12, Math.max(0, this.reach + over)); this.overLast = Math.max(0, over);
+    // 着いた脚が伸びきりそうなぶんだけ腰を落とし、脚にゆとりが戻れば（3cm以上）少しずつ腰も戻す（落としたまま戻らない、を防ぐ）
+    const give = planted === 0 ? 0 : over > 0 ? over : over < -0.03 ? Math.max(-0.004, over + 0.03) : 0;
+    this.reachNext = this.seat ? 0 : Math.min(0.12, Math.max(0, this.reach + give)); this.overLast = Math.max(0, over);
     // 揺れもの：根の動きに遅れて付いてくるばね
     _v.copy(this.pos).sub(this.lastPos); this.lastPos.copy(this.pos);
     this.swayV.addScaledVector(_v, -6);                      // 動いた分だけ後ろへ引かれる

@@ -22,7 +22,7 @@ for (const [qi, q] of qs.entries()) {
       const head = h.rig.b('head').getWorldPosition(new cam.position.constructor()), fw = new cam.position.constructor(Math.sin(h.yaw), 0, Math.cos(h.yaw)), s = h.scale;
       head.y += (+(window.__dy ?? -0.02)) * s; cam.position.copy(head).addScaledVector(fw, 0.55 * s); cam.lookAt(head); cam.fov = 30; cam.updateProjectionMatrix(); window.__h = h; }, k);
     await page.waitForTimeout(1500); writeFileSync(`.shots/sp_${qi}_${k}.png`, await page.screenshot());
-    vals[`${qi}_${k}`] = await page.evaluate(() => { const f = window.__h.faceState; return f ? [+f.mouth.toFixed(2), +(f.surprise ?? 0).toFixed(2)] : null; });
+    vals[`${qi}_${k}`] = await page.evaluate(() => { const f = window.__h.faceState; return f ? [+f.mouth.toFixed(2), +(f.surprise ?? 0).toFixed(2), +f.smile.toFixed(2), window.__h.mood, window.__h.kind] : null; });
   }
 }
 console.log(JSON.stringify(vals));
