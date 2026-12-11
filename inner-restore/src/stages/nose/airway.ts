@@ -117,6 +117,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
   const NN = 5;
   const neuMat = new THREE.MeshPhysicalNodeMaterial({ transparent: true }); neuMat.colorNode = color(0xece4dc); neuMat.roughnessNode = float(0.4); neuMat.opacityNode = float(0.8);
   const neu = new THREE.InstancedMesh(geos.neutro, neuMat, NN); neu.frustumCulled = false; scene.add(neu);
+  const neuC = Array.from({ length: NN }, () => ({ x: 0, y: -99, z: 0, r: 0 }));   // 当たり（見た目の半径 3.96µm の、床に近い高さでの横の広がり 3.3µm）
   const neuts = Array.from({ length: NN }, (_, i) => ({ p: plugs[i % 3].p.clone().add(new THREE.Vector3((rnd() - 0.5) * 20, 1.5, (rnd() - 0.5) * 20)), r: rnd() * 6.28 }));
 
   const capAround = (x: number, z: number) => { let cap = 1; for (const pl of plugs) if (!pl.cleared) { const d = Math.hypot(x - pl.p.x, z - pl.p.z); if (d < 18) cap = Math.min(cap, 0.3 + 0.7 * Math.max(0, (d - 9) / 9)); } return cap; };
@@ -148,6 +149,13 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
       if (walked > 24) out.push({ id: 'goblet_cell', at: null });
       for (const n of neuts) if (n.p.distanceTo(pos) < 16 && progress() < 0.95) out.push({ id: 'neutrophil', at: n.p.clone() });
       return out;
+    },
+    // 動き⑩（2026-12-11 14:22）：好中球（半径 約3.5〜4µm、床の上の丸い細胞）を潜行士が通り抜けていた。足もとの高さで押し戻す（ぶつかる反応・手をつく動きも出る）。
+    //   VR 版は、動く細胞に押されると自分で動いていないのに視点が動いて酔いやすいので、通り抜けのまま
+    collide(p: THREE.Vector3, rad: number) {
+      if (vr) return;
+      for (const c of neuC) { if (c.r < 0.3 || p.y - c.y > 3) continue; const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), min = c.r + rad;
+        if (d < min && d > 1e-4) { p.x = c.x + (dx / d) * min; p.z = c.z + (dz / d) * min; } }
     },
     heal(x, z, dt) {
       plugs.forEach((pl, i) => {
@@ -183,7 +191,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
         dust.setMatrixAt(i, m4.compose(v, q, sv.set(s, s, s))); bac.setMatrixAt(i, m4.compose(v, q, sv.set(sb, sb, sb)));
       });
       dust.instanceMatrix.needsUpdate = bac.instanceMatrix.needsUpdate = true;
-      neuts.forEach((n, i) => { const k = Math.max(0, 1 - prog * 1.2); n.p.x += Math.sin(t * 0.3 + i) * dt * 0.6; v.copy(n.p); v.y = 2.2 + 0.2 * Math.sin(t * 0.7 + i); neu.setMatrixAt(i, m4.compose(v, q.setFromEuler(new THREE.Euler(0, n.r + t * 0.05, 0)), sv.set(0.5 * k + 0.001, 0.5 * k + 0.001, 0.5 * k + 0.001))); });
+      neuts.forEach((n, i) => { const k = Math.max(0, 1 - prog * 1.2); n.p.x += Math.sin(t * 0.3 + i) * dt * 0.6; v.copy(n.p); v.y = 2.2 + 0.2 * Math.sin(t * 0.7 + i); neuC[i].x = v.x; neuC[i].z = v.z; neuC[i].y = v.y; neuC[i].r = 3.3 * k; neu.setMatrixAt(i, m4.compose(v, q.setFromEuler(new THREE.Euler(0, n.r + t * 0.05, 0)), sv.set(0.5 * k + 0.001, 0.5 * k + 0.001, 0.5 * k + 0.001))); });
       neu.instanceMatrix.needsUpdate = true;
       sun.intensity = 1.2 + 1.2 * u.lightIn.value;
       if (lung) (scene.fog as THREE.FogExp2).color.setRGB(0.52 + 0.1 * prog, 0.44 + 0.09 * prog, 0.52 + 0.08 * prog); else (scene.fog as THREE.FogExp2).color.setRGB(0.5 + 0.12 * prog, 0.38 + 0.08 * prog, 0.36 + 0.06 * prog);   // 肺は藤色がかった、明るいばら色
