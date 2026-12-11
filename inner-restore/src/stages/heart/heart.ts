@@ -7,6 +7,7 @@
 // 作り事：本物の傷あとは消えない。伝導の波は、見えるよう実物（秒速 0.5〜4m）よりずっとゆっくり描く。
 import * as THREE from 'three/webgpu';
 import { organic } from '../../core/realism';
+import { ObstacleGrid } from '../obstacles';
 import { tsl, type N } from '../../core/tsl';
 import { loadGLB, makeEnvironment } from '../../core/assets';
 import { HealthField } from '../../core/health';
@@ -161,6 +162,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
   if (variant === 'C') {   // 生き残った細い心筋の帯：ばらばらの向きに波打つ（写真⑤）
     for (let i = 0; i < 44; i++) { const a = rnd() * Math.PI; const x = (rnd() - 0.5) * W * 1.1, z = (rnd() - 0.5) * D * 1.1; if (Math.hypot(x, z) < loopR + 10 || Math.hypot(x + W / 2 - 10, z) < 18) continue;   /* 中央の渦と、スタート地点のまわりはあける */ fibers.push({ x, y: 1.4 + floorAt(x, z), z, yaw: a, sx: 0.5 + rnd() * 0.35, sy: 0.24, sz: 0.24 }); }
   }
+  let fbGrid: ObstacleGrid | null = null;
   let fibM: THREE.InstancedMesh | null = null, fibYM: THREE.InstancedMesh | null = null, fibBlock: THREE.InstancedBufferAttribute | null = null;
   const fibY: Inst[] = [];
   if (variant === 'B') for (let k = 0; k < rows.length - 1; k += 2) fibY.push({ x: -10 + k * 9, y: 0, z: rows[k + 1], yaw: 0, sx: 1, sy: 1, sz: 1 });   // 枝分かれして隣の列とつながる
@@ -206,6 +208,11 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
     collM = instanced(rich ? geos.collagen : geos.collagen_lo ?? geos.collagen, clm, colls.length);
     const fbm = new THREE.MeshPhysicalNodeMaterial({ transparent: true }); fbm.colorNode = color(0xe8d4c8); fbm.roughnessNode = float(0.4); fbm.opacityNode = float(0.8);
     fbM = instanced(geos.fibroblast, fbm, fbs.length);
+    // 動き⑩（2026-12-11 19:22）：線維芽細胞（平たく広がる細胞、0.6 倍で 約19×15µm・厚さ 約2µm）を潜行士が通り抜けていた。
+    //   心筋の区域では線維の上（潜行士が歩く高さ）に乗っている。形どおりの当たり（src/stages/obstacles.ts）にし、閉塞点が治り始めたら（gone>0）その細胞の当たりを切る
+    if (!vr) { fbGrid = new ObstacleGrid(W * 1.4, D * 1.4, floorAt); const mm = new THREE.Matrix4(), qq = new THREE.Quaternion(), ss = new THREE.Vector3(0.6, 0.6, 0.6);
+      fbs.forEach((f, i) => fbGrid!.addGeometry(geos.fibroblast, mm.compose(new THREE.Vector3(f.x, f.y, f.z), qq.setFromEuler(new THREE.Euler(0, f.yaw, 0)), ss), i));
+      fbGrid.enabled = (i) => plugs[fbs[i].plug].gone <= 0; }
   }
   // ---- 区域A：遠くにそびえる腱索の根元、頭の上を流れる赤血球 ----
   if (variant === 'A') {
@@ -253,6 +260,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
       if (variant === 'C') { if (t > 3) out.push({ id: 'collagen_scar', at: null }); if (walked > 10) out.push({ id: 'cardiac_fibroblast', at: null }); }
       return out;
     },
+    collide(p: THREE.Vector3, rad: number) { fbGrid?.push(p, rad); },
     heal(x, z, dt) {
       plugs.forEach((pl, i) => {
         if (pl.cleared || Math.hypot(x - pl.p.x, z - pl.p.z) > 9) return;
