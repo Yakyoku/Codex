@@ -139,6 +139,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
   // 好中球（炎症の所に集まる）
   const neuMat = new THREE.MeshPhysicalNodeMaterial({ transparent: true }); neuMat.colorNode = color(0xece4dc); neuMat.roughnessNode = float(0.4); neuMat.opacityNode = float(0.8);
   const neu = new THREE.InstancedMesh(geos.neutro, neuMat, 4); neu.frustumCulled = false; scene.add(neu);
+  const NEU_R = 2.9, neuP = Array.from({ length: 4 }, () => ({ x: 0, y: -99, z: 0, r: 0 }));   // 当たりの半径：見た目の丸み（3.57µm）の、床から 0.5µm の高さでの横の広がり
   const capAround = (x: number, z: number) => { let cap = 1; for (const pl of plugs) if (!pl.cleared) { const d = Math.hypot(x - pl.p.x, z - pl.p.z); if (d < 18) cap = Math.min(cap, 0.3 + 0.7 * Math.max(0, (d - 9) / 9)); } return cap; };
   health.setFn((x, z) => { let k = 0; for (const p of plugs) k = Math.max(k, Math.exp(-((x - p.p.x) ** 2 + (z - p.p.z) ** 2) / 700)); return 0.24 - 0.18 * k + 0.04 * Math.sin(x * 0.05) * Math.cos(z * 0.06); });
   const startMean = health.mean();
@@ -166,6 +167,12 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
       if (variant === 'A' && walked > 20) out.push({ id: 'enterocyte', at: null });
       if (variant === 'B' && progress() > 0.4) out.push({ id: 'butyrate', at: null });
       return out;
+    },
+    // 動き⑩（2026-12-11）：好中球（半径 約3.5µm、床に半分うまった丸い細胞）を、潜行士が通り抜けていた。足もとの高さで押し戻す（柱と同じく、手をつく・ぶつかる反応も出る）
+    collide(p: THREE.Vector3, rad: number) {
+      if (vr) return;   // VR：動く細胞に体を押されると、自分で動いていないのに視点が動いて酔いやすい（VR酔い）。VR では通り抜けのまま
+      for (const c of neuP) { if (c.r < 0.3 || p.y - c.y > 3) continue; const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), min = c.r + rad;
+        if (d < min && d > 1e-4) { p.x = c.x + (dx / d) * min; p.z = c.z + (dz / d) * min; } }
     },
     heal(x, z, dt) {
       plugs.forEach((pl, i) => {
@@ -213,7 +220,7 @@ async function build(renderer: THREE.WebGPURenderer, tier: string, variant: 'A' 
         rodInst.setMatrixAt(i, m4.compose(v, q, rod ? sv.set(b.len, 1, 1) : zero));
       });
       insts.forEach((im) => (im.instanceMatrix.needsUpdate = true)); rodInst.instanceMatrix.needsUpdate = true;
-      for (let i = 0; i < 4; i++) { const pl = plugs[i % 3]; const k = pl.cleared ? Math.max(0, 1 - pl.gone * 1.5) : 1; v.copy(pl.p).add(sv.set(Math.cos(i * 2.1 + t * 0.1) * 9, 1.5, Math.sin(i * 2.1 + t * 0.1) * 9)); v.y = floorAt(v.x, v.z) + 1.5; neu.setMatrixAt(i, m4.compose(v, q.setFromAxisAngle(sv.set(0, 1, 0), i + t * 0.05), sv.set(0.45 * k + 0.001, 0.45 * k + 0.001, 0.45 * k + 0.001))); }
+      for (let i = 0; i < 4; i++) { const pl = plugs[i % 3]; const k = pl.cleared ? Math.max(0, 1 - pl.gone * 1.5) : 1; v.copy(pl.p).add(sv.set(Math.cos(i * 2.1 + t * 0.1) * 9, 1.5, Math.sin(i * 2.1 + t * 0.1) * 9)); v.y = floorAt(v.x, v.z) + 1.5; neu.setMatrixAt(i, m4.compose(v, q.setFromAxisAngle(sv.set(0, 1, 0), i + t * 0.05), sv.set(0.45 * k + 0.001, 0.45 * k + 0.001, 0.45 * k + 0.001))); neuP[i].x = v.x; neuP[i].z = v.z; neuP[i].y = v.y; neuP[i].r = NEU_R * k; }
       neu.instanceMatrix.needsUpdate = true;
       sun.intensity = 1.0 + 1.3 * u.lightIn.value;
       (scene.fog as THREE.FogExp2).color.setRGB(0.52 + 0.12 * prog, 0.4 + 0.08 * prog, 0.36 + 0.05 * prog);
