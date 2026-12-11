@@ -383,6 +383,11 @@ export async function buildPrologue(): Promise<PrologueScene> {
   const fireF = lanterns.map(() => [2.2 + r() * 1.6, 5.5 + r() * 3, r() * 6.28, r() * 6.28, 0]);   // 遅い揺れ・速い揺れの周波数、位相2つ、風で細る量
   for (let i = 0; i < NF; i++) fsd.set([r(), r(), r(), 0.5], i * 4);
   fire.geometry.setAttribute('aSeed', new THREE.InstancedBufferAttribute(fsd, 4)); fire.frustumCulled = false; fire.renderOrder = 8; group.add(fire);
+  // 火のまわりの淡い光のにじみ：霧が濃いほど強く（段階が進んで霧が晴れると薄れる）
+  const haloMat = blotMaterial({ color: 0xf2b060, opacity: 0.6, soft: 0.9, edge: 0.0, billboard: true, white: 0.0 });
+  const halo = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), haloMat, NF), hsd = new Float32Array(NF * 4);
+  for (let i = 0; i < NF; i++) hsd.set([r(), r(), r(), 0.5], i * 4);
+  halo.geometry.setAttribute('aSeed', new THREE.InstancedBufferAttribute(hsd, 4)); halo.frustumCulled = false; halo.renderOrder = 7; group.add(halo);
 
   // 地蔵菩薩（石像）
   const jz = STEP_Z0 + 13, jizoPos = new THREE.Vector3(pathX(jz) - 3.1, 0, jz); jizoPos.y = groundY(jizoPos.x, jizoPos.z);
@@ -458,9 +463,11 @@ export async function buildPrologue(): Promise<PrologueScene> {
         f[4] = Math.max(0, f[4] - dt * 1.6);
         const fl = Math.sin(t * f[0] + f[2]) * 0.5 + Math.sin(t * f[1] + f[3]) * 0.3 + Math.sin(t * 13.7 + i * 2.3) * 0.2;   // -1..1
         const k = 0.24 * (1 + fl * 0.12) * (1 - f[4] * 0.5), sway = Math.sin(t * f[0] * 0.7 + f[3]) * 0.012 + f[4] * 0.03;
+        { const hs = 1.4 * (1 + fl * 0.06) * (1 - f[4] * 0.25); halo.setMatrixAt(i, m4.compose(tr.set(fireP[i].x, fireP[i].y, fireP[i].z), q.identity(), sc.set(hs, hs, 1))); }
         fire.setMatrixAt(i, m4.compose(tr.set(fireP[i].x + sway, fireP[i].y - 0.06 + k * 0.25, fireP[i].z), q.identity(), sc.set(k * (1 - f[4] * 0.3), k * (1.5 + fl * 0.18), 1)));
       }
-      fire.instanceMatrix.needsUpdate = true;
+      fire.instanceMatrix.needsUpdate = true; halo.instanceMatrix.needsUpdate = true;
+      haloMat.uniforms.uOpacity.value = 0.6 - look * 0.12;   // 霧が晴れるほど、にじみは薄く
     },
     dispose() { group.traverse(o => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); }); },
   };
