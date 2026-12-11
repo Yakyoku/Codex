@@ -61,7 +61,7 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 2026-12-07：灰色で背景にとけていたので、明るい色に。シュードモナスは、出す色素（ピオベルジン）が紫外線で黄緑に光るのにちなみ、かすかに光らせる
     // 32回目の採点（3人）：細胞そのものが緑に見えるが、本物の細胞は無色に近く、黄緑に光るのは外へ出す色素（ピオベルジン）だと言われた。細胞はうすいクリーム色にし、光は体のまわりの黄緑のふち（外へ出た色素の見立て）だけにする
     // 55回目の採点（3人）：どの生き物も同じベージュに見えると言われた。シュードモナス・フルオレッセンスは、名前のとおり黄緑に光る色素（ピオベルジン）を出すので、見分け用の色を、うすい黄緑にする
-    const cellM = physical(bac ? 0xe2d2a2 : 0xe4e6dc, { roughness: 0.45, transmission: 0.3, thickness: 0.6, transparent: true, opacity: 0.88, clearcoat: 0.4 });
+    const cellM = physical(bac ? 0xe2d2a2 : 0xe4e6dc, { roughness: 0.45, transmission: bac ? 0.15 : 0.3, thickness: 0.6, transparent: true, opacity: bac ? 0.72 : 0.88, clearcoat: 0.4 });
     const flagM = new THREE.MeshStandardMaterial({ color: 0xece4cc, roughness: 0.45, emissive: 0x2a2620 });
     // 2026-12-08（10回目の採点）：枯草菌の鞭毛が短く少ないと言われた。本物は体のまわりから 1 細胞に 10 本前後、体の 2〜3 倍の長さ（5〜10 µm）。毛が多いと 3 つの細胞では絡まって見えるので、2 つつながった姿にして、1 細胞 7 本・体の約 1.5 倍の長さにする。泳ぐときは毛が後ろへなびいて束になるので、どの毛も後ろ向きに傾ける（図鑑の枠に細胞が小さくならないように）
     // 35回目の採点（3人）：2 つの細胞が離れて浮き、鎖に見えないと言われた。分裂したあとの細胞は端どうしがつながっている（しきり＝隔壁で接する）ので、すき間をなくして端を少し重ねる
@@ -117,8 +117,10 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 84回目の採点（5人）：芽胞がまだ細胞の表面の『窓』に見え、離れた別の細胞も別の生き物に見えると言われた。芽胞は細胞の中でつくられる（亜端在）ので、離れた細胞をやめ、鎖の 2 つ目の細胞の中の端寄りに芽胞を置く（細胞の皮が上にかぶり、中の粒として見える）
     // 86回目の採点（5人）：5人そろって、芽胞が『端のうすい光・表面のふくらみ』で見えないと言った。端の丸みのつやと重なっていたので、芽胞を細胞のまん中寄り（資料：まん中か端寄り）へ移し、少し大きくし、細胞の皮ごしに半分すけて見えるように皮のあとに描く（位相差顕微鏡で、暗い縁の中に明るく光る楕円）
     // 88〜90回目の採点（5人）：芽胞が『細胞の表面にくっついた白いこぶ』に見えると、毎回言われた。光りすぎて輪郭より前に浮いて見えるので、光り方を半分以下に、透けを強く、少し小さくして、細胞の中に沈んだ粒に見せる
-    if (bac) { const sx = (L - 0.14) / 2 + L / 2 - R - 0.3, sp = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0xfbfff2, { roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0xc8ccb0, emissiveIntensity: 0.22, transparent: true, opacity: 0.55, depthTest: false })); sp.scale.set(0.42, 0.22, 0.22); sp.position.set(sx - 0.42, 0, 0); sp.renderOrder = 6; g.add(sp);
-      const coat = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0x241c10, { roughness: 0.5, transparent: true, opacity: 0.45, depthWrite: false, depthTest: false, side: THREE.BackSide })); coat.scale.set(0.47, 0.26, 0.26); coat.position.copy(sp.position); coat.renderOrder = 5; g.add(coat); }
+    if (bac) { const sx = (L - 0.14) / 2 + L / 2 - R - 0.3, sp = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0xfbfff2, { roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0xf4f8e0, emissiveIntensity: 0.9 })); sp.scale.set(0.42, 0.22, 0.22); sp.position.set(sx - 0.42, 0, 0); sp.renderOrder = 3; g.add(sp);
+      const coat = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0x120e08, { roughness: 0.6, side: THREE.BackSide })); coat.scale.set(0.48, 0.27, 0.27); coat.position.copy(sp.position); coat.renderOrder = 3; g.add(coat); }
+    // 2026-12-11（94回目の採点、5人全員が『表面に貼ったシールのようにふくらむ』と指摘）：芽胞と殻は、奥行きの判定を切って（depthTest: false）いつも最前面に描いていたので、
+    // 細胞の皮の上に貼りついて見えていた。奥行きの判定をもどして細胞より先に描き、皮ごしに中の粒として見せる。粒は強く光らせ、まわりの暗い縁（芽胞殻）を濃くする（位相差顕微鏡で、暗い縁の中に白く光る楕円）
     // 31回目の採点（3人）：細菌が縦長の図鑑の枠で横向きに置かれ、小さく見えると言われた。体の長い軸を枠の縦に近い向き（少しななめ）に立て、枠いっぱいに大きく見せる
     g.rotation.z = Math.PI / 2 - 0.25;
   } else if (id === 'colpoda') {
