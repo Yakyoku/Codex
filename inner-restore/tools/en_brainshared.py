@@ -2,6 +2,10 @@
 # 画面版の知らせ・案内（main.ts のうち en_ui.py にないもの）、読み込み中の豆知識（ui.ts の TIPS_BY）。
 # tools/en_ui.py が読み込んで src/data/en.json に足す。
 T = {
+"光の柱の所に「くすりの泡」があります。拾って、閉塞点か暗く濁った所まで運んでみよう": "There is a medicine bubble where the pillar of light stands. Pick it up and carry it to a blockage or a dark, cloudy place.",
+"くすりの泡を拾った！ 閉塞点か、暗く濁った所まで運ぶと、はじけて治します": "You picked up the medicine bubble! Carry it to a blockage or a dark, cloudy place and it will burst and heal.",
+"くすりの泡がはじけた！ まわりが一気に治りました": "The medicine bubble burst! The area around you healed all at once.",
+"くすりの泡がはじけた！ 塊が半分ほぐれました": "The medicine bubble burst! The blockage is half undone.",
 "光の波が来ます。「上へ」で泳ぐと、よけられます": "A wave of light is coming. Tap Up to swim and dodge it.",
 "よけた！ 波は床の上を走ります": "Dodged! The wave only travels along the floor.",
 "光る輪は、心臓の拍に合わせて光ります。光った瞬間に当てると、よくほぐれます": "The glowing ring flashes with the heartbeat. Hit it the moment it lights up to loosen the clump faster.",

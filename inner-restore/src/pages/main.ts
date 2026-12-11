@@ -22,6 +22,7 @@ import { PurifyBeam } from '../game/beam';
 import { HealFX } from '../game/healfx';
 import { Bubbles } from '../game/bubbles';
 import { WeakSpot, weakModeFor } from '../game/weakspot';
+import { Carry } from '../game/carry';
 import { creditsHTML } from '../game/credits';
 import { makeBadges, newBadges, achieveHTML } from '../game/achieve';
 import { ACTS, ACT_JA, DEFAULT_KEYS, RESERVED, loadKeys, assign, keyLabel, type Act, PAD_ACTS, PAD_ACT_JA, DEFAULT_PAD, loadPad, assignPad, padLabels, padLabel, type PadAct } from '../core/keymap';
@@ -216,7 +217,9 @@ async function main() {
 
   // 浄化ビーム（治療の光）。原色を避け、淡い白にわずかな青緑
   const noiseTex = new THREE.TextureLoader().load('/static/img/noise.webp'); noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
-  const purify = new PurifyBeam(noiseTex); stage.scene.add(purify.group); const healfx = new HealFX(1); stage.scene.add(healfx.group); const bubbles = new Bubbles(1); stage.scene.add(bubbles.mesh); const weak = new WeakSpot(1, weakModeFor(ZONES[zi].stage)); stage.scene.add(weak.group);   // 治った瞬間の光の帯と粒
+  const purify = new PurifyBeam(noiseTex); stage.scene.add(purify.group); const healfx = new HealFX(1); stage.scene.add(healfx.group); const bubbles = new Bubbles(1); stage.scene.add(bubbles.mesh); const weak = new WeakSpot(1, weakModeFor(ZONES[zi].stage)); stage.scene.add(weak.group);
+  const carry = new Carry(stage.health, stage.size as [number, number], stage.start.pos, stage.plugs, stage.floorHeight, stage.collide ? (p: THREE.Vector3, r: number) => stage.collide!(p, r) : undefined); stage.scene.add(carry.group);   // くすりの泡を運ぶ（手ごたえ②）
+  let carryTold = store.get('ir.carry') === '1', carrySeen = store.get('ir.carry0') === '1';   // 治った瞬間の光の帯と粒
   const backlight = new BackLight(stage.scene);   // 輪郭を浮かせる逆光（カメラの向こう側から）
   const beamFrom = new THREE.Vector3(), beamTo = new THREE.Vector3();
 
@@ -862,6 +865,13 @@ async function main() {
       stage.heal(weak.pos.x, weak.pos.z, dt * (weak.mode === 'beat' ? 3.2 : 1.6));   // 拍に合わせるときは光っている間だけ効くので、そのぶん強く
       if (weak.justHit) { audio.hit(weak.pos); buzz(12); rumble(0.2 * F.rumble, 0.5 * F.rumble, 90); shake = Math.max(shake, 0.4); }
     }
+    // くすりの泡（src/game/carry.ts）：拾って、濁った暗い所まで運ぶと、はじけてまわりを一気に治す
+    { const ce = carry.update(dt, t, pos, speed, stage.health, stage.plugs, camera, started && !finished);
+      if (!carrySeen && started && subT <= 0) { const nw = carry.nearestWaiting(pos); if (nw && nw.d < 30) { carrySeen = true; store.set('ir.carry0', '1'); toast('光の柱の所に「くすりの泡」があります。拾って、閉塞点か暗く濁った所まで運んでみよう'); } }
+      if (ce?.kind === 'pick') { audio.chime(); buzz(20); rumble(0.2 * F.rumble, 0.3 * F.rumble, 80); if (!carryTold) { carryTold = true; store.set('ir.carry', '1'); toast('くすりの泡を拾った！ 閉塞点か、暗く濁った所まで運ぶと、はじけて治します'); } }
+      if (ce?.kind === 'burst') { healfx.play(new THREE.Vector3(ce.at.x, stage.floorHeight(ce.at.x, ce.at.z), ce.at.z), true); audio.resolve(); buzz(50); rumble(0.7 * F.rumble, 0.7 * F.rumble, 260); shake = Math.max(shake, 0.6); glow = Math.max(glow, 0.8);
+        if (ce.plug) stage.heal(ce.at.x, ce.at.z, 1.7);   // 閉塞点のそば：塊も半分ほぐれる
+        toast(ce.plug ? 'くすりの泡がはじけた！ 塊が半分ほぐれました' : 'くすりの泡がはじけた！ まわりが一気に治りました'); } }
     wasHitting = firing; if (!firing) hitSOk = false;
     // 照準の輪：狙っている所が病んでいれば暖かい色、治っていれば青緑。光の届く範囲の外なら薄く（どこを狙えばよいかが一目でわかる）
     if ((retT -= dt) <= 0 && started) { retT = 0.08; camera.getWorldDirection(dir); let hh = -1;
@@ -1143,7 +1153,7 @@ async function main() {
   // 読み上げの台本（AI の声を前もって録る道具が使う）
   if (Q.has('narration')) { const { collectLines, lineKey } = await import('../core/narration'); const ls = await collectLines(); W.__narration = ls.map((t) => ({ key: lineKey(t), text: t })); }
   if (Q.has('tune')) tunePanel(tuning as unknown as Record<string, unknown>);
-  W.__residentAsk = residentAsk; W.__bubbles = () => bubbles; W.__bumps = () => bumps; W.__touchN = () => touchN; W.__stagger = (dx: number, dz: number, k = 1) => { stagT = 0; stagK = k; stagD.set(dx, 0, dz).normalize(); diver.hit(dx, dz, k); }; W.__ring = () => ({ hit: ringHit, dodge: ringDodge, stun: stunT }); W.__renderer = renderer; W.__weak = weak; W.__healfx = healfx; W.__resident = resident; W.__parade = parade; W.__camera = camera; W.__sizeInfo = sizeInfo; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__gaze = () => ({ x: gzX, y: gzY, n: gazes }); W.__lead = () => leadLat; W.__idleZ = () => idleZ; W.__leadUp = () => leadUp; W.__strands = strands; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__finish = () => { if (!finished) finish(); }; W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number, fdt = 1 / 30) => { for (let i = 0; i < n; i++) step(fdt); }; W.__tick = (n: number, fdt = 1 / 60) => { for (let i = 0; i < n; i++) tick(fdt); }; W.__hitStop = () => hitStop;
+  W.__carry = () => carry; W.__residentAsk = residentAsk; W.__bubbles = () => bubbles; W.__bumps = () => bumps; W.__touchN = () => touchN; W.__stagger = (dx: number, dz: number, k = 1) => { stagT = 0; stagK = k; stagD.set(dx, 0, dz).normalize(); diver.hit(dx, dz, k); }; W.__ring = () => ({ hit: ringHit, dodge: ringDodge, stun: stunT }); W.__renderer = renderer; W.__weak = weak; W.__healfx = healfx; W.__resident = resident; W.__parade = parade; W.__camera = camera; W.__sizeInfo = sizeInfo; W.__tuning = tuning; W.__untranslated = untranslated; W.__checkBadges = checkBadges; W.__heal = (big = true, d = 10) => { const c = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); const f = new THREE.Vector3(pos.x + c.x * d, 0, pos.z + c.z * d); f.y = stage.floorHeight(f.x, f.z); healfx.play(f, big); }; W.__audio = audio; W.__guide = () => (guideOn ? { x: guideP.x, z: guideP.z } : null); W.__yaw = () => yaw; W.__gaze = () => ({ x: gzX, y: gzY, n: gazes }); W.__lead = () => leadLat; W.__idleZ = () => idleZ; W.__leadUp = () => leadUp; W.__strands = strands; W.__speed = () => curSpeed; W.__prog = () => stage.progress(); W.__ending = () => playEnding(); W.__finish = () => { if (!finished) finish(); }; W.__pos = pos; W.__diver = diver; W.__input = input; W.__stage = stage; W.__begin = begin; W.__advance = (n: number, fdt = 1 / 30) => { for (let i = 0; i < n; i++) step(fdt); }; W.__tick = (n: number, fdt = 1 / 60) => { for (let i = 0; i < n; i++) tick(fdt); }; W.__hitStop = () => hitStop;
   // WebGPU で不具合が出て WebGL 2 に切り替えたときは、一度だけ知らせる（設定の「描画方式」で戻せる）
   try { if (sessionStorage.getItem('ir.fellback') === '1' && !sessionStorage.getItem('ir.fellbackShown')) { sessionStorage.setItem('ir.fellbackShown', '1'); setTimeout(() => toast('表示の不具合を避けるため、描画方式を WebGL 2 に切り替えました（設定で戻せます）'), 1500); } } catch { /* 保存領域が使えない */ }
   // WebGPU の見張り：WebGPU 関係のエラー（Instance dropped など）が続く、または画面が真っ黒のままでエラーも出ている → 確かめ済みの WebGL 2 に切り替えて読み込み直す（1回だけ）
