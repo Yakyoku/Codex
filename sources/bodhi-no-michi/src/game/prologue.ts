@@ -790,7 +790,8 @@ export class Prologue {
 
   protected updateDeity(d: Deity, dt: number): void {
     // 尊格の足音：その尊格らしい声（強さ・高さ・重さ）で、歩く速さに合わせて鳴らす（どの章の尊格も）
-    if (!d.h.onStep) { const h = d.h; h.onStep = () => { const v = h.stepVoice, sp = Math.hypot(h.vel.x, h.vel.z) / h.scale; if (!v || sp < 0.15) return;
+    if (!d.h.onStep) { const h = d.h; h.onStep = () => { if (d.st === 'windup' || (d.st === 'strike' && d.move !== 'stomp')) h.squash(d.big ? 0.04 : 0.03);   // 踏み込みの一歩が地に着く瞬間にも、小さくつぶして重さを出す
+      const v = h.stepVoice, sp = Math.hypot(h.vel.x, h.vel.z) / h.scale; if (!v || sp < 0.15) return;
       const k = Math.min(1.3, 0.55 + sp * 0.45) * (d.st === 'approach' ? 1.15 : 1); this.audio.sfx(v.heavy ? 'stomp' : 'step', { pos: this.p3(h.pos), gain: v.gain * k, pitch: v.pitch * (0.97 + Math.random() * 0.06) }); }; }
     const h = d.h, mk = this.monk, isA = h.kind === 'a';
     d.t += dt; d.spam = Math.max(0, d.spam - dt * 0.7);
