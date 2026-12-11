@@ -17,6 +17,8 @@ export interface Hypha {
   /** 菌糸の上（表面から少し離れた位置）と、その場所の進む向き */
   rideAt(u: number, up: THREE.Vector3, out: THREE.Vector3): THREE.Vector3;
   tangentAt(u: number, out: THREE.Vector3): THREE.Vector3;
+  /** 乗っているときの速さの上限（単位/秒）：u から進む向き dir へ約 6 単位先までの、いちばん急な曲がりで、進む向きが 1 秒に turn ラジアンより速く変わらない速さ */
+  bendSpeed(u: number, dir: number, turn: number): number;
   /** 0〜1：菌糸がどこまで伸びたか（土の活力で伸びる） */
   grow: number; highlight(on: boolean): void;
   /** root：種の根がどこまで出たか（0〜1）。根のしみ出しで、先の枝分かれが増える */
@@ -136,6 +138,9 @@ export function buildHypha(world: World, seedPos: THREE.Vector3, o: HyphaOpts): 
   const bU = Float32Array.from({ length: nB }, (_, i) => (i < nB0 ? 0.3 + Math.random() * 0.6 : -1)), bA = Float32Array.from({ length: nB }, () => Math.random() * Math.PI * 2), bV = Float32Array.from({ length: nB }, () => (Math.random() < 0.5 ? 1 : -1) * (Math.random() < 0.3 ? 2.4 : 0.2));
   // 近さを素早く調べるための、曲線上の点
   const N = 400; const samp = curve.getSpacedPoints(N);
+  // 曲がりの強さ（曲率、1/単位）を、等間隔の点ごとに先に計算しておく
+  const kap = new Float32Array(N + 1); { const a = new THREE.Vector3(), b = new THREE.Vector3(), ds = length / N;
+    for (let i = 1; i < N; i++) { a.subVectors(samp[i], samp[i - 1]).normalize(); b.subVectors(samp[i + 1], samp[i]).normalize(); kap[i] = Math.acos(Math.min(1, a.dot(b))) / ds; } kap[0] = kap[1]; kap[N] = kap[N - 1]; }
   const tmp = new THREE.Vector3(), nrm = new THREE.Vector3(), bin = new THREE.Vector3(), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), sc = new THREE.Vector3();
   const h: Hypha = {
     group, curve, length, r: o.r, spore, grow: 0.25, onArrive: null, onBranch: null, peek: 0, focusU: 0.5, emptyAt,
@@ -149,6 +154,10 @@ export function buildHypha(world: World, seedPos: THREE.Vector3, o: HyphaOpts): 
     },
     near(p) { let best = 1e9, bi = 0; for (let i = 0; i <= N; i++) { const d = samp[i].distanceToSquared(p); if (d < best) { best = d; bi = i; } } const u = bi / N; return { d: Math.sqrt(best) - o.r, u: Math.min(u, h.grow) }; },
     tangentAt(u, out) { return out.copy(curve.getTangentAt(Math.min(1, Math.max(0, u)))); },
+    // 2026-12-11（評価観点「動き」の 12 乗り物）：いちばん速い 180µm/秒のまま急な曲がりを通ると、進む向きが 1 秒に最大 約 440° 変わっていた（VR でも約 170°）。
+    // 曲がりの手前から速さを落とす（6 単位先まで見て、その中でいちばん急な曲がりに合わせる）。ゆっくりすぎないよう、下限は 3 単位/秒
+    bendSpeed(u, dir, turn) { const i0 = Math.round(Math.min(1, Math.max(0, u)) * N), n = Math.ceil(6 / (length / N)); let k = 0;
+      for (let j = 0; j <= n; j++) { const i = i0 + (dir < 0 ? -j : j); if (i < 0 || i > N) break; k = Math.max(k, kap[i]); } return Math.max(3, turn / Math.max(k, 1e-6)); },
     rideAt(u, up, out) { const uu = Math.min(1, Math.max(0, u)); curve.getPointAt(uu, out); curve.getTangentAt(uu, tmp); nrm.copy(up).addScaledVector(tmp, -up.dot(tmp)).normalize(); return out.addScaledVector(nrm, o.r + 0.85 - h.peek * 0.55); },
     // 乗れる距離に来たら、ほのかに光る（強すぎるとゲームらしく見える）
     highlight(on) { glow.value = on ? 0.3 : 0; },

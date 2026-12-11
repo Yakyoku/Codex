@@ -65,7 +65,8 @@ export function makeFreeControls(camera: THREE.Camera, dom: HTMLElement, collide
     if (c.riding && c.hypha) {
       const h = c.hypha; h.tangentAt(rideU, tanV);
       const dirIn = -mz * Math.sign(fwd.dot(tanV) || 1) + mx * 0;   // 前を押すと、顔の向いている側へ
-      const max = 18 * c.speedK;                                       // 180 µm/秒（歩きの約 4 倍）
+      // 180 µm/秒（歩きの約 4 倍）。急な曲がりの手前では、進む向きが 1 秒に 2 ラジアン（約 115°）より速く変わらないよう落とす
+      const max = Math.min(18 * c.speedK, h.bendSpeed(rideU, dirIn || rideV, 2.0));
       rideV += (dirIn * max - rideV) * (1 - Math.exp(-dt * (dirIn ? 2.2 : 1.1)));
       rideU += rideV * dt / h.length;
       if (rideU <= 0 || rideU >= h.grow) { rideU = Math.max(0, Math.min(h.grow, rideU)); rideV = 0; }

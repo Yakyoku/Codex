@@ -274,7 +274,9 @@ async function main() {
       want.set(0, 0, 0).addScaledVector(fwd, -mz).addScaledVector(right, mx); if (want.lengthSq() > 1) want.normalize();
       vel.lerp(want.multiplyScalar(3.2 * Number(optSpeed.value)), 1 - Math.exp(-dt * 3));
       if (riding && where === 'soil') {   // 菌糸の上：体（リグ）ごと、菌糸に沿って動かす
-        game.hypha.tangentAt(rideU, tanV); const dirIn = -mz * Math.sign(fwd.dot(tanV) || 1), max = 7 * Number(optSpeed.value);
+        game.hypha.tangentAt(rideU, tanV); const dirIn = -mz * Math.sign(fwd.dot(tanV) || 1);
+        // 急な曲がりの手前では、体ごと運ばれる向きが 1 秒に 1 ラジアン（約 57°）より速く変わらないよう落とす（酔いにくさ。src/game/hypha.ts の bendSpeed）
+        const max = Math.min(7 * Number(optSpeed.value), game.hypha.bendSpeed(rideU, dirIn || rideV, 1.0));
         rideV += (dirIn * max - rideV) * (1 - Math.exp(-dt * (dirIn ? 1.4 : 1.0))); rideU += rideV * dt / game.hypha.length;
         if (rideU <= 0 || rideU >= game.hypha.grow) { rideU = Math.max(0, Math.min(game.hypha.grow, rideU)); rideV = 0; }
         game.hypha.rideAt(rideU, upY, rideP); xrCam.getWorldPosition(head); rig.position.add(rideP.sub(head).multiplyScalar(1 - Math.exp(-dt * 6)));

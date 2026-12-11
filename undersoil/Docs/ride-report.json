@@ -1,0 +1,52 @@
+{
+ "screen": {
+  "before": {
+   "seconds": 4.3,
+   "turnDegPerSec": {
+    "median": 56,
+    "p90": 143,
+    "p99": 262,
+    "max": 275
+   },
+   "speedMax_um_s": 180,
+   "speedMean_um_s": 161
+  },
+  "after": {
+   "seconds": 6.4,
+   "turnDegPerSec": {
+    "median": 50,
+    "p90": 93,
+    "p99": 124,
+    "max": 125
+   },
+   "speedMax_um_s": 178,
+   "speedMean_um_s": 108
+  }
+ },
+ "vr": {
+  "before": {
+   "seconds": 10.7,
+   "turnDegPerSec": {
+    "median": 23,
+    "p90": 62,
+    "p99": 120,
+    "max": 129
+   },
+   "speedMax_um_s": 70,
+   "speedMean_um_s": 65
+  },
+  "after": {
+   "seconds": 13.9,
+   "turnDegPerSec": {
+    "median": 22,
+    "p90": 45,
+    "p99": 67,
+    "max": 70
+   },
+   "speedMax_um_s": 70,
+   "speedMean_um_s": 50
+  }
+ },
+ "at": "2026-12-11T05:29:04.720Z",
+ "errors": []
+}
