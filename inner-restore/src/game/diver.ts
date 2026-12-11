@@ -318,6 +318,9 @@ export class Diver {
   /** 壁に手をつく量（0〜1）。測定用 */
   wallTouch() { return this.wlW; }
   static WL_IN = 0.18; static WL_OUT = 0.45; static WL_FORE = 0.45;
+  /** 動き⑩（2026-12-11 22:22）：手を壁の面に合わせる。当たりは体の中心から 約0.45µm 先に壁を置くので、手首をその手前（手のひらの分）WL_REACH に持ってくる。
+   *  前の回の手首の位置（壁の向きの距離）との差で、腕ののばし具合 wlS（＋：ひじをのばし、横の壁なら腕をさらに横へ開く／−：ひじを曲げる）を毎コマ少しずつ直す */
+  static WL_REACH = 0.36; static WL_GAIN = 6; private wlS = 0; private wlAlong = NaN; private static wlV = new THREE.Vector3();
   // 動き⑭（2026-12-09 14:22）：視線。近くの閉塞点・助けを求める住人の方へ、頭（7割）と胸（2割5分）を向ける。左右は ±1.1rad、上下は ±0.5rad まで。
   //   光を当てている・指さしている・泳いでいる間は使わない。見ている間は肩ごしの振り返りをしない
   private gzP = new THREE.Vector3(); private gzW = 0; private gzY = 0; private gzX = 0; private gzA = 0;
@@ -341,6 +344,9 @@ export class Diver {
   update(dt: number, speed: number, aiming: boolean, pitch: number, turn = 0, scanning = false, aimTwist = 0) {
     if (dt <= 0 || !this.mixer) return;
     this.t += dt;
+    // 手を壁に合わせるための、前のコマで仕上がった姿勢での手首の位置（壁の向きの距離）。骨を組み直す前に測る
+    if (this.wlW > 0.6) { const rl = Math.atan2(Math.sin(this.wlYaw - this.root.rotation.y), Math.cos(this.wlYaw - this.root.rotation.y)), hb = this.b[rl >= 0 ? 'handL' : 'handR'];
+      if (hb) { const w = hb.bone.getWorldPosition(Diver.wlV), rp = this.root.position; this.wlAlong = (w.x - rp.x) * Math.sin(this.wlYaw) + (w.z - rp.z) * Math.cos(this.wlYaw); } } else this.wlAlong = NaN;
     const sp = this.speedS.step(speed, dt);
     this.still = sp < 0.15 && !aiming ? this.still + dt : 0;
     // 目標の重み：止まっていれば立ち、ゆっくりなら歩き、速ければ走り。止まってスキャンすると片ひざ
@@ -528,7 +534,11 @@ export class Diver {
     { this.wlOn -= dt; let rel = this.wlYaw - this.root.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
       const want = this.wlOn > 0 && !this.swimming && Math.abs(rel) < 2.0 && this.ptT > Diver.PT_LEN && this.chT > 1.6 && !(aiming && rel < 0) ? 1 : 0;
       this.wlW += (want - this.wlW) * Math.min(1, dt / (want ? Diver.WL_IN : Diver.WL_OUT) * 2.2);
-      if (this.wlW > 0.002) { const e = this.wlW * this.wlW * (3 - 2 * this.wlW), k = Math.min(1, Math.abs(rel) / 1.2), fo = Diver.WL_FORE;
+      if (this.wlW > 0.002) {
+        // 手を壁の面に合わせる（前の回の手首の位置で直す。入りの途中は直さない）
+        if (want && this.wlAlong === this.wlAlong) { const along = this.wlAlong; this.wlS = Math.max(-1, Math.min(1, this.wlS + (Diver.WL_REACH - along) * Diver.WL_GAIN * dt)); }
+        else if (!want) this.wlS *= Math.max(0, 1 - dt * 2);
+        const s = this.wlS, e = this.wlW * this.wlW * (3 - 2 * this.wlW), k = Math.min(1, Math.abs(rel) / 1.2) * (1 + 0.35 * Math.max(0, s)), fo = s >= 0 ? Diver.WL_FORE * (1 - s) : Diver.WL_FORE - s;
         if (rel >= 0) { this.blendTo('upperArmL', Diver.PT[0] + (Diver.PT_SIDE[0] - Diver.PT[0]) * k, 0, Diver.PT[2] + (Diver.PT_SIDE[2] - Diver.PT[2]) * k, e); this.blendTo('foreArmL', 0, 0, -fo, e); }
         else { const R = Diver.PT_R, RS = Diver.PT_RSIDE; this.blendTo('upperArmR', R[0] + (RS[0] - R[0]) * k, 0, R[2] + (RS[2] - R[2]) * k, e); this.blendTo('foreArmR', 0, 0, fo, e); }
         this.addRot('chest', 0, Math.max(-0.5, Math.min(0.5, rel)) * 0.25 * e * Diver.YAW, 0); } }
