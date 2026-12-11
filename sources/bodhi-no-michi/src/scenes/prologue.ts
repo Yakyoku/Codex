@@ -366,7 +366,8 @@ export async function buildPrologue(): Promise<PrologueScene> {
   // 石灯籠（参道の両脇）
   const lanternParts = [
     new THREE.CylinderGeometry(0.34, 0.42, 0.25, 8).translate(0, 0.12, 0), new THREE.CylinderGeometry(0.15, 0.2, 1.1, 8).translate(0, 0.8, 0),
-    new THREE.CylinderGeometry(0.34, 0.2, 0.2, 8).translate(0, 1.45, 0), new THREE.BoxGeometry(0.44, 0.42, 0.44).translate(0, 1.76, 0),
+    new THREE.CylinderGeometry(0.34, 0.2, 0.2, 8).translate(0, 1.45, 0), new THREE.BoxGeometry(0.44, 0.05, 0.44).translate(0, 1.575, 0),
+    ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => new THREE.BoxGeometry(0.08, 0.42, 0.08).translate(sx * 0.18, 1.76, sz * 0.17)),   // 火袋は四隅の柱だけにして、中の火が見えるように
     new THREE.ConeGeometry(0.6, 0.42, 8).translate(0, 2.18, 0), new THREE.SphereGeometry(0.11, 8, 6).translate(0, 2.45, 0),
   ].map(g => { const n = g.index ? g.toNonIndexed() : g; n.computeVertexNormals(); return n; });
   const lg = wobble(merge(lanternParts.map(g => { g.setIndex([...Array(g.getAttribute('position').count).keys()]); return g; })), 0.035, 2.0);
@@ -375,6 +376,13 @@ export async function buildPrologue(): Promise<PrologueScene> {
   const li = new THREE.InstancedMesh(lg, stoneM, lanterns.length);
   lanterns.forEach((l, i) => li.setMatrixAt(i, m4.compose(tr.set(l[0], groundY(l[0], l[1]) - 0.05, l[1]), q.setFromEuler(new THREE.Euler(0, r() * 3, 0)), sc.set(1.25, 1.25, 1.25))));
   group.add(li);
+  // 灯籠の火袋にともる火：灯籠ごとに位相と癖をずらしてゆらめかせる（ときどき風で一瞬細る）
+  const fireMat = blotMaterial({ color: 0xf2a24a, opacity: 0.8, soft: 0.75, edge: 0.3, billboard: true, white: 0.05 });
+  const NF = lanterns.length, fire = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), fireMat, NF), fsd = new Float32Array(NF * 4);
+  const fireP = lanterns.map(l => new THREE.Vector3(l[0], groundY(l[0], l[1]) - 0.05 + 1.76 * 1.25, l[1]));
+  const fireF = lanterns.map(() => [2.2 + r() * 1.6, 5.5 + r() * 3, r() * 6.28, r() * 6.28, 0]);   // 遅い揺れ・速い揺れの周波数、位相2つ、風で細る量
+  for (let i = 0; i < NF; i++) fsd.set([r(), r(), r(), 0.5], i * 4);
+  fire.geometry.setAttribute('aSeed', new THREE.InstancedBufferAttribute(fsd, 4)); fire.frustumCulled = false; fire.renderOrder = 8; group.add(fire);
 
   // 地蔵菩薩（石像）
   const jz = STEP_Z0 + 13, jizoPos = new THREE.Vector3(pathX(jz) - 3.1, 0, jz); jizoPos.y = groundY(jizoPos.x, jizoPos.z);
@@ -444,6 +452,15 @@ export async function buildPrologue(): Promise<PrologueScene> {
         motes.setMatrixAt(i, m4.compose(tr.set(mp[o] + Math.sin(t * 0.4 + ph) * 1.5, y, mp[o + 2] + Math.cos(t * 0.3 + ph) * 1.2), q.identity(), sc.set(s, s * 1.8, 1)));
       }
       motes.instanceMatrix.needsUpdate = true;
+      for (let i = 0; i < NF; i++) {
+        const f = fireF[i];
+        if (Math.random() < dt * 0.15) f[4] = 0.3 + Math.random() * 0.25;   // ときどき風が吹き込む
+        f[4] = Math.max(0, f[4] - dt * 1.6);
+        const fl = Math.sin(t * f[0] + f[2]) * 0.5 + Math.sin(t * f[1] + f[3]) * 0.3 + Math.sin(t * 13.7 + i * 2.3) * 0.2;   // -1..1
+        const k = 0.24 * (1 + fl * 0.12) * (1 - f[4] * 0.5), sway = Math.sin(t * f[0] * 0.7 + f[3]) * 0.012 + f[4] * 0.03;
+        fire.setMatrixAt(i, m4.compose(tr.set(fireP[i].x + sway, fireP[i].y - 0.06 + k * 0.25, fireP[i].z), q.identity(), sc.set(k * (1 - f[4] * 0.3), k * (1.5 + fl * 0.18), 1)));
+      }
+      fire.instanceMatrix.needsUpdate = true;
     },
     dispose() { group.traverse(o => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); }); },
   };
