@@ -218,7 +218,7 @@ export async function createAshura(): Promise<Humanoid> {
   h.persona(1.25, 1.2, 1.3, 0.65, 1.7);   // 阿修羅：息が速く、落ち着きなく重心を移す
   h.walkStyle(0.035, 0.18, 0.03, 0.26).voice(0.32, 1.2, false);   // 阿修羅（足音は軽く高い）：弾むように軽く、腕を大きく振る
   h.add(body, wcMaterial({ vertexColors: true, noiseScale: 0.7, lightLow: 0.6, bands: [0.36, 0.66], soft: 0.07, dens: [1.45, 1.0, 0.5], mottle: 0.25, grain: 0.1, dry: 0.06, rim: 0.7, sway: 1, wind: 0.12, emph: 1 }));
-  paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.158, 0.022], [0.042, 1.905, 0.163, 0.034], 2.2, '阿修羅');   // 阿修羅：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
+  paintedFace(h, h.mats[h.mats.length - 1], [0.039, 1.870, 0.158, 0.022], [0.042, 1.905, 0.163, 0.034], 1.4, '阿修羅');   // 阿修羅：描かれた瞳を色から測った（tools/eye-find.mjs）。まばたき・技の前にすがめて眉を寄せる
   fingerRig(h, body, h.mats[h.mats.length - 1], J, [0.01, 0.01], [1.5, -0.3], [0.01, 1.5], true);   // 指：合掌の手を形から選んで曲げる。打つ瞬間に右手を握り、掌打で左手を開き、受けで左手を握る
   h.stride = 0.45; h.stepTime = 0.32; h.wide = 0.3; h.hipDrop = 0.02;
   return h;

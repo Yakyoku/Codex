@@ -129,7 +129,7 @@ void main(){
     transformed.y -= de.y * uFace.x * fe;
     transformed.y -= max(de.y, 0.0) * max(-uFaceGaze.y, 0.0) * 0.45 * fe;   // 下を見ると上まぶたが瞳に付いて下がる
     vec3 db = transformed - vec3(sx * uFaceBrow.x, uFaceBrow.y, uFaceBrow.z);
-    float fb = (1.0 - smoothstep(0.5, 1.0, length(vec2(db.x / uFaceBrow.w, db.y / (uFaceBrow.w * 0.5))))) * step(-0.02, db.z);
+    float fb = (1.0 - smoothstep(0.5, 1.0, length(vec2(db.x / uFaceBrow.w, db.y / (uFaceBrow.w * 0.5))))) * smoothstep(-0.045, -0.01, db.z);   // 奥行きで急に切ると、丸い顔では切れ目が折れて墨の線になる
     float inner = clamp(1.0 - (abs(transformed.x) - (uFaceBrow.x - uFaceBrow.w)) / (2.0 * uFaceBrow.w), 0.0, 1.0);
     transformed.y += fb * (uFace.y - uFace.z * inner);
     transformed.x -= sx * fb * abs(uFace.z) * 0.6;   // 怒りでも痛みでも眉は中へ寄る
