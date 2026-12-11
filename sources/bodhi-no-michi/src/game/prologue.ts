@@ -17,7 +17,7 @@ type Mode = 'explore' | 'cutscene' | 'trial' | 'done';
 
 interface Deity {
   h: Nio; st: DState; t: number; active: boolean; home: THREE.Vector3; homeYaw: number;
-  move: 'smash' | 'palm' | 'stomp' | 'sweep'; impactIn: number; surpT?: number; struck: boolean; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; lastCycle: number;
+  move: 'smash' | 'palm' | 'stomp' | 'sweep'; impactIn: number; surpT?: number; sadT?: number; struck: boolean; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; lastCycle: number;
   big: boolean; bigOpen: boolean; chargeT: number; pincer: boolean;
   wind: number; cool: number; combo: number; feint: number; grace: number; waveR: number; waveHit: boolean; pat: number; spam: number; push: number; recv?: number;
 }
@@ -185,7 +185,7 @@ export class Prologue {
     for (const d of this.nio) this.updateDeity(d, dt);
     this.monk.update(dt);
     this.updateStaff(dt);
-    for (const d of this.nio) { d.h.fidget = d.st === 'calm' || d.st === 'rest' || d.st === 'acknowledge' ? 0.8 : 0; d.h.mood = this.time - (d.surpT ?? -9) < 0.6 ? 'surprise' : d.st === 'windup' || d.st === 'strike' || d.st === 'wave' ? 'stern' : d.st === 'receive' && d.t < -0.2 ? 'pain' : d.st === 'acknowledge' || d.st === 'receive' ? 'smile' : 'calm'; d.h.update(dt); }   // 返しで打たれた瞬間だけ顔をしかめ、すぐ受け止めて微笑む
+    for (const d of this.nio) { d.h.fidget = d.st === 'calm' || d.st === 'rest' || d.st === 'acknowledge' ? 0.8 : 0; d.h.mood = this.time - (d.surpT ?? -9) < 0.6 ? 'surprise' : this.time - (d.sadT ?? -9) > 0.35 && this.time - (d.sadT ?? -9) < 2.2 && d.st !== 'windup' ? 'sad' : d.st === 'windup' || d.st === 'strike' || d.st === 'wave' ? 'stern' : d.st === 'receive' && d.t < -0.2 ? 'pain' : d.st === 'acknowledge' || d.st === 'receive' ? 'smile' : 'calm'; d.h.update(dt); }   // 返しで打たれた瞬間だけ顔をしかめ、すぐ受け止めて微笑む
     this.scene.update(dt, this.time, this.stage.camera);
     // 心の澄み具合 → 絵と音
     G.uClarity.value = damp(G.uClarity.value, 0.25 + this.mind * 0.75, 3, dt);
@@ -1002,7 +1002,7 @@ export class Prologue {
   /** 受け損ねた：傷や血は描かない。体勢が崩れ、心が乱れる */
   protected struckBy(d: Deity): void {
     const mk = this.monk, df = DIFF[this.hooks.difficulty()];
-    this.audio.sfx('hurt', { pos: this.p3(mk.pos) }); this.stats.hurt++; this.chain = 0;
+    this.audio.sfx('hurt', { pos: this.p3(mk.pos) }); this.stats.hurt++; this.chain = 0; d.sadT = this.time;   // 打ち込んだ尊格は、蓮を崩したあと少し悲しげに見守る
     this.body = Math.max(0, this.body - 0.22 * df.dmg); this.mind = Math.max(0, this.mind - (this.has('zenjo') ? 0.14 : 0.2));   // 徳「禅定」：崩されても心が乱れにくい
     // 崩された理由を毎回示す（状態を変える前に判定）
     const why = this.ps === 'light' || this.ps === 'heavy' ? '攻めている最中は受けられない ― 構えを観てから'

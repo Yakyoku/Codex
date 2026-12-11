@@ -356,7 +356,7 @@ export class Humanoid {
   /** 顔の今の値（測定用） */
   faceState?: { close: number; mouth: number; smile: number; stern: number; width?: number; surprise?: number; pain?: number };
   /** 表情：calm 静か / smile ほほえみ / stern 厳しい */
-  mood: 'calm' | 'smile' | 'stern' | 'surprise' | 'pain' = 'calm';
+  mood: 'calm' | 'smile' | 'stern' | 'surprise' | 'pain' | 'sad' = 'calm';
   /** 目を閉じる（瞑想・祈り） */
   eyesShut = false;
   /** 揺れに一押し（腕を振った時など） */
