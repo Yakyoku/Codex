@@ -618,7 +618,7 @@ export class Prologue {
   }
   /** 土ぼこり：着地で足もとから低く広がる、薄い砂色の粒（墨しぶきとは別。ゆっくり舞い上がって消える） */
   protected dustFx: { mesh: THREE.InstancedMesh; p: Float32Array; seed: Float32Array; n: number } | null = null;
-  protected dust(at: THREE.Vector3, n: number, power = 1): void {
+  protected dust(at: THREE.Vector3, n: number, power = 1, size = 1): void {
     if (!this.dustFx) { const par = this.monk.root.parent; if (!par) return;
       const N = 24, mat = blotMaterial({ color: 0xa8916c, opacity: 0.75, soft: 0.6, edge: 0.4, billboard: true }), mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), mat, N);
       const seed = new Float32Array(N * 4); for (let i = 0; i < N; i++) seed.set([Math.random(), Math.random(), Math.random(), 0], i * 4);
@@ -628,7 +628,7 @@ export class Prologue {
     for (let k = 0; k < n; k++) {
       let i = 0, best = 9; for (let j = 0; j < b.n; j++) { const life = b.p[j * 8 + 6]; if (life < best) { best = life; i = j; } if (life <= 0) { i = j; break; } }
       const a = (k / n) * 6.28 + Math.random() * 0.6, sp = power * (1.1 + Math.random() * 1.1), r = 0.12 + Math.random() * 0.1;
-      b.p.set([at.x + Math.cos(a) * r, at.y + 0.05, at.z + Math.sin(a) * r, Math.cos(a) * sp, 0.25 + Math.random() * 0.45, Math.sin(a) * sp, 1, 0.16 + Math.random() * 0.14], i * 8);
+      b.p.set([at.x + Math.cos(a) * r, at.y + 0.05, at.z + Math.sin(a) * r, Math.cos(a) * sp, (0.25 + Math.random() * 0.45) * Math.max(1, power * size * 0.6), Math.sin(a) * sp, 1, (0.16 + Math.random() * 0.14) * size], i * 8);
     }
   }
   protected updateDust(dt: number): void {
@@ -869,7 +869,7 @@ export class Prologue {
         h.target = pose(1, s2); h.rate = 30; h.hipDrop = 0.3 * s2; h.hipLean = 0.16 * s2;
         if (d.t < 0.14 && d.move !== 'stomp') h.vel.set(Math.sin(h.yaw) * 5.5, 0, Math.cos(h.yaw) * 5.5);   // 踏み込み
         if (d.t < 0.02 && d.move !== 'stomp') this.audio.sfx('stomp', { pos: this.p3(h.pos), gain: 0.35 });
-        if (!d.struck && d.impactIn <= 0) { d.struck = true; this.lastImpactT = this.time; h.squash(d.move === 'stomp' ? (d.big ? 0.09 : 0.07) : d.big ? 0.06 : 0.045); this.resolveStrike(d, dist); }   // 打ち込み・地を踏む瞬間に、体を一瞬つぶして重さを出す（踏みつけと大技ほど深く）
+        if (!d.struck && d.impactIn <= 0) { d.struck = true; this.lastImpactT = this.time; h.squash(d.move === 'stomp' ? (d.big ? 0.09 : 0.07) : d.big ? 0.06 : 0.045); if (d.move === 'stomp') this.dust(_v.set(h.pos.x + Math.sin(h.yaw) * 0.5 * h.scale, h.pos.y, h.pos.z + Math.cos(h.yaw) * 0.5 * h.scale), d.big ? 20 : 14, d.big ? 1.9 : 1.5, h.scale * 0.8); this.resolveStrike(d, dist); }   // 尊格の踏みつけは、踏んだ足もとから大きな土ぼこりを上げる   // 打ち込み・地を踏む瞬間に、体を一瞬つぶして重さを出す（踏みつけと大技ほど深く）
         // 遅れの猶予：打ち込みの直後に受けても「見事」
         if (d.grace > 0) {
           d.grace -= dt;
