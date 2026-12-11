@@ -36,7 +36,9 @@ const res = await page.evaluate(() => {
   const exc = cols.map(() => ({ p: [], q: [], vis: [] }));
   for (const c of G.world.grid.cells) { c.water = 1; c.microbes = 1; c.carbon = 1; }
   for (let i = 0; i < 600; i++) { step(); cols.forEach((r, k) => { exc[k].p.push(r.position.toArray()); exc[k].q.push(r.quaternion.toArray()); let v = false; r.traverse((o) => { if (o.isMesh && o.visible && !/cyst/.test(o.name)) v = true; }); exc[k].vis.push(v); }); }
-  return { len, order, tp, feet, colRec, exc, wake: G.tardigrade.active() };
+  // 2026-12-11：コルポーダが粒の中へ入りこむかを測るため、粒の当たり判定の球を返す
+  const grains = G.world.colliders.map((c) => [c.x, c.y, c.z, c.r]);
+  return { len, order, tp, feet, colRec, exc, grains, wake: G.tardigrade.active() };
 });
 const hyp = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const U = 10;
@@ -60,7 +62,9 @@ const out = { at: new Date().toISOString() };
       const q0 = c.q[i - 1], q1 = c.q[i]; const dot = Math.abs(q0[0] * q1[0] + q0[1] * q1[1] + q0[2] * q1[2] + q0[3] * q1[3]); const ang = 2 * Math.acos(Math.min(1, dot)) * 180 / Math.PI; maxTurn = Math.max(maxTurn, ang); if (ang > 30) popTurns++;
       if (Math.abs(c.s[i] - c.s[i - 1]) > 0.05) scaleJumps++; }
     for (let i = 1; i < vs.length; i++) if (i !== 239 && Math.abs(vs[i] - vs[i - 1]) > 0.5 * Math.max(vs[i], vs[i - 1], 1e-6) && Math.max(vs[i], vs[i - 1]) > 1) jumps++;
-    vs.sort((a, b) => a - b); return { speedMedian_um_s: +(vs[Math.floor(vs.length / 2)] * U).toFixed(1), speedMax_um_s: +(vmax * U).toFixed(1), maxTurn_deg_per_frame: +maxTurn.toFixed(1), popTurns, speedJumps: jumps, scaleJumps, frames: n };
+    // 体（長さ 約 50µm、半径 約 2 単位）が粒の当たり判定の球に重なるコマの数と、いちばん深い重なり
+    let overlap = 0, deep = 0; for (const q of c.p) { let pen = 0; for (const g of res.grains) pen = Math.max(pen, g[3] + 2 - Math.hypot(q[0] - g[0], q[1] - g[1], q[2] - g[2])); if (pen > 0) overlap++; deep = Math.max(deep, pen); }
+    vs.sort((a, b) => a - b); return { grainOverlapFrames: overlap, grainPenetrationMax_um: +(deep * U).toFixed(1), speedMedian_um_s: +(vs[Math.floor(vs.length / 2)] * U).toFixed(1), speedMax_um_s: +(vmax * U).toFixed(1), maxTurn_deg_per_frame: +maxTurn.toFixed(1), popTurns, speedJumps: jumps, scaleJumps, frames: n };
   }); }
 out.excyst = res.exc.map((c) => { let born = c.vis.indexOf(true), vmax = 0, tmax = 0; const enc = c.vis[0] === false;
   for (let i = Math.max(1, born - 5); i < Math.min(c.p.length, born + 120); i++) { const d = Math.hypot(c.p[i][0] - c.p[i - 1][0], c.p[i][1] - c.p[i - 1][1], c.p[i][2] - c.p[i - 1][2]) * 60; vmax = Math.max(vmax, d);

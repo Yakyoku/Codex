@@ -97,6 +97,9 @@ export async function buildCreatures(base: string, world: World, opts: { lod: 0 
     const hx = Math.cos(t * 2.4 + c.ph) * 0.45, hy = Math.sin(t * 2.4 + c.ph) * 0.45;   // らせん（半径 4.5µm）
     return out.addScaledVector(side, hx).addScaledVector(up, hy);
   };
+  // 2026-12-11：体（半径 約 2 単位）が粒の当たり判定の球に重なったら、球の表面まで押し出す（球の表面への射影なので、1 コマで飛ばない）。殻の位置にも使う
+  const pushOut = (c: (typeof list)[number], v: THREE.Vector3) => { const cc = c as { near?: { x: number; y: number; z: number; r: number }[] }; cc.near ??= world.colliders.filter((g) => Math.hypot(g.x - c.home.x, g.y - c.home.y, g.z - c.home.z) < g.r + 9);
+    for (const g of cc.near) { const dx = v.x - g.x, dy = v.y - g.y, dz = v.z - g.z, d = Math.hypot(dx, dy, dz), R = g.r + 2; if (d < R && d > 1e-6) { const k = R / d; v.set(g.x + dx * k, g.y + dy * k, g.z + dz * k); } } return v; };
   const step = (c: (typeof list)[number], dt: number) => {
     c.modeT -= dt;
     if (c.modeT <= 0) { const r = Math.random(); if (c.rate > 0.5) { c.rate = r < 0.35 ? -0.35 : 0.06; c.modeT = c.rate < 0 ? 0.7 + Math.random() * 0.5 : 0.8 + Math.random() * 1.2; } else { c.rate = 1; c.modeT = 2 + Math.random() * 3; } }
@@ -116,11 +119,11 @@ export async function buildCreatures(base: string, world: World, opts: { lod: 0 
         const cellS = world.grid.cells[c.cellIdx]; const target = cellS.microbes > 0.45 && cellS.water > 0.4 ? 1 : 0;
         c.a += Math.sign(target - c.a) * Math.min(Math.abs(target - c.a), dt * 0.5);
         const act = c.a > 0.5; for (const o of c.active) o.visible = act && !o.name.endsWith(other); for (const o of c.cyst) o.visible = !act && !o.name.endsWith(other) && !o.name.startsWith('colpoda_cyst_granules');
-        if (!act) { c.root.position.copy(c.home); c.root.position.y -= 1.8; c.root.scale.setScalar(1); c.exc = -1; continue; }
+        if (!act) { c.root.position.copy(c.home); c.root.position.y -= 1.8; pushOut(c, c.root.position); c.root.scale.setScalar(1); c.exc = -1; continue; }
         const born = c.exc < 0; if (born) { c.exc = 0; c.v = 0; c.rate = 1; c.modeT = 2; }
         step(c, dt); posAt(c, c.s, t, p); posAt(c, c.s + Math.sign(c.v || 1) * 0.05 + 0.0001, t + 0.03, nxt); nxt.sub(p);
         // 殻から出たあと約1.2秒は、殻の位置から泳ぐ道すじへ少しずつ移る（1コマで飛ばない）
-        if (c.exc < 1) { c.exc = Math.min(1, c.exc + dt / 1.2); const e = c.exc * c.exc * (3 - 2 * c.exc); const cy = c.home.clone(); cy.y -= 1.8; p.lerpVectors(cy, p, e); }
+        if (c.exc < 1) { c.exc = Math.min(1, c.exc + dt / 1.2); const e = c.exc * c.exc * (3 - 2 * c.exc); const cy = c.home.clone(); cy.y -= 1.8; pushOut(c, cy); p.lerpVectors(cy, p, e); }
         const ud = c.root.userData as { head?: THREE.Quaternion }; ud.head ??= c.root.quaternion.clone();
         if (nxt.lengthSq() > 1e-8) { nxt.normalize(); if (c.v < 0) nxt.negate(); const tq = new THREE.Quaternion().setFromUnitVectors(fwd, nxt); ud.head.slerp(tq, 1 - Math.exp(-dt * 4)); }   // 向きはなめらかに変える（後ろへ下がるときも頭は前のまま）
         roll.setFromAxisAngle(fwd, c.rollA); q.copy(ud.head).multiply(roll);   // 体の長い軸のまわりに回りながら進む（止まると回りもゆっくり）
@@ -129,6 +132,8 @@ export async function buildCreatures(base: string, world: World, opts: { lod: 0 
             c.rate = 0.06; c.modeT = 1; const toCam = presentCam.position.clone().sub(p).normalize(), right = new THREE.Vector3(1, 0, 0).applyQuaternion(presentCam.quaternion);
             const zAxis = right.clone().negate(), xAxis = new THREE.Vector3().crossVectors(toCam, zAxis).normalize(); const mq = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAxis, toCam, new THREE.Vector3().crossVectors(xAxis, toCam)));
             ud.head.slerp(mq, 1 - Math.exp(-dt * 2.5)); q.copy(ud.head); } }
+        // 2026-12-11（評価観点「動き」の 10 地形・物との接触）：泳ぐ道すじに粒との当たりがなく、1 匹は 4 割ほどのコマで体が粒にめりこんでいた（最大 約 19µm。check-motion）。粒の外へ押し出す
+        pushOut(c, p);
         c.root.position.copy(p); c.root.quaternion.copy(q); c.root.scale.setScalar(0.6 + 0.4 * Math.min(1, (c.a - 0.5) * 2));
         if (c.cvMesh) c.cvMesh.scale.setScalar(0.55 + 0.45 * Math.abs(Math.sin(t * 0.9 + c.ph))); // 収縮胞の拍動
         void m;
