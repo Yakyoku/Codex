@@ -152,7 +152,11 @@ export function buildSwarm(colliders: Collider[], cellOf: (p: THREE.Vector3) => 
     const root = center.add(hd.mul(fAt.x.mul(HL + R0 * 0.8))).add(radial.mul(species === 'bacillus' ? R0 : R0 * 0.3));
     const dir = (species === 'bacillus' ? radial.mul(0.75).sub(hd.mul(0.65)) : hd.negate().add(radial.mul(0.2))).normalize();
     const perp = dir.cross(radial.add(vec3(0.01, 0.02, 0.0))).normalize();
-    const sv = positionLocal.y, wave = sin(sv.mul(12.0).sub(time.mul(species === 'pseudomonas' ? 30.0 : 14.0)).add(fPh.mul(20.0))).mul(0.045).mul(sv.add(0.15));
+    // 2026-12-11（評価観点「動き」の 22 揺れ物）：シュードモナスは鞭毛の回る向きを変えて、押して進む（鞭毛がうしろ）だけでなく、引いて進む（体のうしろ向きに進む）こともある
+    // （Pseudomonas putida の押す・引く・巻きつく泳ぎ。Hintsche et al. 2017 Sci Rep）。体の進む向き（run2 の時間の変化）が頭の向き（hd）と逆のときは、
+    // 鞭毛の波を根もと向きに流す。前はいつも先へ流れる波で、引いて進む間も押しているように見えていた（scripts/check-swarm.mjs）
+    const vSign = species === 'pseudomonas' ? cos(tt2).mul(0.9).add(cos(tt2.mul(0.37).add(fPh.mul(6.0))).mul(0.592)).sign().mul(cos(tt2).sign()) : float(1.0);
+    const sv = positionLocal.y, wave = sin(sv.mul(12.0).sub(time.mul(species === 'pseudomonas' ? 30.0 : 14.0).mul(vSign)).add(fPh.mul(20.0))).mul(0.045).mul(sv.add(0.15));
     fm.positionNode = root.add(dir.mul(sv.mul(FL))).add(perp.mul(wave)).add(perp.cross(dir).mul(positionLocal.x.mul(0.006))).mul(fL).add(center.mul(oneMinus(fL)));
     // 鞭毛の太さは 0.02µm で、本物では光学顕微鏡でもほぼ見えない。遠くでは消し、すぐそば（約 20µm 以内）でだけ、ごく淡く見せる
     // （2026-11-25：iPad で、粒のまわりに白い糸くずが大量に見えるとの指摘。前は距離に関係なく不透明度 0.38 だった）

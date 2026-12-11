@@ -27,6 +27,12 @@ const measure = (pack, sp) => {
     const cell = new Map(), h = 0.2; P.forEach((q, i) => { const key = q.map((x) => Math.floor(x / h)).join(','); (cell.get(key) ?? cell.set(key, []).get(key)).push(i); });
     for (const [key, ids] of cell) { const [a, b, c] = key.split(',').map(Number); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) { const o = cell.get(`${a + dx},${b + dy},${c + dz}`); if (!o) continue; for (const i of ids) for (const j of o) if (i < j && Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1], P[i][2] - P[j][2]) < 0.09) overlaps++; } }
   }
+  // 2026-12-11（22 揺れ物）：シュードモナスの鞭毛の波の向き。体が頭の向き（hd＝cos(tt) の符号）へ進む間は先へ流れ（押す）、逆へ進む間は根もとへ流れる（引く）のが正しい。
+  //   ゲームの式（swarm.ts の vSign）と、前の式（いつも先へ流れる）で、正しい向きのコマの割合を比べる
+  if (sp === 'pseudomonas') { let pull = 0, ok = 0, okOld = 0, m = 0;
+    for (const c of cells) for (let f = 0; f < 200; f++) { const tt = f * 0.05 * (0.5 + 0.6 * c.ph) * 2.2 + c.ph * 40, v = 0.9 * Math.cos(tt) + 0.592 * Math.cos(tt * 0.37 + c.ph * 6), head = Math.sign(Math.cos(tt)), mv = Math.sign(v) * head;
+      const vSign = Math.sign(0.9 * Math.cos(tt) + 0.592 * Math.cos(tt * 0.37 + c.ph * 6)) * Math.sign(Math.cos(tt)); m++; if (mv < 0) pull++; if (vSign === mv) ok++; if (mv > 0) okOld++; }
+    out.pullFrac = +(pull / m).toFixed(3); out.flagellaWaveMatchFrac = +(ok / m).toFixed(3); out.flagellaWaveMatchFracBefore = +(okOld / m).toFixed(3); }
   out.pairOverlapsPerFrame = +(overlaps / frames).toFixed(1); out.grainInsideFrac = +(inside / samples).toFixed(4); out.maxDriftUm = +out.maxDriftUm.toFixed(1); return out;
 };
 const out = { at: new Date().toISOString(), bacillus: measure(data.bac, 'bacillus'), pseudomonas: measure(data.pse, 'pseudomonas'), errors: logs.errors.slice(0, 3) };

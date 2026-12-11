@@ -1,5 +1,5 @@
 {
- "at": "2026-12-11T04:15:38.298Z",
+ "at": "2026-12-11T05:19:29.943Z",
  "bacillus": {
   "count": 1950,
   "pairOverlapsPerFrame": 10.2,
@@ -10,7 +10,10 @@
   "count": 1050,
   "pairOverlapsPerFrame": 10.3,
   "grainInsideFrac": 0.0002,
-  "maxDriftUm": 12.3
+  "maxDriftUm": 12.3,
+  "pullFrac": 0.145,
+  "flagellaWaveMatchFrac": 1,
+  "flagellaWaveMatchFracBefore": 0.855
  },
  "errors": []
 }

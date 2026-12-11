@@ -1,7 +1,7 @@
 // 生き物（コルポダ）。モデルは assets/blender/creatures/colpoda.py。GLB は −Z が前、1 単位 = 10 µm。
 // 乾いた区画ではシスト（丸い殻）のまま動かず、水が養分を運んでくると殻を出て、らせんを描いて泳ぐ（実際は約2時間かかる。ゲームでは早回し）。
 import * as THREE from 'three/webgpu';
-import { texture, uv, vec3, float, mix, normalMap, normalView, positionViewDirection, dot, pow, oneMinus, saturate, smoothstep, fract, sin, time, abs, atan, positionLocal, mx_noise_float, mx_worley_noise_float } from 'three/tsl';
+import { texture, uv, vec3, float, mix, normalMap, normalView, positionViewDirection, dot, pow, oneMinus, saturate, smoothstep, fract, sin, time, uniform, abs, atan, positionLocal, mx_noise_float, mx_worley_noise_float } from 'three/tsl';
 import { loadGLB, loadTexture } from '../core/assets';
 import type { World } from './world';
 
@@ -33,12 +33,18 @@ function innerMaterial(opacity: number, col: [number, number, number]) {
   const m = new THREE.MeshPhysicalNodeMaterial({ transparent: true, depthWrite: false });
   m.colorNode = vec3(...col); m.roughnessNode = float(0.5); m.opacityNode = float(opacity); return m;
 }
-export function ciliaMaterial(k = 0.14) {
+// 繊毛の波の位相（1 匹ずつ）
+const mkBeat = () => uniform(0);
+type Beat = ReturnType<typeof mkBeat>;
+
+export function ciliaMaterial(k = 0.14, beat?: Beat) {
   // 繊毛の殻：輪郭から内側へ、繊毛の長さぶんの淡い帯。列ごとのすじに、後ろへ流れる波をかける。自分では光らない
   const m = new THREE.MeshStandardNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const edge = pow(smoothstep(0.75, 0.0, abs(dot(normalView, positionViewDirection))), 2.0);
   const u = uv(); const row = fract(u.x.mul(80.0)); const line = smoothstep(0.0, 0.35, row).mul(smoothstep(1.0, 0.65, row));
-  const wave = sin(u.y.mul(42.0).sub(time.mul(26.0)).add(u.x.mul(240.0))).mul(0.5).add(0.5);
+  // 2026-12-11（評価観点「動き」の 22 揺れ物）：前は泳ぐ・止まる・後ろへ下がるのどれでも、同じ速さ・同じ向きの波だった。
+  // beat（波の位相）を渡すと、泳ぎ方に合わせて進める（下の buildCreatures）。図鑑では渡さず、時間で一定に進める
+  const wave = sin(u.y.mul(42.0).sub(beat ?? time.mul(26.0)).add(u.x.mul(240.0))).mul(0.5).add(0.5);
   m.colorNode = vec3(0.75, 0.74, 0.7); m.roughnessNode = float(0.6);
   m.opacityNode = edge.mul(mix(float(0.25), float(1), line)).mul(mix(float(0.55), float(1), wave)).mul(k);   // 繊毛は細く、写真ではふちにかすかに見えるだけ
   return m;
@@ -48,7 +54,7 @@ export async function buildCreatures(base: string, world: World, opts: { lod: 0 
   const group = new THREE.Group(); group.name = 'creatures';
   const [gltf, na] = await Promise.all([loadGLB(base, 'models/creatures/colpoda.glb'), loadTexture(base, opts.lod === 0 ? 'models/creatures/colpoda_na.webp' : 'models/creatures/colpoda_lod1_na.webp')]);
   const L = `_LOD${opts.lod}`, other = `_LOD${1 - opts.lod}`;
-  const body = bodyMaterial(na), cv = innerMaterial(0.25, [0.46, 0.46, 0.44]), cil = ciliaMaterial();
+  const body = bodyMaterial(na), cv = innerMaterial(0.25, [0.46, 0.46, 0.44]);
   const vac = new THREE.MeshStandardNodeMaterial({ transparent: true });
   { const rim = pow(oneMinus(saturate(dot(normalView, positionViewDirection))), 1.5); const dots = smoothstep(0.6, 0.9, mx_noise_float(positionLocal.mul(30.0)).add(0.5));
     vac.colorNode = mix(mix(vec3(0.36, 0.29, 0.13), vec3(0.18, 0.14, 0.06), dots), vec3(0.08, 0.06, 0.03), smoothstep(0.5, 0.9, rim)); vac.opacityNode = float(0.45); vac.roughnessNode = float(0.5); }
@@ -62,9 +68,11 @@ export async function buildCreatures(base: string, world: World, opts: { lod: 0 
   const cell = new THREE.MeshStandardNodeMaterial();
   { const g = saturate(mx_noise_float(positionLocal.mul(9.0)).mul(0.6).add(mx_worley_noise_float(positionLocal.mul(5.0)).mul(-0.5)).add(0.6));
     cell.colorNode = mix(vec3(0.10, 0.09, 0.07), vec3(0.24, 0.21, 0.15), g); cell.roughnessNode = float(0.85); }
-  const list: { root: THREE.Object3D; active: THREE.Object3D[]; cyst: THREE.Object3D[]; cvMesh: THREE.Object3D | null; cellIdx: number; home: THREE.Vector3; ph: number; a: number; axis: THREE.Vector3; s: number; rate: number; v: number; exc: number; modeT: number; rollA: number }[] = [];
+  const list: { root: THREE.Object3D; active: THREE.Object3D[]; cyst: THREE.Object3D[]; cvMesh: THREE.Object3D | null; beat: Beat; cellIdx: number; home: THREE.Vector3; ph: number; a: number; axis: THREE.Vector3; s: number; rate: number; v: number; exc: number; modeT: number; rollA: number }[] = [];
   for (let k = 0; k < opts.count; k++) {
     const root = gltf.scene.clone(true); const active: THREE.Object3D[] = [], cyst: THREE.Object3D[] = []; let cvMesh: THREE.Object3D | null = null;
+    // 繊毛の波は 1 匹ずつ、泳ぎ方に合わせて進める（step の中）。そのため材質も 1 匹ずつ
+    const beat = mkBeat(), cil = ciliaMaterial(0.14, beat);
     root.traverse((o) => {
       const me = o as THREE.Mesh; if (!me.isMesh) return; const n = me.name;
       if (n.endsWith(other)) { me.visible = false; return; }
@@ -83,7 +91,7 @@ export async function buildCreatures(base: string, world: World, opts: { lod: 0 
     const u = 0.42 + 0.16 * k + 0.03 * Math.sin(k * 7.1); const home = world.path.getPointAt(Math.min(0.92, u));
     home.x += Math.sin(k * 3.3) * 1.5; home.y += 0.6 + Math.cos(k * 2.1) * 1.2; home.z += Math.cos(k * 4.7) * 1.5;
     const tan = world.path.getTangentAt(Math.min(0.92, u));
-    list.push({ root, active, cyst, cvMesh, cellIdx: world.cellAt(home), home, ph: k * 2.4, a: 0, axis: tan, s: k * 2.4, rate: 1, v: 1, exc: -1, modeT: 1 + k, rollA: 0 });
+    list.push({ root, active, cyst, cvMesh, beat, cellIdx: world.cellAt(home), home, ph: k * 2.4, a: 0, axis: tan, s: k * 2.4, rate: 1, v: 1, exc: -1, modeT: 1 + k, rollA: 0 });
     group.add(root);
   }
   const p = new THREE.Vector3(), nxt = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), m = new THREE.Matrix4(), q = new THREE.Quaternion(), roll = new THREE.Quaternion(), fwd = new THREE.Vector3(0, 0, -1);
@@ -107,6 +115,10 @@ export async function buildCreatures(base: string, world: World, opts: { lod: 0 
     // 泳ぐ⇔止まる⇔後ろへの切り替えは約0.1秒かけて（繊毛の打ち方が変わる時間。低レイノルズ数なので惰性では進まない）
     c.v += (c.rate - c.v) * (1 - Math.exp(-dt / 0.1));
     const want = c.v * 1.55; c.s += want * dt * 1.0; c.rollA += dt * (1.2 + 3.0 * Math.max(0, c.v));
+    // 繊毛の波（2026-12-11、評価観点「動き」の 22 揺れ物）：泳いでいる間は強く打ち、止まると弱く、後ろへ下がるときは繊毛の打つ向きが逆になる
+    // （繊毛虫が障害物から下がるときの「繊毛逆転」。Eckert 1972 Science など）。波の進む向きも逆にする。
+    // 本物の繊毛は 1 秒に 20〜40 回ほど打つが、画面の 1 秒 60 コマでは止まって見えるので、波は 1 秒に約 4 回のゆっくりにしている
+    c.beat.value += dt * 26 * (c.v < -0.05 ? -1 : 0.3 + 0.7 * Math.min(1, Math.max(0, c.v)));
   };
   return {
     group,
