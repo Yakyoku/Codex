@@ -47,9 +47,11 @@ const out = { at: new Date().toISOString() };
   feet.forEach((f, k) => { const ymin = Math.min(...f.map((p) => p[1])); for (let i = 1; i < f.length; i++) { const on = f[i][1] < ymin + len * 0.01 && f[i - 1][1] < ymin + len * 0.01; contact[k].push(on ? 1 : 0); if (on && sp[i - 1] > spMax * 0.5) slips.push(hyp(f[i], f[i - 1])); } });
   slips.sort((a, b) => a - b); const med = slips[Math.floor(slips.length / 2)] ?? 0, p90 = slips[Math.floor(slips.length * 0.9)] ?? 0;
   const bodyPerFrame = v / 60;
+  // 2026-12-11：クマムシはときどき止まって食べる（乱数）ので、全体の平均の速さは測るたびにぶれる。歩いているコマ（その場の速さが最大の 8 割以上）だけの平均の速さも出す
+  const walkF = sp.filter((s) => s > spMax * 0.8), vWalk = walkF.length ? (walkF.reduce((a, b) => a + b, 0) / walkF.length) * 60 : 0;
   const downs = contact.map((c) => { const t = []; for (let i = 1; i < c.length; i++) if (c[i] && !c[i - 1]) t.push(i); return t; });
   const legs = order.map((o, k) => ({ along: +(o.along / len).toFixed(2), side: o.side, touchdowns: downs[k].slice(0, 4), duty: +(contact[k].reduce((a, b) => a + b, 0) / contact[k].length).toFixed(2) }));
-  out.tardigrade = { awake: res.wake, bodyLength_um: +(len * U).toFixed(0), speed_um_s: +(v * U).toFixed(1), speed_bodyLengths_s: +(v / len).toFixed(2), footSlipMedian_um_per_frame: +(med * U).toFixed(2), footSlipP90_um_per_frame: +(p90 * U).toFixed(2), slipRatioToBody: +(med / Math.max(bodyPerFrame, 1e-9)).toFixed(2), contactSamples: slips.length, legs };
+  out.tardigrade = { awake: res.wake, bodyLength_um: +(len * U).toFixed(0), speed_um_s: +(v * U).toFixed(1), speed_bodyLengths_s: +(v / len).toFixed(2), walkingSpeed_um_s: +(vWalk * U).toFixed(1), walkingSpeed_bodyLengths_s: +(vWalk / len).toFixed(3), walkingFrames: walkF.length, footSlipMedian_um_per_frame: +(med * U).toFixed(2), footSlipP90_um_per_frame: +(p90 * U).toFixed(2), slipRatioToBody: +(med / Math.max(bodyPerFrame, 1e-9)).toFixed(2), contactSamples: slips.length, legs };
 }
 { out.colpoda = res.colRec.map((c) => {
     const n = c.p.length; let vmax = 0, vs = [], jumps = 0, popTurns = 0, maxTurn = 0, scaleJumps = 0;
