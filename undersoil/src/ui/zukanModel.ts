@@ -117,10 +117,11 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 84回目の採点（5人）：芽胞がまだ細胞の表面の『窓』に見え、離れた別の細胞も別の生き物に見えると言われた。芽胞は細胞の中でつくられる（亜端在）ので、離れた細胞をやめ、鎖の 2 つ目の細胞の中の端寄りに芽胞を置く（細胞の皮が上にかぶり、中の粒として見える）
     // 86回目の採点（5人）：5人そろって、芽胞が『端のうすい光・表面のふくらみ』で見えないと言った。端の丸みのつやと重なっていたので、芽胞を細胞のまん中寄り（資料：まん中か端寄り）へ移し、少し大きくし、細胞の皮ごしに半分すけて見えるように皮のあとに描く（位相差顕微鏡で、暗い縁の中に明るく光る楕円）
     // 88〜90回目の採点（5人）：芽胞が『細胞の表面にくっついた白いこぶ』に見えると、毎回言われた。光りすぎて輪郭より前に浮いて見えるので、光り方を半分以下に、透けを強く、少し小さくして、細胞の中に沈んだ粒に見せる
-    if (bac) { const sx = (L - 0.14) / 2 + L / 2 - R - 0.3, sp = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0xfbfff2, { roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0xf4f8e0, emissiveIntensity: 0.9 })); sp.scale.set(0.42, 0.22, 0.22); sp.position.set(sx - 0.42, 0, 0); sp.renderOrder = 3; g.add(sp);
-      const coat = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0x120e08, { roughness: 0.6, side: THREE.BackSide })); coat.scale.set(0.48, 0.27, 0.27); coat.position.copy(sp.position); coat.renderOrder = 3; g.add(coat); }
+    if (bac) { const sx = (L - 0.14) / 2 + L / 2 - R - 0.3, sp = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0xeef2e2, { roughness: 0.3, transmission: 0.35, thickness: 0.6, emissive: 0xe8eed6, emissiveIntensity: 0.3 })); sp.scale.set(0.4, 0.2, 0.2); sp.position.set(sx - 0.42, 0, 0); sp.renderOrder = 3; g.add(sp);
+      const coat = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), physical(0x3a3428, { roughness: 0.6, side: THREE.BackSide, transparent: true, opacity: 0.7 })); coat.scale.set(0.45, 0.24, 0.24); coat.position.copy(sp.position); coat.renderOrder = 3; g.add(coat); }
     // 2026-12-11（94回目の採点、5人全員が『表面に貼ったシールのようにふくらむ』と指摘）：芽胞と殻は、奥行きの判定を切って（depthTest: false）いつも最前面に描いていたので、
     // 細胞の皮の上に貼りついて見えていた。奥行きの判定をもどして細胞より先に描き、皮ごしに中の粒として見せる。粒は強く光らせ、まわりの暗い縁（芽胞殻）を濃くする（位相差顕微鏡で、暗い縁の中に白く光る楕円）
+    // 2026-12-11（95回目の採点、5人中4人が『表面で光る窓・ランプ』）：芽胞の光を 0.9→0.3 に弱め、少し透かして小さくし、暗い縁もうすく細くして、細胞の中に沈んだ屈折する粒に見せる。左右入れかえの見比べで 2 票（1人は位置で答えが変わり無効）。採用
     // 31回目の採点（3人）：細菌が縦長の図鑑の枠で横向きに置かれ、小さく見えると言われた。体の長い軸を枠の縦に近い向き（少しななめ）に立て、枠いっぱいに大きく見せる
     g.rotation.z = Math.PI / 2 - 0.25;
   } else if (id === 'colpoda') {
@@ -250,11 +251,12 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 70回目の採点（3人）：皮ごしに口の管と咽頭球が見えないと言われた。意図を伝えない前後比較で、咽頭球を少し大きく濃くした形が選ばれたので採用した
     // 80回目の採点（3人、本物の特徴の資料つき）：3人そろって、細長い楕円の咽頭球と中の板のすじが「目」に見えると言われた（この種には目がない）。本物の咽頭球はほぼ丸い（Sugiura et al. 2022）。球を丸く小さめにし、中の板をうすく短くして、口の管を少し太く長くして球へつながる形を見せる
     // 83回目の採点（資料つき・5人）：5人中4人が、まだ頭に『目のような輪と点』があると言った。丸い球が頭の目の位置にあり、陰の縁どりが輪に見えていた。球を陰のないうすい色にして縁どりを消し、頭から少し奥（首のあたり）へ下げ、口の管をのばして球までつなぐ（84回目の採点で『目』の指摘は消えたが、5人中4人が『球が見えない』と言ったので、縁どりのないまま色を少し濃くする）
-    { const tubeM = physical(0xffe9c4, { roughness: 0.3, emissive: 0x4a3418, transparent: true, opacity: 0.6, depthTest: false });
+    { const tubeM = physical(0xf2dcb4, { roughness: 0.6, emissive: 0x2a1e0c, transparent: true, opacity: 0.38, depthTest: false, depthWrite: false });
       // 88回目の採点（5人中4人）：まだ『のどの球が見えない』と言われた。球だけを大きくすると目の円盤に見えるので、やり方を変えて、口の管・丸い球・食道を 1 本のつながった器官（回転体）として描き、管が丸くふくらんで球になり、また細くなって中腸へつながる形にする
-      { const op: THREE.Vector2[] = [], x0 = -L / 2 + 0.03, x1 = -L / 2 + 0.33, bx = -L / 2 + 0.235, br = 0.04;
-        for (let i = 0; i <= 60; i++) { const x = x0 + (x1 - x0) * i / 60, dx = (x - bx) / br, r = Math.abs(dx) < 1 ? Math.max(0.012, br * Math.sqrt(1 - dx * dx)) : (x < bx ? 0.011 + 0.002 * (x - x0) / (bx - x0) : 0.01); op.push(new THREE.Vector2(r, x)); }
+      { const op: THREE.Vector2[] = [], x0 = -L / 2 + 0.03, x1 = -L / 2 + 0.33, bx = -L / 2 + 0.25, br = 0.05;
+        for (let i = 0; i <= 60; i++) { const x = x0 + (x1 - x0) * i / 60, dx = (x - bx) / br, r = Math.abs(dx) < 1 ? Math.max(0.012, br * Math.sqrt(1 - dx * dx)) : (x < bx ? 0.007 + 0.002 * (x - x0) / (bx - x0) : 0.008); op.push(new THREE.Vector2(r, x)); }
         const org = new THREE.Mesh(new THREE.LatheGeometry(op, 20), tubeM); org.rotation.z = -Math.PI / 2; org.scale.set(1, 1, 0.92); org.position.set(0, -0.018, 0); org.renderOrder = 6; g.add(org); }
+      // 2026-12-11（95回目の採点、5人中3人が『頭の棒と玉が目・待ち針に見える』）：口の管を細く（本物は細く固い管）、咽頭球を少し大きくうすく（不透明さ 0.6→0.38、光も弱く）して、皮ごしに透けた中の器官に見せる。左右入れかえの見比べで 3 人とも新しい方を選び採用
       // 86回目の採点（5人）：『目』の指摘は 1 人に減ったが、4 人が『のどの球が見えない』と言った。球を約 1.3 倍にしたが、87回目の採点で 5 人中 4 人がまた『頭の目のような円盤』と言ったので、元の大きさにもどした
       // 85回目の採点（5人）：2人が、頭に『すじの入った平たい棒と点』があり目や口針に見えると言った。球の中の板（大板・小板）は本物にあるが、カードの大きさでは機械の部品のすじに見えるので描かない。口のまわりの暗い円も、うすい色にして『点』に見せない
     }
