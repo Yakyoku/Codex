@@ -469,7 +469,7 @@ function bodhiFace(h: Humanoid, kind: BodhiKind, bodyMat?: THREE.ShaderMaterial)
   if (bodyMat) { (bodyMat.uniforms.uFaceEye.value as THREE.Vector4).set(0.04, 1.85 + 0.023, 0.158 + 0.006 - 0.02, 0.02); (bodyMat.uniforms.uFaceBrow.value as THREE.Vector4).set(0, 9, 0, 0.01); }
   const name = BODHI_NAME[kind];
   let LIP_Y = 1.797;
-  let blinkIn = 1.5 + Math.random() * 3, blinkT = -1, talkT = 0, mouth = 0, mouthW = 0, smile = 0, stern = 0, surp = 0;
+  let blinkIn = 1.5 + Math.random() * 3, blinkT = -1, talkT = 0, mouth = 0, mouthW = 0, smile = 0, stern = 0, surp = 0, sad = 0;
   h.face = (dt: number): void => {
     if (dt > 0.5) return;
     // まばたき：2〜6 秒ごと、0.16 秒で閉じて開く（ときどき二度続ける）
@@ -477,7 +477,8 @@ function bodhiFace(h: Humanoid, kind: BodhiKind, bodyMat?: THREE.ShaderMaterial)
     if (blinkIn <= 0 && blinkT < 0) { blinkT = 0; blinkIn = Math.random() < 0.18 ? 0.35 : 2 + Math.random() * 4; }
     let close = 0;
     if (blinkT >= 0) { blinkT += dt; const u = blinkT / 0.16; close = u < 0.45 ? u / 0.45 : Math.max(0, 1 - (u - 0.45) / 0.55); if (u >= 1) blinkT = -1; }
-    const cl = Math.max(close, stern * 0.45);   // 技の溜めでは目を細めて相手を見据える
+    const cl = Math.max(close, stern * 0.45, sad * 0.35);   // 悲しみはまぶたを少し伏せる
+      // 技の溜めでは目を細めて相手を見据える
     if (bodyMat) (bodyMat.uniforms.uFace.value as THREE.Vector4).set(cl, 0, 0, 0);   // 造形に描かれた目も、墨の瞼と一緒に閉じる
     for (const l of lids) { l.scale.y = open ? 1 - cl * 0.9 : 1 - cl * 0.55; l.position.y = (open ? 1.846 : 1.85) - cl * (open ? 0.004 : 0.003); }
     // 口：自分の名で字幕が出ている間、音節ほどの速さで開け閉め
@@ -497,13 +498,14 @@ function bodhiFace(h: Humanoid, kind: BodhiKind, bodyMat?: THREE.ShaderMaterial)
     smile += ((h.mood === 'smile' ? 1 : 0) - smile) * (1 - Math.exp(-dt * 4));
     stern += ((h.mood === 'stern' ? 1 : 0) - stern) * (1 - Math.exp(-dt * 6));
     surp += ((h.mood === 'surprise' ? 1 : 0) - surp) * (1 - Math.exp(-dt * (h.mood === 'surprise' ? 18 : 5)));
+    sad += ((h.mood === 'sad' ? 1 : 0) - sad) * (1 - Math.exp(-dt * 3));
     for (const b of brows) {
       const sx = b.userData.sx as number;
-      b.position.set(sx * (0.042 - stern * 0.008), 1.863 + smile * 0.006 - stern * 0.006 + surp * 0.01, 0.163);
-      b.rotation.z = sx * (smile * 0.06 - stern * 0.45 - surp * 0.12);   // 驚きは眉の外が少し下がった弧になる
+      b.position.set(sx * (0.042 - stern * 0.008), 1.863 + smile * 0.006 - stern * 0.006 + surp * 0.01 + sad * 0.003, 0.163);
+      b.rotation.z = sx * (smile * 0.06 - stern * 0.45 - surp * 0.12 + sad * 0.35);   // 悲しみは眉の内側が上がり、眉尻が下がる   // 驚きは眉の外が少し下がった弧になる
     }
     { const so = surp * 0.55; mouthIn.scale.set((1 + mouthW * 0.6) * (1 - surp * 0.35), 0.01 + Math.max(mouth, so), 1); }   // 驚きは口を縦に丸く
-    lip.scale.set((1 + smile * 0.5 - stern * 0.25) * (1 + mouthW * 0.4) * (1 - surp * 0.25), (1 + smile * 0.9 - stern * 0.5) * (1 - Math.max(0, mouthW) * 0.3) * (1 + surp * 0.6), 1);
+    lip.scale.set((1 + smile * 0.5 - stern * 0.25) * (1 + mouthW * 0.4) * (1 - surp * 0.25), (1 + smile * 0.9 - stern * 0.5 - sad * 1.3) * (1 - Math.max(0, mouthW) * 0.3) * (1 + surp * 0.6), 1);   // 悲しみは唇の弧が裏返って口角が下がる
     h.faceState = { close, mouth: Math.max(mouth, surp * 0.55), smile, stern, width: mouthW, surprise: surp };
   };
   // 目・眉・白毫は造形の目の高さへ、唇は造形の口へ合わせる（顔に寄って撮った写真で合わせた）

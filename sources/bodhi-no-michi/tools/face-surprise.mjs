@@ -16,9 +16,9 @@ for (const [qi, q] of qs.entries()) {
   await page.waitForFunction(() => window.__game && window.__game.game.monk && window.__game.game.nio?.length, null, { timeout: 120000 });
   await page.waitForTimeout(2000);
   await page.setViewportSize({ width: 200, height: 200 }); await page.addStyleTag({ content: 'body > *:not(canvas) { display: none !important; }' });
-  for (const k of ['calm', 'surprise']) {
+  for (const k of (process.env.MOODS ? process.env.MOODS.split(',') : ['calm', 'surprise'])) {
     await page.evaluate(k => { const g = window.__game.game, d = g.nio[0], h = d.h, cam = g.stage.camera; g.updateCamera = () => {}; g.cine = null; d.st = 'rest';
-      clearInterval(window.__iv); d.surpT = -9; if (k === 'surprise') window.__iv = setInterval(() => { d.surpT = g.time; }, 50);
+      clearInterval(window.__iv); d.surpT = -9; d.sadT = -9; if (k === 'surprise') window.__iv = setInterval(() => { d.surpT = g.time; }, 50); if (k === 'sad') window.__iv = setInterval(() => { d.sadT = g.time - 1; }, 50);   // sad：蓮を崩した1秒後の顔
       const head = h.rig.b('head').getWorldPosition(new cam.position.constructor()), fw = new cam.position.constructor(Math.sin(h.yaw), 0, Math.cos(h.yaw)), s = h.scale;
       head.y -= 0.02 * s; cam.position.copy(head).addScaledVector(fw, 0.55 * s); cam.lookAt(head); cam.fov = 30; cam.updateProjectionMatrix(); window.__h = h; }, k);
     await page.waitForTimeout(1500); writeFileSync(`.shots/sp_${qi}_${k}.png`, await page.screenshot());
