@@ -17,7 +17,7 @@ await page.route('http://game.local/**', route => {
 });
 await page.goto('http://game.local/?auto=jizo&ui=0');
 await page.waitForFunction(() => window.__game && window.__game.game && window.__game.game.monk, null, { timeout: 120000 }); await page.waitForTimeout(1000);
-const res = await page.evaluate(() => {
+const res = await page.evaluate(k => { window.__clavK?.(k);
   const g = window.__game.game, mk = g.monk, V = mk.pos.constructor, v = new V(), w = new V(), keys = ['light', 'heavy', 'guard', 'dodge', 'breathe', 'pause', 'interact'];
   const inp = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, usingTouch: false, held: Object.fromEntries(keys.map(k => [k, false])), pressed: Object.fromEntries(keys.map(k => [k, false])) };
   const out = {};
@@ -32,7 +32,18 @@ const res = await page.evaluate(() => {
     out[my] = { speed: +Math.hypot(mk.vel.x, mk.vel.z).toFixed(2), shoulderR_rangeCm: rg(R), shoulderL_rangeCm: rg(L), hipRangeCm: rg(H), corR_hip: cor(R, H), corL_hip: cor(L, H) };
   }
   return out;
-});
+}, +(process.env.K ?? 1));
 console.log(JSON.stringify(res));
+if (process.env.SHOT) {   // SHOT=名前：走り続けて、着地で沈んだコマと浮いたコマを横から撮る
+  await page.setViewportSize({ width: 320, height: 300 }); await page.addStyleTag({ content: 'body > *:not(canvas) { display: none !important; }' });
+  for (const [k, want] of [[0, -1], [1, 1]]) {
+    const r = await page.evaluate(want => { const g = window.__game.game, mk = g.monk, keys = ['light', 'heavy', 'guard', 'dodge', 'breathe', 'pause', 'interact'];
+      const inp = { moveX: 0, moveY: 1, lookX: 0, lookY: 0, usingTouch: false, held: Object.fromEntries(keys.map(k => [k, false])), pressed: Object.fromEntries(keys.map(k => [k, false])) };
+      const up = window.__up ??= g.update.bind(g); g.update = () => {}; g.updateCamera = () => {};
+      if (want < 0) { mk.place(-4, -12, 0); g.camYaw = Math.PI; } let i = 0; for (; i < 300; i++) { g.mode = 'explore'; g.cine = null; up(1 / 60, inp); if (i > (want < 0 ? 80 : 3) && mk.runBob * want > 0.45) break; }
+      const c = g.stage.camera, b = mk.pos; c.position.set(b.x + 3 * Math.cos(mk.yaw), b.y + 1.2, b.z - 3 * Math.sin(mk.yaw)); c.lookAt(b.x, b.y + 1.0, b.z); c.fov = 40; c.updateProjectionMatrix(); return [i, +mk.runBob.toFixed(2)]; }, want);
+    console.log(k, JSON.stringify(r)); await page.waitForTimeout(300); writeFileSync(`.shots/${process.env.SHOT}${k}.png`, await page.screenshot());
+  }
+}
 if (errs.length) console.log('ERR', errs);
 await browser.close();

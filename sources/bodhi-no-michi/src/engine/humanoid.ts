@@ -14,6 +14,9 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 interface Foot { pos: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; t: number; stepping: boolean; side: 1 | -1; planted: number; pitch: number; yo: number; yw: number; yw0: number }
 
 const FEET_UP = 1.0;   // 上りで足が載った段の高さに腰を合わせる割合
+const CLAV_R = 0.16, CLAV_L = 0.09;   // 走りで肩が上下する量（鎖骨の回転、ラジアン）
+let CLAV_K = 1;
+if (typeof window !== 'undefined') (window as unknown as { __clavK?: (k: number) => void }).__clavK = k => { CLAV_K = k; };
 const SWING_K = 1.8, SWING_V = 2.5;   // 宙の足の水平の速さの上限：体の速さ×SWING_K＋SWING_V（m/秒）
 const HOP_OVER = 0.003, RUN_BOB = 0.05, RUN_TWIST = 0.9, RUN_ARM = 0.6;   // 走りの腰の上下（片側の振れ幅、基本の大きさあたり）
 const ACC_LOOK = -0.5;   // 加速の見越し：速さが増えている間は踏み出す先を手前に（置いた足に脚が届かず、かかとが着いた直後に足首が引きずられるのを防ぐ）
@@ -258,6 +261,8 @@ export class Humanoid {
       }
       this.rig.bones[n].quaternion.setFromEuler(_e.set(cur[0], cur[1], cur[2], 'XYZ'));
     }
+    // 走りの肩：弾みに合わせて肩を直接上下させる（骨のばねを通すと細かい上下がならされるため）。着地で沈み、浮いている間に上がる。錫杖を持つ右の肩ほど大きい
+    if (rkA > 0.01) { const k = this.runBob * rkA * CLAV_K; this.rig.bones.clavR.rotateZ(-k * CLAV_R); this.rig.bones.clavL.rotateZ(k * CLAV_L); }
     // 腰：歩幅に応じた沈み＋姿勢の沈み
     const hips = this.rig.bones.hips, rest = this.rig.rest.hips;
     const spread = Math.hypot(this.feet[0].pos.x - this.feet[1].pos.x, this.feet[0].pos.z - this.feet[1].pos.z) / sc;
