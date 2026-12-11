@@ -96,7 +96,7 @@ const VERT = /* glsl */`
 #include <skinning_pars_vertex>
 uniform float uTime; uniform vec3 uWind;
 uniform vec3 uSwayVec; uniform vec3 uSwayVec2; uniform float uSway; uniform float uWindAmt; uniform float uNoiseScale;
-uniform vec2 uFaceGaze; uniform vec4 uFace; uniform vec4 uFaceEye; uniform vec4 uFaceBrow; uniform vec4 uFaceMouth;
+uniform vec2 uFaceGaze; uniform float uFaceSnarl; uniform vec4 uFace; uniform vec4 uFaceEye; uniform vec4 uFaceBrow; uniform vec4 uFaceMouth;
 #ifdef USE_HAND
 // 指の形の切り替え：A は左手を開く・右手を握り込む、B は左手を握る（基本の形からの差）。uHand = (左開く, 左握る, 右握り込む)
 attribute vec3 aHandA; attribute vec3 aHandB; uniform vec4 uHand;
@@ -142,6 +142,14 @@ void main(){
     float hw0 = uFaceMouth.z, cx = abs(dc.x) / hw0;
     float cw = (1.0 - smoothstep(1.1, 2.0, cx)) * (1.0 - smoothstep(0.35, 1.1, abs(dc.y) / hw0)) * step(-0.012, dc.z);
     transformed.y += uFace.w * hw0 * 0.32 * min(cx * cx, 1.3) * cw;
+  }
+  if (uFaceMouth.z > 0.0 && uFaceSnarl > 0.001) {
+    // 歯をむく（痛み・食いしばり）：上唇を持ち上げ、口角を横へ引く。描かれた唇の線ごと動かす
+    vec3 ds = position - vec3(0.0, uFaceMouth.x, uFaceMouth.y);
+    float hs = uFaceMouth.z, sx2 = abs(ds.x) / hs;
+    float sw = (1.0 - smoothstep(1.0, 1.9, sx2)) * (1.0 - smoothstep(0.3, 1.2, abs(ds.y) / hs)) * smoothstep(-0.03, -0.01, ds.z);
+    transformed.x += sign(ds.x) * uFaceSnarl * hs * 0.22 * min(sx2, 1.0) * sw;
+    transformed.y += uFaceSnarl * hs * 0.2 * smoothstep(-0.1 * hs, 0.25 * hs, ds.y) * (1.0 - 0.5 * min(sx2, 1.0)) * sw;
   }
   if (uFaceMouth.w > 0.001) {
     vec3 dm = position - vec3(0.0, uFaceMouth.x, uFaceMouth.y);
@@ -327,7 +335,7 @@ export function wcMaterial(o: WcOpts = {}): THREE.ShaderMaterial {
       uFlag: { value: new THREE.Vector4(...(o.flag ?? [0, 0, 0, 1])) },
       uSwayVec: { value: new THREE.Vector3() },
       uSwayVec2: { value: new THREE.Vector3() },
-      uFace: { value: new THREE.Vector4() }, uFaceEye: { value: new THREE.Vector4() }, uFaceGaze: { value: new THREE.Vector2() }, uFaceBrow: { value: new THREE.Vector4() }, uFaceMouth: { value: new THREE.Vector4() }, uHand: { value: new THREE.Vector4() },
+      uFace: { value: new THREE.Vector4() }, uFaceEye: { value: new THREE.Vector4() }, uFaceGaze: { value: new THREE.Vector2() }, uFaceSnarl: { value: 0 }, uFaceBrow: { value: new THREE.Vector4() }, uFaceMouth: { value: new THREE.Vector4() }, uHand: { value: new THREE.Vector4() },
       uSway: { value: o.sway ?? 0 },
       uWindAmt: { value: o.wind ?? 0 },
     },

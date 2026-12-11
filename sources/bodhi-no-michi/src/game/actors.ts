@@ -133,6 +133,7 @@ export function paintedFace(h: Humanoid, mat: THREE.ShaderMaterial, eye: [number
     mouth += (mo - mouth) * (1 - Math.exp(-dt * 22)); mouthW += (mw - mouthW) * (1 - Math.exp(-dt * 18));
     const mo2 = Math.max(mouth, surp * 0.6, pain * 0.22), mw2 = mouthW - surp * 0.5 + pain * 0.6;   // 驚きの口は縦に丸く
     M.set(mY, mZ, mW * (1 + mw2 * 0.35), mo2);
+    if (mat.uniforms.uFaceSnarl) mat.uniforms.uFaceSnarl.value = pain;   // 痛みで歯をむく（上唇が上がり、口角が横へ引ける）
     h.faceState = { close: Math.max(close, shut, pain * 0.8), mouth: mo2, smile, stern, width: mw2, surprise: surp, pain };
     { const G = mat.uniforms.uFaceGaze?.value as THREE.Vector2 | undefined, k = 1 - Math.exp(-dt * 30); if (G) G.set(G.x + (h.gazeX - G.x) * k, G.y + (h.gazeY - G.y) * k); }   // 目は頭より先に、すばやく見る先へ
   };
