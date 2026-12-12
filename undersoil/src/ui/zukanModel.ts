@@ -602,9 +602,9 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 91回目の採点（5人）：巻きをきつくしたあと、となりの巻きどうしが接して『太い帯・パスタ』に見えると言われた。管の太さを 2 割ほど細くし、すき間を細胞の太さほどに保ったまま、1 本の細い管がらせんに巻いた形に見せる
     // 2026-12-11（97回目の採点、全員が『太いばね・巻きのすき間が広い』）：らせんの半径を 0.075→0.03、巻きの間隔を 0.095→0.056、管を 0.022→0.016 にして、細い管が軸の近くで固く巻いた形にする。今回は見比べでなく、1 枚ずつの単独採点（3 人ずつ）で、今の形 6 に対して新しい形 6.5 だったので採用
     const cellGeo = (len: number, bend: number, seed: number) => { const pts: THREE.Vector3[] = [];
-      for (let i = 0; i <= 120; i++) { const t = i / 120, hr = 0.03 * (0.55 + 0.45 * Math.min(1, Math.min(t, 1 - t) * 8)) * (1 + 0.14 * Math.sin(t * 5 + seed)), q = t * (len / (0.056 * (0.88 + 0.22 * (0.5 + 0.5 * Math.sin(seed * 1.7))))) * Math.PI * 2 + 0.35 * Math.sin(t * 7 + seed) + seed; pts.push(new THREE.Vector3(hr * Math.cos(q) + bend * Math.sin(t * Math.PI), hr * Math.sin(q), t * len - len / 2)); }
+      for (let i = 0; i <= 120; i++) { const t = i / 120, hr = 0.013 * (0.55 + 0.45 * Math.min(1, Math.min(t, 1 - t) * 8)) * (1 + 0.14 * Math.sin(t * 5 + seed)), q = t * (len / (0.038 * (0.88 + 0.22 * (0.5 + 0.5 * Math.sin(seed * 1.7))))) * Math.PI * 2 + 0.35 * Math.sin(t * 7 + seed) + seed; pts.push(new THREE.Vector3(hr * Math.cos(q) + bend * Math.sin(t * Math.PI), hr * Math.sin(q), t * len - len / 2)); }
       // 81回目の採点（資料つき・3人）：3人とも「太くゆるいばね」と言った（資料：太さ 0.3〜0.8 µm、巻きのすき間は細胞の太さほど）。管を約 2 割細くし、巻きの間隔を約 4 分の 3 に詰める
-      const curve = new THREE.CatmullRomCurve3(pts), SEG = 760, RAD = 24, TR = 0.016, geo = new THREE.TubeGeometry(curve, SEG, TR, RAD, false);
+      const curve = new THREE.CatmullRomCurve3(pts), SEG = 760, RAD = 24, TR = 0.021, geo = new THREE.TubeGeometry(curve, SEG, TR, RAD, false);
       const pa = geo.attributes.position as THREE.BufferAttribute, na = geo.attributes.normal as THREE.BufferAttribute, P = new THREE.Vector3(), n = new THREE.Vector3(), L = curve.getLength();
       for (let i = 0; i <= SEG; i++) { const u = i / SEG; curve.getPointAt(u, P); const e = Math.min(1, Math.min(u, 1 - u) * L / TR), prof = Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)));
         for (let j = 0; j <= RAD; j++) { const k = i * (RAD + 1) + j; n.fromBufferAttribute(na, k); const ang = (j / RAD) * Math.PI * 2;
@@ -622,7 +622,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     // 長さを 約 7・6・4µm（巻きは 約 6・5・4 回）にちぢめ、群れが散らばらないよう置く位置も寄せる（0.75→0.55 倍）
     // 2026-12-11（96回目の採点、5人中4人が『3 つのばらばらな大きなばね』『小さなかたまりにまとめて』）：巻きの形を変える案は 4 回負けたので、やり方を変え、短い細胞 6 つ（約 2〜5µm）を寄せた小さなかたまりにする（本属は小さな群れで見つかる）。左右入れかえの見比べで 3 人とも新しい方を選び採用
     for (const [len, bend, x0, y0, rot] of [[0.42, 0, -0.3, 0.34, 0.2], [0.3, 0, 0.3, 0.3, 1.1], [0.36, 0, -0.1, -0.05, -0.5], [0.26, 0, 0.36, -0.2, 0.7], [0.34, 0, -0.38, -0.4, 1.6], [0.22, 0, 0.08, -0.5, -1.2]] as const) { const x = x0 * 0.6, y = y0 * 0.6;
-      const c = new THREE.Mesh(cellGeo(len, bend, rz() * 6), m); c.rotation.set(0.35 + rot * 0.4, Math.PI / 2 + rot * 0.6, 0.15); c.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), rot); c.position.set(x, y, (rot - 0.7) * 0.15); g.add(c);
+      // 2026-12-12（やり方の切り替え：本物の写真と輪郭を重ねて比べる）：5人の採点で何度も『太いばね』と言われた。本物（走査電子顕微鏡）の細胞は、きつく巻いたばねの巻きどうしがくっつき、しわ（みぞ）のある太く短い棒に見える（縦横比 約 3:1）。らせんの半径を管の太さより小さくして中のすき間を閉じ、巻きの間隔を管の太さほどに詰め、長さを 0.7 倍にして、しわのある短い棒の輪郭にする
+      const c = new THREE.Mesh(cellGeo(len * 0.7, bend, rz() * 6), m); c.rotation.set(0.35 + rot * 0.4, Math.PI / 2 + rot * 0.6, 0.15); c.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), rot); c.position.set(x, y, (rot - 0.7) * 0.15); g.add(c);
       // 26回目の採点：べん毛がないと言われた。この仲間は体のまわりから 1〜6 本のべん毛を出して泳ぐ（Bergey's Manual：peritrichous）。細胞ごとに細いべん毛を 2 本、体の長さの 0.8〜1.1 倍で（本物はもっと長いが、27回目の採点で毛が体より目立つと言われたので図鑑では短めに）、ゆるく波打たせて出す
       // 31回目の採点（3人）：両端の長い波打つ毛が目立ちすぎると言われた。べん毛は本種にあるが（1〜6 本、体のまわりから）、図鑑では細胞の巻きが主役なので、長さを体の 0.5〜0.75 倍、太さを 7 割にする
       // 37回目の採点（3人）：両端から 1 本ずつ出るべん毛は、らせん菌（スピリルム）のように見えると言われた。本属のべん毛は体の横（まわり）から出るので、根元を体のまん中寄りに移し、横向きに出す
