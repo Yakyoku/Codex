@@ -291,9 +291,16 @@ export class Diver {
   //   当たると、押された向きへ上半身がのけぞり（0.08 秒で最大、0.9 秒で戻る）、両腕が跳ね上がり、ひざが沈む。強さで大きさが変わる
   private hitT = 9; private hitF = 0; private hitS = 0; private hitK = 1;
   /** 押された向き（ワールドの x・z、長さは問わない）と強さ（0〜1）で、ひるむ動きを始める */
+  // 動き⑮（2026-12-12）：強さ BR_K 以上の当たり（光の波の最も強いもの）は3段目の反応：のけぞったあと 0.25 秒から、押された側へ深くしゃがみ、
+  //   押された側の手を床へのばして体を支え（手をつく）、1.25 秒で立ち直る。動けなくはしない（入力はそのまま効く）。泳いでいる間と、真後ろへ押されたときは出さない
+  static BR_K = 0.85; static BR_T0 = 0.25; static BR_LEN = 1.0; static BR_LEAN = 1.3; static BR_SIDE = 0.35; static BR_ARM: [number, number, number] = [-0.8, 0, 0.5]; static BR_FORE = 0; static BR_ARM_SIGN = 1; static BR_AMP = 0.9;
+  private brOn = false;
+  /** 3段目（手をつく）の重み 0〜1（確認用） */
+  braceW() { if (!this.brOn) return 0; const u = (this.hitT - Diver.BR_T0) / Diver.BR_LEN; return u <= 0 || u >= 1 ? 0 : Math.min(1, u / 0.3, (1 - u) / 0.4); }
   hit(dx: number, dz: number, k = 1) {
     const l = Math.hypot(dx, dz) || 1, f = this.root.rotation.y, fx = Math.sin(f), fz = Math.cos(f);
-    this.hitF = (dx * fx + dz * fz) / l; this.hitS = (dx * fz - dz * fx) / l; this.hitK = Math.max(0.2, Math.min(1, k)); this.hitT = 0; this.landHit(0.6 * this.hitK);
+    this.hitF = (dx * fx + dz * fz) / l; this.hitS = (dx * fz - dz * fx) / l; this.hitK = Math.max(0.2, Math.min(1, k)); this.hitT = 0; this.brOn = k >= Diver.BR_K && !this.swimming && this.hitF > -0.6;   // 真後ろへ押されたときは後ろへ下がる足運びとぶつかる（つま先の加速 10.8cm）ので、手はつかない
+    if (this.brOn) { this.pulseT = 0; this.pulseLen = Diver.BR_T0 + Diver.BR_LEN; this.pulseAmp = Diver.BR_AMP; this.pulseSm = true; } else this.landHit(0.6 * this.hitK);
   }
   // 動き⑱（2026-12-09）：指の骨が無く、手の仕草は「手を振る」「道具を構える」の2つだけだった。
   //   腕と胸・頭で見せる仕草を足す：閉塞点を左手で指さす（胸と頭もそちらへ向く、約1.6秒）、治しきったら両手を上げて喜ぶ（約1.6秒）
@@ -499,6 +506,17 @@ export class Diver {
       if (side > 0 && this.hitT < Diver.SIDE_T) { const y = Diver.SIDE_SIGN * Math.sign(this.hitS) * Diver.SIDE_YAW * side * Math.sin(Math.PI * this.hitT / Diver.SIDE_T) * (1 - this.swimOn);
         this.addRot('pelvis', 0, y, 0); this.addRot('chest', 0, -y, 0); this.sideY = y; } else this.sideY = 0;
       this.blendTo('upperArmL', -0.3, 0, Diver.HIT_ARM, 0.85 * e); this.blendTo('upperArmR', Diver.HIT_ARM_RX, 0, Diver.HIT_ARM_R, 0.85 * e); }
+    // 3段目：手をつく（しゃがみは着地と同じ山を長く深く使う）
+    if (this.brOn) { if (this.swimming) this.brOn = false;
+      else {
+        const w = this.braceW();
+        if (w > 0.001) { const sd = Math.sign(this.hitS || 1) * Diver.BR_ARM_SIGN, A = Diver.BR_ARM, E = w * w * (3 - 2 * w);
+          const both = Math.abs(this.hitS) < 0.4;   // 前・後ろから押されたときは両手、横からは押された側の手
+          this.addRot('chest', Diver.BR_LEAN * E, 0, both ? 0 : -sd * Diver.BR_SIDE * E);
+          if (both) { this.blendTo('upperArmL', A[0], A[1], A[2], E); this.blendTo('foreArmL', 0, 0, -Diver.BR_FORE, E); this.blendTo('upperArmR', A[0], -A[1], -A[2], E); this.blendTo('foreArmR', 0, 0, Diver.BR_FORE, E); }
+          else if (sd > 0) { this.blendTo('upperArmL', A[0], A[1], A[2], E); this.blendTo('foreArmL', 0, 0, -Diver.BR_FORE, E); }
+          else { this.blendTo('upperArmR', A[0], -A[1], -A[2], E); this.blendTo('foreArmR', 0, 0, Diver.BR_FORE, E); } }
+        if (this.hitT > Diver.BR_T0 + Diver.BR_LEN) this.brOn = false; } }
     // 見回す（動き⑦）：頭と胸をゆっくり左→右→正面へ（最大 頭 50°・胸 15°）、少し上も見る
     { const on = this.idAct === 2 && !aiming && this.gzA < 0.3 && !this.swimming && !this.faceCam; this.lookS += ((on ? 1 : 0) - this.lookS) * Math.min(1, dt * 2.5);
       if (this.lookS > 0.001) { const u = Math.max(0, this.still - this.idT0), yw = Math.sin(u * 1.6) * 0.85 * Math.min(1, u / 0.8), E = this.lookS * this.lookS * (3 - 2 * this.lookS);
