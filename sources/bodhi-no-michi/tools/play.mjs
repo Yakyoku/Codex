@@ -21,8 +21,13 @@ await page.route('http://game.local/**', route => {
 await page.goto('http://game.local/' + query);
 mkdirSync('.shots', { recursive: true });
 let n = 0, lastKey = '';
+// 視線の測り：試練の間 0.1秒ごとに、蓮の顔の向き（体の向き＋首の向き）と、いちばん近い師の頭の方向との差、師が蓮を見る差を記録する
+const GAZE = `(() => { if (window.__gzOn) return; const g = window.__game && window.__game.game; if (!g || !g.monk || !g.nio) return; window.__gzOn = 1; window.__gz = { m: [], d: [] };
+  const ang = (h, x, z) => { const a = Math.atan2(x - h.pos.x, z - h.pos.z) - (h.yaw + h.lookY); return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * 57.3; };
+  setInterval(() => { if (g.mode !== 'trial') return; const t = g.nearestActive && g.nearestActive(); if (!t) return; const mk = g.monk;
+    if (mk.pos.distanceTo(t.h.pos) < 14) { window.__gz.m.push(ang(mk, t.h.pos.x, t.h.pos.z)); for (const d of g.nio) if (d.active && d.h.look) window.__gz.d.push(ang(d.h, mk.pos.x, mk.pos.z)); } }, 100); })()`;
 for (let t = 0; t < +secs; t += 5) {
-  await page.waitForTimeout(5000);
+  await page.waitForTimeout(5000); await page.evaluate(GAZE).catch(() => {});
   const s = await page.evaluate('window.__game ? window.__game.state() : null');
   console.log(t + 5, JSON.stringify(s));
   const key = s ? s.mode + s.phase : '';
@@ -30,6 +35,7 @@ for (let t = 0; t < +secs; t += 5) {
   if (s && s.mode === 'done') break;
 }
 await page.screenshot({ path: `${outPrefix}-end.png` });
+console.log('gaze', JSON.stringify(await page.evaluate(`(() => { const z = window.__gz; if (!z) return null; const st = a => a.length ? { n: a.length, avg: +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(1), in25: +(a.filter(x => x < 25).length / a.length).toFixed(2), p90: +a.slice().sort((x, y) => x - y)[Math.floor(a.length * 0.9)].toFixed(1) } : null; return { monk: st(z.m), deity: st(z.d) }; })()`)));
 console.log('cuts', JSON.stringify(await page.evaluate('window.__game && window.__game.game ? window.__game.game.cuts : null')));   // 場面の切り替え（墨のにじみ）の時刻
 if (errs.size) console.log('ERRORS:\n' + [...errs].join('\n'));
 await browser.close();
