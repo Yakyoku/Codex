@@ -72,6 +72,13 @@ export class Diver {
     xm.depthNode = viewZToPerspectiveDepth(positionView.z.add(0.5), cameraNear, cameraFar);
     xm.colorNode = color(0xc4a6ff);   // 判断（2026-12-01）：青緑は画面の目印（照準・道しるべ）と同じ色で、主人公だと気づきにくい。スーツと同じ紫に xm.opacityNode = pow(float(1).sub(saturate(dot(normalView, positionViewDirection))), float(1.2)).mul(0.6).add(0.28);
     const meshes: THREE.Mesh[] = []; model.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
+    // 動き⑱（2026-12-12）：中指・薬指・小指は形は分かれているのに、1本の骨（fingers）で一緒に曲がっていた。読み込むときに、
+    //   薬指・小指の骨（ring・little）を fingers と同じ位置に足し、頂点の重みを横の位置で分け直す（Blender を使わずに骨を分ける）
+    for (const m of meshes) if ((m as THREE.SkinnedMesh).isSkinnedMesh) Diver.splitFingers(m as THREE.SkinnedMesh);
+    for (const S of ['L', 'R']) for (const n of ['ring', 'little']) { const bone = model.getObjectByName(n + S) as THREE.Bone | undefined; if (!bone) continue;
+      bone.parent!.getWorldQuaternion(q); const inv = q.clone().invert();
+      d.b[n + S] = { bone, rest: bone.quaternion.clone(), ax: X.clone().applyQuaternion(inv), ay: Y.clone().applyQuaternion(inv), az: Z.clone().applyQuaternion(inv) };
+      d.sp[n + S] = [new Spring(140, 0.85), new Spring(140, 0.85), new Spring(140, 0.85)]; }
     for (const m of meshes) {
       let x: THREE.Mesh;
       if ((m as THREE.SkinnedMesh).isSkinnedMesh) { const sm = m as THREE.SkinnedMesh; const s = new THREE.SkinnedMesh(sm.geometry, xm); s.bind(sm.skeleton, sm.bindMatrix); s.bindMode = sm.bindMode; s.position.copy(sm.position); s.quaternion.copy(sm.quaternion); s.scale.copy(sm.scale); sm.parent!.add(s); x = s; }
@@ -221,6 +228,39 @@ export class Diver {
   get runShare() { const t = this.w.walk + this.w.run; return t > 0.01 ? this.w.run / t : 0; }
   private still = 0; gait = 0; private twistS = 0; private turnStepS = 0; private settle = true; private headLeadS = 0;
   static SEAM_K = 0.5;
+  /** 指の骨 fingers を、中指（fingers のまま）・薬指（ring）・小指（little）の3本に分ける。
+   *  横の向き＝人さし指の重心から fingers の重心への向き。その向きの位置で、範囲の RING_AT・LITTLE_AT の割合を境に分ける（模型を測ると、指の形のすき間がこの位置にある） */
+  static RING_AT = 0.37; static LITTLE_AT = 0.78; static SPLIT_BAND = 0.28;
+  static splitFingers(sm: THREE.SkinnedMesh) {
+    const sk = sm.skeleton, g = sm.geometry, si = g.attributes.skinIndex as THREE.BufferAttribute, sw = g.attributes.skinWeight as THREE.BufferAttribute, pa = g.attributes.position as THREE.BufferAttribute;
+    if (!si || !sw) return 0;
+    let bones = sk.bones.slice(), invs = sk.boneInverses.slice(), changed = 0; const v = new THREE.Vector3();
+    for (const S of ['L', 'R']) {
+      const fi = bones.findIndex((b) => b.name.endsWith('fingers' + S)), ii = bones.findIndex((b) => b.name.endsWith('index' + S)); if (fi < 0 || ii < 0) continue;
+      let ri = bones.findIndex((b) => b.name === 'ring' + S), li = bones.findIndex((b) => b.name === 'little' + S);
+      if (ri < 0) { const F = bones[fi], mk = (n: string) => { const ex = F.parent!.children.find((c) => c.name === n + S) as THREE.Bone | undefined; if (ex) return ex; const b = new THREE.Bone(); b.name = n + S; b.position.copy(F.position); b.quaternion.copy(F.quaternion); b.scale.copy(F.scale); F.parent!.add(b); b.updateMatrixWorld(true); return b; };
+        bones.push(mk('ring'), mk('little')); invs.push(invs[fi].clone(), invs[fi].clone()); ri = bones.length - 2; li = bones.length - 1; }
+      const toB = (i: number) => v.fromBufferAttribute(pa, i).applyMatrix4(sm.bindMatrix).applyMatrix4(invs[fi]);
+      const cF = new THREE.Vector3(), cI = new THREE.Vector3(); let nF = 0, nI = 0;
+      const wOf = (i: number, b: number) => { let w = 0; for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === b) w += sw.getComponent(i, k); return w; };
+      for (let i = 0; i < pa.count; i++) { if (wOf(i, fi) > 0.5) { cF.add(toB(i)); nF++; } if (wOf(i, ii) > 0.5) { cI.add(toB(i)); nI++; } }
+      if (!nF || !nI) continue; cF.divideScalar(nF); cI.divideScalar(nI); const lat = cF.clone().sub(cI).normalize();
+      let mn = 9, mx = -9; for (let i = 0; i < pa.count; i++) if (wOf(i, fi) > 0.9) { const l = toB(i).dot(lat); mn = Math.min(mn, l); mx = Math.max(mx, l); }
+      const r0 = mn + (mx - mn) * Diver.RING_AT, l0 = mn + (mx - mn) * Diver.LITTLE_AT;
+      // 指の間の水かきは形がつながっているので、境目の前後 SPLIT_BAND の幅で重みをなめらかに分ける（くっきり分けると水かきの辺が最大7倍に伸びた）
+      const B = (mx - mn) * Diver.SPLIT_BAND, ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      for (let i = 0; i < pa.count; i++) for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (si.getComponent(i, k) !== fi || w <= 0) continue;
+        const l = toB(i).dot(lat), tr = ss(r0 - B, r0 + B, l), tl = ss(l0 - B, l0 + B, l), parts: [number, number][] = [[fi, w * (1 - tr)], [ri, w * (tr - tl)], [li, w * tl]];
+        const main = parts.reduce((a, b) => (b[1] > a[1] ? b : a));
+        si.setComponent(i, k, main[0]); sw.setComponent(i, k, main[1]); let lost = 0;
+        for (const pt of parts) { if (pt === main || pt[1] < 1e-4) continue; let fr = -1; for (let q = 0; q < 4; q++) if (sw.getComponent(i, q) === 0 && q !== k) { fr = q; break; }
+          if (fr < 0) { lost += pt[1]; continue; } si.setComponent(i, fr, pt[0]); sw.setComponent(i, fr, pt[1]); }
+        if (lost) sw.setComponent(i, k, main[1] + lost); changed++; break; }
+    }
+    if (bones.length !== sk.bones.length) { sm.skeleton = new THREE.Skeleton(bones, invs); }
+    if (changed) { si.needsUpdate = true; sw.needsUpdate = true; }
+    return changed;
+  }
   /** 指の骨（fingers・index）と、手・親指の骨の重みの境目をなめらかにする（境目の頂点の指の重みを SEAM_K 倍にし、残りを手の骨へ） */
   static softenFingerSeams(sm: THREE.SkinnedMesh) {
     const g = sm.geometry, si = g.attributes.skinIndex as THREE.BufferAttribute, sw = g.attributes.skinWeight as THREE.BufferAttribute, idx = g.index; if (!si || !sw || !idx) return 0;
@@ -624,6 +664,10 @@ export class Diver {
       this.ixL += ((pL ? Diver.IX_POINT : tL) - this.ixL) * k; this.ixR += ((pR ? Diver.IX_POINT : tR) - this.ixR) * k;
       for (const [S, c] of [['L', this.fgL], ['R', this.fgR]] as const) { const r = this.b['fingers' + S]; if (!r) continue;
         this.qa.setFromAxisAngle(S === 'L' ? Diver.FG_AX_L : Diver.FG_AX_R, c); r.bone.quaternion.copy(r.rest).multiply(this.qa);
+        // 薬指・小指（2026-12-12）：ふだんは小指ほど少し深く曲げ（手の自然な形）、握るときは少し遅れて深く、開くときはそろって開く
+        for (const [n, off, gain, lag] of [['ring', Diver.RING_OFF, 1.08, 10], ['little', Diver.LITTLE_OFF, 1.18, 7.5]] as const) { const rb = this.b[n + S]; if (!rb) continue;
+          const key = n + S, want = c * gain + off * Math.max(0, Math.min(1, 1 + c / 0.3)); const cur = (this.fx[key] ??= want); this.fx[key] = cur + (want - cur) * Math.min(1, dt * lag);
+          this.qa.setFromAxisAngle(S === 'L' ? Diver.FG_AX_L : Diver.FG_AX_R, this.fx[key]); rb.bone.quaternion.copy(rb.rest).multiply(this.qa); }
         // 親指（2026-12-10）：握ると人さし指の方へ寄り、開くと外へ広がる
         const ix = this.b['index' + S]; if (ix) { this.qa.setFromAxisAngle(S === 'L' ? Diver.IX_AX_L : Diver.IX_AX_R, S === 'L' ? this.ixL : this.ixR); ix.bone.quaternion.copy(ix.rest).multiply(this.qa); }
         const t = this.b['thumb' + S]; if (t) { this.qa.setFromAxisAngle(S === 'L' ? Diver.TH_AX_L : Diver.TH_AX_R, c * Diver.TH_K); t.bone.quaternion.copy(t.rest).multiply(this.qa); } } }
@@ -647,7 +691,7 @@ export class Diver {
   private ixL = 0; private ixR = 0;
   /** いまの人さし指の曲げ（左・右）。測定用 */
   index() { return [this.ixL, this.ixR]; }
-  private fgL = 0; private fgR = 0;
+  private fgL = 0; private fgR = 0; private fx: Record<string, number> = {}; static RING_OFF = 0.1; static LITTLE_OFF = 0.22;
   /** いまの指の曲げ（左・右）。測定用 */
   fingers() { return [this.fgL, this.fgR]; }
   /** 足の指先の位置（ワールド、0＝左・1＝右）。粘液の糸（strands.ts）用 */
