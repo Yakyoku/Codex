@@ -284,7 +284,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
     { const outer = new THREE.Mesh(new THREE.SphereGeometry(1.05, 48, 32), physical(0xf4ecd8, { roughness: 0.15, clearcoat: 1, transparent: true, opacity: 0.22, depthWrite: false })); outer.renderOrder = 6; g.add(outer); }
     const hy = physical(0xf2eedc, { roughness: 0.3, transparent: true, opacity: 0.9, emissive: 0x3a3428 });
     // 42回目の採点（3人）：胞子が T 字の棒の上にのった「棒つきキャンディー」の図に見えると言われた。本物の胞子は、土の中を走る菌糸の途中から横に出た短い枝の先にできる。胞子を、根へ向かう菌糸の横に移し、短い柄で菌糸の横腹につなぐ（T 字の棒はやめる）
-    const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.42, 16), wall); stub.position.set(0, -1.12, 0); g.add(stub);
+    // 2026-12-12（見分けどころの点検表で、3人とも『菌糸に節（隔壁）のような輪がある』と指摘）：胞子の付け根の柄が胞子の壁と同じ金色の帯で、菌糸の節に見えた。本物の柄は菌糸そのものが漏斗の形に広がって胞子につながるので、菌糸と同じ色にする
+    const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.09, 0.42, 16), hy); stub.position.set(0, -1.12, 0); g.add(stub);
     const sporeParts = [...g.children];
     // 31回目の採点（3人）：胞子が柄の上にのった風船（キノコやカビの胞子のう）に見えると言われた。本物の胞子は、土の中を走る菌糸の途中から出た短い枝（付着菌糸）の先にできる。胞子の付け根に、左右へ走る菌糸を 1 本通し、胞子が菌糸の横についている形にする
     // 31回目に付けた、胞子の付け根を左右へ走る菌糸（T 字）は、42回目に胞子を菌糸の横へ移したのでやめた
@@ -332,7 +333,8 @@ export async function makeModel(base: string, id: string): Promise<Model> {
       // 67回目の採点（3人）：菌糸が壁を通る所の輪が、菌糸の節（隔壁）に見えると言われた。この菌の菌糸には隔壁がないので、輪は見せない
       { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.04, 10, 24), new THREE.MeshStandardMaterial({ color: 0xb8cf98, roughness: 0.6 })); ring.rotation.y = Math.PI / 2; ring.position.set(end.x - 0.72, end.y + 0.0, end.z); ring.visible = false; g.add(ring); }
       // 21回目の採点：根に入る入口（付着器）・細胞のすき間を走る菌糸・袋（嚢状体）がないと言われた。入口に平たいふくらみ（付着器）を置き、皮層の 2 列の細胞のすき間を縦に走る菌糸と、その先の楕円の嚢状体（養分をためる袋。Rhizophagus はつくる）を加える
-      { const app = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 12), physical(0xead39a, { roughness: 0.4, emissive: 0x3a3010 })); app.scale.set(0.45, 1, 1); app.position.set(end.x - 0.82, end.y, end.z); g.add(app);
+      // 2026-12-12（同じ点検表の指摘）：入口の付着器が菌糸を横切る平たい円盤で、隔壁の輪に見えた。本物の付着器は、菌糸の先が根の表面で押しつぶされたようにふくらんだもの。菌糸の向きに長い、菌糸と同じ色のふくらみにする
+      { const app = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 12), hy); app.scale.set(1.1, 0.75, 0.85); app.position.set(end.x - 0.72, end.y, end.z); g.add(app);
         const gx = end.x + 2.625, ip: THREE.Vector3[] = []; for (let k = 0; k <= 16; k++) { const t = k / 16; ip.push(new THREE.Vector3(gx + Math.sin(t * 7) * 0.025, end.y + 0.1 - 2.6 + t * 5.2, end.z + Math.cos(t * 5) * 0.12)); }
         const feed: THREE.Vector3[] = []; for (let k = 0; k <= 8; k++) { const t = k / 8; feed.push(new THREE.Vector3(end.x + 2.1 + t * 0.525, end.y - 0.55 + t * 0.15, end.z + 0.4 * (1 - t))); }
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ip), 48, 0.055, 8), hy)); g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(feed), 16, 0.05, 8), hy));
