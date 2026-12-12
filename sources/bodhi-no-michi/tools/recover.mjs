@@ -60,17 +60,20 @@ const res = await page.evaluate(TR => {
     d0.h.pos.set(mk.pos.x + Math.sin(a) * 4, mk.pos.y, mk.pos.z + Math.cos(a) * 4); d0.move = move; d0.big = big;
     mk.root.updateMatrixWorld(true); mk.boneWorld('hips', v); const hy0 = v.y - mk.pos.y; let sink = 0;
     const p0 = mk.pos.clone(); g.struckBy(d0);
-    let first = -1, steps = 0, slide = 0, outMax = 0; const last = [null, null];
+    let first = -1, steps = 0, slide = 0, outMax = 0, knee = 0, settle = -1; const last = [null, null];
     for (let i = 0; i < 90; i++) {
       const was = mk.feet.map(f => f.stepping);
       g.mode = 'explore'; g.update(1 / 60, inp()); mk.root.updateMatrixWorld(true);
       mk.feet.forEach((f, k) => { if (f.stepping && !was[k]) { steps++; if (first < 0) first = i / 60; } });
       ['footL', 'footR'].forEach((n, k) => { mk.boneWorld(n, v); const f = mk.feet[k]; if (!f.stepping && last[k]) { const dd = Math.hypot(v.x - last[k][0], v.z - last[k][1]); slide = Math.max(slide, dd); if (TR && dd > 0.015) (out.trace ??= []).push([name, i, k, +(dd * 100).toFixed(1), +f.planted.toFixed(2), +(Math.hypot(v.x - f.pos.x, v.z - f.pos.z) * 100).toFixed(1), +mk.overLast.toFixed(3)]); } last[k] = f.stepping ? null : [v.x, v.z]; });
+      mk.feet.forEach(f => { const b = mk.rig.bones[f.side > 0 ? 'shinL' : 'shinR']; if (!f.stepping) knee = Math.max(knee, 2 * Math.acos(Math.min(1, Math.abs(b.quaternion.w))) * 57.3); });
+      if (settle < 0 && i > 20 && !mk.feet.some(f => f.stepping) && mk.vel.length() < 0.05) settle = i / 60;   // 両足が着いて止まった時刻
       // 支えの外れ：腰（重心）の水平位置が、両足を結ぶ線分からどれだけ離れたか
-      mk.boneWorld('hips', v); sink = Math.max(sink, hy0 - (v.y - mk.pos.y)); const A = mk.feet[0].pos, B = mk.feet[1].pos, ax = B.x - A.x, az = B.z - A.z, L2 = ax * ax + az * az || 1;
+      mk.boneWorld('hips', v); sink = Math.max(sink, mk.rig.rest.hips[1] - mk.rig.bones.hips.position.y);   // 腰の沈みは立ち姿の腰の高さから測る（押す前の位置合わせで足が残り、腰が高く出ることがあったため）
+      const A = mk.feet[0].pos, B = mk.feet[1].pos, ax = B.x - A.x, az = B.z - A.z, L2 = ax * ax + az * az || 1;
       const t = Math.max(0, Math.min(1, ((v.x - A.x) * ax + (v.z - A.z) * az) / L2)); outMax = Math.max(outMax, Math.hypot(v.x - (A.x + ax * t), v.z - (A.z + az * t)));
     }
-    out[name] = { kind: g.hurtKind, pushedM: +Math.hypot(mk.pos.x - p0.x, mk.pos.z - p0.z).toFixed(2), firstStepS: +first.toFixed(3), steps, slideCm: +(slide * 100).toFixed(1), comOutCm: +(outMax * 100).toFixed(1), hipSinkCm: +(sink * 100).toFixed(1) };
+    out[name] = { kind: g.hurtKind, pushedM: +Math.hypot(mk.pos.x - p0.x, mk.pos.z - p0.z).toFixed(2), firstStepS: +first.toFixed(3), steps, slideCm: +(slide * 100).toFixed(1), comOutCm: +(outMax * 100).toFixed(1), kneeMaxDeg: +knee.toFixed(0), settleS: +settle.toFixed(2), hipSinkCm: +(sink * 100).toFixed(1) };
   }
   return out;
 }, !!process.env.TRACE);
